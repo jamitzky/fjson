@@ -12,7 +12,7 @@ const FN_TOKENS = [
   ["IDENT", /[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*/y],
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
-  ["PUNCT", /[\[\](),|]/y],
+  ["PUNCT", /[{}:\[\](),|]/y],
 ];
 const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "divide" };
 const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
@@ -47,7 +47,7 @@ function fnTokenize(src) {
 }
 
 class FnParser {
-  constructor(src) { this.toks = fnTokenize(src); this.i = 0; }
+  constructor(src) { this.src = src; this.toks = fnTokenize(src); this.i = 0; }
 
   peek(k = 0) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
   at(kind, value) {
@@ -192,6 +192,29 @@ class FnParser {
       this.take("PUNCT", ")");
       return value;
     }
+    if (kind === "PUNCT" && val === "{") {
+      this.i++;
+      const entries = [], seen = new Set();
+      if (!this.at("PUNCT", "}")) {
+        for (;;) {
+          const key = JSON.parse(this.take("STRING")[1]);
+          if (seen.has(key)) throw new NiceParseError("Doppelter Objektschlüssel: " + JSON.stringify(key));
+          seen.add(key);
+          this.take("PUNCT", ":");
+          entries.push([key, this.expr(0)]);
+          if (!this.at("PUNCT", ",")) break;
+          this.i++;
+        }
+      }
+      const close = this.take("PUNCT", "}");
+      if (entries.some(([key]) => key.startsWith("@"))) {
+        // The frozen core interprets @-key objects as declarations, not records.
+        // Quote plain JSON so every accepted JSON data object remains data.
+        try { return ["@quote", parseJson(this.src.slice(pos, close[2] + 1))]; }
+        catch { throw new NiceParseError("Objekte mit @-Schlüsseln müssen reine JSON-Daten sein; berechnete @-Felder sind im Kern nicht darstellbar"); }
+      }
+      return Object.fromEntries(entries);
+    }
     if (kind === "PUNCT" && val === "[") {
       this.i++;
       const items = [];
@@ -248,6 +271,11 @@ export function coreToNice(value) {
     if (typeof v === "string" && v.startsWith("@")) return fallback(v);
     if (v === null || typeof v !== "object") return JSON.stringify(v);
     if (Array.isArray(v)) {
+      if (v[0] === "@quote" && v.length === 2) {
+        const literal = JSON.stringify(v[1]);
+        try { if (JSON.stringify(translateNice(literal)) === JSON.stringify(v)) return literal; }
+        catch { /* explicit quote remains available */ }
+      }
       if (v[0] === "@function" && v.length === 3 && Array.isArray(v[1]) &&
           v[1].length && v[1].every(x => name(x) && !reserved(x))) {
         const params = v[1].map(x => x.slice(1));
@@ -263,6 +291,8 @@ export function coreToNice(value) {
     const entries = Object.entries(v);
     if (entries.length === 1 && name(entries[0][0]) && !reserved(entries[0][0]))
       return entries[0][0].slice(1) + " := " + render(entries[0][1]);
+    if (entries.every(([key]) => !key.startsWith("@")))
+      return "{" + entries.map(([key,item]) => JSON.stringify(key) + ": " + render(item)).join(", ") + "}";
     return fallback(v);
   };
   const candidate = render(value);
@@ -317,18 +347,18 @@ export function formatNice(source) {
   const put=t=>{
     const v=t[1], p=prev?.[1];
     if(line){out+="  ".repeat(depth);line=false;}
-    else if(prev && !["(","[","|"].includes(p) && ![")","]",",","|"].includes(v)
+    else if(prev && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
     out+=v;prev=t;
   };
   for(let i=0;i<ts.length;i++){
     const t=ts[i],v=t[1], p=prev?.[1];
-    if((t[0]==="PUNCT"&&v==="[") || (t[0]==="IDENT"&&v==="do")){
-      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")"].includes(p));
-      const empty=ts[i+1]?.[1]===(v==="["?"]":"end");
+    if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
+      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")","}"].includes(p));
+      const empty=ts[i+1]?.[1]===(v==="["?"]":v==="{"?"}":"end");
       put(t);stack.push({block:!index&&!empty});
       if(!index&&!empty){depth++;newline();}
-    }else if((t[0]==="PUNCT"&&v==="]") || (t[0]==="IDENT"&&v==="end")){
+    }else if((t[0]==="PUNCT"&&["]","}"].includes(v)) || (t[0]==="IDENT"&&v==="end")){
       if(stack.pop()?.block){depth--;newline();}
       put(t);
     }else if(t[0]==="PUNCT"&&v==="("){put(t);stack.push({block:false});}

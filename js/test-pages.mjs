@@ -6,7 +6,7 @@ import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fj
 import { Interpreter } from './fjson.mjs';
 
 import { niceExamples, studioDoku } from '../studio/help.mjs';
-assert.equal(niceExamples.flatMap(g=>g.items).length,43);
+assert.equal(niceExamples.flatMap(g=>g.items).length,50);
 assert.ok(studioDoku(['map']).desc);
 assert.ok(studioDoku(['suche','liste']).includes('@map'));
 assert.equal(formatNice('[]'),'[]');
@@ -27,6 +27,24 @@ for (const group of niceExamples) for (const item of group.items) {
 }
 const niceRuntime = new Interpreter();
 const evaluateNice = source => niceRuntime.run(JSON.stringify(translateNice(source)));
+assert.deepEqual(evaluateNice('{"x": 1 .+. 1}'), {x:2});
+assert.deepEqual(evaluateNice('{"x": {"y": 2 .*. 3}, "z": [true, null, 1 .+. 2]}'), {x:{y:6},z:[true,null,3]});
+assert.deepEqual(evaluateNice('{"@id":"@x","pattern":"!X","ast":["@plus",1,2]}'), {"@id":"@x",pattern:"!X",ast:["@plus",1,2]});
+assert.deepEqual(evaluateNice('["@", "@plus", "!X", {"@x":1}]'), ["@", "@plus", "!X", {"@x":1}]);
+assert.deepEqual(evaluateNice('{"text":"@x","logic":"!X"}'), {text:"@x",logic:"!X"});
+assert.deepEqual(evaluateNice('{"__proto__": {"x":1}, "constructor": 2}'), JSON.parse('{"__proto__":{"x":1},"constructor":2}'));
+assert.equal(evaluateNice('{"x": 40 .+. 2}["x"]'),42);
+assert.deepEqual(evaluateNice('run(1,!Name,matcho({"name":"Ada","age":36},{"name":!Name}))'),["Ada"]);
+assert.throws(()=>translateNice('{"x":1,"x":2}'));
+assert.throws(()=>translateNice('{"@x":1 .+. 1}'));
+assert.throws(()=>translateNice('{"x":1,}'));
+assert.throws(()=>translateNice('{x:1}'));
+const objectSource='{"x":1 .+. 1,"nested":{"a":[1,2],"empty":{}}}';
+assert.deepEqual(translateNice(formatNice(objectSource)),translateNice(objectSource));
+const objectAst={x:["@plus",1,1], nested:{a:["@sqrt",144]}};
+assert.deepEqual(translateNice(coreToNice(objectAst)),objectAst);
+assert.match(coreToNice(objectAst),/"nested"/);
+assert.doesNotMatch(coreToNice(objectAst),/core\(/);
 assert.equal(evaluateNice('2 .+. 3 .*. 4'), 14);
 assert.equal(evaluateNice('7 ./. 2'),3.5);
 assert.equal(evaluateNice('1 .gt. 2 .and. false .eq. false'), false);

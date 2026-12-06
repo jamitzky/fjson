@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // From the supplied Claude Studio, adapted to the reference runtime.
 export const niceExamples = [
+  {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 .+. 1, \"y\": sqrt(144), \"z\": map(x -> x .*. x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 .+. 3}, \"items\": [1, {\"square\": 4 .*. 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x .*. x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 .+. 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
     { name: "Zahl", code: "42" },
     { name: "Addieren", code: "1 .+. 2" },
@@ -121,6 +122,11 @@ end                  -> 42</pre>
   gerade(10)
 end                  -> true</pre>
 
+<h3>JSON mit Ausdrücken</h3>
+<p>JSON-Objekte sind direkte fjnice-Ausdrücke. Schlüssel sind JSON-Strings, Werte können beliebige fjnice-Ausdrücke sein. Arrays und Objekte dürfen beliebig verschachtelt werden. Ein String in Anführungszeichen bleibt Daten, auch wenn er mit @ oder ! beginnt.</p>
+<pre>{"x": 1 .+. 1, "y": sqrt(144)}
+→ {"x": 2, "y": 12}</pre>
+<p>Reine JSON-Objekte mit @-Schlüsseln werden automatisch quotiert, damit sie keine Deklarationen auslösen. Berechnete Felder in solchen Objekten sind mit dem unveränderten Kern nicht darstellbar. Deklarationen schreibt man mit <code>:=</code>. Doppelte Schlüssel sind Fehler.</p>
 <h3>Listen</h3>
 <p>Listen stehen in eckigen Klammern. Ein Index in eckigen Klammern hinter einem Wert holt ein Element, der Index beginnt bei 0.</p>
 <pre>[10, 20, 30][2]     -> 30
@@ -162,7 +168,7 @@ not([1] .eq. [1])            -> false</pre>
 
 <h3>Was fjnice noch nicht kann</h3>
 <ul>
-<li>Objekt-Literale können über <code>core("...")</code> eingebettet werden; Daten kommen auch über das Feld <em>Daten</em>.</li>
+<li>JSON-Objekte sind direkt verfügbar; <code>core("...")</code> bleibt für spezielle Kernformen erhalten.</li>
 <li>Parameter mit Standardwert gibt es nicht. Schreibe stattdessen einen Block mit einer Deklaration.</li>
 <li>Die vorhandene J-Bibliothek kann über die bisherigen J-Beispiele geladen werden; eigene Adverb-Syntax fehlt.</li>
 </ul>
