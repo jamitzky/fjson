@@ -9,13 +9,11 @@ import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help
 const byId = id => document.querySelector('#' + id);
 const editor = byId('source');
 const highlight = byId('highlight');
-const dataEditor = byId('data-source');
-const dataHighlight = byId('data-highlight');
 const editorPane = byId('editor-pane');
-const dataPane = byId('data-pane');
-const shellSource = byId('shell-source');
-const shellHighlight = byId('shell-highlight');
 const tabStrip = byId('tabs');
+const newMenu = byId('new-menu');
+const newMenuButton = byId('new-menu-button');
+const newMenuContent = byId('new-menu-content');
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -24,8 +22,6 @@ const bindingInfo = byId('binding-info');
 const lineCount = byId('line-count');
 const editorTitle = byId('editor-title');
 const editorHint = byId('editor-hint');
-const dataTitle = byId('data-title');
-const dataHint = byId('data-hint');
 const codeMenu = byId('code-menu');
 const codeMenuButton = byId('code-menu-button');
 const codeMenuContent = byId('code-menu-content');
@@ -41,29 +37,18 @@ const tutorialProgress = byId('tutorial-progress');
 const tutorialBody = byId('tutorial-body');
 const fileInput = byId('file-input');
 const workarea = byId('workarea');
-const lowerPane = byId('lower-pane');
-const topPane = byId('top-pane');
-const editorSplitter = byId('editor-splitter');
-const shellPane = byId('shell-pane');
 const splitter = byId('splitter');
-const columnSplitter = byId('column-splitter');
 
 let interpreter = new Interpreter();
 let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
 let tabs = [];
 let active = null;
-let selectedCode = null;
-let selectedData = null;
 let nextId = 1;
-let codeCount = 0;
+const tabCounts = new Map();
 let dataCount = 0;
 let outputEntries = 0;
 let outputHeight = 230;
 let drag = null;
-let shellWidth = 380;
-let columnDrag = null;
-let codeWidth = 500;
-let editorDrag = null;
 let tutorialIndex = 0;
 
 function escapeHtml(value) {
@@ -111,16 +96,12 @@ function updateLineCount(source) {
     (lines === 1 ? ' Zeile' : ' Zeilen');
 }
 
-function updateEditor(source, colored) {
-  colored.innerHTML = colorize(source.value, source === editor && selectedCode?.language === 'nice');
-  colored.scrollTop = source.scrollTop;
-  colored.scrollLeft = source.scrollLeft;
-  if ((source === editor && active === selectedCode) ||
-      (source === dataEditor && active === selectedData)) updateLineCount(source);
+function updateCode() {
+  highlight.innerHTML = colorize(editor.value, active?.language === 'nice');
+  highlight.scrollTop = editor.scrollTop;
+  highlight.scrollLeft = editor.scrollLeft;
+  updateLineCount(editor);
 }
-
-const updateCode = () => updateEditor(editor, highlight);
-const updateData = () => updateEditor(dataEditor, dataHighlight);
 
 function formatExample(value, depth = 0) {
   const leaf = item => item === null || typeof item !== 'object';
@@ -147,12 +128,6 @@ function formatExample(value, depth = 0) {
   return lines.join('\n');
 }
 
-function updateShell() {
-  shellHighlight.innerHTML = colorize(shellSource.value, byId('shell-language')?.value === 'nice');
-  shellHighlight.scrollTop = shellSource.scrollTop;
-  shellHighlight.scrollLeft = shellSource.scrollLeft;
-}
-
 function setStatus(message, failed = false) {
   status.textContent = message;
   statusbar.className = failed ? 'statusbar error' : 'statusbar';
@@ -167,8 +142,8 @@ function renderTabs() {
   tabStrip.replaceChildren();
   for (const tab of tabs) {
     const slot = document.createElement('div');
-    slot.className = tab === active ? 'tab-slot active' :
-      tab === selectedCode || tab === selectedData ? 'tab-slot selected' : 'tab-slot';
+    slot.className = tab === active ? 'tab-slot active' : 'tab-slot';
+    slot.dataset.type = tabType(tab);
     slot.dataset.kind = tab.kind;
     const select = document.createElement('button');
     select.className = 'tab-select';
@@ -178,7 +153,7 @@ function renderTabs() {
     select.setAttribute('aria-label', tab.label);
     const icon = document.createElement('span');
     icon.className = 'tab-icon';
-    icon.textContent = tab.kind === 'data' ? '{}' : '◇';
+    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : '◇';
     select.append(icon);
     const label = document.createElement('span');
     label.textContent = tab.label;
@@ -202,58 +177,61 @@ function renderTabs() {
   }
 }
 
-function activateFocus(tab) {
-  if (!tab || active === tab) return;
-  active = tab;
-  editorPane.className = tab.kind === 'code' ? 'editor-pane selected' : 'editor-pane';
-  dataPane.className = tab.kind === 'data' ? 'data-pane selected' : 'data-pane';
-  updateLineCount(tab.kind === 'data' ? dataEditor : editor);
-  renderTabs();
+function tabType(tab) {
+  return tab.kind === 'data' ? 'json-data' :
+    (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
 function activateTab(tab) {
-  active = tab;
-  const source = tab.kind === 'data' ? dataEditor : editor;
-  if (tab.kind === 'data') {
-    selectedData = tab;
-    dataTitle.textContent = tab.label;
-    dataHint.textContent = 'JSON-Daten · im Programm als ' + tab.binding + ' verfügbar';
+  if (!tab) {
+    active = null;
+    editor.value = '';
+    editor.disabled = true;
+    editorTitle.textContent = 'Kein Tab';
+    editorHint.textContent = 'New window öffnet einen Tab';
+    byId('run').disabled = true;
+    byId('format-code').disabled = true;
+    byId('save').disabled = true;
+    byId('open').disabled = true;
+    byId('to-nice').disabled = true;
+    byId('to-fjson').disabled = true;
   } else {
-    selectedCode = tab;
+    active = tab;
+    editor.disabled = false;
     editorTitle.textContent = tab.label;
-    editorHint.textContent = (tab.language === 'nice' ? 'fjnice' : 'FJSON') + ' · Strg/⌘+Enter zum Ausführen';
+    editorHint.textContent = tabType(tab) + (tab.binding ? ' · ' + tab.binding + ' · Run validiert und bindet JSON' : ' · Strg/⌘+Enter zum Ausführen');
+    editor.value = tab.content;
+    editor.scrollTop = tab.scrollTop ?? 0;
+    editor.scrollLeft = tab.scrollLeft ?? 0;
+    editor.selectionStart = tab.cursor ?? 0;
+    editor.selectionEnd = tab.cursor ?? 0;
+    byId('run').disabled = false;
+    byId('format-code').disabled = false;
+    byId('save').disabled = false;
+    byId('open').disabled = false;
+    byId('to-nice').disabled = tab.kind === 'data' || tab.language === 'nice';
+    byId('to-fjson').disabled = tab.kind === 'data' || tab.language !== 'nice';
   }
-  source.value = tab.content;
-  source.scrollTop = 0;
-  source.scrollLeft = 0;
-  editorPane.className = active === selectedCode ? 'editor-pane selected' : 'editor-pane';
-  dataPane.className = active === selectedData ? 'data-pane selected' : 'data-pane';
   bindingInfo.textContent = dataBindings();
   renderTabs();
-  if (tab.kind === 'data') updateData();
-  else updateCode();
-  updateLineCount(source);
+  updateCode();
 }
 
 function addTab(kind, initial = false, language = 'json') {
-  const number = kind === 'code' ? ++codeCount : ++dataCount;
+  const type = tabType({kind,language});
+  const number = (tabCounts.get(type) ?? 0) + 1;
+  tabCounts.set(type,number);
+  const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
-    id: nextId++,
-    kind,
-    language: kind === 'code' ? language : 'json',
-    label: kind === 'data' ? (number === 1 ? 'Daten' : 'Daten ' + number) :
-      (number === 1 ? 'Input' : 'Input ' + number),
-    binding: kind === 'data' ? '@data' + (number === 1 ? '' : number) : null,
-    content: kind === 'data' ? (number === 1
-      ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+    id: nextId++, kind, language: kind === 'data' ? 'json' : language,
+    label: type + (number === 1 ? '' : ' ' + number),
+    binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
+    content: kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+      kind === 'shell' ? (language === 'nice' ? '1 .+. 2' : '["@plus", 1, 2]') :
+      language === 'nice' ? 'map(x -> x .*. x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
-    filename: null,
-    dirty: false,
+    filename: null, dirty: false, module: null,
   };
-  if (kind === 'code' && language === 'nice') {
-    tab.label = 'fjnice ' + number;
-    tab.content = 'map(x -> x .*. x, range(5))';
-  }
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -263,14 +241,10 @@ function addTab(kind, initial = false, language = 'json') {
 function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
-  const previousActive = active;
   tabs.splice(index, 1);
   if (tab.binding) interpreter.global.values.delete(tab.binding);
-  if (tab === selectedCode || tab === selectedData) {
-    const replacement = tabs.find(item => item.kind === tab.kind) ?? addTab(tab.kind);
-    activateTab(replacement);
-  } else renderTabs();
-  if (previousActive !== tab && tabs.includes(previousActive)) activateFocus(previousActive);
+  if (tab === active) activateTab(tabs[Math.min(index, tabs.length - 1)] ?? null);
+  else renderTabs();
   bindingInfo.textContent = dataBindings();
 }
 
@@ -328,30 +302,26 @@ function evaluateStudio(source, language) {
   return language === 'nice' ? interpreter.run(JSON.stringify(translateNice(source))) : interpreter.run(source);
 }
 function runActive() {
-  if (!selectedCode) return;
+  const tab = active;
+  if (!tab) return;
+  if (tab.kind !== 'data' && !tab.content.trim()) return;
   try {
-    if (selectedCode.module === 'j' && !moduleLoader.loaded.has('j'))
-      moduleLoader.load('["@import","j"]');
-    bindDataTabs();
-    const result = evaluateStudio(selectedCode.content, selectedCode.language);
-    appendOutput(selectedCode, format(result), false);
-    setStatus(selectedCode.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
+    let result;
+    if (tab.kind === 'data') {
+      // A data tab is never evaluated as FJSON, even if it contains @ names.
+      result = parseJson(tab.content);
+      interpreter.eval({[tab.binding]: ['@quote', result]});
+      setStatus(tab.binding + ' validiert und gebunden');
+    } else {
+      if (tab.module === 'j' && !moduleLoader.loaded.has('j'))
+        moduleLoader.load('["@import","j"]');
+      bindDataTabs();
+      result = evaluateStudio(tab.content, tab.language);
+      setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
+    }
+    appendOutput(tab, format(result), false);
   } catch (error) {
-    appendOutput(selectedCode, error.name + ': ' + error.message, true);
-    setStatus(error.name + ': ' + error.message, true);
-  }
-}
-
-function runShell() {
-  if (!shellSource.value.trim()) return;
-  const shell = { label: 'Shell', binding: null };
-  try {
-    bindDataTabs();
-    const result = evaluateStudio(shellSource.value, byId('shell-language').value);
-    appendOutput(shell, format(result), false);
-    setStatus('Shell ausgeführt · ' + interpreter.steps + ' Schritte');
-  } catch (error) {
-    appendOutput(shell, error.name + ': ' + error.message, true);
+    appendOutput(tab, error.name + ': ' + error.message, true);
     setStatus(error.name + ': ' + error.message, true);
   }
 }
@@ -360,7 +330,7 @@ function saveActive() {
   if (!active) return;
   const filename = active.filename ??
     (active.kind === 'data' ? active.binding.slice(1) + '.json' :
-      'input' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
+      tabType(active) + '-' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
   const url = URL.createObjectURL(new Blob([active.content], { type: active.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
@@ -374,25 +344,23 @@ function saveActive() {
 }
 
 async function openFile() {
-  const file = fileInput.files?.[0];
-  if (!file || !active) return;
+  const file = fileInput.files?.[0], tab = active;
+  if (!file || !tab) return;
   try {
     const text = await file.text();
-    const nice = active.kind === 'code' && /\.(?:fjn|fjnice)$/i.test(file.name);
-    if (nice) translateNice(text); else parseJson(text);
-    active.language = nice ? 'nice' : 'json';
-    active.module = null;
-    active.content = text;
-    active.filename = file.name;
-    active.label = file.name;
-    active.dirty = false;
-    activateTab(active);
+    if (!tabs.includes(tab)) return;
+    if (tab.language === 'nice') translateNice(text); else parseJson(text);
+    tab.module = null;
+    tab.content = text;
+    tab.filename = file.name;
+    tab.label = file.name;
+    tab.dirty = false;
+    activateTab(tab);
     setStatus(file.name + ' geladen');
   } catch (error) {
     setStatus(error.name + ': ' + error.message, true);
-    appendOutput(active, error.name + ': ' + error.message, true);
-  }
-  fileInput.value = '';
+    appendOutput(tab, error.name + ': ' + error.message, true);
+  } finally { fileInput.value = ''; }
 }
 
 function clearOutput() {
@@ -416,7 +384,7 @@ function setOutputHeight(height) {
 splitter.addEventListener('pointerdown', event => {
   drag = {
     y: event.clientY,
-    height: lowerPane.getBoundingClientRect().height || outputHeight,
+    height: byId('output-pane').getBoundingClientRect().height || outputHeight,
   };
   splitter.className = 'splitter dragging';
   splitter.setPointerCapture?.(event.pointerId);
@@ -438,82 +406,25 @@ splitter.addEventListener('keydown', event => {
   }
 });
 
-function setShellWidth(width) {
-  const max = Math.max(120, lowerPane.getBoundingClientRect().width - 127);
-  shellWidth = Math.max(120, Math.min(max, Math.round(width)));
-  lowerPane.style.setProperty('--shell-width', shellWidth + 'px');
-  columnSplitter.setAttribute('aria-valuemax', String(max));
-  columnSplitter.setAttribute('aria-valuenow', String(shellWidth));
+function newTab(kind, language = 'json') {
+  closeMenu(newMenuContent,newMenuButton);
+  return addTab(kind,false,language);
 }
-
-function setCodeWidth(width) {
-  const max = Math.max(120, topPane.getBoundingClientRect().width - 127);
-  codeWidth = Math.max(120, Math.min(max, Math.round(width)));
-  topPane.style.setProperty('--code-width', codeWidth + 'px');
-  editorSplitter.setAttribute('aria-valuemax', String(max));
-  editorSplitter.setAttribute('aria-valuenow', String(codeWidth));
-}
-
-editorSplitter.addEventListener('pointerdown', event => {
-  editorDrag = {
-    x: event.clientX,
-    width: editorPane.getBoundingClientRect().width || codeWidth,
-  };
-  editorSplitter.className = 'column-splitter dragging';
-  editorSplitter.setPointerCapture?.(event.pointerId);
-});
-editorSplitter.addEventListener('pointermove', event => {
-  if (editorDrag) setCodeWidth(editorDrag.width + event.clientX - editorDrag.x);
-});
-for (const name of ['pointerup', 'pointercancel']) {
-  editorSplitter.addEventListener(name, event => {
-    editorDrag = null;
-    editorSplitter.className = 'column-splitter';
-    editorSplitter.releasePointerCapture?.(event.pointerId);
-  });
-}
-editorSplitter.addEventListener('keydown', event => {
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    setCodeWidth(codeWidth + (event.key === 'ArrowRight' ? 24 : -24));
-  }
-});
-
-columnSplitter.addEventListener('pointerdown', event => {
-  columnDrag = {
-    x: event.clientX,
-    width: shellPane.getBoundingClientRect().width || shellWidth,
-  };
-  columnSplitter.className = 'column-splitter dragging';
-  columnSplitter.setPointerCapture?.(event.pointerId);
-});
-columnSplitter.addEventListener('pointermove', event => {
-  if (columnDrag) setShellWidth(columnDrag.width + event.clientX - columnDrag.x);
-});
-for (const name of ['pointerup', 'pointercancel']) {
-  columnSplitter.addEventListener(name, event => {
-    columnDrag = null;
-    columnSplitter.className = 'column-splitter';
-    columnSplitter.releasePointerCapture?.(event.pointerId);
-  });
-}
-columnSplitter.addEventListener('keydown', event => {
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    setShellWidth(shellWidth + (event.key === 'ArrowRight' ? 24 : -24));
-  }
-});
-
-byId('new-code').addEventListener('click', () => addTab('code'));
-byId('new-nice').addEventListener('click', () => addTab('code', false, 'nice'));
-byId('shell-language').addEventListener('change', updateShell);
+byId('new-code').addEventListener('click', () => newTab('code'));
+byId('new-nice').addEventListener('click', () => newTab('code','nice'));
+byId('new-data').addEventListener('click', () => newTab('data'));
+byId('new-shell').addEventListener('click', () => newTab('shell'));
+byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
+closeMenu(newMenuContent,newMenuButton);
+newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
-    const from = selectedCode;
+    const from = active;
+    if (!from || from.kind === 'data') return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content))) : coreToNice(parseJson(from.content));
-    const tab = addTab('code', false, nice ? 'json' : 'nice');
+    const tab = addTab(from.kind, false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
     tab.dirty = true;
@@ -526,14 +437,13 @@ byId('to-nice').addEventListener('click', () => convertCode('nice'));
 byId('to-fjson').addEventListener('click', () => convertCode('json'));
 byId('format-code').addEventListener('click', () => {
   try {
-    const tab = active ?? selectedCode;
+    const tab = active;
+    if (!tab) return;
     tab.content = tab.language === 'nice' ? formatNice(tab.content) : formatFjson(tab.content);
     tab.dirty = true; activateTab(tab); setStatus('Quelltext formatiert');
   } catch(error) { setStatus(error.name + ': ' + error.message, true); }
 });
-byId('new-data').addEventListener('click', () => addTab('data'));
 byId('run').addEventListener('click', runActive);
-byId('run-shell').addEventListener('click', runShell);
 byId('open').addEventListener('click', () => fileInput.click());
 byId('save').addEventListener('click', saveActive);
 byId('clear-output').addEventListener('click', clearOutput);
@@ -552,6 +462,7 @@ function closeMenu(content, button) {
 function toggleMenu(content, button) {
   const opening = content.hidden;
   for (const [otherContent, otherButton] of [
+    [newMenuContent, newMenuButton],
     [codeMenuContent, codeMenuButton],
     [shellMenuContent, shellMenuButton],
     [tutorialMenuContent, tutorialMenuButton],
@@ -589,7 +500,7 @@ function loadDemoData(preset) {
 
 function loadLesson(item) {
   if (item.niceSource !== undefined) {
-    const tab = selectedCode?.language === 'nice' ? selectedCode : addTab('code', false, 'nice');
+    const tab = active?.kind === 'code' && active.language === 'nice' ? active : addTab('code', false, 'nice');
     if (item.niceData) {
       const data = tabs.find(t => t.binding === '@data') ?? addTab('data');
       data.content = formatFjson(item.niceData); data.dirty = true; activateTab(data);
@@ -599,7 +510,7 @@ function loadLesson(item) {
     setStatus(item.title + ' geladen' + (item.niceData ? ' · @data ersetzt' : ''));
     return;
   }
-  const code = selectedCode ?? addTab('code');
+  const code = active?.kind === 'code' ? active : tabs.find(tab=>tab.kind==='code') ?? addTab('code');
   loadDemoData(item.data);
   code.content = code.language === 'nice' ? coreToNice(lessonSource(item)) : formatExample(lessonSource(item));
   code.module = item.module ?? null;
@@ -610,13 +521,16 @@ function loadLesson(item) {
 }
 
 function loadSnippet(item) {
+  const shell = active?.kind === 'shell' ? active :
+    tabs.find(tab => tab.kind === 'shell' && tab.language === (active?.language ?? 'json')) ??
+    addTab('shell',false,active?.language ?? 'json');
   loadDemoData(item.data);
-  shellSource.value = byId('shell-language')?.value === 'nice' ? coreToNice(item.source) : formatExample(item.source);
-  updateShell();
+  shell.content = shell.language === 'nice' ? coreToNice(item.source) : formatExample(item.source);
+  shell.dirty = true;
+  activateTab(shell);
   closeMenu(shellMenuContent, shellMenuButton);
-  setStatus(item.title + ' in die Shell eingefügt' +
-    (item.data ? ' · @data ersetzt' : ''));
-  shellSource.focus?.();
+  setStatus(item.title + ' in die Shell eingefügt' + (item.data ? ' · @data ersetzt' : ''));
+  editor.focus?.();
 }
 
 function fillMenu(content, groups, itemsKey, onChoose) {
@@ -672,73 +586,47 @@ byId('tutorial-run').addEventListener('click', () => {
   runActive();
 });
 document.addEventListener?.('click', event => {
+  if (!newMenu.contains(event.target)) closeMenu(newMenuContent,newMenuButton);
   if (!codeMenu.contains(event.target)) closeMenu(codeMenuContent, codeMenuButton);
   if (!shellMenu.contains(event.target)) closeMenu(shellMenuContent, shellMenuButton);
   if (!tutorialMenu.contains(event.target)) closeMenu(tutorialMenuContent, tutorialMenuButton);
 });
 document.addEventListener?.('keydown', event => {
   if (event.key === 'Escape') {
+    closeMenu(newMenuContent,newMenuButton);
     closeMenu(codeMenuContent, codeMenuButton);
     closeMenu(shellMenuContent, shellMenuButton);
     closeMenu(tutorialMenuContent, tutorialMenuButton);
     tutorialPanel.hidden = true;
   }
 });
+function rememberEditorPosition() {
+  if (!active) return;
+  active.scrollTop = editor.scrollTop;
+  active.scrollLeft = editor.scrollLeft;
+  active.cursor = editor.selectionStart ?? 0;
+}
 editor.addEventListener('input', () => {
-  selectedCode.content = editor.value;
-  selectedCode.dirty = true;
-  activateFocus(selectedCode);
+  if (!active) return;
+  active.content = editor.value;
+  active.dirty = true;
+  rememberEditorPosition();
   updateCode();
   renderTabs();
 });
-dataEditor.addEventListener('input', () => {
-  selectedData.content = dataEditor.value;
-  selectedData.dirty = true;
-  activateFocus(selectedData);
-  updateData();
-  renderTabs();
+for (const event of ['scroll','click','keyup']) editor.addEventListener(event, () => {
+  rememberEditorPosition(); updateCode();
 });
-editor.addEventListener('scroll', updateCode);
-editor.addEventListener('click', () => { activateFocus(selectedCode); updateCode(); });
-editor.addEventListener('keyup', updateCode);
-dataEditor.addEventListener('scroll', updateData);
-dataEditor.addEventListener('click', () => { activateFocus(selectedData); updateData(); });
-dataEditor.addEventListener('keyup', updateData);
 editor.addEventListener('keydown', event => {
-  activateFocus(selectedCode);
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault();
-    runActive();
+    event.preventDefault(); runActive();
   } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault();
-    saveActive();
-  }
-});
-dataEditor.addEventListener('keydown', event => {
-  activateFocus(selectedData);
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault();
-    runActive();
-  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault();
-    saveActive();
-  }
-});
-
-shellSource.addEventListener('input', updateShell);
-shellSource.addEventListener('scroll', updateShell);
-shellSource.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault();
-    runShell();
+    event.preventDefault(); saveActive();
   }
 });
 
 addTab('code', true);
 addTab('data', true);
+addTab('shell', true);
 activateTab(tabs[0]);
-shellSource.value = '["@plus", 1, 2]';
-updateShell();
-setShellWidth(shellPane.getBoundingClientRect().width || shellWidth);
-setCodeWidth(editorPane.getBoundingClientRect().width || codeWidth);
 setStatus('Bereit');

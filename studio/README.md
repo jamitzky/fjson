@@ -4,9 +4,9 @@ Die gemeinsame IDE befindet sich in [`web/`](../web/). Der fjnice-Compiler in [`
 
 ## Benutzung
 
-- **＋ FJSON**: nativer JSON-Code, **＋ fjnice**: lesbare Schreibweise.
+- **New window**: genau fünf Tab-Typen (`json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`).
 - **FJSON → fjnice** und **fjnice → FJSON**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
-- Shell-Sprache unabhängig wählen. Globale Deklarationen sind in beiden Sprachen sichtbar; Daten-Tabs bleiben JSON.
+- Code, Daten und Shell teilen sich einen Editor; Ergebnisse bleiben darunter. **Run** führt den aktiven Tab aus; JSON-Daten werden nur validiert und gebunden. Globale Deklarationen sind in beiden Sprachen sichtbar.
 - `.fjn` und `.fjnice` für fjnice, `.json` für FJSON/Daten. Bestehende Beispiele und das Tutorial bleiben verfügbar.
 
 ```text
@@ -101,4 +101,4 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 59 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 59 Einträge; die [44 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Unter 800 CSS-Pixeln werden die Panels vertikal angeordnet.
+Das Studio bietet 59 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 59 Einträge; die [44 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Auf Desktop und Smartphone sind nur der ausgewählte Eingabetab und das darunterliegende Ergebnisfenster sichtbar.

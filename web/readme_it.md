@@ -10,11 +10,9 @@ Il [manifesto](DESIGN-MANIFEST.md) richiede un unico HTML offline senza capacit�
 
 ## FJSON e fjnice
 
-**＋ FJSON** e **＋ fjnice** creano schede di codice; **＋ Daten** crea schede dati. Le due sintassi condividono la stessa sessione dell’interprete. La shell ha un proprio selettore del linguaggio. **Formatieren** formatta il codice; **FJSON → fjnice** e **fjnice → FJSON** traducono in una nuova scheda senza modificare l’originale. I file `.fjn` e `.fjnice` contengono fjnice; i dati rimangono JSON.
+**New window** offre esattamente cinque tipi: `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`. La scheda attiva occupa l’unico editor; i risultati rimangono sotto, sia su desktop sia su smartphone. Il divisore orizzontale è regolabile. **Run** (Ctrl/⌘+Invio) esegue la scheda codice o shell attiva; nelle schede dati convalida e associa il JSON senza valutarlo. Le schede iniziali sono fjson, json-data e fjson-shell. Tutte condividono la sessione. La prima scheda dati è associata a `@data`, le successive a `@data2`, `@data3` ecc. Chiudendo una scheda si rimuove il binding. I dati aperti vengono associati prima di ogni esecuzione. Formatieren formatta la scheda attiva; la conversione apre una nuova scheda codice o shell. Aprire/salvare usa il tipo attivo; `.fjn` e `.fjnice` contengono fjnice, i dati restano JSON. Ctrl/⌘+S salva la scheda. Il reset cancella sessione e output. I file sono gestiti dal browser, senza concedere autorizzazioni di sistema a FJ@.
 
-Sotto 800 pixel CSS, i pannelli di codice, dati, shell e risultati sono impilati verticalmente in una pagina scorrevole. **Doku** e **Handbuch** offrono documentazione ricercabile e un manuale offline.
-
-Alle 73 lezioni FJSON originali si aggiungono 59 esempi fjnice, tra cui oggetti JSON calcolati, pipeline e autodescrizione. Restano disponibili i 43 passi del tutorial e gli 11 frammenti shell.
+Restano disponibili offline 73 lezioni FJSON, 59 esempi fjnice, 43 passi del tutorial, 11 frammenti shell, Doku e Handbuch. I frammenti sono caricati in una scheda shell senza eseguirli. Gli esempi possono sostituire `@data` con i dati Fred o i riferimenti. Il registro condiviso e il compilatore Python sono descritti nella [guida fjnice](../studio/README.md). Core 0.3 rimane invariato.
 
 ```text
 {"x": 1 .+. 1}
@@ -22,33 +20,7 @@ Alle 73 lezioni FJSON originali si aggiungono 59 esempi fjnice, tra cui oggetti 
 
 `{"x": 2}`
 
-Il [registro delle funzioni condiviso](../fjson/function_registry.json) descrive 59 forme del core e funzioni di libreria. `doku()`, `doku("map")` e `doku("suche", "liste")` funzionano in entrambi gli interpreti. Le nuove funzioni includono `sum`, `product`, `at`, `fold1`, `textlength` e `divexact`. Il compilatore Python e i 44 casi di conformità comuni sono descritti nella [guida fjnice](../studio/README.md). Core 0.3 rimane invariato; i metadati non concedono permessi e non sono una prova formale.
-
-## File unico per l’uso offline
-
-[fjson-studio.html](fjson-studio.html) contiene l’intero interprete JavaScript, l’IDE e il CSS. Scaricare questo solo file e aprirlo nel browser locale. Non servono server o Internet.
-
-L’area di lavoro mostra codice a sinistra e dati a destra, con un divisore trascinabile. Le schede codice cambiano solo l’editor sinistro; quelle dati solo il destro. Esegui valuta il codice visibile con tutte le schede dati aperte. Apri e Salva agiscono sull’ultima scheda selezionata.
-
-Le schede iniziali sono Input e Daten (dati). I pulsanti ＋ FJSON, ＋ fjnice e ＋ Daten ne creano altre. La prima scheda dati è disponibile come `@data`, le successive come `@data2`, `@data3` ecc. I nomi rimangono associati alle schede; chiudendole si rimuove il binding. Incollare i dati o caricare un JSON locale. Tutte le schede dati aperte vengono associate nuovamente a ogni esecuzione.
-
-Con i dati `{"answer": 41}`, eseguire:
-
-```json
-["@plus", ["@get", "@data", "answer"], 1]
-```
-
-Il risultato è 42. `@get` legge una chiave o un indice di array; `@length` conta gli elementi. Dati JSON non validi interrompono la valutazione con un errore. L’evidenziazione distingue identificatori, stringhe, numeri e punteggiatura JSON.
-
-Usare `@matcho`, `@membero` e `@patho` per interrogare dati annidati. Gli esempi di [LOGIC_JSON.md](../LOGIC_JSON.md) funzionano con i dati caricati in `@data`.
-
-Il menu Beispiele contiene 73 lezioni in otto categorie espandibili: basi JSON, funzioni, flusso di controllo, aritmetica, intervalli e liste, logica, query su grafi e composizione J. Shell-Snippets inserisce undici espressioni brevi senza eseguirle. Tutorial propone 43 passi su basi, funzioni, dati, query relazionali, grafi, moduli e composizione J. Ogni passo spiega il tema, permette di navigare e caricare ed eseguire l’esempio. I testi sono inclusi offline.
-
-Gli esempi J caricano la [libreria J](../J_MODULE.md) nella sessione comune, anche dopo il reset. [SHOWCASE.md](../SHOWCASE.md) spiega le operazioni aritmetiche e sulle liste. Gli esempi lunghi includono una dichiarazione eseguibile `@kommentar`. Liste e oggetti semplici occupano una riga; le espressioni annidate sono indentate.
-
-Gli esempi Fred e di riferimenti caricano automaticamente i dati in `@data`. [fred.json](../examples/fred.json) e [graph_refs.json](../examples/graph_refs.json) sono incorporati nell’HTML offline. Salvare prima le modifiche alla scheda dati, se necessario.
-
-Code ausführen o Ctrl/⌘+Invio esegue il codice a sinistra con i dati a destra. La shell in basso a sinistra ha un pulsante e una scorciatoia Ctrl/⌘+Invio propri. Risultati ed errori compaiono in basso a destra. I divisori orizzontale e verticale regolano altezza e larghezza di shell e risultati; si possono trascinare o usare con le frecce. La toolbar apre un JSON locale nella scheda attiva, salva la scheda e resetta la sessione. Ctrl/⌘+S salva la scheda attiva. Le dichiarazioni globali persistono fino al reset. Apertura e salvataggio avvengono tramite il browser; i programmi FJ@ non ottengono capacità di accesso ai file.
+[fjson-studio.html](fjson-studio.html) · [README](README.md) · [SHOWCASE](../SHOWCASE.md)
 
 ## Sorgenti e sviluppo
 

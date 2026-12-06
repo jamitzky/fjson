@@ -12,15 +12,22 @@
     <header class="titlebar">
       <div class="brand"><span class="brand-mark">fj@</span><strong>fjson Studio</strong></div>
       <nav class="menu" aria-label="Datei und Tabs">
-        <button id="new-code" type="button" title="Neuer FJSON-Code-Tab">＋ FJSON</button>
-        <button id="new-nice" type="button" title="Neuer fjnice-Code-Tab">＋ fjnice</button>
-        <button id="new-data" type="button" title="Neuer Daten-Tab">＋ Daten</button>
+        <div id="new-menu" class="showcase-menu">
+          <button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">＋ New window ▾</button>
+          <div id="new-menu-content" class="menu-popup new-popup" hidden>
+            <button id="new-data" type="button">json-data</button>
+            <button id="new-code" type="button">fjson</button>
+            <button id="new-nice" type="button">fjnice</button>
+            <button id="new-shell" type="button">fjson-shell</button>
+            <button id="new-nice-shell" type="button">fjnice-shell</button>
+          </div>
+        </div>
       </nav>
       <span class="title-note">JSON-Sprachkern · lokal</span>
     </header>
 
     <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
-      <button id="run" class="run-button" type="button" title="Code links mit den Daten rechts ausführen (Strg/⌘+Enter)">▶ Code ausführen</button>
+      <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
       <button id="format-code" type="button" title="Aktiven Quelltext formatieren">Formatieren</button>
       <button id="to-nice" type="button" title="FJSON in neuem fjnice-Tab übersetzen">FJSON → fjnice</button>
       <button id="to-fjson" type="button" title="fjnice in neuem FJSON-Tab übersetzen">fjnice → FJSON</button>
@@ -72,65 +79,25 @@
     <div id="tabs" class="tabs" role="tablist" aria-label="Offene Dateien"></div>
 
     <main id="workarea" class="workarea">
-      <div id="top-pane" class="top-pane">
-        <section id="editor-pane" class="editor-pane" aria-labelledby="editor-title">
-          <div class="pane-header">
-            <span id="editor-title">Input</span>
-            <span id="editor-hint">Code · Strg/⌘+Enter zum Ausführen</span>
-          </div>
-          <div class="editor-wrap">
-            <pre id="highlight" class="highlight" aria-hidden="true"></pre>
-            <label class="sr-only" for="source">Code-Editor</label>
-            <textarea id="source" spellcheck="false" autocapitalize="off"
-              autocomplete="off" autocorrect="off" aria-describedby="editor-hint"></textarea>
-          </div>
-        </section>
-
-        <div id="editor-splitter" class="column-splitter" role="separator" tabindex="0"
-          aria-label="Breite von Code und Daten ändern" aria-orientation="vertical"
-          aria-valuemin="120" aria-valuemax="700" aria-valuenow="500"
-          title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
-
-        <section id="data-pane" class="data-pane" aria-labelledby="data-title">
-          <div class="pane-header">
-            <span id="data-title">Daten</span>
-            <span id="data-hint">JSON-Daten · @data</span>
-          </div>
-          <div class="editor-wrap">
-            <pre id="data-highlight" class="highlight" aria-hidden="true"></pre>
-            <label class="sr-only" for="data-source">Daten-Editor</label>
-            <textarea id="data-source" spellcheck="false" autocapitalize="off"
-              autocomplete="off" autocorrect="off" aria-describedby="data-hint"></textarea>
-          </div>
-        </section>
-      </div>
+      <section id="editor-pane" class="editor-pane" aria-labelledby="editor-title">
+        <div class="pane-header">
+          <span id="editor-title">fjson</span>
+          <span id="editor-hint">Strg/⌘+Enter</span>
+        </div>
+        <div class="editor-wrap">
+          <pre id="highlight" class="highlight" aria-hidden="true"></pre>
+          <label class="sr-only" for="source">Aktiver Tab</label>
+          <textarea id="source" spellcheck="false" autocapitalize="off"
+            autocomplete="off" autocorrect="off" aria-describedby="editor-hint"></textarea>
+        </div>
+      </section>
 
       <div id="splitter" class="splitter" role="separator" tabindex="0"
         aria-label="Größe der Ausgabe ändern" aria-orientation="horizontal"
         aria-valuemin="100" aria-valuemax="500" aria-valuenow="230"
         title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
 
-      <div id="lower-pane" class="lower-pane">
-        <section id="shell-pane" class="shell-pane" aria-label="Shell-Eingabe">
-          <div class="output-header">
-            <div class="output-title"><strong>SHELL</strong><select id="shell-language" aria-label="Shell-Sprache"><option value="json">FJSON</option><option value="nice">fjnice</option></select></div>
-            <button id="run-shell" type="button" title="Shell ausführen (Strg/⌘+Enter)">▶ Ausführen</button>
-          </div>
-          <div class="editor-wrap shell-editor">
-            <pre id="shell-highlight" class="highlight" aria-hidden="true"></pre>
-            <label class="sr-only" for="shell-source">Shell-Ausdruck</label>
-            <textarea id="shell-source" spellcheck="false" autocapitalize="off"
-              autocomplete="off" autocorrect="off"></textarea>
-          </div>
-          <div class="shell-help">Strg/⌘+Enter · gemeinsame Interpreter-Sitzung</div>
-        </section>
-
-        <div id="column-splitter" class="column-splitter" role="separator" tabindex="0"
-          aria-label="Breite von Shell und Ergebnis ändern" aria-orientation="vertical"
-          aria-valuemin="180" aria-valuemax="700" aria-valuenow="380"
-          title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
-
-        <section id="output-pane" class="output-pane" aria-label="Ergebnis und Ausgabe">
+      <section id="output-pane" class="output-pane" aria-label="Ergebnis und Ausgabe">
           <div class="output-header">
             <div class="output-title"><strong>ERGEBNIS</strong><span id="output-count">0 Einträge</span></div>
             <button id="clear-output" type="button">Ausgabe leeren</button>
@@ -138,8 +105,7 @@
           <div id="output" class="output" role="log" aria-live="polite">
             <p class="empty-output">Ausführen zeigt Ergebnisse und Fehler hier an.</p>
           </div>
-        </section>
-      </div>
+      </section>
     </main>
 
     <footer class="statusbar">

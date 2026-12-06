@@ -4,6 +4,7 @@ This contract applies to the browser IDE, not the Python host adapter or the lan
 
 - **One HTML file.** The complete IDE, interpreter, module loader, embedded libraries, canonical registry snapshot, fjnice compiler, examples, datasets, tutorial, handbook and CSS must be available as `fjson-studio.html`. Development remains modular; the build uses `web/build-standalone.mjs`.
 - **Offline first.** Opening the isolated HTML using `file://` must not require a web server, Node, Python, CDN, account, API key or network request. User-initiated local file open/save through browser UI is allowed.
+- **Unified workspace.** Exactly five input tab types share one visible editor; the result panel remains below it at all viewport widths. One toolbar Run action targets the active tab; data tabs are validated and bound, never evaluated as programs.
 - **Single runtime.** The IDE uses the existing JS reference interpreter and module loader; no fork of language semantics for the website.
 - **Default deny.** Publishing the IDE must not grant FJ@ programs filesystem, process or network capabilities. See [SECURITY.md](../SECURITY.md) for the broader host security model. The distribution contract is not a proof of interpreter isolation.
 - **Reproducible distribution.** Build from the checked-out source, verify the generated registry against its canonical JSON source, run shared Python/JS fjnice conformance, module, example and IDE tests, audit the resulting single HTML and exercise it in an isolated offline Chromium session. Publish only successful main builds.

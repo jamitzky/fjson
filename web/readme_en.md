@@ -10,11 +10,9 @@ The [design manifest](DESIGN-MANIFEST.md) requires one offline HTML file without
 
 ## FJSON and fjnice
 
-Create code tabs with **＋ FJSON** or **＋ fjnice**, and data tabs with **＋ Daten**. Both syntaxes share the same interpreter session. The shell has its own language selector. **Formatieren** formats the selected source; **FJSON → fjnice** and **fjnice → FJSON** translate into a new tab, preserving the original. Files ending in `.fjn` or `.fjnice` contain fjnice; data files remain JSON.
+**New window** offers exactly five input types: `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`. The active tab occupies the single editor; results always remain below it. The horizontal divider is adjustable. The layout is the same on desktop and phones. **Run** (Ctrl/⌘+Enter) executes the active code or shell tab; in a data tab it validates and binds JSON without evaluating it. The initial tabs are fjson, json-data and fjson-shell. All tabs share one interpreter session. The first data tab is bound to `@data`, subsequent tabs to `@data2`, `@data3`, etc. Closing a data tab removes its binding. All open data tabs are rebound before program execution. Formatieren formats the active tab; the conversion buttons open a new code or shell tab. Open/Save use the active tab type; `.fjn` and `.fjnice` contain fjnice, data remains JSON. Ctrl/⌘+S saves the active tab. Reset clears the interpreter and output. File operations happen in the browser UI, not via FJ@ host capabilities.
 
-Below 800 CSS pixels, code, data, shell and output are stacked vertically on a scrollable page. **Doku** and **Handbuch** provide searchable documentation and a handbook offline.
-
-The 73 original FJSON lessons are supplemented by 59 fjnice examples, including computed JSON objects, pipelines and self-description. The 43 tutorial steps and 11 shell snippets remain.
+The 73 original FJSON lessons and 59 fjnice examples, 43 tutorial steps, 11 shell snippets, searchable documentation (Doku) and handbook (Handbuch) remain available offline. Shell snippets load into a shell tab without executing. Examples may replace `@data` with the Fred or reference dataset. The shared registry and Python compiler are described in the [fjnice guide](../studio/README.md). Core 0.3 is unchanged.
 
 ```text
 {"x": 1 .+. 1}
@@ -22,33 +20,7 @@ The 73 original FJSON lessons are supplemented by 59 fjnice examples, including 
 
 `{"x": 2}`
 
-The shared [function registry](../fjson/function_registry.json) describes 59 core forms and library functions. `doku()`, `doku("map")` and `doku("suche", "liste")` work in both runtimes. New library functions include `sum`, `product`, `at`, `fold1`, `textlength` and `divexact`. The Python compiler and 44 common conformance cases are documented in the [fjnice guide](../studio/README.md). Core 0.3 is unchanged; registry metadata is not a capability grant or formal proof.
-
-## Single file for offline use
-
-[fjson-studio.html](fjson-studio.html) contains the entire JavaScript interpreter, IDE and CSS. Download this single file and open it locally in your browser. No server or internet connection is required.
-
-The workspace opens with code on the left and data on the right, both visible at once, with a draggable divider. Code tabs change only the left editor; data tabs change only the right. Run evaluates the visible code with all open data tabs. Open and Save apply to the most recently selected tab.
-
-The initial tabs are Input and Data (Daten). The ＋ FJSON, ＋ fjnice and ＋ Daten buttons create additional tabs. The first data tab is available as `@data`, subsequent ones as `@data2`, `@data3`, etc. Names remain attached to their tabs; closing a tab removes its binding. Paste data or load a local JSON file. All open data tabs are rebound on each execution.
-
-For data `{"answer": 41}`, run:
-
-```json
-["@plus", ["@get", "@data", "answer"], 1]
-```
-
-The result is 42. `@get` reads an object key or array index; `@length` counts entries. Invalid JSON data stops execution with an error. Syntax highlighting distinguishes identifiers, strings, numbers and JSON punctuation.
-
-Use `@matcho`, `@membero` and `@patho` to query nested data. The examples in [LOGIC_JSON.md](../LOGIC_JSON.md) work with data loaded into the `@data` tab.
-
-The Examples (Beispiele) menu contains 73 lessons in eight expandable categories: JSON basics, functions, control flow, arithmetic, ranges and lists, logic, graph queries and J composition. Shell-Snippets inserts eleven short expressions without executing them. Tutorial guides you through 43 steps on basics, functions, data, relational queries, graphs, modules and J function composition. Each step explains the topic, offers navigation and can load and execute its example. The texts are embedded offline.
-
-J examples load the [J library](../J_MODULE.md) into the shared session when executed, including after a session reset. [SHOWCASE.md](../SHOWCASE.md) explains the arithmetic and list operations. Longer examples include an executable `@kommentar` declaration. Simple lists and objects occupy one line; nested expressions are indented.
-
-Fred and reference examples automatically load their datasets into `@data`. [fred.json](../examples/fred.json) and [graph_refs.json](../examples/graph_refs.json) are embedded in the offline HTML. Save previous changes to the data tab first if necessary.
-
-Run Code (Code ausführen) or Ctrl/⌘+Enter executes the code on the left with data on the right. The shell at bottom left has its own Run button and Ctrl/⌘+Enter shortcut. Results and errors appear at bottom right. The lower horizontal divider adjusts height; the vertical divider adjusts shell/result widths. Both can be dragged or operated with arrow keys. The toolbar opens a local JSON file in the active tab, saves that tab to a file and resets the interpreter session. Ctrl/⌘+S also saves the active tab. Global declarations persist until reset. File open/save happens through the browser UI; FJ@ programs do not gain filesystem capabilities.
+[fjson-studio.html](fjson-studio.html) · [README](README.md) · [SHOWCASE](../SHOWCASE.md)
 
 ## Source files and development
 
