@@ -3,6 +3,7 @@ import { fredData, refsData, showcaseGroups, shellGroups, lessonSource } from '.
 import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
+import { translateNice, coreToNice } from '../studio/fjnice.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const editor = byId('source');
@@ -79,11 +80,12 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[\[\](),|]/g;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
-function colorize(value) {
+function colorize(value, nice = false) {
   let result = '';
   let end = 0;
-  for (const match of value.matchAll(tokenPattern)) {
+  for (const match of value.matchAll(nice ? niceTokenPattern : tokenPattern)) {
     result += escapeHtml(value.slice(end, match.index));
     const token = match[0];
     let kind = 'punct';
@@ -91,7 +93,9 @@ function colorize(value) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
         token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^-?\d/.test(token)) kind = 'number';
-    else if (/^(true|false|null)$/.test(token)) kind = 'literal';
+    else if (/^(true|false|null|do|end)$/.test(token)) kind = 'literal';
+    else if (nice && token.startsWith('!')) kind = 'logic';
+    else if (nice && /^[A-Za-z_.]/.test(token)) kind = 'name';
     result += '<span class="tok-' + kind + '">' + escapeHtml(token) + '</span>';
     end = match.index + token.length;
   }
@@ -107,7 +111,7 @@ function updateLineCount(source) {
 }
 
 function updateEditor(source, colored) {
-  colored.innerHTML = colorize(source.value);
+  colored.innerHTML = colorize(source.value, source === editor && selectedCode?.language === 'nice');
   colored.scrollTop = source.scrollTop;
   colored.scrollLeft = source.scrollLeft;
   if ((source === editor && active === selectedCode) ||
@@ -143,7 +147,7 @@ function formatExample(value, depth = 0) {
 }
 
 function updateShell() {
-  shellHighlight.innerHTML = colorize(shellSource.value);
+  shellHighlight.innerHTML = colorize(shellSource.value, byId('shell-language')?.value === 'nice');
   shellHighlight.scrollTop = shellSource.scrollTop;
   shellHighlight.scrollLeft = shellSource.scrollLeft;
 }
@@ -216,7 +220,7 @@ function activateTab(tab) {
   } else {
     selectedCode = tab;
     editorTitle.textContent = tab.label;
-    editorHint.textContent = 'Code · Strg/⌘+Enter zum Ausführen';
+    editorHint.textContent = (tab.language === 'nice' ? 'fjnice' : 'FJSON') + ' · Strg/⌘+Enter zum Ausführen';
   }
   source.value = tab.content;
   source.scrollTop = 0;
@@ -230,11 +234,12 @@ function activateTab(tab) {
   updateLineCount(source);
 }
 
-function addTab(kind, initial = false) {
+function addTab(kind, initial = false, language = 'json') {
   const number = kind === 'code' ? ++codeCount : ++dataCount;
   const tab = {
     id: nextId++,
     kind,
+    language: kind === 'code' ? language : 'json',
     label: kind === 'data' ? (number === 1 ? 'Daten' : 'Daten ' + number) :
       (number === 1 ? 'Input' : 'Input ' + number),
     binding: kind === 'data' ? '@data' + (number === 1 ? '' : number) : null,
@@ -244,6 +249,10 @@ function addTab(kind, initial = false) {
     filename: null,
     dirty: false,
   };
+  if (kind === 'code' && language === 'nice') {
+    tab.label = 'fjnice ' + number;
+    tab.content = 'map(x -> x .*. x, range(5))';
+  }
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -320,7 +329,9 @@ function runActive() {
     if (selectedCode.module === 'j' && !moduleLoader.loaded.has('j'))
       moduleLoader.load('["@import","j"]');
     bindDataTabs();
-    const result = interpreter.run(selectedCode.content);
+    const result = selectedCode.language === 'nice'
+      ? interpreter.run(JSON.stringify(translateNice(selectedCode.content)))
+      : interpreter.run(selectedCode.content);
     appendOutput(selectedCode, format(result), false);
     setStatus(selectedCode.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -334,7 +345,8 @@ function runShell() {
   const shell = { label: 'Shell', binding: null };
   try {
     bindDataTabs();
-    const result = interpreter.run(shellSource.value);
+    const result = interpreter.run(byId('shell-language')?.value === 'nice'
+      ? JSON.stringify(translateNice(shellSource.value)) : shellSource.value);
     appendOutput(shell, format(result), false);
     setStatus('Shell ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -347,8 +359,8 @@ function saveActive() {
   if (!active) return;
   const filename = active.filename ??
     (active.kind === 'data' ? active.binding.slice(1) + '.json' :
-      'input' + active.id + '.fjson.json');
-  const url = URL.createObjectURL(new Blob([active.content], { type: 'application/json' }));
+      'input' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
+  const url = URL.createObjectURL(new Blob([active.content], { type: active.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -365,7 +377,10 @@ async function openFile() {
   if (!file || !active) return;
   try {
     const text = await file.text();
-    parseJson(text);
+    const nice = active.kind === 'code' && /\.(?:fjn|fjnice)$/i.test(file.name);
+    if (nice) translateNice(text); else parseJson(text);
+    active.language = nice ? 'nice' : 'json';
+    active.module = null;
     active.content = text;
     active.filename = file.name;
     active.label = file.name;
@@ -489,6 +504,21 @@ columnSplitter.addEventListener('keydown', event => {
 });
 
 byId('new-code').addEventListener('click', () => addTab('code'));
+byId('new-nice').addEventListener('click', () => addTab('code', false, 'nice'));
+byId('shell-language').addEventListener('change', updateShell);
+byId('convert-code').addEventListener('click', () => {
+  try {
+    const from = selectedCode;
+    const nice = from.language === 'nice';
+    const converted = nice ? JSON.stringify(translateNice(from.content), null, 2) : coreToNice(parseJson(from.content));
+    const tab = addTab('code', false, nice ? 'json' : 'nice');
+    tab.content = converted;
+    tab.module = from.module;
+    tab.dirty = true;
+    activateTab(tab);
+    setStatus('Übersetzung in neuem Tab geöffnet');
+  } catch (error) { setStatus(error.name + ': ' + error.message, true); }
+});
 byId('new-data').addEventListener('click', () => addTab('data'));
 byId('run').addEventListener('click', runActive);
 byId('run-shell').addEventListener('click', runShell);
@@ -548,7 +578,7 @@ function loadDemoData(preset) {
 function loadLesson(item) {
   const code = selectedCode ?? addTab('code');
   loadDemoData(item.data);
-  code.content = formatExample(lessonSource(item));
+  code.content = code.language === 'nice' ? coreToNice(lessonSource(item)) : formatExample(lessonSource(item));
   code.module = item.module ?? null;
   code.dirty = true;
   activateTab(code);
@@ -558,7 +588,7 @@ function loadLesson(item) {
 
 function loadSnippet(item) {
   loadDemoData(item.data);
-  shellSource.value = formatExample(item.source);
+  shellSource.value = byId('shell-language')?.value === 'nice' ? coreToNice(item.source) : formatExample(item.source);
   updateShell();
   closeMenu(shellMenuContent, shellMenuButton);
   setStatus(item.title + ' in die Shell eingefügt' +
