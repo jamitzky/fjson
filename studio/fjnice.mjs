@@ -14,9 +14,9 @@ const FN_TOKENS = [
   ["ARROW", /->/y],
   ["PUNCT", /[\[\](),|]/y],
 ];
-const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "div" };
+const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "divide" };
 const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
-const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, ge: 4, plus: 10, minus: 10, times: 20, div: 20})[name] ?? NAMED_BP;
+const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, gte: 4, plus: 10, minus: 10, times: 20, div: 20, divide: 20})[name] ?? NAMED_BP;
 
 class NiceParseError extends Error { constructor(message) { super(message); this.name = "NiceParseError"; } }
 
@@ -253,6 +253,10 @@ export function coreToNice(value) {
         const params = v[1].map(x => x.slice(1));
         return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
       }
+      if (v.length === 3 && ["@plus","@minus","@times","@divide","@eq","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
+        const op = ({"@plus":".+.","@minus":".-.","@times":".*.","@divide":"./."})[v[0]] ?? "." + v[0].slice(1) + ".";
+        return "(" + render(v[1]) + " " + op + " " + render(v[2]) + ")";
+      }
       if (name(v[0]) && !reserved(v[0])) return v[0].slice(1) + "(" + v.slice(1).map(render).join(", ") + ")";
       return "[" + v.map(render).join(", ") + "]";
     }
@@ -263,7 +267,75 @@ export function coreToNice(value) {
   };
   const candidate = render(value);
   try {
-    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return candidate;
+    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return formatNice(candidate);
   } catch { /* use exact JSON fallback */ }
   return fallback(value);
+}
+
+/** Pretty-print JSON from tokens, preserving member order and literal spelling. */
+export function formatFjson(source) {
+  parseJson(source);
+  const tokens = source.match(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g) ?? [];
+  let i = 0;
+  const parse = () => {
+    const t = tokens[i++];
+    if (t !== "[" && t !== "{") return {atom:t};
+    const end = t === "[" ? "]" : "}";
+    const parts = [];
+    while (tokens[i] !== end) {
+      let key = null;
+      if (t === "{") { key = tokens[i++]; i++; }
+      parts.push({key, value:parse()});
+      if (tokens[i] === ",") i++;
+    }
+    i++;
+    return {open:t,end,parts};
+  };
+  const emit = (node,d) => {
+    if ("atom" in node) return node.atom;
+    if (!node.parts.length) return node.open+node.end;
+    const pad = "  ".repeat(d), child = pad+"  ";
+    const leaf = x => "atom" in x.value;
+    const renderPart = x => (x.key === null ? "" : x.key+": ")+emit(x.value,d+1);
+    if (node.open==="[" && node.parts.every(leaf)) return "["+node.parts.map(renderPart).join(", ")+"]";
+    // Keep an array's initial scalar arguments on its opening line, and put
+    // each nested array/record on its own indented line.
+    let first=0;
+    if(node.open==="[") while(first<node.parts.length && leaf(node.parts[first])) first++;
+    const head=node.open+node.parts.slice(0,first).map(renderPart).join(", ")+(first?",":"");
+    return head+"\n"+node.parts.slice(first).map(x=>child+renderPart(x)).join(",\n")+"\n"+pad+node.end;
+  };
+  return emit(parse(),0);
+}
+
+/** Token-based formatting preserves the source language, including pipe sugar. */
+export function formatNice(source) {
+  const before=JSON.stringify(translateNice(source));
+  const ts=fnTokenize(source).slice(0,-1), stack=[];
+  let out="", depth=0, line=true, prev=null;
+  const newline=()=>{if(!line){out+="\n";line=true;}};
+  const put=t=>{
+    const v=t[1], p=prev?.[1];
+    if(line){out+="  ".repeat(depth);line=false;}
+    else if(prev && !["(","[","|"].includes(p) && ![")","]",",","|"].includes(v)
+      && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
+    out+=v;prev=t;
+  };
+  for(let i=0;i<ts.length;i++){
+    const t=ts[i],v=t[1], p=prev?.[1];
+    if((t[0]==="PUNCT"&&v==="[") || (t[0]==="IDENT"&&v==="do")){
+      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")"].includes(p));
+      const empty=ts[i+1]?.[1]===(v==="["?"]":"end");
+      put(t);stack.push({block:!index&&!empty});
+      if(!index&&!empty){depth++;newline();}
+    }else if((t[0]==="PUNCT"&&v==="]") || (t[0]==="IDENT"&&v==="end")){
+      if(stack.pop()?.block){depth--;newline();}
+      put(t);
+    }else if(t[0]==="PUNCT"&&v==="("){put(t);stack.push({block:false});}
+    else if(t[0]==="PUNCT"&&v===")"){stack.pop();put(t);}
+    else if(t[0]==="PUNCT"&&v===","){put(t);if(stack.at(-1)?.block)newline();}
+    else put(t);
+  }
+  if(JSON.stringify(translateNice(out))!==before) throw new NiceParseError("Formatierung würde den Ausdruck ändern");
+  return out;
 }
