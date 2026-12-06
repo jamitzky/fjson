@@ -671,7 +671,12 @@ export class Interpreter {
       const combine=binary(name,operation);
       this.global.values.set(name,new Native(name,null,(...values)=>{
         let result=identity;
-        for(const value of values){this.tick(0);result=combine.fn(result,value);}
+        for(const value of values){
+          this.tick(0);
+          if(typeof value!=='number'||!Number.isFinite(value)) throw new FjsonTypeError(name+' expects finite numbers');
+          if(Number.isInteger(value)&&!Number.isSafeInteger(value)) throw new EvaluationError(name+' expects numbers in the safe range');
+          result=combine.fn(result,value);
+        }
         return result;
       }));
     }
@@ -711,6 +716,8 @@ export class Interpreter {
       return result;
     }));
     this.global.values.set('@fold1',new Native('@fold1',2,(fn,items)=>{
+      if(!(fn instanceof Native||fn instanceof Closure)) throw new NotCallableError('@fold1 expects a callable');
+      if(!Array.isArray(items)) throw new FjsonTypeError('@fold1 expects an array');
       sequenceArgs('@fold1',fn,items,2);
       if(!items.length) throw new EvaluationError('@fold1 expects a nonempty array');
       let result=items[0];
@@ -788,7 +795,7 @@ export class Interpreter {
     if (!this.accepts(fn, values.length)) {
       if (fn instanceof Native || fn instanceof Closure)
         throw new ArityError(`wrong number of arguments: ${values.length}`);
-      throw new NotCallableError('value is not callable');
+      throw new EvaluationError('value is not callable');
     }
     if (fn instanceof Native) return fn.fn(...values);
     const local = new Environment(fn.environment, new Map());
