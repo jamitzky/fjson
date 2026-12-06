@@ -1,0 +1,84 @@
+name: Build, test and deploy fjson Studio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build standalone IDE
+        run: node web/build-standalone.mjs
+      - name: Interpreter, modules, examples and IDE regression tests
+        run: |
+          node js/test.mjs
+          node js/test-modules.mjs
+          node js/test-showcase.mjs
+          node js/test-pages.mjs
+      - name: Assemble Pages site and corresponding GPL source
+        run: |
+          mkdir -p dist/web
+          cp web/site.html dist/index.html
+          cp web/fjson-studio.html dist/web/fjson-studio.html
+          cp web/fjson-studio.html dist/web/index.html
+          cp LICENSE dist/LICENSE.txt
+          git archive --format=zip --prefix=fjson/ --output=dist/source.zip HEAD
+          touch dist/.nojekyll
+          python web/test-single-file.py
+      - name: Install real browser test
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test offline IDE in Chromium
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python web/test-offline.py
+      - name: Upload standalone IDE
+        uses: actions/upload-artifact@v4
+        with:
+          name: fjson-studio-offline
+          path: |
+            dist/web/fjson-studio.html
+            dist/source.zip
+            dist/LICENSE.txt
+          if-no-files-found: error
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: fjson-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
