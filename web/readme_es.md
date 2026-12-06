@@ -10,11 +10,9 @@ El [manifiesto](DESIGN-MANIFEST.md) exige un único HTML sin conexión y sin cap
 
 ## FJSON y fjnice
 
-**＋ FJSON** y **＋ fjnice** crean pestañas de código; **＋ Daten** crea pestañas de datos. Ambas sintaxis comparten la misma sesión del intérprete. La consola tiene su propio selector de lenguaje. **Formatieren** formatea el código; **FJSON → fjnice** y **fjnice → FJSON** traducen a una pestaña nueva sin modificar el original. Los archivos `.fjn` y `.fjnice` contienen fjnice; los datos siguen siendo JSON.
+**New window** ofrece exactamente cinco tipos: `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`. La pestaña activa ocupa el único editor; los resultados permanecen debajo, tanto en ordenador como en móvil. El separador horizontal es ajustable. **Run** (Ctrl/⌘+Enter) ejecuta la pestaña activa de código o consola; para datos, valida y vincula el JSON sin evaluarlo. Las pestañas iniciales son fjson, json-data y fjson-shell. Todas comparten la misma sesión. La primera pestaña de datos se vincula a `@data`, las siguientes a `@data2`, `@data3`, etc. Cerrar una pestaña elimina su vinculación. Los datos abiertos se vuelven a vincular antes de cada ejecución. Formatieren formatea la pestaña activa; los botones de conversión abren otra pestaña de código o consola. Abrir/guardar usa el tipo activo; `.fjn` y `.fjnice` contienen fjnice, los datos siguen siendo JSON. Ctrl/⌘+S guarda la pestaña. Reiniciar borra la sesión y la salida. Los archivos se gestionan desde el navegador, sin conceder permisos del sistema a FJ@.
 
-Por debajo de 800 píxeles CSS, los paneles de código, datos, consola y resultados se apilan verticalmente en una página desplazable. **Doku** y **Handbuch** ofrecen documentación con búsqueda y un manual sin conexión.
-
-A las 73 lecciones FJSON originales se añaden 59 ejemplos de fjnice, con objetos JSON calculados, pipelines y autodescripción. Se mantienen los 43 pasos del tutorial y los 11 fragmentos de consola.
+Se conservan sin conexión las 73 lecciones FJSON, 59 ejemplos fjnice, 43 pasos del tutorial, 11 fragmentos de consola, Doku y Handbuch. Los fragmentos se cargan en una pestaña de consola sin ejecutarlos. Los ejemplos pueden reemplazar `@data` con datos de Fred o referencias. El registro compartido y el compilador Python se describen en la [guía fjnice](../studio/README.md). Core 0.3 no cambia.
 
 ```text
 {"x": 1 .+. 1}
@@ -22,33 +20,7 @@ A las 73 lecciones FJSON originales se añaden 59 ejemplos de fjnice, con objeto
 
 `{"x": 2}`
 
-El [registro de funciones compartido](../fjson/function_registry.json) describe 59 formas del núcleo y funciones de biblioteca. `doku()`, `doku("map")` y `doku("suche", "liste")` funcionan en ambos intérpretes. Las nuevas funciones incluyen `sum`, `product`, `at`, `fold1`, `textlength` y `divexact`. El compilador Python y los 44 casos de conformidad comunes se documentan en la [guía fjnice](../studio/README.md). Core 0.3 no cambia; los metadatos no conceden permisos ni constituyen una prueba formal.
-
-## Archivo único para uso sin conexión
-
-[fjson-studio.html](fjson-studio.html) contiene todo el intérprete JavaScript, la IDE y el CSS. Descarga este archivo y ábrelo localmente en el navegador; no necesita servidor ni Internet.
-
-El área de trabajo muestra el código a la izquierda y los datos a la derecha, con un separador ajustable. Las pestañas de código cambian solo el editor izquierdo; las de datos, el derecho. Ejecutar evalúa el código visible con todas las pestañas de datos abiertas. Abrir y guardar afectan a la última pestaña seleccionada.
-
-Las pestañas iniciales son Input y Daten (datos). Los botones ＋ FJSON, ＋ fjnice y ＋ Daten crean otras pestañas. La primera de datos se vincula a `@data`, las siguientes a `@data2`, `@data3`, etc. Los nombres permanecen asociados a las pestañas; al cerrarlas se elimina su vinculación. Pega datos o carga un JSON local. Todas las pestañas de datos abiertas se vuelven a vincular en cada ejecución.
-
-Con los datos `{"answer": 41}`, ejecuta:
-
-```json
-["@plus", ["@get", "@data", "answer"], 1]
-```
-
-El resultado es 42. `@get` lee una clave de objeto o un índice de array; `@length` cuenta elementos. Los datos JSON no válidos detienen la evaluación con un error. El resaltado distingue identificadores, cadenas, números y signos JSON.
-
-Usa `@matcho`, `@membero` y `@patho` para consultar datos anidados. Los ejemplos de [LOGIC_JSON.md](../LOGIC_JSON.md) funcionan con datos cargados en `@data`.
-
-El menú Beispiele ofrece 73 lecciones en ocho categorías desplegables: fundamentos JSON, funciones, flujo de control, aritmética, rangos y listas, lógica, consultas de grafos y composición J. Shell-Snippets inserta once expresiones breves sin ejecutarlas. Tutorial ofrece 43 pasos sobre fundamentos, funciones, datos, consultas relacionales, grafos, módulos y composición J. Cada paso explica el tema, permite navegar y cargar y ejecutar su ejemplo. Los textos se incluyen en el HTML offline.
-
-Los ejemplos J cargan la [biblioteca J](../J_MODULE.md) en la sesión compartida, también tras reiniciarla. [SHOWCASE.md](../SHOWCASE.md) explica las operaciones aritméticas y de listas. Los ejemplos largos incluyen una declaración ejecutable `@kommentar`. Las listas y objetos sencillos ocupan una línea y las expresiones anidadas llevan sangría.
-
-Los ejemplos Fred y de referencias cargan automáticamente sus datos en `@data`. [fred.json](../examples/fred.json) y [graph_refs.json](../examples/graph_refs.json) están integrados en el HTML offline. Guarda primero los cambios previos del tab de datos si es necesario.
-
-Code ausführen o Ctrl/⌘+Enter ejecuta el código izquierdo con los datos derechos. La consola inferior izquierda tiene su botón y atajo Ctrl/⌘+Enter. Resultados y errores aparecen abajo a la derecha. Los separadores horizontal y vertical ajustan altura y anchura de la consola y los resultados; pueden arrastrarse o controlarse con las flechas. La barra abre archivos JSON locales en la pestaña activa, guarda esa pestaña y reinicia la sesión. Ctrl/⌘+S también guarda la pestaña activa. Las declaraciones globales permanecen hasta el reinicio. Abrir y guardar se realiza mediante la interfaz del navegador; los programas FJ@ no adquieren acceso al sistema de archivos.
+[fjson-studio.html](fjson-studio.html) · [README](README.md) · [SHOWCASE](../SHOWCASE.md)
 
 ## Fuentes y desarrollo
 
