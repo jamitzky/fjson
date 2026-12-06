@@ -120,8 +120,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 .pane-header { min-height: 34px; display: flex; align-items: center;
   justify-content: space-between; gap: .8rem; padding: 0 1rem;
   border-bottom: 1px solid #2d333e; color: #aab4c1; font-size: .72rem; }
-#editor-title { color: #dce5ee; font-weight: 700; }
-#editor-hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.editor-title { color: #dce5ee; font-weight: 700; }
+.editor-hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .editor-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .editor-wrap textarea, .editor-wrap .highlight {
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
@@ -176,7 +176,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   .toolbar-spacer { display: none; }
   .toolbar button { padding: .4rem .45rem; }
   .pane-header { padding: 0 .6rem; }
-  #editor-hint { max-width: 55%; }
+  .editor-hint { max-width: 55%; }
   .tutorial-panel { top: 10px; max-height: calc(100dvh - 20px); }
 }
 @media (max-width: 480px) {
@@ -188,14 +188,12 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 }
 
 /* Studio help and responsive, scrollable mobile workspace */
-.help-panel { position: fixed; z-index: 20; right: 12px; top: 96px; bottom: 36px;
-  width: min(520px, calc(100vw - 24px)); display: flex; flex-direction: column;
-  background: #20242b; color: #dce5ee; border: 1px solid #46505d; border-radius: 6px; padding: 12px; box-shadow: 0 8px 30px #0008; }
-.help-panel[hidden], button[hidden] { display: none; }
-.help-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.help-header button, #help-search { background: #303744; color: #dce5ee; border: 1px solid #46505d; border-radius: 4px; padding: 6px; }
-#help-search { margin: 8px 0; width: 100%; }
-.help-body { overflow: auto; min-height: 0; line-height: 1.5; font-size: .85rem; }
+button[hidden], [hidden] { display: none !important; }
+.docs-controls { display: flex; flex-wrap: wrap; gap: .35rem; padding: .5rem; border-bottom: 1px solid #343a46; }
+.docs-controls button, .docs-search { background: #303744; color: #dce5ee; border: 1px solid #46505d; border-radius: 4px; padding: 6px; font-size: .78rem; }
+.docs-controls button[aria-pressed="true"] { border-color: #83dbb2; color: #83dbb2; }
+.docs-search { flex: 1; min-width: 100px; }
+.help-body { overflow: auto; min-height: 0; flex: 1; padding: .65rem; line-height: 1.5; font-size: .85rem; }
 .help-body details { padding: .5rem; border-bottom: 1px solid #343a46; }
 .help-body summary { cursor: pointer; }
 .help-body pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: #17191e; }
@@ -211,7 +209,6 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   .tabs { min-height: 38px; }
   .workarea { min-height: 0; grid-template-rows: minmax(100px, 1fr) 7px minmax(100px, min(var(--output-height), 45dvh)); }
   .statusbar { min-height: 26px; flex-wrap: wrap; padding: .3rem .5rem; }
-  .help-panel { top: 10px; bottom: 10px; right: 8px; width: calc(100vw - 16px); }
   .editor-wrap textarea, .editor-wrap .highlight { font-size: 16px; padding: .65rem; }
 }
 
@@ -222,6 +219,23 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 .workbench { min-width: 0; }
 .tabs, .toolbar, .titlebar, .workarea, .statusbar { min-width: 0; }
 @media (max-width: 800px) { .new-popup { top: 48px; } }
+
+/* One shared output beneath as many independently editable tabs as fit. */
+.editor-grid { display: grid; grid-template-columns: repeat(var(--pane-count, 1), minmax(0,1fr)); gap: 1px; min-width: 0; min-height: 0; background: #343a46; overflow: hidden; }
+.editor-pane.active { box-shadow: inset 0 2px #56aa88; }
+.editor-pane.active .pane-header { background: #283a36; }
+.editor-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-hint { flex-shrink: 0; }
+.tab-slot[data-kind="docs"] .tab-icon { color: #c69ce1; }
+.results-grid { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; }
+.output-pane { min-width: 0; }
+.definitions-pane { display: none; flex-direction: column; min-width: 0; min-height: 0; background: #20242b; border-left: 1px solid #343a46; }
+.definitions { overflow: auto; padding: .4rem .65rem; font-size: .78rem; }
+.definition-row { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid #343a46; }
+.definition-row code { color: #82c6f4; overflow-wrap: anywhere; }
+.definition-row span { color: #b7c8b7; text-align: right; overflow-wrap: anywhere; }
+#definitions-count { color: #8190a4; }
+@media (min-width: 1100px) { .results-grid { grid-template-columns: minmax(0,1fr) minmax(240px,28%); } .definitions-pane { display: flex; } }
 </style>
   
 </head>
@@ -238,6 +252,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
             <button id="new-nice" type="button">fjnice</button>
             <button id="new-shell" type="button">fjson-shell</button>
             <button id="new-nice-shell" type="button">fjnice-shell</button>
+            <button id="new-docs" type="button">Doku</button>
           </div>
         </div>
       </nav>
@@ -289,32 +304,17 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
       </div>
     </aside>
 
-    <aside id="help-panel" class="help-panel" aria-label="Dokumentation" hidden>
-      <div class="help-header"><strong>FJSON · fjnice Dokumentation</strong><button id="help-close" type="button" aria-label="Dokumentation schließen">×</button></div>
-      <input id="help-search" type="search" placeholder="Funktionen suchen, z. B. map oder Liste">
-      <article id="help-body" class="help-body"></article>
-    </aside>
     <div id="tabs" class="tabs" role="tablist" aria-label="Offene Dateien"></div>
 
     <main id="workarea" class="workarea">
-      <section id="editor-pane" class="editor-pane" aria-labelledby="editor-title">
-        <div class="pane-header">
-          <span id="editor-title">fjson</span>
-          <span id="editor-hint">Strg/⌘+Enter</span>
-        </div>
-        <div class="editor-wrap">
-          <pre id="highlight" class="highlight" aria-hidden="true"></pre>
-          <label class="sr-only" for="source">Aktiver Tab</label>
-          <textarea id="source" spellcheck="false" autocapitalize="off"
-            autocomplete="off" autocorrect="off" aria-describedby="editor-hint"></textarea>
-        </div>
-      </section>
+      <div id="editor-grid" class="editor-grid" aria-label="Arbeitsbereiche"></div>
 
       <div id="splitter" class="splitter" role="separator" tabindex="0"
         aria-label="Größe der Ausgabe ändern" aria-orientation="horizontal"
         aria-valuemin="100" aria-valuemax="500" aria-valuenow="230"
         title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
 
+      <div class="results-grid">
       <section id="output-pane" class="output-pane" aria-label="Ergebnis und Ausgabe">
           <div class="output-header">
             <div class="output-title"><strong>ERGEBNIS</strong><span id="output-count">0 Einträge</span></div>
@@ -324,6 +324,11 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
             <p class="empty-output">Ausführen zeigt Ergebnisse und Fehler hier an.</p>
           </div>
       </section>
+      <aside id="definitions-pane" class="definitions-pane" aria-label="Globale Definitionen">
+        <div class="output-header"><div class="output-title"><strong>DEFINITIONEN</strong><span id="definitions-count"></span></div></div>
+        <div id="definitions" class="definitions"></div>
+      </aside>
+      </div>
     </main>
 
     <footer class="statusbar">
@@ -3309,10 +3314,8 @@ function studioDoku(args) { return lookupDoku(...args); }
 
 
 const byId = id => document.querySelector('#' + id);
-const editor = byId('source');
-const highlight = byId('highlight');
-const editorPane = byId('editor-pane');
 const tabStrip = byId('tabs');
+const editorGrid = byId('editor-grid');
 const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
@@ -3322,8 +3325,6 @@ const status = byId('status');
 const statusbar = document.querySelector('.statusbar');
 const bindingInfo = byId('binding-info');
 const lineCount = byId('line-count');
-const editorTitle = byId('editor-title');
-const editorHint = byId('editor-hint');
 const codeMenu = byId('code-menu');
 const codeMenuButton = byId('code-menu-button');
 const codeMenuContent = byId('code-menu-content');
@@ -3345,6 +3346,9 @@ let interpreter = new Interpreter();
 let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
 let tabs = [];
 let active = null;
+let visibleTabs = [];
+let recency = [];
+let builtinBindings = new Map(interpreter.global.values);
 let nextId = 1;
 const tabCounts = new Map();
 let dataCount = 0;
@@ -3398,11 +3402,13 @@ function updateLineCount(source) {
     (lines === 1 ? ' Zeile' : ' Zeilen');
 }
 
-function updateCode() {
-  highlight.innerHTML = colorize(editor.value, active?.language === 'nice');
-  highlight.scrollTop = editor.scrollTop;
-  highlight.scrollLeft = editor.scrollLeft;
-  updateLineCount(editor);
+function updateCode(tab) {
+  const view = tab?.view;
+  if (!view?.source) return;
+  view.highlight.innerHTML = colorize(view.source.value, tab.language === 'nice');
+  view.highlight.scrollTop = view.source.scrollTop;
+  view.highlight.scrollLeft = view.source.scrollLeft;
+  if (active === tab) updateLineCount(view.source);
 }
 
 function formatExample(value, depth = 0) {
@@ -3444,7 +3450,7 @@ function renderTabs() {
   tabStrip.replaceChildren();
   for (const tab of tabs) {
     const slot = document.createElement('div');
-    slot.className = tab === active ? 'tab-slot active' : 'tab-slot';
+    slot.className = tab === active ? 'tab-slot active' : visibleTabs.includes(tab) ? 'tab-slot selected' : 'tab-slot';
     slot.dataset.type = tabType(tab);
     slot.dataset.kind = tab.kind;
     const select = document.createElement('button');
@@ -3455,7 +3461,7 @@ function renderTabs() {
     select.setAttribute('aria-label', tab.label);
     const icon = document.createElement('span');
     icon.className = 'tab-icon';
-    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : '◇';
+    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : '◇';
     select.append(icon);
     const label = document.createElement('span');
     label.textContent = tab.label;
@@ -3480,43 +3486,129 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
-function activateTab(tab) {
-  if (!tab) {
-    active = null;
-    editor.value = '';
-    editor.disabled = true;
-    editorTitle.textContent = 'Kein Tab';
-    editorHint.textContent = 'New window öffnet einen Tab';
-    byId('run').disabled = true;
-    byId('format-code').disabled = true;
-    byId('save').disabled = true;
-    byId('open').disabled = true;
-    byId('to-nice').disabled = true;
-    byId('to-fjson').disabled = true;
+function paneCapacity() {
+  const width = editorGrid.getBoundingClientRect().width || 390;
+  return Math.max(1, Math.floor(width / 420));
+}
+
+function syncToolbar() {
+  const executable = !!active && active.kind !== 'docs';
+  for (const id of ['run','format-code','save','open']) byId(id).disabled = !executable;
+  byId('to-nice').disabled = !executable || active.kind === 'data' || active.language === 'nice';
+  byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
+  if (active?.view?.source) updateLineCount(active.view.source);
+  else lineCount.textContent = active ? 'Dokumentation' : 'Kein Tab';
+}
+
+function renderHelp(tab) {
+  const {search,body,reference,handbook} = tab.view;
+  search.hidden = !!tab.handbook;
+  reference.setAttribute('aria-pressed',String(!tab.handbook));
+  handbook.setAttribute('aria-pressed',String(!!tab.handbook));
+  if (tab.handbook) { body.innerHTML = niceHandbook; return; }
+  const q = search.value.trim().toLowerCase();
+  body.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
+    .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
+    .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
+    || '<p>Keine Treffer.</p>';
+}
+
+function makeView(tab) {
+  const pane = document.createElement('section');
+  pane.className = 'editor-pane';
+  pane.dataset.tabId = String(tab.id);
+  pane.dataset.type = tabType(tab);
+  const header = document.createElement('div'); header.className = 'pane-header';
+  const title = document.createElement('strong'); title.className = 'editor-title';
+  const hint = document.createElement('span'); hint.className = 'editor-hint';
+  header.append(title,hint); pane.append(header);
+  const view = {pane,title,hint};
+  tab.view = view;
+  pane.addEventListener('focusin',()=>focusTab(tab));
+  pane.addEventListener('pointerdown',()=>focusTab(tab));
+  if (tab.kind === 'docs') {
+    const controls = document.createElement('div'); controls.className='docs-controls';
+    const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
+    const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbuch';
+    const search = document.createElement('input'); search.type='search'; search.className='docs-search';
+    search.placeholder='Funktionen suchen'; search.setAttribute('aria-label','Funktionen suchen');
+    const body = document.createElement('article'); body.className='help-body';
+    controls.append(reference,handbook,search);pane.append(controls,body);
+    Object.assign(view,{search,body,reference,handbook});
+    reference.addEventListener('click',()=>{tab.handbook=false;renderHelp(tab);});
+    handbook.addEventListener('click',()=>{tab.handbook=true;renderHelp(tab);});
+    search.addEventListener('input',()=>renderHelp(tab));
+    renderHelp(tab);
   } else {
-    active = tab;
-    editor.disabled = false;
-    editorTitle.textContent = tab.label;
-    editorHint.textContent = tabType(tab) + (tab.binding ? ' · ' + tab.binding + ' · Run validiert und bindet JSON' : ' · Strg/⌘+Enter zum Ausführen');
-    editor.value = tab.content;
-    editor.scrollTop = tab.scrollTop ?? 0;
-    editor.scrollLeft = tab.scrollLeft ?? 0;
-    editor.selectionStart = tab.cursor ?? 0;
-    editor.selectionEnd = tab.cursor ?? 0;
-    byId('run').disabled = false;
-    byId('format-code').disabled = false;
-    byId('save').disabled = false;
-    byId('open').disabled = false;
-    byId('to-nice').disabled = tab.kind === 'data' || tab.language === 'nice';
-    byId('to-fjson').disabled = tab.kind === 'data' || tab.language !== 'nice';
+    const wrap = document.createElement('div'); wrap.className='editor-wrap';
+    const highlight = document.createElement('pre'); highlight.className='highlight';highlight.setAttribute('aria-hidden','true');
+    const source = document.createElement('textarea'); source.spellcheck=false;
+    source.setAttribute('autocapitalize','off');source.setAttribute('autocomplete','off');source.setAttribute('autocorrect','off');
+    source.setAttribute('aria-label',tab.label);
+    source.value=tab.content;
+    wrap.append(highlight,source);pane.append(wrap);
+    Object.assign(view,{source,highlight});
+    source.addEventListener('input',()=>{
+      focusTab(tab);tab.content=source.value;tab.dirty=true;updateCode(tab);renderTabs();
+    });
+    for(const event of ['scroll','click','keyup']) source.addEventListener(event,()=>updateCode(tab));
+    source.addEventListener('keydown',event=>{
+      if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){
+        event.preventDefault();focusTab(tab);runActive();
+      }else if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){
+        event.preventDefault();focusTab(tab);saveActive();
+      }
+    });
+    updateCode(tab);
   }
-  bindingInfo.textContent = dataBindings();
+  editorGrid.append(pane);
+  return view;
+}
+
+function refreshView(tab) {
+  const view = tab.view ?? makeView(tab);
+  view.title.textContent=tab.label;
+  view.hint.textContent=tab.binding ? tab.binding+' · JSON' : tabType(tab);
+  if(view.source){
+    view.source.setAttribute('aria-label',tab.label);
+    if(view.source.value!==tab.content) view.source.value=tab.content;
+    updateCode(tab);
+  }
+}
+
+function layoutPanes() {
+  const count = Math.min(tabs.length,paneCapacity());
+  const wanted = new Set([...new Set([active,...recency,...tabs].filter(t=>t&&tabs.includes(t)))].slice(0,count));
+  // Stable visual order: focus changes do not move existing panes.
+  visibleTabs = tabs.filter(t=>wanted.has(t));
+  editorGrid.style.setProperty('--pane-count',String(Math.max(1,visibleTabs.length)));
+  for(const tab of tabs){
+    const view=tab.view??makeView(tab);
+    view.pane.hidden=!wanted.has(tab);
+    view.pane.className=tab===active?'editor-pane active':'editor-pane';
+  }
   renderTabs();
-  updateCode();
+}
+
+function focusTab(tab) {
+  if(!tab||active===tab)return;
+  active=tab;
+  recency=[tab,...recency.filter(t=>t!==tab)];
+  layoutPanes();
+  syncToolbar();
+}
+
+function activateTab(tab) {
+  if(tab) refreshView(tab);
+  active=tab;
+  if(tab) recency=[tab,...recency.filter(t=>t!==tab)];
+  bindingInfo.textContent=dataBindings();
+  layoutPanes();
+  syncToolbar();
 }
 
 function addTab(kind, initial = false, language = 'json') {
@@ -3528,7 +3620,7 @@ function addTab(kind, initial = false, language = 'json') {
     id: nextId++, kind, language: kind === 'data' ? 'json' : language,
     label: type + (number === 1 ? '' : ' ' + number),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
-    content: kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+    content: kind === 'docs' ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 .+. 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x .*. x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
@@ -3544,10 +3636,13 @@ function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
   tabs.splice(index, 1);
+  recency=recency.filter(t=>t!==tab);
+  tab.view?.pane.remove();
   if (tab.binding) interpreter.global.values.delete(tab.binding);
   if (tab === active) activateTab(tabs[Math.min(index, tabs.length - 1)] ?? null);
-  else renderTabs();
+  else layoutPanes();
   bindingInfo.textContent = dataBindings();
+  renderDefinitions();
 }
 
 function displayValue(value, seen = new WeakSet()) {
@@ -3603,9 +3698,30 @@ function appendOutput(tab, result, failed) {
 function evaluateStudio(source, language) {
   return language === 'nice' ? interpreter.run(JSON.stringify(translateNice(source))) : interpreter.run(source);
 }
+function renderDefinitions() {
+  const list=byId('definitions');
+  list.replaceChildren();
+  const entries=[...interpreter.global.values].filter(([name,value])=>!builtinBindings.has(name)||builtinBindings.get(name)!==value).sort(([a],[b])=>a.localeCompare(b));
+  byId('definitions-count').textContent=String(entries.length);
+  if(!entries.length){const empty=document.createElement('p');empty.className='empty-output';empty.textContent='Noch keine globalen Definitionen.';list.append(empty);return;}
+  for(const [name,value] of entries){
+    const row=document.createElement('div');row.className='definition-row';row.dataset.name=name;
+    const key=document.createElement('code');key.textContent=name;
+    const preview=document.createElement('span');
+    let summary;
+    if(value instanceof Closure)summary='('+value.names.join(', ')+') → …';
+    else if(value instanceof LogicVar)summary='!'+value.name;
+    else if(value instanceof Goal)summary='Goal';
+    else if(value&&typeof value==='object')summary=Array.isArray(value)?'Array ['+value.length+']':'Objekt';
+    else summary=String(value);
+    preview.textContent=summary.length>160?summary.slice(0,157)+'…':summary;
+    row.append(key,preview);list.append(row);
+  }
+}
+
 function runActive() {
   const tab = active;
-  if (!tab) return;
+  if (!tab || tab.kind === 'docs') return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   try {
     let result;
@@ -3625,11 +3741,11 @@ function runActive() {
   } catch (error) {
     appendOutput(tab, error.name + ': ' + error.message, true);
     setStatus(error.name + ': ' + error.message, true);
-  }
+  } finally { renderDefinitions(); }
 }
 
 function saveActive() {
-  if (!active) return;
+  if (!active || active.kind === 'docs') return;
   const filename = active.filename ??
     (active.kind === 'data' ? active.binding.slice(1) + '.json' :
       tabType(active) + '-' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
@@ -3647,7 +3763,7 @@ function saveActive() {
 
 async function openFile() {
   const file = fileInput.files?.[0], tab = active;
-  if (!file || !tab) return;
+  if (!file || !tab || tab.kind === 'docs') return;
   try {
     const text = await file.text();
     if (!tabs.includes(tab)) return;
@@ -3717,12 +3833,13 @@ byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
+byId('new-docs').addEventListener('click', () => newTab('docs'));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || from.kind === 'data') return;
+    if (!from || from.kind === 'data' || from.kind === 'docs') return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content))) : coreToNice(parseJson(from.content));
@@ -3740,7 +3857,7 @@ byId('to-fjson').addEventListener('click', () => convertCode('json'));
 byId('format-code').addEventListener('click', () => {
   try {
     const tab = active;
-    if (!tab) return;
+    if (!tab || tab.kind === 'docs') return;
     tab.content = tab.language === 'nice' ? formatNice(tab.content) : formatFjson(tab.content);
     tab.dirty = true; activateTab(tab); setStatus('Quelltext formatiert');
   } catch(error) { setStatus(error.name + ': ' + error.message, true); }
@@ -3752,6 +3869,8 @@ byId('clear-output').addEventListener('click', clearOutput);
 fileInput.addEventListener('change', openFile);
 byId('reset').addEventListener('click', () => {
   interpreter = new Interpreter();
+  builtinBindings = new Map(interpreter.global.values);
+  renderDefinitions();
   moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
   clearOutput();
   setStatus('Neue Interpreter-Sitzung');
@@ -3832,7 +3951,7 @@ function loadSnippet(item) {
   activateTab(shell);
   closeMenu(shellMenuContent, shellMenuButton);
   setStatus(item.title + ' in die Shell eingefügt' + (item.data ? ' · @data ersetzt' : ''));
-  editor.focus?.();
+  shell.view.source.focus?.();
 }
 
 function fillMenu(content, groups, itemsKey, onChoose) {
@@ -3859,21 +3978,14 @@ function fillMenu(content, groups, itemsKey, onChoose) {
 const niceLessonGroups = niceExamples.map(group => ({title:'fjnice · '+group.title,
   lessons:group.items.map((item,i)=>({title:item.name,id:'nice_'+group.title+'_'+i,niceSource:item.code,niceData:item.data}))}));
 fillMenu(codeMenuContent, [...showcaseGroups,...niceLessonGroups], 'lessons', loadLesson);
-const helpPanel = byId('help-panel'), helpBody = byId('help-body'), helpSearch = byId('help-search');
 function showHelp(handbook = false) {
-  helpPanel.hidden = false;
-  helpSearch.hidden = handbook;
-  if (handbook) { helpBody.innerHTML = niceHandbook; return; }
-  const q = helpSearch.value.trim().toLowerCase();
-  helpBody.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
-    .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
-    .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
-    || '<p>Keine Treffer.</p>';
+  const tab=active?.kind==='docs'?active:tabs.find(t=>t.kind==='docs')??addTab('docs');
+  tab.handbook=handbook;
+  activateTab(tab);
+  renderHelp(tab);
 }
 byId('docs-open').addEventListener('click',()=>showHelp(false));
 byId('handbook-open').addEventListener('click',()=>showHelp(true));
-byId('help-close').addEventListener('click',()=>{helpPanel.hidden=true;});
-helpSearch.addEventListener('input',()=>showHelp(false));
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
@@ -3902,35 +4014,14 @@ document.addEventListener?.('keydown', event => {
     tutorialPanel.hidden = true;
   }
 });
-function rememberEditorPosition() {
-  if (!active) return;
-  active.scrollTop = editor.scrollTop;
-  active.scrollLeft = editor.scrollLeft;
-  active.cursor = editor.selectionStart ?? 0;
-}
-editor.addEventListener('input', () => {
-  if (!active) return;
-  active.content = editor.value;
-  active.dirty = true;
-  rememberEditorPosition();
-  updateCode();
-  renderTabs();
-});
-for (const event of ['scroll','click','keyup']) editor.addEventListener(event, () => {
-  rememberEditorPosition(); updateCode();
-});
-editor.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault(); runActive();
-  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-    event.preventDefault(); saveActive();
-  }
-});
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
+else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
 
 addTab('code', true);
 addTab('data', true);
 addTab('shell', true);
 activateTab(tabs[0]);
+renderDefinitions();
 setStatus('Bereit');
 
 </script>
