@@ -64,3 +64,39 @@ node js/test-pages.mjs
 ```
 
 Der vorhandene Pages-Workflow baut und testet die Einzeldatei einschließlich der neuen Syntax. Die Runtime bleibt ohne Datei-, Netzwerk- oder Prozess-Capabilities. Die Syntaxerweiterung ist kein formaler Sicherheitsbeweis; Lean-Verifikation und Worker-Isolation sind nicht Bestandteil dieser Änderung.
+
+## Python-Compiler und gemeinsame Bibliothek
+
+```sh
+python -m fjson.fjnice '{"x": 1 .+. 1}'
+python -m fjson.fjnice --run '{"x": 1 .+. 1}'
+python -m fjson.fjnice --run --file program.fjn
+```
+
+Der Compiler `fjson.fjnice.translate` erzeugt denselben JSON-AST wie der
+Studio-Compiler für die gemeinsamen Konformitätsfälle. Wiederholte direkte
+Pipe-Platzhalter (`x|f(_, _)`) werden über eine hygienische lokale
+`@let`-Bindung ausgewertet, genau einmal und vor dem Zielaufruf. Ein
+einzelner Platzhalter und Pipes ohne Platzhalter behalten ihre bisherige
+Übersetzung. `if(c, x)` ist Frontend-Zucker für `if(c, x, null)`.
+
+`doku()`, `doku("map")` und `doku("suche", "liste")` greifen auf das
+gemeinsame statische Funktionsregister zu. Im FJSON-Kern muss ein Name mit
+@ quotiert werden, z. B. `["@doku", ["@quote", "@map"]]`.
+Das Register beschreibt die Standardbibliothek, nicht die Berechtigungen
+einer konkreten Host-Sitzung; unbekannte oder indirekte Effekte sind null,
+nicht eine Sicherheitsfreigabe. Formale Beweise sind nicht Bestandteil
+der Metadaten.
+
+Neue Bibliotheksnamen vermeiden Änderungen an alten Signaturen:
+`sum(...)`, `product(...)`, `at(xs,-1)`, `fold1(f,xs)`,
+`textlength("😀")`, `divexact(a,b)`. Letzteres akzeptiert nur exakt
+teilbare sichere Ganzzahlen. `textlength` zählt Unicode-Codepoints.
+Die alten binären Operatoren, der Indexzugriff und die Kernformen bleiben
+unverändert.
+
+```sh
+node js/sync-registry.mjs --check
+node js/test-fjnice-shared.mjs
+python -m unittest discover -s tests -p test_fjnice_shared.py
+```

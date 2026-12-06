@@ -32,6 +32,7 @@ from .logic import (
     search,
 )
 from .security import CapabilityGrant, CapabilityPolicy, Effect
+from .registry import lookup_doku
 
 
 class FjsonError(Exception):
@@ -48,6 +49,14 @@ class ResolutionError(EvaluationError):
 
 class ArityError(EvaluationError):
     """Wrong number of arguments."""
+
+
+class FjsonTypeError(EvaluationError):
+    """Invalid operand type."""
+
+
+class NotCallableError(EvaluationError):
+    """Value is not callable."""
 
 
 class ResourceLimitError(FjsonError):
@@ -262,6 +271,13 @@ class Interpreter:
         self.steps = 0
         self.global_env = Environment()
         builtins = {
+            "@doku": Native("@doku", None, self._doku),
+            "@sum": Native("@sum", None, lambda *xs: self._variadic_number("@sum", 0, xs, False)),
+            "@product": Native("@product", None, lambda *xs: self._variadic_number("@product", 1, xs, True)),
+            "@at": Native("@at", 2, self._at),
+            "@fold1": Native("@fold1", 2, self._fold1),
+            "@textlength": Native("@textlength", 1, self._textlength),
+            "@divexact": Native("@divexact", 2, self._divexact),
             "@plus": _binary_number("@plus", lambda a, b: a + b),
             "@minus": _binary_number("@minus", lambda a, b: a - b),
             "@times": _binary_number("@times", lambda a, b: a * b),
@@ -307,6 +323,62 @@ class Interpreter:
             "@run": Native("@run", 3, self._logic_run),
         }
         self.global_env.values.update(builtins)
+
+    @staticmethod
+    def _doku(*args):
+        try:
+            return lookup_doku(*args)
+        except ValueError as exc:
+            raise EvaluationError(str(exc)) from exc
+
+    def _variadic_number(self, name, identity, values, product):
+        result = identity
+        operation = _binary_number(name, (lambda a,b: a*b) if product else (lambda a,b: a+b))
+        for value in values:
+            self._tick(0)
+            if type(value) not in (int,float) or (type(value) is float and not math.isfinite(value)):
+                raise FjsonTypeError(name + " expects finite numbers")
+            if abs(value) > 2**53-1 and (type(value) is int or value.is_integer()):
+                raise EvaluationError(name + " expects numbers in the safe range")
+            result = operation.function(result, value)
+            if abs(result) > 2**53-1 and (type(result) is int or result.is_integer()):
+                raise EvaluationError(name + " produced a number outside the safe range")
+        return result
+
+    @staticmethod
+    def _at(items, index):
+        if not isinstance(items, list) or type(index) not in (int,float) or int(index) != index:
+            raise FjsonTypeError("@at expects array and integer")
+        if not -len(items) <= index < len(items):
+            raise EvaluationError("@at index does not exist")
+        return items[int(index)]
+
+    def _fold1(self, function, items):
+        if not isinstance(function, (Native, Closure)):
+            raise NotCallableError("@fold1 expects a callable")
+        if not isinstance(items, list):
+            raise FjsonTypeError("@fold1 expects an array")
+        self._sequence_args("@fold1", function, items, 2)
+        if not items:
+            raise EvaluationError("@fold1 expects a nonempty array")
+        result = items[0]
+        for item in items[1:]:
+            result = self._invoke(function, [result, item], 0)
+        return result
+
+    @staticmethod
+    def _textlength(value):
+        if not isinstance(value, str):
+            raise FjsonTypeError("@textlength expects a string")
+        return len(value)
+
+    @staticmethod
+    def _divexact(a,b):
+        if any(type(x) not in (int,float) or abs(x)>2**53-1 or int(x)!=x for x in (a,b)):
+            raise FjsonTypeError("@divexact expects safe integers")
+        if b == 0 or int(a) % int(b):
+            raise EvaluationError("@divexact requires exact nonzero divisor")
+        return int(a) // int(b)
 
     def register_native(
         self, name: str, arity: int, function: Callable[..., Any], *,

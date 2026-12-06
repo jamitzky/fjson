@@ -112,7 +112,22 @@ class FnParser {
       while (this.at("PUNCT", ",")) { this.i++; args.push(this.expr(0)); }
     }
     this.take("PUNCT", ")");
-    if (args.includes("@_")) return ["@" + name, ...args.map(a => a === "@_" ? value : a)];
+    const holes = args.filter(a => a === "@_").length;
+    if (holes > 1) {
+      // Only bind repeated holes. Fresh relative to every name in the subtree,
+      // including embedded core expressions and quoted names.
+      const used = new Set();
+      const visit = x => {
+        if (typeof x === "string") used.add(x);
+        else if (Array.isArray(x)) x.forEach(visit);
+        else if (x && typeof x === "object") for (const [k,v] of Object.entries(x)) {used.add(k);visit(v);}
+      };
+      visit(["@" + name, value, ...args]);
+      let i=0, temp;
+      do { temp="@__pipe_"+i++; } while(used.has(temp));
+      return ["@let", {[temp]:value}, ["@"+name,...args.map(a=>a==="@_"?temp:a)]];
+    }
+    if (holes === 1) return ["@" + name, ...args.map(a => a === "@_" ? value : a)];
     return ["@" + name, value, ...args];
   }
 
@@ -135,7 +150,7 @@ class FnParser {
 
   primary() {
     const [kind, val, pos] = this.peek();
-    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n)) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
+    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
     if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
     if (kind === "LOGIC") { this.i++; return val; }
     if (kind === "IDENT") {
@@ -177,6 +192,7 @@ class FnParser {
           }
         }
         this.take("PUNCT", ")");
+        if (val === "if" && args.length === 2) args.push(null);
         return ["@" + val, ...args];
       }
       return "@" + val;

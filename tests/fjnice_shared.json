@@ -1,0 +1,607 @@
+[
+  {
+    "source": "1 .+. 2 .*. 3",
+    "ast": [
+      "@plus",
+      1,
+      [
+        "@times",
+        2,
+        3
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "source": "7 ./. 2",
+    "ast": [
+      "@divide",
+      7,
+      2
+    ],
+    "expected": 3.5
+  },
+  {
+    "source": "1 .gt. 2 .and. false .eq. false",
+    "ast": [
+      "@and",
+      [
+        "@gt",
+        1,
+        2
+      ],
+      [
+        "@eq",
+        false,
+        false
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "source": "{\"x\":1 .+. 1,\"nested\":{\"a\":[true,null,sqrt(144)]}}",
+    "ast": {
+      "x": [
+        "@plus",
+        1,
+        1
+      ],
+      "nested": {
+        "a": [
+          true,
+          null,
+          [
+            "@sqrt",
+            144
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "x": 2,
+      "nested": {
+        "a": [
+          true,
+          null,
+          12
+        ]
+      }
+    }
+  },
+  {
+    "source": "{\"@x\":1,\"pattern\":\"!X\",\"ast\":[\"@plus\",1,2]}",
+    "ast": [
+      "@quote",
+      {
+        "@x": 1,
+        "pattern": "!X",
+        "ast": [
+          "@plus",
+          1,
+          2
+        ]
+      }
+    ],
+    "expected": {
+      "@x": 1,
+      "pattern": "!X",
+      "ast": [
+        "@plus",
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "source": "\"@x\"",
+    "ast": [
+      "@quote",
+      "@x"
+    ],
+    "expected": "@x"
+  },
+  {
+    "source": "\"!X\"",
+    "ast": [
+      "@quote",
+      "!X"
+    ],
+    "expected": "!X"
+  },
+  {
+    "source": "1e3",
+    "ast": 1000,
+    "expected": 1000
+  },
+  {
+    "source": "map(x -> x .*. x, range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "source": "range(5)|map(x -> x .*. x, _)|length",
+    "ast": [
+      "@length",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          5
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "source": "5|list(_,_)",
+    "ast": [
+      "@let",
+      {
+        "@__pipe_0": 5
+      },
+      [
+        "@list",
+        "@__pipe_0",
+        "@__pipe_0"
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ]
+  },
+  {
+    "source": "do __pipe_0 := 100, 4|list(_,_,__pipe_0) end",
+    "ast": [
+      "@apply",
+      [
+        "@function",
+        [],
+        [
+          "@get",
+          [
+            {
+              "@__pipe_0": 100
+            },
+            [
+              "@let",
+              {
+                "@__pipe_1": 4
+              },
+              [
+                "@list",
+                "@__pipe_1",
+                "@__pipe_1",
+                "@__pipe_0"
+              ]
+            ]
+          ],
+          1
+        ]
+      ],
+      []
+    ],
+    "expected": [
+      4,
+      4,
+      100
+    ]
+  },
+  {
+    "source": "do fresh := x -> !X, fresh(0)|eq(_,_) end",
+    "expected": true,
+    "ast": [
+      "@apply",
+      [
+        "@function",
+        [],
+        [
+          "@get",
+          [
+            {
+              "@fresh": [
+                "@function",
+                [
+                  "@x"
+                ],
+                "!X"
+              ]
+            },
+            [
+              "@let",
+              {
+                "@__pipe_0": [
+                  "@fresh",
+                  0
+                ]
+              },
+              [
+                "@eq",
+                "@__pipe_0",
+                "@__pipe_0"
+              ]
+            ]
+          ],
+          1
+        ]
+      ],
+      []
+    ]
+  },
+  {
+    "source": "do end",
+    "ast": null,
+    "expected": null
+  },
+  {
+    "source": "if(false,42)",
+    "ast": [
+      "@if",
+      false,
+      42,
+      null
+    ],
+    "expected": null
+  },
+  {
+    "source": "if(true,42)",
+    "ast": [
+      "@if",
+      true,
+      42,
+      null
+    ],
+    "expected": 42
+  },
+  {
+    "source": "sum(1,2,3,4)",
+    "ast": [
+      "@sum",
+      1,
+      2,
+      3,
+      4
+    ],
+    "expected": 10
+  },
+  {
+    "source": "sum()",
+    "expected": 0,
+    "ast": [
+      "@sum"
+    ]
+  },
+  {
+    "source": "product(2,3,4)",
+    "expected": 24,
+    "ast": [
+      "@product",
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "source": "product()",
+    "expected": 1,
+    "ast": [
+      "@product"
+    ]
+  },
+  {
+    "source": "at([10,20,30],-1)",
+    "expected": 30,
+    "ast": [
+      "@at",
+      [
+        10,
+        20,
+        30
+      ],
+      -1
+    ]
+  },
+  {
+    "source": "fold1(plus,[1,2,3])",
+    "expected": 6,
+    "ast": [
+      "@fold1",
+      "@plus",
+      [
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "source": "textlength(\"😀\")",
+    "expected": 1,
+    "ast": [
+      "@textlength",
+      "😀"
+    ]
+  },
+  {
+    "source": "divexact(6,3)",
+    "expected": 2,
+    "ast": [
+      "@divexact",
+      6,
+      3
+    ]
+  },
+  {
+    "source": "divexact(-6,3)",
+    "expected": -2,
+    "ast": [
+      "@divexact",
+      -6,
+      3
+    ]
+  },
+  {
+    "source": "try(divexact(7,3), \"not exact\")",
+    "expected": "not exact",
+    "ast": [
+      "@try",
+      [
+        "@divexact",
+        7,
+        3
+      ],
+      "not exact"
+    ]
+  },
+  {
+    "source": "try(at([1],-2), \"missing\")",
+    "expected": "missing",
+    "ast": [
+      "@try",
+      [
+        "@at",
+        [
+          1
+        ],
+        -2
+      ],
+      "missing"
+    ]
+  },
+  {
+    "source": "try(sum(true), 99)",
+    "expected": 99,
+    "ast": [
+      "@try",
+      [
+        "@sum",
+        true
+      ],
+      99
+    ]
+  },
+  {
+    "source": "doku(\"map\")[\"arity\"]",
+    "expected": 2,
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "arity"
+    ]
+  },
+  {
+    "source": "doku(\"@map\")[\"name\"]",
+    "expected": "@map",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        [
+          "@quote",
+          "@map"
+        ]
+      ],
+      "name"
+    ]
+  },
+  {
+    "source": "run(1,!Name,matcho({\"name\":\"Ada\",\"age\":36},{\"name\":!Name}))",
+    "expected": [
+      "Ada"
+    ],
+    "ast": [
+      "@run",
+      1,
+      "!Name",
+      [
+        "@matcho",
+        {
+          "name": "Ada",
+          "age": 36
+        },
+        {
+          "name": "!Name"
+        }
+      ]
+    ]
+  },
+  {
+    "source": "do fac := n -> if(n .le. 1,1,n .*. fac(n .-. 1)), fac(5) end",
+    "expected": 120,
+    "ast": [
+      "@apply",
+      [
+        "@function",
+        [],
+        [
+          "@get",
+          [
+            {
+              "@fac": [
+                "@function",
+                [
+                  "@n"
+                ],
+                [
+                  "@if",
+                  [
+                    "@le",
+                    "@n",
+                    1
+                  ],
+                  1,
+                  [
+                    "@times",
+                    "@n",
+                    [
+                      "@fac",
+                      [
+                        "@minus",
+                        "@n",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            },
+            [
+              "@fac",
+              5
+            ]
+          ],
+          1
+        ]
+      ],
+      []
+    ]
+  },
+  {
+    "source": "{\"x\":1,\"x\":2}",
+    "parse_error": true
+  },
+  {
+    "source": "{\"@x\":1 .+. 2}",
+    "parse_error": true
+  },
+  {
+    "source": "9007199254740992",
+    "parse_error": true
+  },
+  {
+    "source": "1e309",
+    "parse_error": true
+  },
+  {
+    "source": "1 .+.",
+    "parse_error": true
+  },
+  {
+    "source": "sum(true)",
+    "error": "FjsonTypeError",
+    "ast": [
+      "@sum",
+      true
+    ]
+  },
+  {
+    "source": "fold1(1,[2])",
+    "error": "NotCallableError",
+    "ast": [
+      "@fold1",
+      1,
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "source": "fold1(plus,[])",
+    "error": "EvaluationError",
+    "ast": [
+      "@fold1",
+      "@plus",
+      []
+    ]
+  },
+  {
+    "source": "plus(1,2,3)",
+    "error": "ArityError",
+    "ast": [
+      "@plus",
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "source": "[1,2][-1]",
+    "error": "EvaluationError",
+    "ast": [
+      "@get",
+      [
+        1,
+        2
+      ],
+      -1
+    ]
+  },
+  {
+    "source": "reduce(plus,[1,2])",
+    "error": "ArityError",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "source": "core(\"[\\\"@if\\\",false,42]\")",
+    "error": "ArityError",
+    "ast": [
+      "@if",
+      false,
+      42
+    ]
+  }
+]

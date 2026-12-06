@@ -31,6 +31,9 @@ jobs:
           node js/test-modules.mjs
           node js/test-showcase.mjs
           node js/test-pages.mjs
+          node js/sync-registry.mjs --check
+          node js/test-fjnice-shared.mjs
+          python -m unittest discover -s tests -p 'test_fjnice_shared.py'
       - name: Assemble Pages site and corresponding GPL source
         run: |
           mkdir -p dist/web

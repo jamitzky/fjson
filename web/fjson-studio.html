@@ -391,6 +391,909 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   </div>
 <script>
 'use strict';
+// Generated from fjson/function_registry.json; verified by shared conformance tests.
+const functionRegistry = {
+  "@quote": {
+    "name": "@quote",
+    "module": "core",
+    "kind": "form",
+    "arity": 1,
+    "parameters": [
+      "Json"
+    ],
+    "returns": "Json",
+    "desc": "Wörtlicher JSON-Operand, ohne Auswertung.",
+    "effects": [],
+    "pure": true
+  },
+  "@function": {
+    "name": "@function",
+    "module": "core",
+    "kind": "form",
+    "arity": 2,
+    "parameters": [
+      "Parameters",
+      "Expression"
+    ],
+    "returns": "Closure",
+    "desc": "Lexikalische Funktion; Standardwerte werden bei Erzeugung ausgewertet.",
+    "effects": null,
+    "pure": null
+  },
+  "@let": {
+    "name": "@let",
+    "module": "core",
+    "kind": "form",
+    "arity": 2,
+    "parameters": [
+      "Bindings",
+      "Expression"
+    ],
+    "returns": "Value",
+    "desc": "Lokale sequenzielle Bindungen.",
+    "effects": null,
+    "pure": null
+  },
+  "@letrec": {
+    "name": "@letrec",
+    "module": "core",
+    "kind": "form",
+    "arity": 2,
+    "parameters": [
+      "Bindings",
+      "Expression"
+    ],
+    "returns": "Value",
+    "desc": "Lokale rekursive Bindungen.",
+    "effects": null,
+    "pure": null
+  },
+  "@if": {
+    "name": "@if",
+    "module": "core",
+    "kind": "form",
+    "arity": 3,
+    "parameters": [
+      "Value",
+      "Expression",
+      "Expression"
+    ],
+    "returns": "Value",
+    "desc": "Wertet ausschließlich den ausgewählten Zweig aus.",
+    "effects": null,
+    "pure": null
+  },
+  "@and": {
+    "name": "@and",
+    "module": "core",
+    "kind": "form",
+    "arity": null,
+    "parameters": [
+      "Expression..."
+    ],
+    "returns": "Value",
+    "desc": "Kurzschluss bei falschem Wert.",
+    "effects": null,
+    "pure": null
+  },
+  "@or": {
+    "name": "@or",
+    "module": "core",
+    "kind": "form",
+    "arity": null,
+    "parameters": [
+      "Expression..."
+    ],
+    "returns": "Value",
+    "desc": "Kurzschluss bei wahrem Wert.",
+    "effects": null,
+    "pure": null
+  },
+  "@try": {
+    "name": "@try",
+    "module": "core",
+    "kind": "form",
+    "arity": [
+      1,
+      2
+    ],
+    "parameters": [
+      "Expression",
+      "Expression?"
+    ],
+    "returns": "Value",
+    "desc": "Fängt nur EvaluationError ab.",
+    "effects": null,
+    "pure": null
+  },
+  "@apply": {
+    "name": "@apply",
+    "module": "core",
+    "kind": "form",
+    "arity": 2,
+    "parameters": [
+      "Callable",
+      "Array"
+    ],
+    "returns": "Value",
+    "desc": "Ruft einen berechneten Funktionswert auf.",
+    "effects": null,
+    "pure": null
+  },
+  "@plus": {
+    "name": "@plus",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Summe zweier Zahlen.",
+    "effects": [],
+    "pure": true,
+    "example": [
+      "@plus",
+      20,
+      22
+    ],
+    "algebra": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 0
+    },
+    "optimization_note": "Not a floating-point reassociation guarantee"
+  },
+  "@minus": {
+    "name": "@minus",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Differenz zweier Zahlen.",
+    "effects": [],
+    "pure": true
+  },
+  "@times": {
+    "name": "@times",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Produkt zweier Zahlen.",
+    "effects": [],
+    "pure": true,
+    "algebra": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 1
+    },
+    "optimization_note": "Not a floating-point reassociation guarantee"
+  },
+  "@divide": {
+    "name": "@divide",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Division; Null ist nicht zulässig.",
+    "effects": [],
+    "pure": true
+  },
+  "@pow": {
+    "name": "@pow",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Potenz.",
+    "effects": [],
+    "pure": true
+  },
+  "@min": {
+    "name": "@min",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Minimum.",
+    "effects": [],
+    "pure": true
+  },
+  "@max": {
+    "name": "@max",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Maximum.",
+    "effects": [],
+    "pure": true
+  },
+  "@lt": {
+    "name": "@lt",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Boolean",
+    "desc": "Kleiner.",
+    "effects": [],
+    "pure": true
+  },
+  "@le": {
+    "name": "@le",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Boolean",
+    "desc": "Kleiner oder gleich.",
+    "effects": [],
+    "pure": true
+  },
+  "@gt": {
+    "name": "@gt",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Boolean",
+    "desc": "Größer.",
+    "effects": [],
+    "pure": true
+  },
+  "@gte": {
+    "name": "@gte",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Number",
+      "Number"
+    ],
+    "returns": "Boolean",
+    "desc": "Größer oder gleich.",
+    "effects": [],
+    "pure": true
+  },
+  "@mod": {
+    "name": "@mod",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Integer",
+      "Integer"
+    ],
+    "returns": "Integer",
+    "desc": "Ganzzahliger Rest.",
+    "effects": [],
+    "pure": true
+  },
+  "@negate": {
+    "name": "@negate",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Negation.",
+    "effects": [],
+    "pure": true
+  },
+  "@abs": {
+    "name": "@abs",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Absolutbetrag.",
+    "effects": [],
+    "pure": true
+  },
+  "@floor": {
+    "name": "@floor",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Integer",
+    "desc": "Abrunden.",
+    "effects": [],
+    "pure": true
+  },
+  "@ceil": {
+    "name": "@ceil",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Integer",
+    "desc": "Aufrunden.",
+    "effects": [],
+    "pure": true
+  },
+  "@trunc": {
+    "name": "@trunc",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Integer",
+    "desc": "Abschneiden.",
+    "effects": [],
+    "pure": true
+  },
+  "@round": {
+    "name": "@round",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Integer",
+    "desc": "Rundung, bei halben Werten von null weg.",
+    "effects": [],
+    "pure": true
+  },
+  "@sqrt": {
+    "name": "@sqrt",
+    "module": "math",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Number"
+    ],
+    "returns": "Number",
+    "desc": "Quadratwurzel.",
+    "effects": [],
+    "pure": true
+  },
+  "@not": {
+    "name": "@not",
+    "module": "logic",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Value"
+    ],
+    "returns": "Boolean",
+    "desc": "Negiert Wahrheitswert.",
+    "effects": [],
+    "pure": true
+  },
+  "@eq": {
+    "name": "@eq",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Boolean",
+    "desc": "Strukturelle Gleichheit.",
+    "effects": [],
+    "pure": true
+  },
+  "@get": {
+    "name": "@get",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Array|Object",
+      "Integer|String"
+    ],
+    "returns": "Value",
+    "desc": "Index ab 0 oder Objektschlüssel.",
+    "effects": [],
+    "pure": true
+  },
+  "@length": {
+    "name": "@length",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Array|Object"
+    ],
+    "returns": "Integer",
+    "desc": "Anzahl der Listenelemente oder Felder.",
+    "effects": [],
+    "pure": true
+  },
+  "@list": {
+    "name": "@list",
+    "module": "sequence",
+    "kind": "function",
+    "arity": null,
+    "parameters": [
+      "Value..."
+    ],
+    "returns": "Array",
+    "desc": "Erzeugt eine Liste.",
+    "effects": [],
+    "pure": true
+  },
+  "@range": {
+    "name": "@range",
+    "module": "sequence",
+    "kind": "function",
+    "arity": [
+      1,
+      2,
+      3
+    ],
+    "parameters": [
+      "Integer",
+      "Integer?",
+      "Integer?"
+    ],
+    "returns": "Array",
+    "desc": "Ganzzahlbereich mit optionaler Schrittweite.",
+    "effects": [],
+    "pure": true
+  },
+  "@map": {
+    "name": "@map",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Callable",
+      "Array"
+    ],
+    "returns": "Array",
+    "desc": "Wendet Funktion auf jedes Element einer Liste an.",
+    "effects": null,
+    "pure": null,
+    "example": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        4
+      ]
+    ]
+  },
+  "@filter": {
+    "name": "@filter",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Callable",
+      "Array"
+    ],
+    "returns": "Array",
+    "desc": "Filtert eine Liste.",
+    "effects": null,
+    "pure": null
+  },
+  "@reduce": {
+    "name": "@reduce",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Callable",
+      "Array",
+      "Value"
+    ],
+    "returns": "Value",
+    "desc": "Linksfaltung mit Startwert.",
+    "effects": null,
+    "pure": null
+  },
+  "@unify": {
+    "name": "@unify",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Unifikation.",
+    "effects": [],
+    "pure": true
+  },
+  "@membero": {
+    "name": "@membero",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Array",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Mitgliedschaft.",
+    "effects": [],
+    "pure": true
+  },
+  "@patho": {
+    "name": "@patho",
+    "module": "logic",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Value",
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Pfadabfrage.",
+    "effects": [],
+    "pure": true
+  },
+  "@graph": {
+    "name": "@graph",
+    "module": "graph",
+    "kind": "function",
+    "arity": [
+      1,
+      2
+    ],
+    "parameters": [
+      "Value",
+      "Object?"
+    ],
+    "returns": "Graph",
+    "desc": "Graphsicht.",
+    "effects": [],
+    "pure": true
+  },
+  "@edgeo": {
+    "name": "@edgeo",
+    "module": "graph",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Value",
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Kantenabfrage.",
+    "effects": [],
+    "pure": true
+  },
+  "@matcho": {
+    "name": "@matcho",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Partieller Mustervergleich.",
+    "effects": [],
+    "pure": true
+  },
+  "@nodeo": {
+    "name": "@nodeo",
+    "module": "graph",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Graph",
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Knotenabfrage.",
+    "effects": [],
+    "pure": true
+  },
+  "@record": {
+    "name": "@record",
+    "module": "logic",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Object"
+    ],
+    "returns": "Pattern",
+    "desc": "Objektmuster; kein allgemeiner Objektkonstruktor.",
+    "effects": [],
+    "pure": true
+  },
+  "@some": {
+    "name": "@some",
+    "module": "logic",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Value"
+    ],
+    "returns": "Pattern",
+    "desc": "Existenzmuster.",
+    "effects": [],
+    "pure": true
+  },
+  "@neqo": {
+    "name": "@neqo",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Ungleichheitsziel.",
+    "effects": [],
+    "pure": true
+  },
+  "@ge": {
+    "name": "@ge",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Verzögertes Größer-gleich-Ziel.",
+    "effects": [],
+    "pure": true
+  },
+  "@project": {
+    "name": "@project",
+    "module": "logic",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Callable",
+      "Array",
+      "Value"
+    ],
+    "returns": "Goal",
+    "desc": "Verzögerte Berechnung.",
+    "effects": null,
+    "pure": null
+  },
+  "@choice": {
+    "name": "@choice",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Goal",
+      "Goal"
+    ],
+    "returns": "Goal",
+    "desc": "Alternative Ziele.",
+    "effects": [],
+    "pure": true
+  },
+  "@conj": {
+    "name": "@conj",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Goal",
+      "Goal"
+    ],
+    "returns": "Goal",
+    "desc": "Konjunktion von Zielen.",
+    "effects": [],
+    "pure": true
+  },
+  "@run": {
+    "name": "@run",
+    "module": "logic",
+    "kind": "function",
+    "arity": 3,
+    "parameters": [
+      "Integer",
+      "Value",
+      "Goal"
+    ],
+    "returns": "Array",
+    "desc": "Begrenzte Suche.",
+    "effects": null,
+    "pure": null
+  },
+  "@doku": {
+    "name": "@doku",
+    "module": "meta",
+    "kind": "function",
+    "arity": null,
+    "parameters": [
+      "String..."
+    ],
+    "returns": "Array|Object",
+    "desc": "Ohne Argument: Namen; mit Name: Metadaten; suche: Textsuche.",
+    "effects": [],
+    "pure": true,
+    "example": [
+      "@doku",
+      "map"
+    ]
+  },
+  "@sum": {
+    "name": "@sum",
+    "module": "sequence",
+    "kind": "function",
+    "arity": null,
+    "parameters": [
+      "Number..."
+    ],
+    "returns": "Number",
+    "desc": "Variadische Summe; neutrales Element 0.",
+    "effects": [],
+    "pure": true,
+    "algebra": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 0
+    },
+    "optimization_note": "Not a floating-point reassociation guarantee"
+  },
+  "@product": {
+    "name": "@product",
+    "module": "sequence",
+    "kind": "function",
+    "arity": null,
+    "parameters": [
+      "Number..."
+    ],
+    "returns": "Number",
+    "desc": "Variadisches Produkt; neutrales Element 1.",
+    "effects": [],
+    "pure": true,
+    "algebra": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 1
+    },
+    "optimization_note": "Not a floating-point reassociation guarantee"
+  },
+  "@at": {
+    "name": "@at",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Array",
+      "Integer"
+    ],
+    "returns": "Value",
+    "desc": "Index ab 0 oder negativ vom Ende.",
+    "effects": [],
+    "pure": true
+  },
+  "@fold1": {
+    "name": "@fold1",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Callable",
+      "Array"
+    ],
+    "returns": "Value",
+    "desc": "Linksfaltung mit erstem Element als Startwert.",
+    "effects": null,
+    "pure": null
+  },
+  "@textlength": {
+    "name": "@textlength",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "String"
+    ],
+    "returns": "Integer",
+    "desc": "Anzahl Unicode-Codepoints, keine Graphemcluster.",
+    "effects": [],
+    "pure": true
+  },
+  "@divexact": {
+    "name": "@divexact",
+    "module": "math",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Integer",
+      "Integer"
+    ],
+    "returns": "Integer",
+    "desc": "Exakte ganzzahlige Division im sicheren Integerbereich; Fehler bei Rest.",
+    "effects": [],
+    "pure": true
+  }
+};
+function registryDistance(a,b) {
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=0;i<a.length;i++){
+    const next=[i+1];
+    for(let j=0;j<b.length;j++) next.push(Math.min(next[j]+1,row[j+1]+1,row[j]+Number(a[i]!==b[j])));
+    row=next;
+  }
+  return row[b.length];
+}
+function lookupDoku(...args) {
+  const names=Object.keys(functionRegistry).sort();
+  if(!args.length) return names;
+  if(!args.every(a=>typeof a==="string")) throw new Error("doku expects strings");
+  if(args[0]==="suche") return names.filter(n=>args.slice(1).some(t=>JSON.stringify(functionRegistry[n]).toLowerCase().includes(t.toLowerCase())));
+  if(args.length!==1) throw new Error("doku expects a name or suche, terms");
+  const name=args[0].startsWith("@")?args[0]:"@"+args[0];
+  if(!Object.hasOwn(functionRegistry,name)) throw new Error("unknown documentation name: "+name+"; suggestions: "+names.map(n=>[n,registryDistance(n,name)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]).join(", "));
+  return JSON.parse(JSON.stringify(functionRegistry[name]));
+}
+
 // fjson core 0.3 and finite logic library for browsers and Node.js.
 // No host I/O functions are installed by this module.
 
@@ -400,6 +1303,8 @@ class FjsonError extends Error {
 class EvaluationError extends FjsonError {}
 class ResolutionError extends EvaluationError {}
 class ArityError extends EvaluationError {}
+class FjsonTypeError extends EvaluationError {}
+class NotCallableError extends EvaluationError {}
 class ResourceLimitError extends FjsonError {}
 
 const SPECIAL = new Set([
@@ -1054,6 +1959,37 @@ class Interpreter {
       }
       return result;
     }));
+    this.global.values.set('@doku',new Native('@doku',null,(...args)=>{
+      try { return lookupDoku(...args); } catch(error) { throw new EvaluationError(error.message); }
+    }));
+    for (const [name,identity,operation] of [['@sum',0,(a,b)=>a+b],['@product',1,(a,b)=>a*b]]) {
+      const combine=binary(name,operation);
+      this.global.values.set(name,new Native(name,null,(...values)=>{
+        let result=identity;
+        for(const value of values){
+          this.tick(0);
+          if(typeof value!=='number'||!Number.isFinite(value)) throw new FjsonTypeError(name+' expects finite numbers');
+          if(Number.isInteger(value)&&!Number.isSafeInteger(value)) throw new EvaluationError(name+' expects numbers in the safe range');
+          result=combine.fn(result,value);
+        }
+        return result;
+      }));
+    }
+    this.global.values.set('@at',new Native('@at',2,(items,index)=>{
+      if(!Array.isArray(items)||!Number.isSafeInteger(index)) throw new FjsonTypeError('@at expects array and integer');
+      const i=index<0?items.length+index:index;
+      if(i<0||i>=items.length) throw new EvaluationError('@at index does not exist');
+      return items[i];
+    }));
+    this.global.values.set('@textlength',new Native('@textlength',1,value=>{
+      if(typeof value!=='string') throw new FjsonTypeError('@textlength expects a string');
+      return Array.from(value).length;
+    }));
+    this.global.values.set('@divexact',new Native('@divexact',2,(a,b)=>{
+      if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)) throw new FjsonTypeError('@divexact expects safe integers');
+      if(!b||a%b) throw new EvaluationError('@divexact requires exact nonzero divisor');
+      return a/b;
+    }));
     const sequenceArgs = (name, fn, items, arity) => {
       if (!(fn instanceof Native || fn instanceof Closure) || !Array.isArray(items))
         throw new EvaluationError(`${name} expects a function and an array`);
@@ -1072,6 +2008,15 @@ class Interpreter {
       sequenceArgs('@reduce', fn, items, 2);
       let result = initial;
       for (const item of items) result = this.invoke(fn, [result, item], 0);
+      return result;
+    }));
+    this.global.values.set('@fold1',new Native('@fold1',2,(fn,items)=>{
+      if(!(fn instanceof Native||fn instanceof Closure)) throw new NotCallableError('@fold1 expects a callable');
+      if(!Array.isArray(items)) throw new FjsonTypeError('@fold1 expects an array');
+      sequenceArgs('@fold1',fn,items,2);
+      if(!items.length) throw new EvaluationError('@fold1 expects a nonempty array');
+      let result=items[0];
+      for(let i=1;i<items.length;i++) result=this.invoke(fn,[result,items[i]],0);
       return result;
     }));
     this.global.values.set('@unify', new Native('@unify', 2, (a, b) => new UnifyGoal(a, b)));
@@ -1867,7 +2812,22 @@ class FnParser {
       while (this.at("PUNCT", ",")) { this.i++; args.push(this.expr(0)); }
     }
     this.take("PUNCT", ")");
-    if (args.includes("@_")) return ["@" + name, ...args.map(a => a === "@_" ? value : a)];
+    const holes = args.filter(a => a === "@_").length;
+    if (holes > 1) {
+      // Only bind repeated holes. Fresh relative to every name in the subtree,
+      // including embedded core expressions and quoted names.
+      const used = new Set();
+      const visit = x => {
+        if (typeof x === "string") used.add(x);
+        else if (Array.isArray(x)) x.forEach(visit);
+        else if (x && typeof x === "object") for (const [k,v] of Object.entries(x)) {used.add(k);visit(v);}
+      };
+      visit(["@" + name, value, ...args]);
+      let i=0, temp;
+      do { temp="@__pipe_"+i++; } while(used.has(temp));
+      return ["@let", {[temp]:value}, ["@"+name,...args.map(a=>a==="@_"?temp:a)]];
+    }
+    if (holes === 1) return ["@" + name, ...args.map(a => a === "@_" ? value : a)];
     return ["@" + name, value, ...args];
   }
 
@@ -1890,7 +2850,7 @@ class FnParser {
 
   primary() {
     const [kind, val, pos] = this.peek();
-    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n)) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
+    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
     if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
     if (kind === "LOGIC") { this.i++; return val; }
     if (kind === "IDENT") {
@@ -1932,6 +2892,7 @@ class FnParser {
           }
         }
         this.take("PUNCT", ")");
+        if (val === "if" && args.length === 2) args.push(null);
         return ["@" + val, ...args];
       }
       return "@" + val;
@@ -2128,6 +3089,7 @@ function formatNice(source) {
 // SPDX-License-Identifier: GPL-3.0-only
 // From the supplied Claude Studio, adapted to the reference runtime.
 const niceExamples = [
+  {"title":"Selbstbeschreibung und erweiterte Bibliothek","items":[{"name":"Funktionssignatur","code":"doku(\"map\")[\"parameters\"]"},{"name":"Variadische Summe","code":"sum(1,2,3,4)"},{"name":"Variadisches Produkt","code":"product(2,3,4)"},{"name":"Negativer Index","code":"at([10,20,30],-1)"},{"name":"Faltung ohne Startwert","code":"fold1(plus,[1,2,3])"},{"name":"Unicode-Codepoints","code":"textlength(\"😀\")"},{"name":"Exakte Division","code":"divexact(6,3)"},{"name":"if ohne else","code":"if(false,42)"},{"name":"Hygienische Pipeline","code":"do fresh := x -> !X, fresh(0)|eq(_,_) end"}]},
   {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 .+. 1, \"y\": sqrt(144), \"z\": map(x -> x .*. x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 .+. 3}, \"items\": [1, {\"square\": 4 .*. 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x .*. x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 .+. 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
     { name: "Zahl", code: "42" },
@@ -2267,7 +3229,7 @@ reduce(plus, range(1, 11), 0)   -> 55</pre>
 <p>Mit Aufruf und Platz: <code>xs|reduce(plus, _, 0)</code> ist <code>reduce(plus, xs, 0)</code>. Der Platz <code>_</code> markiert, wo der Wert hin soll. Ohne <code>_</code> steht er vorn: <code>x|f(1)</code> ist <code>f(x, 1)</code>.</p>
 
 <h3>Daten</h3>
-<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Studio-Doku ist kein Bestandteil des Sprachkerns. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
+<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Doku ist eine reine Bibliotheksfunktion, keine Sonderform. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
 
 <h3>Bedingungen</h3>
 <pre>if(3 .gt. 2, "ja", "nein")   -> "ja"
@@ -2284,11 +3246,14 @@ not([1] .eq. [1])            -> false</pre>
 <p><code>try(e, ersatz)</code> fängt einen Fehler ab und liefert den Ersatz. Ohne Ersatz liefert es ein Fehlerobjekt. Schrittlimit und Tiefenlimit lassen sich nicht abfangen.</p>
 <pre>try(["a"][5], "Ersatz")  -> "Ersatz"</pre>
 
+<h3>Selbstbeschreibende Bibliothek</h3>
+<p><code>doku("map")</code> liefert strukturierte Signaturen, Typen und Effekt-Metadaten. Indirekte oder unbekannte Effekte sind <code>null</code>; das Register erteilt keine Berechtigungen. Neue Funktionen: <code>sum(...)</code>, <code>product(...)</code>, <code>at(xs,-1)</code>, <code>fold1(f,xs)</code>, <code>textlength("😀")</code> und <code>divexact(a,b)</code>. Die bisherigen Kern- und Bibliothekssignaturen bleiben unverändert.</p>
+<p>Mehrfache direkte Pipe-Platzhalter werten die linke Seite einmal aus. <code>if(c,x)</code> ergänzt als Frontend-Zucker <code>null</code> als sonst-Zweig.</p>
 <h3>Formatieren</h3>
 <p>Der Knopf <em>Formatieren</em> bricht den Quelltext um: Listen und <code>do</code>-Blöcke bekommen je eine Zeile pro Element, Aufrufe bleiben in einer Zeile. Ein Index direkt hinter einem Wert bleibt in der Zeile, deshalb steht <code>][2]</code> zusammen. Die Formatierung ändert nur die Schreibweise.</p>
 
 <h3>Doku</h3>
-<p>Die Doku-Spalte kennt jede Funktion. Als eigenständige Studio-Abfrage erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
+<p>Die Doku-Spalte kennt jede Funktion. Als Runtime-Funktion erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
 
 <h3>Logische Variablen</h3>
 <p>Ein Name aus Großbuchstaben nach dem <code>!</code>, etwa <code>!X</code>, ist eine logische Variable. Die gemeinsame Runtime unterstützt Unifikation und Graphabfragen, etwa <code>run(1, !X, unify(!X, 42))</code>.</p>
@@ -2301,7 +3266,7 @@ not([1] .eq. [1])            -> false</pre>
 </ul>
 
 <h3>Für LLMs</h3>
-<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Studio-Abfrage <code>doku()</code> zeigt das Dokumentationsregister.</p>
+<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Runtime-Funktion <code>doku()</code> zeigt das Dokumentationsregister.</p>
 `;
 
 const niceDocs = {
@@ -2329,8 +3294,8 @@ const niceDocs = {
   "@try": { kind: "form", args: "(ausdruck, [ersatz])", returns: "Wert, Ersatz oder {error, message}",
     desc: "Fängt Auswertungsfehler ab. Ohne Ersatz kommt ein Fehlerobjekt zurück. Ressourcenlimits werden nicht abgefangen.",
     beispiel: '["@try", ["@get", {}, "x"], 0]  -> 0' },
-  "@doku": { kind: "Studio-Abfrage", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
-    desc: "Eigenständige Studio-Abfrage (kein Runtime-Builtin). Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
+  "@doku": { kind: "function", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
+    desc: "Reine Runtime-Funktion. Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
     beispiel: '["@doku", "suche", "liste"]' },
 
   "@plus": { kind: "function", args: "(a, b)", returns: "Summe",
@@ -2390,18 +3355,12 @@ for (const [name,args,desc] of [
   ["edgeo","(quelle,schlüssel,ziel)","Kantenabfrage."], ["nodeo","(graph,id,knoten)","Knotenabfrage."],
   ["record","(felder)","Erstellt ein Objektmuster."], ["some","(muster)","Existenzmuster."]
 ]) niceDocs["@"+name] = {kind:"function",args,returns:"siehe Beschreibung",desc,beispiel:""};
-function studioDoku(args) {
-  const names = Object.keys(niceDocs).sort();
-  if (!args.length) return names;
-  if (args[0] === "suche") {
-    const terms = args.slice(1).map(x => String(x).toLowerCase());
-    return names.filter(n => terms.some(t => (n+" "+Object.values(niceDocs[n]).join(" ")).toLowerCase().includes(t)));
-  }
-  if (args.length !== 1 || typeof args[0] !== "string") throw new Error("doku: Name oder suche, begriffe");
-  const name = args[0].startsWith("@") ? args[0] : "@"+args[0];
-  if (!Object.hasOwn(niceDocs,name)) throw new Error("Keine Dokumentation für "+name+"; ähnliche Namen: "+names.filter(n=>n.includes(name.slice(0,-1))).join(", "));
-  return {name,...niceDocs[name]};
+// Runtime registry supplies canonical signatures; retain longer handbook explanations.
+for (const name of lookupDoku()) {
+  const d=lookupDoku(name), old=niceDocs[name]??{};
+  niceDocs[name]={...old,...d,args:"("+d.parameters.join(", ")+")",desc:d.desc,beispiel:d.example?JSON.stringify(d.example):old.beispiel??""};
 }
+function studioDoku(args) { return lookupDoku(...args); }
 
 
 const byId = id => document.querySelector('#' + id);
@@ -2723,13 +3682,7 @@ function appendOutput(tab, result, failed) {
 }
 
 function evaluateStudio(source, language) {
-  const expr = language === 'nice' ? translateNice(source) : parseJson(source);
-  // Documentation is a top-level IDE command, not a second language builtin.
-  if (Array.isArray(expr) && expr[0] === '@doku') {
-    const args = expr.slice(1).map(x => Array.isArray(x) && x[0] === '@quote' ? x[1] : x);
-    return studioDoku(args);
-  }
-  return language === 'nice' ? interpreter.run(JSON.stringify(expr)) : interpreter.run(source);
+  return language === 'nice' ? interpreter.run(JSON.stringify(translateNice(source))) : interpreter.run(source);
 }
 function runActive() {
   if (!selectedCode) return;
