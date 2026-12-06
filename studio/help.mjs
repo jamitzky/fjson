@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // From the supplied Claude Studio, adapted to the reference runtime.
+import { lookupDoku } from '../js/registry.mjs';
 export const niceExamples = [
   {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 .+. 1, \"y\": sqrt(144), \"z\": map(x -> x .*. x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 .+. 3}, \"items\": [1, {\"square\": 4 .*. 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x .*. x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 .+. 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
@@ -140,7 +141,7 @@ reduce(plus, range(1, 11), 0)   -> 55</pre>
 <p>Mit Aufruf und Platz: <code>xs|reduce(plus, _, 0)</code> ist <code>reduce(plus, xs, 0)</code>. Der Platz <code>_</code> markiert, wo der Wert hin soll. Ohne <code>_</code> steht er vorn: <code>x|f(1)</code> ist <code>f(x, 1)</code>.</p>
 
 <h3>Daten</h3>
-<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Studio-Doku ist kein Bestandteil des Sprachkerns. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
+<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Doku ist eine reine Bibliotheksfunktion, keine Sonderform. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
 
 <h3>Bedingungen</h3>
 <pre>if(3 .gt. 2, "ja", "nein")   -> "ja"
@@ -161,7 +162,7 @@ not([1] .eq. [1])            -> false</pre>
 <p>Der Knopf <em>Formatieren</em> bricht den Quelltext um: Listen und <code>do</code>-Blöcke bekommen je eine Zeile pro Element, Aufrufe bleiben in einer Zeile. Ein Index direkt hinter einem Wert bleibt in der Zeile, deshalb steht <code>][2]</code> zusammen. Die Formatierung ändert nur die Schreibweise.</p>
 
 <h3>Doku</h3>
-<p>Die Doku-Spalte kennt jede Funktion. Als eigenständige Studio-Abfrage erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
+<p>Die Doku-Spalte kennt jede Funktion. Als Runtime-Funktion erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
 
 <h3>Logische Variablen</h3>
 <p>Ein Name aus Großbuchstaben nach dem <code>!</code>, etwa <code>!X</code>, ist eine logische Variable. Die gemeinsame Runtime unterstützt Unifikation und Graphabfragen, etwa <code>run(1, !X, unify(!X, 42))</code>.</p>
@@ -263,15 +264,9 @@ for (const [name,args,desc] of [
   ["edgeo","(quelle,schlüssel,ziel)","Kantenabfrage."], ["nodeo","(graph,id,knoten)","Knotenabfrage."],
   ["record","(felder)","Erstellt ein Objektmuster."], ["some","(muster)","Existenzmuster."]
 ]) niceDocs["@"+name] = {kind:"function",args,returns:"siehe Beschreibung",desc,beispiel:""};
-export function studioDoku(args) {
-  const names = Object.keys(niceDocs).sort();
-  if (!args.length) return names;
-  if (args[0] === "suche") {
-    const terms = args.slice(1).map(x => String(x).toLowerCase());
-    return names.filter(n => terms.some(t => (n+" "+Object.values(niceDocs[n]).join(" ")).toLowerCase().includes(t)));
-  }
-  if (args.length !== 1 || typeof args[0] !== "string") throw new Error("doku: Name oder suche, begriffe");
-  const name = args[0].startsWith("@") ? args[0] : "@"+args[0];
-  if (!Object.hasOwn(niceDocs,name)) throw new Error("Keine Dokumentation für "+name+"; ähnliche Namen: "+names.filter(n=>n.includes(name.slice(0,-1))).join(", "));
-  return {name,...niceDocs[name]};
+// Runtime registry supplies canonical signatures; retain longer handbook explanations.
+for (const name of lookupDoku()) {
+  const d=lookupDoku(name), old=niceDocs[name]??{};
+  niceDocs[name]={...old,...d,args:"("+d.parameters.join(", ")+")",desc:d.desc,beispiel:d.example?JSON.stringify(d.example):old.beispiel??""};
 }
+export function studioDoku(args) { return lookupDoku(...args); }
