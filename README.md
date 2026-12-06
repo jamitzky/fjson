@@ -250,7 +250,9 @@ ein Webserver, Paketmanager und eine Internetverbindung sind nicht nötig.
 ist ein Tab sichtbar; pro 420 CSS-Pixel passt ein weiterer Arbeitsbereich
 nebeneinander. Das gemeinsame Ergebnisfenster bleibt darunter; ab 1100
 CSS-Pixeln steht daneben die Liste der globalen Sitzungsdefinitionen.
-Der waagerechte Trenner ist verstellbar. Run verwendet den fokussierten Tab.
+Der waagerechte und die senkrechten Trenner sind verstellbar. Run verwendet den fokussierten Tab.
+
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
 
 **Run** oder Strg/⌘+Enter führt den aktiven Code- oder Shell-Tab aus.
 Bei einem Daten-Tab validiert Run ausschließlich JSON, bindet es als
