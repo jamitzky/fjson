@@ -4,7 +4,7 @@ Die [fjson Studio Einzeldatei](web/fjson-studio.html) enthält 73 ausführbare
 FJSON-Beispiele in acht Themenmenüs, 59 zusätzliche fjnice-Beispiele
 und 11 kurze Ausdrücke im Menü
 **Shell-Snippets**. Sie läuft nach dem Herunterladen ohne Webserver. Code
-und JSON-Daten sind eigene Tabs; **Run** führt den ausgewählten Code- oder Shell-Tab aus. Die Ergebnisse stehen darunter. Die
+und JSON-Daten sind eigene Tabs; **Run** führt den ausgewählten Code- oder Shell-Tab aus. Die Ergebnisse stehen gemeinsam darunter; bei ausreichender Breite sind mehrere Tabs einschließlich Doku nebeneinander sichtbar. Die
 Themenmenüs führen von einfachen JSON-Werten über alle reservierten
 Sprachformen zu Berechnungen, Listenoperationen und relationalen
 JSON-Abfragen. Jeder Menüeintrag lädt ein vollständiges Programm, das

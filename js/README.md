@@ -144,4 +144,4 @@ Neue Bibliotheksfunktionen und Frontend-Syntax sind in
 dokumentiert. Die [gemeinsamen fjnice-Fixtures](../tests/fjnice_shared.json)
 prüfen 44 Fälle in beiden Sprachen. Core 0.3 bleibt unverändert.
 
-Das Studio verwendet einen gemeinsamen Editor für die fünf Tab-Typen `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell` und ein festes Ergebnisfenster darunter. `Run` richtet sich nach dem aktiven Tab. Der Browser-Test prüft auch schmale Ansichten.
+Das Studio verwendet responsive Arbeitsbereiche für sechs Tab-Typen `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku` und ein gemeinsames Ergebnisfenster darunter. Bei breiten Displays erscheint daneben die Liste globaler Sitzungsdefinitionen. `Run` richtet sich nach dem aktiven Tab. Der Browser-Test prüft auch schmale Ansichten.

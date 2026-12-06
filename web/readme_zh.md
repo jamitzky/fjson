@@ -10,7 +10,7 @@ Pages 部署成功后：[打开 Studio](https://jamitzky.github.io/fjson/web/) �
 
 ## FJSON 与 fjnice
 
-**New window** 仅提供五种标签页类型：`json-data`、`fjson`、`fjnice`、`fjson-shell`、`fjnice-shell`。活动标签页占用唯一的编辑器，结果始终显示在下方；电脑和手机布局一致，水平分隔线可调整。**Run**（Ctrl/⌘+Enter）运行活动代码或 Shell 标签页；数据标签页只验证并绑定 JSON，不执行其中的表达式。初始标签页为 fjson、json-data 和 fjson-shell。所有标签页共享同一会话。数据标签页依次绑定为 `@data`、`@data2`、`@data3` 等；关闭时移除绑定。执行程序前重新绑定所有打开的数据。Formatieren 格式化活动标签页；转换按钮打开新的代码或 Shell 标签页。打开和保存按活动标签页类型处理；`.fjn`、`.fjnice` 包含 fjnice，数据仍为 JSON。Ctrl/⌘+S 保存活动标签页，重置清空会话和输出。文件操作由浏览器完成，不向 FJ@ 授予宿主权限。
+**New window** 提供六种标签页类型：`json-data`、`fjson`、`fjnice`、`fjson-shell`、`fjnice-shell`、`Doku`。窄屏显示一个标签页，宽屏每420 CSS像素并排显示一个面板，数量不超过打开的标签页。结果始终显示在下方的单一面板。宽度达到1100 CSS像素时，全局定义列表显示在结果旁边。水平分隔线可调整。**Run**（Ctrl/⌘+Enter）运行活动代码或 Shell 标签页；数据标签页只验证并绑定 JSON，不执行其中的表达式。初始标签页为 fjson、json-data 和 fjson-shell。所有标签页共享同一会话。数据标签页依次绑定为 `@data`、`@data2`、`@data3` 等；关闭时移除绑定。执行程序前重新绑定所有打开的数据。Formatieren 格式化活动标签页；转换按钮打开新的代码或 Shell 标签页。打开和保存按活动标签页类型处理；`.fjn`、`.fjnice` 包含 fjnice，数据仍为 JSON。Ctrl/⌘+S 保存活动标签页，重置清空会话和输出。文件操作由浏览器完成，不向 FJ@ 授予宿主权限。
 
 73 节 FJSON 课程、59 个 fjnice 示例、43 个教程步骤、11 个 Shell 片段、Doku 和 Handbuch 均可离线使用。Shell 片段载入 Shell 标签页但不立即执行。示例可能用 Fred 或引用数据替换 `@data`。共享注册表和 Python 编译器见 [fjnice 指南](../studio/README.md)。Core 0.3 保持不变。
 

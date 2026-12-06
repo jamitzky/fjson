@@ -75,7 +75,7 @@ export const niceHandbook = `
 
 <h3>Erste Schritte</h3>
 <p>Rechnen: <code>1 .+. 2</code> ergibt 3. Mit <code>.+.</code>, <code>.-.</code>, <code>.*.</code> und <code>./.</code> rechnest du. Der Punkt-Operator bindet stark: <code>2 .+. 3 .*. 4</code> ergibt 14.</p>
-<p>Jedes Programm ist ein Ausdruck. Der Wert des Programms ist das Ergebnis. <code>New window</code> öffnet json-data, fjson, fjnice, fjson-shell oder fjnice-shell. Alle Eingaben teilen sich einen Editor, das Ergebnis steht darunter. Run führt den aktiven Tab aus; JSON-Daten werden nur validiert und gebunden. Der erste json-data-Tab steht im Programm als <code>data</code> bereit.</p>
+<p>Jedes Programm ist ein Ausdruck. Der Wert des Programms ist das Ergebnis. <code>New window</code> öffnet json-data, fjson, fjnice, fjson-shell, fjnice-shell oder Doku. Je nach Displaybreite sind ein oder mehrere Arbeitsbereiche nebeneinander sichtbar; das gemeinsame Ergebnis steht darunter. Auf breiten Displays erscheint daneben die Liste globaler Definitionen. Run führt den aktiven Code- oder Shell-Tab aus; JSON-Daten werden nur validiert und gebunden. Doku ist nur lesbar. Der erste json-data-Tab steht im Programm als <code>data</code> bereit.</p>
 
 <h3>Syntax-Übersicht</h3>
 <table>
