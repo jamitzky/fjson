@@ -10,11 +10,9 @@ Le [manifeste](DESIGN-MANIFEST.md) impose un seul fichier HTML hors ligne, sans 
 
 ## FJSON et fjnice
 
-Les boutons **＋ FJSON** et **＋ fjnice** créent des onglets de code ; **＋ Daten** crée un onglet de données. Les deux syntaxes partagent la même session d’interpréteur. Le shell possède son propre sélecteur de langage. **Formatieren** met en forme le code ; **FJSON → fjnice** et **fjnice → FJSON** traduisent dans un nouvel onglet sans modifier l’original. Les fichiers `.fjn` et `.fjnice` contiennent du fjnice ; les données restent en JSON.
+**New window** propose exactement cinq types : `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`. L’onglet actif occupe l’unique éditeur ; les résultats restent en dessous, sur ordinateur comme sur téléphone. Le séparateur horizontal est réglable. **Run** (Ctrl/⌘+Entrée) exécute l’onglet de code ou shell actif ; pour les données, il valide et lie le JSON sans l’évaluer. Les onglets initiaux sont fjson, json-data et fjson-shell. Tous partagent la même session. Le premier onglet de données est lié à `@data`, puis `@data2`, `@data3`, etc. Fermer un onglet retire sa liaison. Les données ouvertes sont reliées avant chaque exécution. Formatieren met en forme l’onglet actif ; les boutons de conversion ouvrent un nouvel onglet de code ou shell. Ouvrir/enregistrer utilise le type actif ; `.fjn` et `.fjnice` contiennent du fjnice, les données restent JSON. Ctrl/⌘+S enregistre l’onglet actif. Réinitialiser efface la session et les résultats. Les fichiers sont gérés par le navigateur, sans permission système pour FJ@.
 
-Sous 800 pixels CSS, les panneaux de code, données, shell et résultats sont empilés verticalement sur une page défilante. **Doku** et **Handbuch** proposent une documentation consultable et un manuel hors ligne.
-
-Aux 73 leçons FJSON initiales s’ajoutent 59 exemples fjnice, notamment des objets JSON calculés, des pipelines et l’autodescription. Les 43 étapes du tutoriel et les 11 extraits shell restent disponibles.
+Les 73 leçons FJSON, 59 exemples fjnice, 43 étapes du tutoriel, 11 extraits shell, Doku et Handbuch restent disponibles hors ligne. Les extraits sont insérés dans un onglet shell sans exécution. Les exemples peuvent remplacer `@data` par les données Fred ou les références. Le registre partagé et le compilateur Python sont décrits dans le [guide fjnice](../studio/README.md). Le Core 0.3 reste inchangé.
 
 ```text
 {"x": 1 .+. 1}
@@ -22,33 +20,7 @@ Aux 73 leçons FJSON initiales s’ajoutent 59 exemples fjnice, notamment des ob
 
 `{"x": 2}`
 
-Le [registre de fonctions partagé](../fjson/function_registry.json) décrit 59 formes du noyau et fonctions de bibliothèque. `doku()`, `doku("map")` et `doku("suche", "liste")` fonctionnent dans les deux interpréteurs. Les nouvelles fonctions comprennent `sum`, `product`, `at`, `fold1`, `textlength` et `divexact`. Le compilateur Python et les 44 cas de conformité communs sont décrits dans le [guide fjnice](../studio/README.md). Le Core 0.3 reste inchangé ; les métadonnées ne constituent ni une autorisation ni une preuve formelle.
-
-## Fichier unique pour une utilisation hors ligne
-
-[fjson-studio.html](fjson-studio.html) contient l’intégralité de l’interpréteur JavaScript, de l’IDE et du CSS. Télécharger ce seul fichier et l’ouvrir localement dans un navigateur. Aucun serveur ni accès Internet nécessaire.
-
-Le code est à gauche, les données à droite, avec un séparateur déplaçable. Les onglets de code ne changent que l’éditeur gauche, ceux de données l’éditeur droit. L’exécution utilise le code visible et tous les onglets de données ouverts. Ouvrir et enregistrer concernent le dernier onglet sélectionné.
-
-Les onglets initiaux sont Input et Daten (données). Les boutons ＋ FJSON, ＋ fjnice et ＋ Daten créent d’autres onglets. Le premier onglet de données est accessible sous `@data`, les suivants sous `@data2`, `@data3`, etc. Les noms restent associés aux onglets ; fermer un onglet retire sa liaison. Coller les données ou charger un fichier JSON local. Tous les onglets de données ouverts sont reliés à chaque exécution.
-
-Pour les données `{"answer": 41}`, exécuter :
-
-```json
-["@plus", ["@get", "@data", "answer"], 1]
-```
-
-Résultat : 42. `@get` lit une clé d’objet ou un indice de tableau ; `@length` compte les entrées. Des données JSON invalides arrêtent l’évaluation avec une erreur. La coloration syntaxique distingue identifiants, chaînes, nombres et ponctuation JSON.
-
-Les fonctions `@matcho`, `@membero` et `@patho` interrogent les données imbriquées. Les exemples de [LOGIC_JSON.md](../LOGIC_JSON.md) fonctionnent avec les données chargées dans `@data`.
-
-Le menu Beispiele contient 73 leçons en huit catégories dépliables : bases JSON, fonctions, contrôle de flux, arithmétique, intervalles et listes, logique, requêtes de graphes et composition J. Shell-Snippets insère onze expressions courtes sans les exécuter. Tutorial propose 43 étapes sur les bases, fonctions, données, requêtes relationnelles, graphes, modules et composition J. Chaque étape explique le sujet, permet de naviguer et de charger et exécuter son exemple. Les textes sont intégrés hors ligne.
-
-Les exemples J chargent la [bibliothèque J](../J_MODULE.md) dans la session commune, y compris après sa réinitialisation. [SHOWCASE.md](../SHOWCASE.md) explique les opérations arithmétiques et sur les listes. Les exemples longs incluent une déclaration exécutable `@kommentar`. Les listes et objets simples tiennent sur une ligne ; les expressions imbriquées sont indentées.
-
-Les exemples Fred et de références chargent automatiquement leurs données dans `@data`. [fred.json](../examples/fred.json) et [graph_refs.json](../examples/graph_refs.json) sont intégrés au HTML hors ligne. Enregistrer au préalable les modifications du tab de données si nécessaire.
-
-Code ausführen ou Ctrl/⌘+Entrée exécute le code visible avec les données. Le shell en bas à gauche a son propre bouton et raccourci Ctrl/⌘+Entrée. Les résultats et erreurs apparaissent en bas à droite. Les séparateurs horizontal et vertical règlent la hauteur et la largeur du shell et du résultat ; ils se manipulent à la souris ou avec les flèches. La barre d’outils ouvre un JSON local dans l’onglet actif, enregistre cet onglet et réinitialise la session. Ctrl/⌘+S enregistre aussi l’onglet actif. Les déclarations globales persistent jusqu’à la réinitialisation. L’ouverture et l’enregistrement passent par le navigateur ; les programmes FJ@ ne reçoivent aucun accès au système de fichiers.
+[fjson-studio.html](fjson-studio.html) · [README](README.md) · [SHOWCASE](../SHOWCASE.md)
 
 ## Sources et développement
 
