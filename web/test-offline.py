@@ -17,7 +17,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     context.on('request', lambda r: requests.append(r.url) if r.url.startswith(('http:','https:','ws:','wss:')) else None)
     page.goto(path.as_uri(), wait_until='load')
-    editor = page.locator('#source')
+    editor = page.locator('.editor-pane.active textarea')
     result = page.locator('#output .output-value').last
     tabs = page.locator('#tabs .tab-select')
     def select(index):
@@ -31,7 +31,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#run').click()
     expect(editor).to_be_visible()
     expect(tabs).to_have_count(3)
-    expect(page.locator('textarea')).to_have_count(1)
+    expect(page.locator('.editor-pane:visible')).to_have_count(3)
     run()
     expect(result).to_have_text('42')
     select(1)
@@ -71,19 +71,33 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(2)
     run('"@n"')
     expect(result).to_contain_text('ResolutionError')
-    for width,height in [(390,844),(320,640),(1280,800)]:
+    for width,height,count in [(390,844,1),(320,640,1),(900,800,2),(1280,800,3),(1800,900,4)]:
         page.set_viewport_size({'width':width,'height':height})
         expect(editor).to_be_visible()
-        boxes = [page.locator(s).bounding_box() for s in ('#editor-pane','#output-pane')]
-        assert all(b is not None for b in boxes)
-        assert boxes[0]['y'] + boxes[0]['height'] <= boxes[1]['y']+1, boxes
+        expect(page.locator('.editor-pane:visible')).to_have_count(count)
+        boxes = [p.bounding_box() for p in page.locator('.editor-pane:visible').all()]
+        out = page.locator('#output-pane').bounding_box()
+        assert all(b is not None and b['y']+b['height'] <= out['y']+1 for b in boxes)
+        assert all(a['x']+a['width'] <= b['x']+1 for a,b in zip(boxes,boxes[1:]))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        assert page.evaluate('document.querySelectorAll("textarea").length === 1')
-        expect(page.locator('#run-shell')).to_have_count(0)
-        expect(page.locator('#run')).to_have_count(1)
+        expect(page.locator('#output-pane')).to_have_count(1)
+        if width >= 1100:
+            expect(page.locator('#definitions-pane')).to_be_visible()
+        else:
+            expect(page.locator('#definitions-pane')).to_be_hidden()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(5)
+        expect(page.locator('#new-menu-content button')).to_have_count(6)
         page.locator('#new-menu-button').click()
+    select(0)
+    run('{"@n":41}')
+    expect(page.locator('#definitions [data-name="@n"]')).to_contain_text('41')
+    # Directly edit a non-active pane without rearranging visible panes.
+    side = page.locator('.editor-pane[data-type="fjson-shell"]:visible textarea')
+    side.fill('["@plus","@n",1]')
+    page.locator('#run').click()
+    expect(result).to_have_text('42')
+    page.locator('#reset').click()
+    expect(page.locator('#definitions [data-name="@n"]')).to_have_count(0)
     page.set_viewport_size({'width':390,'height':844})
     create('new-nice-shell')
     run('do x:=2, x .+. 3 end')
@@ -103,13 +117,16 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#to-fjson').click()
     run()
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
-    page.locator('#docs-open').click()
-    page.locator('#help-search').fill('map')
-    expect(page.locator('#help-body')).to_contain_text('@map')
-    page.locator('#help-close').click()
+    create('new-docs')
+    expect(page.locator('.editor-pane.active')).to_have_attribute('data-type','Doku')
+    expect(page.locator('#run')).to_be_disabled()
+    page.locator('.editor-pane.active .docs-search').fill('map')
+    expect(page.locator('.editor-pane.active .help-body')).to_contain_text('@map')
     page.locator('#handbook-open').click()
-    expect(page.locator('#help-body')).to_contain_text('Was ist fjnice?')
-    page.locator('#help-close').click()
+    expect(page.locator('.editor-pane.active .help-body')).to_contain_text('Was ist fjnice?')
+    page.set_viewport_size({'width':1280,'height':800})
+    expect(page.locator('.editor-pane:visible')).to_have_count(3)
+    expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
