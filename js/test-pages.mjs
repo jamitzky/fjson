@@ -10,6 +10,9 @@ assert.equal(niceExamples.flatMap(g=>g.items).length,59);
 assert.ok(studioDoku(['map']).desc);
 assert.ok(studioDoku(['suche','liste']).includes('@map'));
 assert.equal(formatNice('[]'),'[]');
+assert.equal(formatFjson('["@plus",["@times",2,3],4]'),'["@plus", ["@times", 2, 3], 4]');
+assert.equal(formatNice('{"a":[1,2],"b":3}'),'{"a": [1, 2], "b": 3}');
+assert.deepEqual(JSON.parse(formatFjson(JSON.stringify(Array.from({length:100},(_,i)=>i)),40)),Array.from({length:100},(_,i)=>i));
 assert.equal(formatNice('do end'),'do end');
 assert.deepEqual(translateNice(formatNice('do x:=2,[x,[],3] end')),translateNice('do x:=2,[x,[],3] end'));
 assert.deepEqual(JSON.parse(formatFjson('["@map",["@function",["@x"],["@times","@x","@x"]],["@range",5]]')), ['@map',['@function',['@x'],['@times','@x','@x']],['@range',5]]);
@@ -143,7 +146,10 @@ const ideIds = [
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input',
-  '#convert-code','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open',
+  '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open',
+  '#results-grid','#results-splitter','#open-data','#save-data','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
+  ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
+  '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
@@ -166,6 +172,7 @@ async function checkIde(elements) {
   const run=()=>get('run').click();
   const create=id=>{get('new-menu-button').click();assert.equal(get('new-menu-content').hidden,false);get(id).click();assert.equal(get('new-menu-content').hidden,true);};
   const choose=(menu,id)=>{
+    get('help-menu-button').click();
     get(menu+'-menu-button').click();
     const content=get(menu+'-menu-content');
     assert.equal(content.hidden,false);
@@ -174,6 +181,15 @@ async function checkIde(elements) {
   };
   assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','json-data','fjson-shell']);
   assert.equal(type(),'fjson');run();assert.equal(result(),'42');
+  get('layout-2').click();
+  assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,2);
+  const vertical=get('editor-grid').children.find(p=>p.className==='vertical-splitter');
+  assert.ok(vertical);const before=get('editor-grid').style.values.get('--pane-columns');
+  vertical.listeners.get('keydown')({key:'ArrowRight',preventDefault(){}});
+  assert.notEqual(get('editor-grid').style.values.get('--pane-columns'),before);
+  get('layout-1').click();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
+  get('layout-auto').click();
+  get('settings-open').click();assert.equal(get('settings-panel').hidden,false);get('settings-close').click();
   select(1);edit('{"answer":73,"literal":["@plus",1,2]}');run();
   assert.deepEqual(JSON.parse(result()),{answer:73,literal:['@plus',1,2]});
   assert.equal(get('to-nice').disabled,true);

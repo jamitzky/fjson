@@ -4,8 +4,10 @@ Die gemeinsame IDE befindet sich in [`web/`](../web/). Der fjnice-Compiler in [`
 
 ## Benutzung
 
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
+
 - **New window**: sechs Tab-Typen (`json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku`).
-- **FJSON → fjnice** und **fjnice → FJSON**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
+- **Format → fjson2fjnice** und **Format → fjnice2fjson**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
 - Code, Daten, Shell und Doku erscheinen abhängig von der Breite in einem oder mehreren Arbeitsbereichen nebeneinander; ein gemeinsames Ergebnisfenster bleibt darunter. **Run** führt den aktiven Tab aus; JSON-Daten werden nur validiert und gebunden. Globale Deklarationen sind in beiden Sprachen sichtbar.
 - `.fjn` und `.fjnice` für fjnice, `.json` für FJSON/Daten. Bestehende Beispiele und das Tutorial bleiben verfügbar.
 

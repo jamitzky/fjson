@@ -31,7 +31,7 @@ ein gemeinsames Ergebnisfenster. Ab 1100 CSS-Pixeln zeigt die rechte Spalte
 die aktuellen globalen Definitionen: Variablen, Closures, Datenbindungen
 und zusätzliche Modulnamen, ohne unveränderte Standardfunktionen. Die Liste
 wird nach Ausführungen (auch bei Fehlern), Tab-Schließen und Reset aktualisiert.
-Der waagerechte Trenner lässt sich ziehen oder mit den Pfeiltasten bedienen.
+Der waagerechte und die senkrechten Trenner lassen sich ziehen oder mit den Pfeiltasten bedienen.
 
 **Run** (Strg/⌘+Enter) wertet den aktiven Code- oder Shell-Tab aus.
 Im nur lesbaren Doku-Tab sind Run und Datei-/Formatierungsaktionen deaktiviert.
@@ -42,13 +42,11 @@ beim Tab; Schließen entfernt die Bindung. Vor jedem Programm-/Shell-Aufruf
 werden alle geöffneten Daten-Tabs validiert und neu gebunden.
 Ungültige JSON-Daten blockieren die Auswertung.
 
-**Formatieren** bearbeitet den aktiven Tab. **FJSON → fjnice** und
-**fjnice → FJSON** öffnen eine Übersetzung in einem neuen Code- bzw.
-Shell-Tab und lassen das Original unverändert. Daten bleiben JSON.
-Datei öffnen und Speichern (Strg/⌘+S) verwenden den aktiven Tab-Typ;
-für fjnice eignen sich `.fjn` und `.fjnice`, für FJSON und Daten
-`.json`. Globale Deklarationen sind über alle Tabs hinweg sichtbar.
-Sitzung zurücksetzen erzeugt einen neuen Interpreter und leert die Ausgabe.
+## Menüleiste
+
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
+
+Konvertierung öffnet einen neuen Tab; das Original bleibt erhalten. Strg/⌘+S speichert den aktiven Tab. Globale Definitionen bleiben über alle Tabs hinweg sichtbar. Reset session erstellt einen neuen Interpreter und leert die Ausgabe.
 
 ## Einzeldatei und Lernumgebung
 
@@ -56,9 +54,9 @@ Sitzung zurücksetzen erzeugt einen neuen Interpreter und leert die Ausgabe.
 Compiler, IDE und CSS. Die Datei lokal im Browser öffnen; kein Server
 oder Internet ist nötig.
 
-Das Menü **Beispiele** enthält 73 ursprüngliche FJSON-Lektionen und
-59 fjnice-Beispiele. **Shell-Snippets** lädt elf kurze Ausdrücke in einen
-Shell-Tab, ohne sie sofort auszuführen. **Tutorial** führt durch 43 Schritte.
+**Help → Examples** enthält 73 ursprüngliche FJSON-Lektionen und
+59 fjnice-Beispiele. **Shell snippets** lädt elf kurze Ausdrücke in einen
+Shell-Tab, ohne sie sofort auszuführen. **Tutorials** führt durch 43 Schritte.
 Die J-Beispiele laden das [J-Modul](../J_MODULE.md) bei der Ausführung.
 Fred- und Referenzbeispiele laden ihren Datensatz in den `@data`-Tab
 und ersetzen dessen Inhalt; andere Tabs bleiben erhalten.

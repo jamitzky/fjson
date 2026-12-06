@@ -12,6 +12,8 @@ const editorGrid = byId('editor-grid');
 const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
+const rootMenus = ['new','layout','format','file','help','misc'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const helpMenus = ['code','shell','tutorial'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -49,6 +51,13 @@ let outputEntries = 0;
 let outputHeight = 230;
 let drag = null;
 let tutorialIndex = 0;
+let requestedLayout = 'auto';
+let formatWidth = 88;
+const paneWeights = new Map();
+let splitters = [], splitKey = '';
+let resultRatio = .28;
+let pendingFileMode = null;
+let pendingFileTab = null;
 
 function escapeHtml(value) {
   return value.replace(/[&<>"]/g, char => ({
@@ -185,17 +194,75 @@ function tabType(tab) {
 
 function paneCapacity() {
   const width = editorGrid.getBoundingClientRect().width || 390;
-  return Math.max(1, Math.floor(width / 420));
+  const max = Math.max(1,Math.floor(width/220));
+  return requestedLayout==='auto'?Math.max(1,Math.floor(width/420)):Math.min(max,Number(requestedLayout));
 }
 
 function syncToolbar() {
   const executable = !!active && active.kind !== 'docs';
-  for (const id of ['run','format-code','save','open']) byId(id).disabled = !executable;
+  for (const id of ['run','save','open']) byId(id).disabled = !executable;
+  byId('format-json').disabled = !executable || active.language === 'nice';
+  byId('format-code').disabled = !executable || active.language !== 'nice';
   byId('to-nice').disabled = !executable || active.kind === 'data' || active.language === 'nice';
   byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
+  byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
   else lineCount.textContent = active ? 'Dokumentation' : 'Kein Tab';
 }
+
+function applyPaneWidths() {
+  const n=visibleTabs.length;
+  const weights=paneWeights.get(n)??Array.from({length:n},()=>1/n);
+  const columns=[];
+  for(let i=0;i<n;i++){if(i)columns.push('7px');columns.push('minmax(0,'+weights[i]+'fr)');}
+  editorGrid.style.setProperty('--pane-columns',columns.join(' ')||'minmax(0,1fr)');
+}
+function resizePair(index, delta, initial) {
+  const n=visibleTabs.length, width=editorGrid.getBoundingClientRect().width-7*(n-1);
+  if(width<=0||index>=n-1)return;
+  const weights=(initial??paneWeights.get(n)??Array.from({length:n},()=>1/n)).slice();
+  const total=weights[index]+weights[index+1], min=Math.min(140/width,total/2);
+  const next=Math.max(min,Math.min(total-min,weights[index]+delta/width));
+  weights[index]=next;weights[index+1]=total-next;
+  paneWeights.set(n,weights);applyPaneWidths();
+}
+function wireVertical(handle, read, move) {
+  let dragState=null;
+  handle.addEventListener('pointerdown',e=>{
+    dragState={x:e.clientX,initial:read()};handle.setPointerCapture?.(e.pointerId);
+  });
+  handle.addEventListener('pointermove',e=>{if(dragState)move(e.clientX-dragState.x,dragState.initial);});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(name,()=>{dragState=null;});
+  handle.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?24:-24,read());}});
+}
+function refreshVerticalSplitters() {
+  const key=visibleTabs.map(t=>t.id).join(',');
+  if(key!==splitKey){
+    splitKey=key;
+    for(const handle of splitters)handle.remove();
+    splitters=[];
+    visibleTabs.forEach((tab,i)=>{
+      tab.view.pane.style.setProperty('grid-column',String(i*2+1));
+      tab.view.pane.style.setProperty('grid-row','1');
+      if(i===visibleTabs.length-1)return;
+      const handle=document.createElement('div');handle.className='vertical-splitter';
+      handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');
+      handle.setAttribute('aria-label','Resize upper windows '+(i+1)+' / '+(i+2));
+      handle.tabIndex=0;
+      handle.style.setProperty('grid-column',String(i*2+2));handle.style.setProperty('grid-row','1');
+      const mark=document.createElement('span');handle.append(mark);editorGrid.append(handle);splitters.push(handle);
+      wireVertical(handle,()=> (paneWeights.get(visibleTabs.length)??Array.from({length:visibleTabs.length},()=>1/visibleTabs.length)).slice(),(delta,initial)=>resizePair(i,delta,initial));
+    });
+  }
+  applyPaneWidths();
+}
+function resizeResults(delta,initial) {
+  const grid=byId('results-grid'), width=grid.getBoundingClientRect().width-7;
+  if(width<480)return;
+  resultRatio=Math.max(200/width,Math.min(1-240/width,initial-delta/width));
+  grid.style.setProperty('--definition-ratio',String(resultRatio*100)+'%');
+}
+wireVertical(byId('results-splitter'),()=>resultRatio,resizeResults);
 
 function renderHelp(tab) {
   const {search,body,reference,handbook} = tab.view;
@@ -284,6 +351,7 @@ function layoutPanes() {
     view.pane.hidden=!wanted.has(tab);
     view.pane.className=tab===active?'editor-pane active':'editor-pane';
   }
+  refreshVerticalSplitters();
   renderTabs();
 }
 
@@ -437,30 +505,38 @@ function runActive() {
   } finally { renderDefinitions(); }
 }
 
-function saveActive() {
-  if (!active || active.kind === 'docs') return;
-  const filename = active.filename ??
-    (active.kind === 'data' ? active.binding.slice(1) + '.json' :
-      tabType(active) + '-' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
-  const url = URL.createObjectURL(new Blob([active.content], { type: active.language === 'nice' ? 'text/plain' : 'application/json' }));
+function saveActive(tab = active) {
+  if (!tab || tab.kind === 'docs') return;
+  const filename = tab.filename ??
+    (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
+      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
+  const url = URL.createObjectURL(new Blob([tab.content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  active.filename = filename;
-  active.dirty = false;
+  tab.filename = filename;
+  tab.dirty = false;
   renderTabs();
   setStatus(filename + ' gespeichert');
 }
 
 async function openFile() {
-  const file = fileInput.files?.[0], tab = active;
-  if (!file || !tab || tab.kind === 'docs') return;
+  const file = fileInput.files?.[0], mode=pendingFileMode, target=pendingFileTab;
+  pendingFileMode=null;pendingFileTab=null;
+  if (!file) return;
+  let tab=mode==='data'?target:(target??active);
+  if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
-    if (!tabs.includes(tab)) return;
-    if (tab.language === 'nice') translateNice(text); else parseJson(text);
+    if (mode==='data') {
+      parseJson(text);
+      if(!tab||tab.kind!=='data'||!tabs.includes(tab))tab=addTab('data');
+    } else {
+      if(!tabs.includes(tab))return;
+      if (tab.language === 'nice') translateNice(text); else parseJson(text);
+    }
     tab.module = null;
     tab.content = text;
     tab.filename = file.name;
@@ -470,7 +546,7 @@ async function openFile() {
     setStatus(file.name + ' geladen');
   } catch (error) {
     setStatus(error.name + ': ' + error.message, true);
-    appendOutput(tab, error.name + ': ' + error.message, true);
+    appendOutput(tab??{label:'Load data'}, error.name + ': ' + error.message, true);
   } finally { fileInput.value = ''; }
 }
 
@@ -535,7 +611,7 @@ function convertCode(target) {
     if (!from || from.kind === 'data' || from.kind === 'docs') return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
-    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content))) : coreToNice(parseJson(from.content));
+    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
     const tab = addTab(from.kind, false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
@@ -544,47 +620,90 @@ function convertCode(target) {
     setStatus('Übersetzung in neuem Tab geöffnet');
   } catch (error) { setStatus(error.name + ': ' + error.message, true); }
 }
-byId('convert-code').addEventListener('click', () => convertCode());
-byId('to-nice').addEventListener('click', () => convertCode('nice'));
-byId('to-fjson').addEventListener('click', () => convertCode('json'));
-byId('format-code').addEventListener('click', () => {
+function formatActive(language) {
   try {
-    const tab = active;
-    if (!tab || tab.kind === 'docs') return;
-    tab.content = tab.language === 'nice' ? formatNice(tab.content) : formatFjson(tab.content);
-    tab.dirty = true; activateTab(tab); setStatus('Quelltext formatiert');
-  } catch(error) { setStatus(error.name + ': ' + error.message, true); }
+    const tab=active;
+    if(!tab||tab.kind==='docs'||tab.language!==language)return;
+    tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
+    tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
+  }catch(error){setStatus(error.name+': '+error.message,true);}
+}
+function action(id,fn){byId(id).addEventListener('click',()=>{closeAllMenus();fn();});}
+action('to-nice',()=>convertCode('nice'));
+action('to-fjson',()=>convertCode('json'));
+action('format-json',()=>formatActive('json'));
+action('format-code',()=>formatActive('nice'));
+byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
+function chooseFile(mode){
+  pendingFileMode=mode;pendingFileTab=mode==='data'?(active?.kind==='data'?active:null):active;
+  fileInput.click();
+}
+action('open',()=>chooseFile('active'));
+action('save',()=>saveActive());
+action('open-data',()=>chooseFile('data'));
+action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
+byId('clear-output').addEventListener('click',clearOutput);
+fileInput.addEventListener('change',openFile);
+action('reset',()=>{
+  interpreter=new Interpreter();builtinBindings=new Map(interpreter.global.values);
+  renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
-byId('run').addEventListener('click', runActive);
-byId('open').addEventListener('click', () => fileInput.click());
-byId('save').addEventListener('click', saveActive);
-byId('clear-output').addEventListener('click', clearOutput);
-fileInput.addEventListener('change', openFile);
-byId('reset').addEventListener('click', () => {
-  interpreter = new Interpreter();
-  builtinBindings = new Map(interpreter.global.values);
-  renderDefinitions();
-  moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
-  clearOutput();
-  setStatus('Neue Interpreter-Sitzung');
+function setLayout(value){
+  requestedLayout=value;
+  for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])
+    byId('layout-'+id).setAttribute('aria-pressed',String(id===value));
+  layoutPanes();
+}
+for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])action('layout-'+id,()=>setLayout(id));
+function setTheme(theme){
+  document.documentElement?.setAttribute('data-theme',theme);
+  byId('theme-dark').setAttribute('aria-pressed',String(theme==='dark'));
+  byId('theme-light').setAttribute('aria-pressed',String(theme==='light'));
+  try{localStorage.setItem('fjson-theme',theme);}catch{}
+}
+action('theme-dark',()=>setTheme('dark'));action('theme-light',()=>setTheme('light'));
+action('settings-open',()=>{byId('settings-panel').hidden=false;});
+byId('settings-close').addEventListener('click',()=>{byId('settings-panel').hidden=true;});
+byId('font-size').addEventListener('change',()=>{
+  const size=Math.max(11,Math.min(24,Number(byId('font-size').value)||15));
+  byId('font-size').value=String(size);document.documentElement?.style.setProperty('--editor-font',size+'px');
 });
+byId('format-width').addEventListener('change',()=>{
+  formatWidth=Math.max(40,Math.min(160,Number(byId('format-width').value)||88));
+  byId('format-width').value=String(formatWidth);
+});
+byId('reset-widths').addEventListener('click',()=>{
+  paneWeights.clear();resultRatio=.28;byId('results-grid').style.setProperty('--definition-ratio','28%');applyPaneWidths();
+});
+let initialTheme='dark';try{if(localStorage.getItem('fjson-theme')==='light')initialTheme='light';}catch{}
+setTheme(initialTheme);
+byId('settings-panel').hidden=true;
 function closeMenu(content, button) {
   content.hidden = true;
   button.setAttribute('aria-expanded', 'false');
 }
 
-function toggleMenu(content, button) {
-  const opening = content.hidden;
-  for (const [otherContent, otherButton] of [
-    [newMenuContent, newMenuButton],
-    [codeMenuContent, codeMenuButton],
-    [shellMenuContent, shellMenuButton],
-    [tutorialMenuContent, tutorialMenuButton],
-  ]) {
-    if (otherContent !== content) closeMenu(otherContent, otherButton);
+function closeAllMenus(){
+  for(const [content,button] of [...rootMenus,...helpMenus])closeMenu(content,button);
+}
+function toggleMenu(content,button){
+  const opening=content.hidden;
+  if(helpMenus.some(([c])=>c===content)){
+    for(const [c,b] of helpMenus)closeMenu(c,b);
+    byId('help-menu-content').hidden=false;
+    byId('help-menu-button').setAttribute('aria-expanded','true');
+  }else{
+    closeAllMenus();
+    if(opening){
+      const rect=button.getBoundingClientRect();
+      content.style.setProperty('--menu-x',Math.max(8,Math.min(rect.left??8,(typeof innerWidth==='number'?innerWidth:1000)-220))+'px');
+    }
   }
-  content.hidden = !opening;
-  button.setAttribute('aria-expanded', String(opening));
+  content.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
+}
+for(const [content,button] of rootMenus){
+  closeMenu(content,button);
+  if(button!==newMenuButton)button.addEventListener('click',()=>toggleMenu(content,button));
 }
 
 function showTutorial(item) {
@@ -661,7 +780,7 @@ function fillMenu(content, groups, itemsKey, onChoose) {
       button.textContent = item.title;
       button.title = item.note ?? item.title;
       button.dataset.example = item.id ?? item.title;
-      button.addEventListener('click', () => onChoose(item));
+      button.addEventListener('click', () => {closeAllMenus();onChoose(item);});
       section.append(button);
     }
     content.append(section);
@@ -677,8 +796,8 @@ function showHelp(handbook = false) {
   activateTab(tab);
   renderHelp(tab);
 }
-byId('docs-open').addEventListener('click',()=>showHelp(false));
-byId('handbook-open').addEventListener('click',()=>showHelp(true));
+action('docs-open',()=>showHelp(false));
+action('handbook-open',()=>showHelp(true));
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
@@ -692,24 +811,16 @@ byId('tutorial-run').addEventListener('click', () => {
   tutorialPanel.hidden = true;
   runActive();
 });
-document.addEventListener?.('click', event => {
-  if (!newMenu.contains(event.target)) closeMenu(newMenuContent,newMenuButton);
-  if (!codeMenu.contains(event.target)) closeMenu(codeMenuContent, codeMenuButton);
-  if (!shellMenu.contains(event.target)) closeMenu(shellMenuContent, shellMenuButton);
-  if (!tutorialMenu.contains(event.target)) closeMenu(tutorialMenuContent, tutorialMenuButton);
+document.addEventListener?.('click',event=>{
+  if(!event.target.closest?.('.showcase-menu'))closeAllMenus();
 });
-document.addEventListener?.('keydown', event => {
-  if (event.key === 'Escape') {
-    closeMenu(newMenuContent,newMenuButton);
-    closeMenu(codeMenuContent, codeMenuButton);
-    closeMenu(shellMenuContent, shellMenuButton);
-    closeMenu(tutorialMenuContent, tutorialMenuButton);
-    tutorialPanel.hidden = true;
-  }
+document.addEventListener?.('keydown',event=>{
+  if(event.key==='Escape'){closeAllMenus();tutorialPanel.hidden=true;byId('settings-panel').hidden=true;}
 });
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
 else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
 
+setLayout('auto');
 addTab('code', true);
 addTab('data', true);
 addTab('shell', true);

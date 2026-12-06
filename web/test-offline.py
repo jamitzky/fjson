@@ -22,6 +22,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     tabs = page.locator('#tabs .tab-select')
     def select(index):
         tabs.nth(index).click()
+    def menu_action(menu, action):
+        page.locator('#'+menu+'-menu-button').click()
+        page.locator('#'+action).click()
     def create(kind):
         page.locator('#new-menu-button').click()
         page.locator('#'+kind).click()
@@ -57,6 +60,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(result).to_contain_text('SyntaxError')
     select(3)
     editor.fill('{"answer":7}')
+    page.locator('#help-menu-button').click()
     page.locator('#tutorial-menu-button').click()
     lesson = page.locator('#tutorial-menu-content [data-example="tour_hello"]')
     lesson.locator('..').locator('summary').click()
@@ -65,9 +69,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#tutorial-run').click()
     expect(result).to_have_text('"Hallo fjson!"')
     with page.expect_download() as downloaded:
-        page.locator('#save').click()
+        menu_action('file','save')
     assert downloaded.value.suggested_filename.endswith('.json')
-    page.locator('#reset').click()
+    menu_action('misc','reset')
     select(2)
     run('"@n"')
     expect(result).to_contain_text('ResolutionError')
@@ -87,7 +91,42 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(page.locator('#definitions-pane')).to_be_hidden()
         page.locator('#new-menu-button').click()
         expect(page.locator('#new-menu-content button')).to_have_count(6)
+        assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
+    # Manual layouts and independent vertical separators.
+    menu_action('layout','layout-2')
+    expect(page.locator('.editor-pane:visible')).to_have_count(2)
+    left = page.locator('.editor-pane:visible').first
+    before = left.bounding_box()['width']
+    handle = page.locator('#editor-grid .vertical-splitter').first
+    handle.focus()
+    page.keyboard.press('ArrowRight')
+    assert left.bounding_box()['width'] > before
+    b = handle.bounding_box()
+    page.mouse.move(b['x']+3,b['y']+30)
+    page.mouse.down()
+    page.mouse.move(b['x']+65,b['y']+30)
+    page.mouse.up()
+    assert left.bounding_box()['width'] > before+24
+    lower = page.locator('#results-splitter')
+    out_before = page.locator('#output-pane').bounding_box()['width']
+    lower.focus()
+    page.keyboard.press('ArrowRight')
+    assert page.locator('#output-pane').bounding_box()['width'] > out_before
+    menu_action('layout','layout-1')
+    expect(page.locator('.editor-pane:visible')).to_have_count(1)
+    menu_action('layout','layout-auto')
+    expect(page.locator('.editor-pane:visible')).to_have_count(4)
+    menu_action('misc','theme-light')
+    expect(page.locator('html')).to_have_attribute('data-theme','light')
+    menu_action('misc','theme-dark')
+    expect(page.locator('html')).to_have_attribute('data-theme','dark')
+    menu_action('misc','settings-open')
+    expect(page.locator('#settings-panel')).to_be_visible()
+    page.locator('#format-width').fill('100')
+    page.locator('#format-width').press('Tab')
+    page.locator('#reset-widths').click()
+    page.locator('#settings-close').click()
     select(0)
     run('{"@n":41}')
     expect(page.locator('#definitions [data-name="@n"]')).to_contain_text('41')
@@ -96,25 +135,25 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     side.fill('["@plus","@n",1]')
     page.locator('#run').click()
     expect(result).to_have_text('42')
-    page.locator('#reset').click()
+    menu_action('misc','reset')
     expect(page.locator('#definitions [data-name="@n"]')).to_have_count(0)
     page.set_viewport_size({'width':390,'height':844})
     create('new-nice-shell')
     run('do x:=2, x .+. 3 end')
     expect(result).to_have_text('5')
-    page.locator('#format-code').click()
+    menu_action('format','format-code')
     expect(editor).to_have_value('do\n  x := 2,\n  x .+. 3\nend')
-    page.locator('#to-fjson').click()
+    menu_action('format','to-fjson')
     expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjson-shell')
     run()
     expect(result).to_have_text('5')
-    page.locator('#to-nice').click()
+    menu_action('format','to-nice')
     run()
     expect(result).to_have_text('5')
     create('new-nice')
     run('{"x":1 .+. 1,"nested":{"y":sqrt(144)}}')
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
-    page.locator('#to-fjson').click()
+    menu_action('format','to-fjson')
     run()
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     create('new-docs')
@@ -122,11 +161,24 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#run')).to_be_disabled()
     page.locator('.editor-pane.active .docs-search').fill('map')
     expect(page.locator('.editor-pane.active .help-body')).to_contain_text('@map')
-    page.locator('#handbook-open').click()
+    menu_action('help','handbook-open')
     expect(page.locator('.editor-pane.active .help-body')).to_contain_text('Was ist fjnice?')
     page.set_viewport_size({'width':1280,'height':800})
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
+    # Dedicated data actions also work when Doku is active.
+    # Load pure JSON into a new data tab while Doku is selected.
+    with page.expect_file_chooser() as picker:
+        menu_action('file','open-data')
+    picker.value.set_files({'name':'test-data.json','mimeType':'application/json','buffer':b'{"@literal":["@plus",1,2]}'})
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','json-data')
+    run()
+    assert json.loads(result.inner_text()) == {"@literal":["@plus",1,2]}
+    with page.expect_download() as downloaded_data:
+        menu_action('file','save-data')
+    assert downloaded_data.value.suggested_filename == 'test-data.json'
+    page.locator('.tab-slot.active .tab-close').click()
+
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
