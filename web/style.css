@@ -232,3 +232,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   .menu-popup { max-width: calc(100vw - 20px); }
   .editor-wrap textarea, .editor-wrap .highlight { font-size: 16px; padding: .65rem; }
 }
+
+/* More toolbar actions may wrap on medium desktop windows, too. */
+@media (min-width: 801px) { .workbench { grid-template-rows: 42px auto 38px minmax(0,1fr) 26px; } .toolbar { min-height: 46px; flex-wrap: wrap; padding-block: .25rem; } }
+@media (max-width: 800px) { .menu-popup { position: fixed; top: 100px; left: 8px; right: 8px; width: auto; max-width: none; } }
