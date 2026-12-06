@@ -3,7 +3,8 @@ import { fredData, refsData, showcaseGroups, shellGroups, lessonSource } from '.
 import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
-import { translateNice, coreToNice } from '../studio/fjnice.mjs';
+import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
+import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const editor = byId('source');
@@ -323,15 +324,22 @@ function appendOutput(tab, result, failed) {
   output.scrollTop = output.scrollHeight;
 }
 
+function evaluateStudio(source, language) {
+  const expr = language === 'nice' ? translateNice(source) : parseJson(source);
+  // Documentation is a top-level IDE command, not a second language builtin.
+  if (Array.isArray(expr) && expr[0] === '@doku') {
+    const args = expr.slice(1).map(x => Array.isArray(x) && x[0] === '@quote' ? x[1] : x);
+    return studioDoku(args);
+  }
+  return language === 'nice' ? interpreter.run(JSON.stringify(expr)) : interpreter.run(source);
+}
 function runActive() {
   if (!selectedCode) return;
   try {
     if (selectedCode.module === 'j' && !moduleLoader.loaded.has('j'))
       moduleLoader.load('["@import","j"]');
     bindDataTabs();
-    const result = selectedCode.language === 'nice'
-      ? interpreter.run(JSON.stringify(translateNice(selectedCode.content)))
-      : interpreter.run(selectedCode.content);
+    const result = evaluateStudio(selectedCode.content, selectedCode.language);
     appendOutput(selectedCode, format(result), false);
     setStatus(selectedCode.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -345,8 +353,7 @@ function runShell() {
   const shell = { label: 'Shell', binding: null };
   try {
     bindDataTabs();
-    const result = interpreter.run(byId('shell-language')?.value === 'nice'
-      ? JSON.stringify(translateNice(shellSource.value)) : shellSource.value);
+    const result = evaluateStudio(shellSource.value, byId('shell-language').value);
     appendOutput(shell, format(result), false);
     setStatus('Shell ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -506,11 +513,12 @@ columnSplitter.addEventListener('keydown', event => {
 byId('new-code').addEventListener('click', () => addTab('code'));
 byId('new-nice').addEventListener('click', () => addTab('code', false, 'nice'));
 byId('shell-language').addEventListener('change', updateShell);
-byId('convert-code').addEventListener('click', () => {
+function convertCode(target) {
   try {
     const from = selectedCode;
     const nice = from.language === 'nice';
-    const converted = nice ? JSON.stringify(translateNice(from.content), null, 2) : coreToNice(parseJson(from.content));
+    if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
+    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content))) : coreToNice(parseJson(from.content));
     const tab = addTab('code', false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
@@ -518,6 +526,16 @@ byId('convert-code').addEventListener('click', () => {
     activateTab(tab);
     setStatus('Übersetzung in neuem Tab geöffnet');
   } catch (error) { setStatus(error.name + ': ' + error.message, true); }
+}
+byId('convert-code').addEventListener('click', () => convertCode());
+byId('to-nice').addEventListener('click', () => convertCode('nice'));
+byId('to-fjson').addEventListener('click', () => convertCode('json'));
+byId('format-code').addEventListener('click', () => {
+  try {
+    const tab = active ?? selectedCode;
+    tab.content = tab.language === 'nice' ? formatNice(tab.content) : formatFjson(tab.content);
+    tab.dirty = true; activateTab(tab); setStatus('Quelltext formatiert');
+  } catch(error) { setStatus(error.name + ': ' + error.message, true); }
 });
 byId('new-data').addEventListener('click', () => addTab('data'));
 byId('run').addEventListener('click', runActive);
@@ -576,6 +594,17 @@ function loadDemoData(preset) {
 }
 
 function loadLesson(item) {
+  if (item.niceSource !== undefined) {
+    const tab = selectedCode?.language === 'nice' ? selectedCode : addTab('code', false, 'nice');
+    if (item.niceData) {
+      const data = tabs.find(t => t.binding === '@data') ?? addTab('data');
+      data.content = formatFjson(item.niceData); data.dirty = true; activateTab(data);
+    }
+    tab.content = item.niceSource; tab.module = null; tab.dirty = true;
+    activateTab(tab); closeMenu(codeMenuContent, codeMenuButton);
+    setStatus(item.title + ' geladen' + (item.niceData ? ' · @data ersetzt' : ''));
+    return;
+  }
   const code = selectedCode ?? addTab('code');
   loadDemoData(item.data);
   code.content = code.language === 'nice' ? coreToNice(lessonSource(item)) : formatExample(lessonSource(item));
@@ -617,7 +646,24 @@ function fillMenu(content, groups, itemsKey, onChoose) {
   }
 }
 
-fillMenu(codeMenuContent, showcaseGroups, 'lessons', loadLesson);
+const niceLessonGroups = niceExamples.map(group => ({title:'fjnice · '+group.title,
+  lessons:group.items.map((item,i)=>({title:item.name,id:'nice_'+group.title+'_'+i,niceSource:item.code,niceData:item.data}))}));
+fillMenu(codeMenuContent, [...showcaseGroups,...niceLessonGroups], 'lessons', loadLesson);
+const helpPanel = byId('help-panel'), helpBody = byId('help-body'), helpSearch = byId('help-search');
+function showHelp(handbook = false) {
+  helpPanel.hidden = false;
+  helpSearch.hidden = handbook;
+  if (handbook) { helpBody.innerHTML = niceHandbook; return; }
+  const q = helpSearch.value.trim().toLowerCase();
+  helpBody.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
+    .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
+    .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
+    || '<p>Keine Treffer.</p>';
+}
+byId('docs-open').addEventListener('click',()=>showHelp(false));
+byId('handbook-open').addEventListener('click',()=>showHelp(true));
+byId('help-close').addEventListener('click',()=>{helpPanel.hidden=true;});
+helpSearch.addEventListener('input',()=>showHelp(false));
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
