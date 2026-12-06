@@ -145,3 +145,5 @@ dokumentiert. Die [gemeinsamen fjnice-Fixtures](../tests/fjnice_shared.json)
 prüfen 44 Fälle in beiden Sprachen. Core 0.3 bleibt unverändert.
 
 Das Studio verwendet responsive Arbeitsbereiche für sechs Tab-Typen `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku` und ein gemeinsames Ergebnisfenster darunter. Bei breiten Displays erscheint daneben die Liste globaler Sitzungsdefinitionen. `Run` richtet sich nach dem aktiven Tab. Der Browser-Test prüft auch schmale Ansichten.
+
+Die Formatierer `formatFjson(source, width = 88)` und `formatNice(source, width = 88)` halten kurze Ausdrücke kompakt. Layout, senkrechte Trenner und Themes sind reine UI-Funktionen; siehe [Web-Doku](../web/README.md).
