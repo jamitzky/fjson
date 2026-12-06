@@ -10,7 +10,7 @@ Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io
 
 ## Ein Tab-Arbeitsbereich für alle Eingaben
 
-**New window** bietet genau diese fünf Typen:
+**New window** bietet diese sechs Typen:
 
 | Typ | Bedeutung |
 | --- | --- |
@@ -19,14 +19,22 @@ Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io
 | fjnice | Programm in lesbarer Syntax |
 | fjson-shell | FJSON-Ausdruck für interaktive Arbeit |
 | fjnice-shell | Interaktiver fjnice-Ausdruck |
+| Doku | Durchsuchbare Funktionsreferenz und Handbuch (nur lesbar) |
 
 Beim Start gibt es einen fjson-, einen json-data- und einen fjson-shell-Tab.
-Alle Eingaben teilen sich einen Editor. Nur der ausgewählte Tab ist
-sichtbar. Darunter befindet sich das dauerhafte Ergebnisfenster.
-Dieses Layout gilt auf Desktop und Smartphone; der waagerechte Trenner
-lässt sich ziehen oder mit den Pfeiltasten bedienen.
+Schmale Displays zeigen einen Tab, breitere Displays automatisch mehrere
+nebeneinander (ein Arbeitsbereich je 420 CSS-Pixel, mindestens einer,
+maximal so viele wie offene Tabs). Der aktive und zuletzt verwendete Tabs
+haben Vorrang; die sichtbaren Tabs behalten ihre Reihenfolge. Fokus oder
+Klick auf einen Arbeitsbereich aktiviert ihn. Darunter befindet sich genau
+ein gemeinsames Ergebnisfenster. Ab 1100 CSS-Pixeln zeigt die rechte Spalte
+die aktuellen globalen Definitionen: Variablen, Closures, Datenbindungen
+und zusätzliche Modulnamen, ohne unveränderte Standardfunktionen. Die Liste
+wird nach Ausführungen (auch bei Fehlern), Tab-Schließen und Reset aktualisiert.
+Der waagerechte Trenner lässt sich ziehen oder mit den Pfeiltasten bedienen.
 
 **Run** (Strg/⌘+Enter) wertet den aktiven Code- oder Shell-Tab aus.
+Im nur lesbaren Doku-Tab sind Run und Datei-/Formatierungsaktionen deaktiviert.
 Ein aktiver json-data-Tab wird stattdessen validiert, gebunden und als
 Datenwert im Ergebnisfenster angezeigt. Der erste Daten-Tab heißt in
 Programmen `@data`, weitere `@data2`, `@data3` usw. Die Namen bleiben
