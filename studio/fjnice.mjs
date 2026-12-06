@@ -319,7 +319,7 @@ export function coreToNice(value) {
 }
 
 /** Pretty-print JSON from tokens, preserving member order and literal spelling. */
-export function formatFjson(source) {
+export function formatFjson(source, width = 88) {
   parseJson(source);
   const tokens = source.match(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g) ?? [];
   let i = 0;
@@ -337,13 +337,22 @@ export function formatFjson(source) {
     i++;
     return {open:t,end,parts};
   };
+  const compact = node => 'atom' in node ? node.atom : node.open + node.parts.map(x=>(x.key===null?'':x.key+': ')+compact(x.value)).join(', ')+node.end;
   const emit = (node,d) => {
     if ("atom" in node) return node.atom;
     if (!node.parts.length) return node.open+node.end;
+    const inline=compact(node);
+    if(inline.length+2*d<=width)return inline;
     const pad = "  ".repeat(d), child = pad+"  ";
     const leaf = x => "atom" in x.value;
     const renderPart = x => (x.key === null ? "" : x.key+": ")+emit(x.value,d+1);
-    if (node.open==="[" && node.parts.every(leaf)) return "["+node.parts.map(renderPart).join(", ")+"]";
+    if (node.open==="[" && node.parts.every(leaf)) {
+      const lines=[];let current=child;
+      for(const part of node.parts){const token=renderPart(part);if(current!==child&&current.length+token.length+2>width){lines.push(current.trimEnd());current=child;}current+=token+", ";}
+      if(current!==child)lines.push(current.trimEnd());
+      lines[lines.length-1]=lines.at(-1).slice(0,-1);
+      return "[\n"+lines.join("\n")+"\n"+pad+"]";
+    }
     // Keep an array's initial scalar arguments on its opening line, and put
     // each nested array/record on its own indented line.
     let first=0;
@@ -355,7 +364,7 @@ export function formatFjson(source) {
 }
 
 /** Token-based formatting preserves the source language, including pipe sugar. */
-export function formatNice(source) {
+export function formatNice(source, width = 88) {
   const before=JSON.stringify(translateNice(source));
   const ts=fnTokenize(source).slice(0,-1), stack=[];
   let out="", depth=0, line=true, prev=null;
@@ -372,8 +381,21 @@ export function formatNice(source) {
     if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
       const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")","}"].includes(p));
       const empty=ts[i+1]?.[1]===(v==="["?"]":v==="{"?"}":"end");
-      put(t);stack.push({block:!index&&!empty});
-      if(!index&&!empty){depth++;newline();}
+      // Short arrays/records stay inline; do/end always remain structured.
+      let compact=false;
+      if(v!=="do"&&!index&&!empty){
+        let nesting=0, size=0;
+        for(let j=i;j<ts.length;j++){
+          const [k,x]=ts[j];size+=x.length+1;
+          if(k==="IDENT"&&x==="do")break;
+          if(k==="PUNCT"&&["[","{"].includes(x))nesting++;
+          if(k==="PUNCT"&&["]","}"].includes(x))nesting--;
+          if(!nesting){compact=size+depth*2<=width;break;}
+          if(size>width)break;
+        }
+      }
+      put(t);stack.push({block:!index&&!empty&&!compact});
+      if(!index&&!empty&&!compact){depth++;newline();}
     }else if((t[0]==="PUNCT"&&["]","}"].includes(v)) || (t[0]==="IDENT"&&v==="end")){
       if(stack.pop()?.block){depth--;newline();}
       put(t);
