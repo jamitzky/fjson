@@ -243,31 +243,24 @@ Datei-, Prozess- oder Netzwerk-Adapter.
 ### IDE: herunterladen und offline benutzen
 
 Die [fjson-IDE als einzelne HTML-Datei](web/fjson-studio.html) enthält
-Interpreter, Oberfläche und Styles vollständig. **Nur diese Datei
-herunterladen und per Doppelklick im Browser öffnen**; ein Webserver,
-Paketmanager und eine Internetverbindung sind dafür nicht nötig. **Code
-links und Daten rechts** sind gleichzeitig sichtbar. Der Code-Editor
-nimmt FJSON oder fjnice-Quelltext entgegen. Unter 800 CSS-Pixeln stehen die Panels untereinander. **Daten** nimmt einen JSON-Wert
-auf, der dem Programm und der Shell als `@data` zur Verfügung steht. Über
-das Menü oben lassen sich zusätzliche Code- und Daten-Tabs anlegen;
-weitere Daten-Tabs heißen `@data2`, `@data3` usw. Zum Beispiel liefert
-`["@get", "@data", "answer"]` den Wert des Schlüssels `answer`.
-`@get` und `@length` sind auch in Python und Node verfügbar.
+Interpreter, Oberfläche und Styles vollständig. **Nur diese Datei herunterladen und per Doppelklick im Browser öffnen**;
+ein Webserver, Paketmanager und eine Internetverbindung sind nicht nötig.
+**New window** öffnet genau fünf Tab-Typen: `json-data`, `fjson`,
+`fjnice`, `fjson-shell` und `fjnice-shell`. Der ausgewählte Tab
+erscheint im gemeinsamen Editor; das Ergebnisfenster bleibt darunter,
+auch auf Smartphones. Der waagerechte Trenner ist verstellbar.
 
-Die **Shell liegt unten links** und wertet einzelne FJSON- oder fjnice-Ausdrücke aus.
-**Ergebnisse und Fehler erscheinen unten rechts**. Der untere Bereich
-lässt sich in der Höhe ändern; ein zweiter, senkrechter Trenner verändert
-die Breite von Shell und Ergebnis. Beide Trenner funktionieren per Ziehen
-oder Pfeiltasten. Deklarationen aus Code und Shell bleiben
-in derselben Sitzung. Die Toolbar formatiert Code, übersetzt in neue Tabs und lädt oder speichert lokale JSON- und fjnice-Dateien
-für den aktiven Tab; beide Editoren haben Syntaxfarben. **Beispiele**
-enthält [73 FJSON-Lektionen und 59 zusätzliche fjnice-Beispiele](SHOWCASE.md),
-darunter alle reservierten Sprachformen, Arithmetik, `@range`, `@map`,
-`@filter`, `@reduce`, Logik und Graphabfragen. **Shell-Snippets** fügt
-elf kurze Ausdrücke zum Experimentieren in die Shell ein. Datenbeispiele
-laden Fred oder den Referenz-Datensatz in `@data` und ersetzen dabei
-dessen bisherigen Tab-Inhalt. `Strg+Enter` beziehungsweise `⌘+Enter`
-führt den links sichtbaren Code mit den offenen Daten-Tabs aus.
+**Run** oder Strg/⌘+Enter führt den aktiven Code- oder Shell-Tab aus.
+Bei einem Daten-Tab validiert Run ausschließlich JSON, bindet es als
+`@data`, `@data2` usw. und zeigt den Datenwert an. Alle offenen
+Daten-Tabs werden vor Programmausführungen erneut gebunden.
+Die Toolbar formatiert Quelltext, übersetzt Code und Shell in neue Tabs
+und öffnet oder speichert Dateien des aktiven Tab-Typs.
+
+**Beispiele** enthält [73 FJSON-Lektionen und 59 fjnice-Beispiele](SHOWCASE.md).
+**Shell-Snippets** lädt elf kurze Ausdrücke in einen Shell-Tab.
+Das Tutorial bietet 43 Schritte. Datenbeispiele ersetzen den Inhalt von
+`@data`. Doku und Handbuch sind offline verfügbar.
 
 Die IDE behält globale Deklarationen innerhalb der aktuellen Sitzung.
 „Sitzung zurücksetzen“ erstellt einen neuen Interpreter und leert die
