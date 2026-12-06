@@ -87,7 +87,7 @@ const ideIds = [
   '#workarea', '#output-pane', '#splitter', '#source', '#highlight',
   '#lower-pane', '#shell-pane', '#column-splitter', '#shell-source',
   '#shell-highlight', '#run-shell',
-  '#new-code', '#new-data', '#run', '#open', '#save', '#reset', '#clear-output',
+  '#new-code', '#new-nice', '#convert-code', '#shell-language', '#new-data', '#run', '#open', '#save', '#reset', '#clear-output',
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
