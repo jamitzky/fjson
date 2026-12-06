@@ -8,6 +8,10 @@ Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io
 
 [Design-Manifest](DESIGN-MANIFEST.md): **eine HTML-Datei**, offline, ohne Host-Capabilities für FJ@-Programme. [GitHub Actions](../.github/workflows/studio-pages.yml) regeneriert die HTML-Datei aus dem modularen Quellcode, prüft Interpreter, Module, Beispiele und IDE, testet mit Chromium die isolierte Datei bei deaktiviertem Netz und publiziert ausschließlich erfolgreiche Builds von `main`. Das Artefakt `fjson-studio-offline` enthält die HTML-Datei, Lizenz und passenden Quellcode-ZIP. Unter [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages) muss GitHub Actions als Source ausgewählt werden.
 
+## FJSON und fjnice
+
+Mit **＋ FJSON** oder **＋ fjnice** öffnet man einen Code-Tab in der jeweiligen Syntax. Beide benutzen dieselbe Interpreter-Sitzung, die JSON-Daten und die bestehenden Bibliotheken. **⇄ Syntax** öffnet die Übersetzung in einem neuen Tab, ohne das Original zu verändern. Die Shell hat eine eigene Sprachauswahl. Dateien mit `.fjn` oder `.fjnice` werden als fjnice geladen; Daten bleiben JSON. Die Dokumentation der neuen Syntax steht in [studio/README.md](../studio/README.md).
+
 ## Einzeldatei für den Offline-Einsatz
 
 [`fjson-studio.html`](fjson-studio.html) enthält den vollständigen
