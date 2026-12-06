@@ -166,6 +166,19 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.set_viewport_size({'width':1280,'height':800})
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
+    # Dedicated data actions also work when Doku is active.
+    # Load pure JSON into a new data tab while Doku is selected.
+    with page.expect_file_chooser() as picker:
+        menu_action('file','open-data')
+    picker.value.set_files({'name':'test-data.json','mimeType':'application/json','buffer':b'{"@literal":["@plus",1,2]}'})
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','json-data')
+    run()
+    assert json.loads(result.inner_text()) == {"@literal":["@plus",1,2]}
+    with page.expect_download() as downloaded_data:
+        menu_action('file','save-data')
+    assert downloaded_data.value.suggested_filename == 'test-data.json'
+    page.locator('.tab-slot.active .tab-close').click()
+
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
