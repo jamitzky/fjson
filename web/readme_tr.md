@@ -8,13 +8,29 @@ Başarılı Pages dağıtımından sonra: [Studio'yu aç](https://jamitzky.githu
 
 [Tasarım manifestosu](DESIGN-MANIFEST.md), FJ@ programlarına ana sistem yetkileri vermeyen, çevrimdışı çalışan tek HTML dosyası gerektirir. [GitHub Actions](../.github/workflows/studio-pages.yml) modüler kaynaklardan IDE'yi yeniden oluşturur; yorumlayıcıyı, modülleri, örnekleri ve IDE'yi test eder, ardından yalıtılmış bir kopyayı ağ kapalıyken Chromium'da açar. Yalnızca başarılı main derlemeleri yayımlanır. `fjson-studio-offline` artefaktı HTML, lisans ve ilgili kaynak ZIP dosyasını içerir. [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages) bölümünde Source olarak GitHub Actions'ı seçin.
 
+## FJSON ve fjnice
+
+**＋ FJSON** ve **＋ fjnice** kod sekmeleri, **＋ Daten** veri sekmeleri oluşturur. İki sözdizimi aynı yorumlayıcı oturumunu paylaşır. Shell'in ayrı bir dil seçicisi vardır. **Formatieren** kodu biçimlendirir; **FJSON → fjnice** ve **fjnice → FJSON** özgün metni koruyarak yeni sekmeye dönüştürür. `.fjn` ve `.fjnice` dosyaları fjnice içerir; veri dosyaları JSON olarak kalır.
+
+800 CSS pikselinin altında kod, veri, Shell ve sonuç panelleri kaydırılabilir sayfada dikey sıralanır. **Doku** ve **Handbuch**, çevrimdışı aranabilir belgeler ve bir el kitabı sunar.
+
+73 özgün FJSON dersine hesaplanabilir JSON nesneleri, pipeline'lar ve kendini tanımlama dahil 59 fjnice örneği eklenmiştir. 43 eğitim adımı ve 11 Shell örneği korunur.
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+Ortak [fonksiyon kaydı](../fjson/function_registry.json) 59 çekirdek biçimini ve kütüphane fonksiyonunu tanımlar. `doku()`, `doku("map")` ve `doku("suche", "liste")` iki yorumlayıcıda da çalışır. Yeni fonksiyonlar `sum`, `product`, `at`, `fold1`, `textlength` ve `divexact` içerir. Python derleyicisi ve 44 ortak uygunluk testi [fjnice kılavuzunda](../studio/README.md) açıklanır. Core 0.3 değişmez; üstveriler yetki veya biçimsel kanıt değildir.
+
 ## Çevrimdışı kullanım için tek dosya
 
 [fjson-studio.html](fjson-studio.html), JavaScript yorumlayıcısının tamamını, IDE'yi ve CSS'yi içerir. Bu tek dosyayı indirip yerel tarayıcıda açın. Sunucu veya internet bağlantısı gerekmez.
 
 Çalışma alanında kod solda, veriler sağda görünür; aralarındaki ayırıcı sürüklenebilir. Kod sekmeleri yalnızca sol editörü, veri sekmeleri sağ editörü değiştirir. Çalıştırma, görünür kodu tüm açık veri sekmeleriyle değerlendirir. Açma ve kaydetme işlemleri son seçilen sekme için geçerlidir.
 
-İlk sekmeler Input ve Daten (veriler) olarak adlandırılır. ＋ Code ve ＋ Daten düğmeleri yeni sekmeler oluşturur. İlk veri sekmesi `@data`, sonraki sekmeler `@data2`, `@data3` vb. olarak kullanılabilir. İsimler sekmelere bağlı kalır; sekme kapanınca bağ kaldırılır. Verileri yapıştırın veya yerel JSON dosyası yükleyin. Her çalıştırmada tüm açık veri sekmeleri yeniden bağlanır.
+İlk sekmeler Input ve Daten (veriler) olarak adlandırılır. ＋ FJSON, ＋ fjnice ve ＋ Daten düğmeleri yeni sekmeler oluşturur. İlk veri sekmesi `@data`, sonraki sekmeler `@data2`, `@data3` vb. olarak kullanılabilir. İsimler sekmelere bağlı kalır; sekme kapanınca bağ kaldırılır. Verileri yapıştırın veya yerel JSON dosyası yükleyin. Her çalıştırmada tüm açık veri sekmeleri yeniden bağlanır.
 
 `{"answer": 41}` verisiyle şu kodu çalıştırın:
 

@@ -8,13 +8,29 @@ Tras un despliegue correcto de Pages: [Abrir Studio](https://jamitzky.github.io/
 
 El [manifiesto](DESIGN-MANIFEST.md) exige un único HTML sin conexión y sin capacidades del sistema anfitrión para programas FJ@. [GitHub Actions](../.github/workflows/studio-pages.yml) recompila desde las fuentes modulares, prueba intérprete, módulos, ejemplos e IDE y abre una copia aislada en Chromium con la red desactivada. Solo publica compilaciones correctas de main. El artefacto `fjson-studio-offline` incluye HTML, licencia y ZIP de las fuentes correspondientes. Selecciona GitHub Actions como Source en [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages).
 
+## FJSON y fjnice
+
+**＋ FJSON** y **＋ fjnice** crean pestañas de código; **＋ Daten** crea pestañas de datos. Ambas sintaxis comparten la misma sesión del intérprete. La consola tiene su propio selector de lenguaje. **Formatieren** formatea el código; **FJSON → fjnice** y **fjnice → FJSON** traducen a una pestaña nueva sin modificar el original. Los archivos `.fjn` y `.fjnice` contienen fjnice; los datos siguen siendo JSON.
+
+Por debajo de 800 píxeles CSS, los paneles de código, datos, consola y resultados se apilan verticalmente en una página desplazable. **Doku** y **Handbuch** ofrecen documentación con búsqueda y un manual sin conexión.
+
+A las 73 lecciones FJSON originales se añaden 59 ejemplos de fjnice, con objetos JSON calculados, pipelines y autodescripción. Se mantienen los 43 pasos del tutorial y los 11 fragmentos de consola.
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+El [registro de funciones compartido](../fjson/function_registry.json) describe 59 formas del núcleo y funciones de biblioteca. `doku()`, `doku("map")` y `doku("suche", "liste")` funcionan en ambos intérpretes. Las nuevas funciones incluyen `sum`, `product`, `at`, `fold1`, `textlength` y `divexact`. El compilador Python y los 44 casos de conformidad comunes se documentan en la [guía fjnice](../studio/README.md). Core 0.3 no cambia; los metadatos no conceden permisos ni constituyen una prueba formal.
+
 ## Archivo único para uso sin conexión
 
 [fjson-studio.html](fjson-studio.html) contiene todo el intérprete JavaScript, la IDE y el CSS. Descarga este archivo y ábrelo localmente en el navegador; no necesita servidor ni Internet.
 
 El área de trabajo muestra el código a la izquierda y los datos a la derecha, con un separador ajustable. Las pestañas de código cambian solo el editor izquierdo; las de datos, el derecho. Ejecutar evalúa el código visible con todas las pestañas de datos abiertas. Abrir y guardar afectan a la última pestaña seleccionada.
 
-Las pestañas iniciales son Input y Daten (datos). Los botones ＋ Code y ＋ Daten crean otras pestañas. La primera de datos se vincula a `@data`, las siguientes a `@data2`, `@data3`, etc. Los nombres permanecen asociados a las pestañas; al cerrarlas se elimina su vinculación. Pega datos o carga un JSON local. Todas las pestañas de datos abiertas se vuelven a vincular en cada ejecución.
+Las pestañas iniciales son Input y Daten (datos). Los botones ＋ FJSON, ＋ fjnice y ＋ Daten crean otras pestañas. La primera de datos se vincula a `@data`, las siguientes a `@data2`, `@data3`, etc. Los nombres permanecen asociados a las pestañas; al cerrarlas se elimina su vinculación. Pega datos o carga un JSON local. Todas las pestañas de datos abiertas se vuelven a vincular en cada ejecución.
 
 Con los datos `{"answer": 41}`, ejecuta:
 

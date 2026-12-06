@@ -8,13 +8,29 @@ Dopo un deployment Pages riuscito: [Apri Studio](https://jamitzky.github.io/fjso
 
 Il [manifesto](DESIGN-MANIFEST.md) richiede un unico HTML offline senza capacità del sistema host per i programmi FJ@. [GitHub Actions](../.github/workflows/studio-pages.yml) ricostruisce dai sorgenti modulari, verifica interprete, moduli, esempi e IDE e apre una copia isolata in Chromium senza rete. Vengono pubblicate solo build riuscite di main. L’artefatto `fjson-studio-offline` include HTML, licenza e ZIP dei sorgenti corrispondenti. Selezionare GitHub Actions come Source in [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages).
 
+## FJSON e fjnice
+
+**＋ FJSON** e **＋ fjnice** creano schede di codice; **＋ Daten** crea schede dati. Le due sintassi condividono la stessa sessione dell’interprete. La shell ha un proprio selettore del linguaggio. **Formatieren** formatta il codice; **FJSON → fjnice** e **fjnice → FJSON** traducono in una nuova scheda senza modificare l’originale. I file `.fjn` e `.fjnice` contengono fjnice; i dati rimangono JSON.
+
+Sotto 800 pixel CSS, i pannelli di codice, dati, shell e risultati sono impilati verticalmente in una pagina scorrevole. **Doku** e **Handbuch** offrono documentazione ricercabile e un manuale offline.
+
+Alle 73 lezioni FJSON originali si aggiungono 59 esempi fjnice, tra cui oggetti JSON calcolati, pipeline e autodescrizione. Restano disponibili i 43 passi del tutorial e gli 11 frammenti shell.
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+Il [registro delle funzioni condiviso](../fjson/function_registry.json) descrive 59 forme del core e funzioni di libreria. `doku()`, `doku("map")` e `doku("suche", "liste")` funzionano in entrambi gli interpreti. Le nuove funzioni includono `sum`, `product`, `at`, `fold1`, `textlength` e `divexact`. Il compilatore Python e i 44 casi di conformità comuni sono descritti nella [guida fjnice](../studio/README.md). Core 0.3 rimane invariato; i metadati non concedono permessi e non sono una prova formale.
+
 ## File unico per l’uso offline
 
 [fjson-studio.html](fjson-studio.html) contiene l’intero interprete JavaScript, l’IDE e il CSS. Scaricare questo solo file e aprirlo nel browser locale. Non servono server o Internet.
 
 L’area di lavoro mostra codice a sinistra e dati a destra, con un divisore trascinabile. Le schede codice cambiano solo l’editor sinistro; quelle dati solo il destro. Esegui valuta il codice visibile con tutte le schede dati aperte. Apri e Salva agiscono sull’ultima scheda selezionata.
 
-Le schede iniziali sono Input e Daten (dati). I pulsanti ＋ Code e ＋ Daten ne creano altre. La prima scheda dati è disponibile come `@data`, le successive come `@data2`, `@data3` ecc. I nomi rimangono associati alle schede; chiudendole si rimuove il binding. Incollare i dati o caricare un JSON locale. Tutte le schede dati aperte vengono associate nuovamente a ogni esecuzione.
+Le schede iniziali sono Input e Daten (dati). I pulsanti ＋ FJSON, ＋ fjnice e ＋ Daten ne creano altre. La prima scheda dati è disponibile come `@data`, le successive come `@data2`, `@data3` ecc. I nomi rimangono associati alle schede; chiudendole si rimuove il binding. Incollare i dati o caricare un JSON locale. Tutte le schede dati aperte vengono associate nuovamente a ogni esecuzione.
 
 Con i dati `{"answer": 41}`, eseguire:
 

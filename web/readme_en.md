@@ -8,13 +8,29 @@ After a successful Pages deployment: [Open Studio](https://jamitzky.github.io/fj
 
 The [design manifest](DESIGN-MANIFEST.md) requires one offline HTML file without host capabilities for FJ@ programs. [GitHub Actions](../.github/workflows/studio-pages.yml) rebuilds the IDE from modular sources, tests the interpreter, modules, examples and IDE, and opens an isolated copy in Chromium with networking disabled. Only successful main builds are deployed. The artifact `fjson-studio-offline` includes the HTML, license and matching source ZIP. Select GitHub Actions as Source in [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages).
 
+## FJSON and fjnice
+
+Create code tabs with **＋ FJSON** or **＋ fjnice**, and data tabs with **＋ Daten**. Both syntaxes share the same interpreter session. The shell has its own language selector. **Formatieren** formats the selected source; **FJSON → fjnice** and **fjnice → FJSON** translate into a new tab, preserving the original. Files ending in `.fjn` or `.fjnice` contain fjnice; data files remain JSON.
+
+Below 800 CSS pixels, code, data, shell and output are stacked vertically on a scrollable page. **Doku** and **Handbuch** provide searchable documentation and a handbook offline.
+
+The 73 original FJSON lessons are supplemented by 59 fjnice examples, including computed JSON objects, pipelines and self-description. The 43 tutorial steps and 11 shell snippets remain.
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+The shared [function registry](../fjson/function_registry.json) describes 59 core forms and library functions. `doku()`, `doku("map")` and `doku("suche", "liste")` work in both runtimes. New library functions include `sum`, `product`, `at`, `fold1`, `textlength` and `divexact`. The Python compiler and 44 common conformance cases are documented in the [fjnice guide](../studio/README.md). Core 0.3 is unchanged; registry metadata is not a capability grant or formal proof.
+
 ## Single file for offline use
 
 [fjson-studio.html](fjson-studio.html) contains the entire JavaScript interpreter, IDE and CSS. Download this single file and open it locally in your browser. No server or internet connection is required.
 
 The workspace opens with code on the left and data on the right, both visible at once, with a draggable divider. Code tabs change only the left editor; data tabs change only the right. Run evaluates the visible code with all open data tabs. Open and Save apply to the most recently selected tab.
 
-The initial tabs are Input and Data (Daten). The ＋ Code and ＋ Daten buttons create additional tabs. The first data tab is available as `@data`, subsequent ones as `@data2`, `@data3`, etc. Names remain attached to their tabs; closing a tab removes its binding. Paste data or load a local JSON file. All open data tabs are rebound on each execution.
+The initial tabs are Input and Data (Daten). The ＋ FJSON, ＋ fjnice and ＋ Daten buttons create additional tabs. The first data tab is available as `@data`, subsequent ones as `@data2`, `@data3`, etc. Names remain attached to their tabs; closing a tab removes its binding. Paste data or load a local JSON file. All open data tabs are rebound on each execution.
 
 For data `{"answer": 41}`, run:
 

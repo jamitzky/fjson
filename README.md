@@ -6,6 +6,48 @@
 
 > **Stand:** Das Repository mit Python-Paketversion 0.8 enthält den [eingefrorenen Sprachkern 0.3](CORE.md), die erste [Logikbibliothek](LOGIC.md), die [JSON-Graphsicht](GRAPH.md), [reine Arithmetik und Listenoperationen](SHOWCASE.md), einen separaten [Modul-Loader](MODULES.md), [Python-Host-Adapter mit Ressourcenscopes](SECURITY.md) und eine [JavaScript-/TypeScript-Referenz für Browser und Node](js/README.md). Quellformen und Auswertungsregeln stehen in [GRAMMAR.ebnf](GRAMMAR.ebnf) und [SEMANTICS.md](SEMANTICS.md).
 
+## FJ@nice: lesbare Oberflächensyntax und CLI
+
+FJ@nice ist in Python und JavaScript implementiert und übersetzt in den
+unveränderten [Core 0.3](CORE.md). JSON-Daten sind auch fjnice-Ausdrücke;
+Objektwerte und Arrayelemente können berechnet werden.
+
+```text
+{
+  "x": 1 .+. 1,
+  "values": map(x -> x .*. x, range(5))
+}
+```
+
+Ergebnis: `{"x":2,"values":[0,1,4,9,16]}`.
+
+```sh
+python -m fjson.fjnice '1 .+. 2'
+python -m fjson.fjnice --run '{"x": 1 .+. 1}'
+python -m fjson.fjnice --run --file program.fjn
+```
+
+Beide Frontends unterstützen Deklarationen, Lambdas, Infixoperatoren,
+Pipelines und lokale `do ... end`-Blöcke. Der JS-Compiler bietet auch
+Rückübersetzung und Formatierer für beide Syntaxen. Die Details und
+Grenzen stehen in [studio/README.md](studio/README.md).
+
+## Selbstbeschreibende Standardbibliothek
+
+Die gemeinsame [Function Registry](fjson/function_registry.json) enthält
+59 Einträge für Kernformen und Standardfunktionen. `doku()`,
+`doku("map")` und `doku("suche", "liste")` sind reine
+Bibliotheksaufrufe in beiden Runtimes. In FJSON entspricht beispielsweise
+`["@doku","map"]` der zweiten Abfrage. Die Registry beschreibt Signaturen,
+Typen, ausgewählte algebraische Eigenschaften und Effekte. Sie ist
+keine Typprüfung, kein formaler Beweis und keine Capability-Freigabe.
+
+Neue Funktionen ergänzen die bestehenden Signaturen: `@sum` und
+`@product` (variadisch), `@at` (auch negative Indizes),
+`@fold1` (Faltung ohne Startwert), `@textlength` (Unicode-Codepoints)
+und `@divexact` (exakt teilbare sichere Ganzzahlen). Details:
+[SHOWCASE.md](SHOWCASE.md). Die Kernformen bleiben unverändert.
+
 ## Grundidee
 
 Ein FJ@-Programm ist ein JSON-Wert. JSON-Zahlen, boolesche Werte, `null` und gewöhnliche Strings können Daten sein. Ein String, der mit `@` beginnt, ist dagegen ein **Bezeichner**: Er verweist auf eine Variable, ein Symbol oder eine Funktion. Beispielsweise bezeichnet `"@x"` einen gebundenen Wert und `"@plus"` eine Funktion. Ein unbekannter Bezeichner löst einen Fehler aus. Ein String wie `"!X"` bezeichnet einen logischen Variablenwert; dessen Namensbereich wird unten erklärt.
@@ -78,7 +120,8 @@ Einige Formen müssen vom Auswerter selbst erkannt werden. Eine gewöhnliche Fun
 | `@letrec` | Legt alle lokalen Namen vor der Auswertung der Bindungen an, damit sich Funktionen rekursiv und gegenseitig aufrufen können. |
 | `@if` | Wertet die Bedingung und anschließend nur den gewählten Zweig aus. |
 | `@and`, `@or` | Werten Operanden von links nach rechts mit Kurzschluss aus und liefern den jeweils entscheidenden Wert. |
-| `@try` | Fängt Auswertungsfehler ab; ein optionaler Ersatz-Ausdruck wird nur im Fehlerfall ausgewertet. Ohne Ersatz entsteht ein Fehlerobjekt. Ressourcenlimits bleiben Fehler. |
+| `@try` | Fängt Auswertungsfehler ab; ein optionaler Ersatz-Ausdruck wird nur im Fehlerfall ausgewertet. Ohne Ersatz entsteht ein Fehlerobjekt. Ressourcen- und Sicherheitsfehler bleiben Fehler. |
+| `@apply` | Ruft eine ausgewertete Funktion mit den Werten einer ausgewerteten Argumentliste auf. |
 
 Ein Deklarationsobjekt kann mehrere Namen in einem Schritt binden. Spätere Werte können frühere Namen verwenden:
 
@@ -90,9 +133,11 @@ Erwartetes Ergebnis: `42`. Bei einer fortbestehenden Interpreter-Sitzung bleiben
 
 Für Bedingungen gilt: `false`, `null`, `0`, `""`, `[]` und `{}` sind falsch; andere Werte sind wahr. `@if` wertet den nicht gewählten Zweig nicht aus. `@and` und `@or` liefern einen Operandenwert statt ihn in einen booleschen Wert umzuwandeln. Ohne Operanden liefern sie `true` beziehungsweise `false`.
 
-`@list` ist eine variadische Bibliotheksfunktion: `[...,]` kann einen ausgewerteten `@`-Wert an erster Stelle nicht eindeutig als Datenarray darstellen. `["@list", "@y"]` erzeugt dagegen ein Array mit dem Wert von `@y`; `["@list"]` ergibt `[]`. Mit `["@list", ["@quote", "@plus"], "@x", 1]` lässt sich ein Ausdruck als Datenwert zusammensetzen, ohne ihn auszuführen.\n\n`@apply` ist zusätzlich ein **Laufzeit-Primitiv** für `["@apply", funktion, argumentliste]`. Es übergibt die Werte der ausgewerteten Argumentliste direkt an die Funktion, ohne diese Werte nochmals als FJ@-Quelltext zu interpretieren. Das benötigt Unterstützung im Aufrufmechanismus, ist aber keine neue Bindungs- oder Kontrollform. `@try` fängt `EvaluationError` und dessen Unterklassen ab, aber keinen `ResourceLimitError`; ohne Ersatz liefert es `{"error": "Klassenname", "message": "Text"}`. Bereits erfolgte Deklarationen werden durch `@try` nicht zurückgerollt.
+`@list` ist eine variadische Bibliotheksfunktion: `[...,]` kann einen ausgewerteten `@`-Wert an erster Stelle nicht eindeutig als Datenarray darstellen. `["@list", "@y"]` erzeugt dagegen ein Array mit dem Wert von `@y`; `["@list"]` ergibt `[]`. Mit `["@list", ["@quote", "@plus"], "@x", 1]` lässt sich ein Ausdruck als Datenwert zusammensetzen, ohne ihn auszuführen.
 
-Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
+`@apply` ist zusätzlich ein **Laufzeit-Primitiv** für `["@apply", funktion, argumentliste]`. Es übergibt die Werte der ausgewerteten Argumentliste direkt an die Funktion, ohne diese Werte nochmals als FJ@-Quelltext zu interpretieren. Das benötigt Unterstützung im Aufrufmechanismus, ist aber keine neue Bindungs- oder Kontrollform. `@try` fängt `EvaluationError` und dessen Unterklassen ab, aber weder `ResourceLimitError` noch `SecurityError`; ohne Ersatz liefert es `{"error": "Klassenname", "message": "Text"}`. Bereits erfolgte Deklarationen werden durch `@try` nicht zurückgerollt.
+
+Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 59 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
 
 Der separate [Modul-Loader](MODULES.md) verarbeitet JSONL-Direktiven wie
 `["@import", "math"]` und `@namespace`. Er bindet Funktionen bei Bedarf
@@ -162,7 +207,7 @@ Erwartetes Ergebnis: `42`.
 
 ## Verhältnis zum bisherigen FJ@
 
-Der [eingefrorene Sprachkern](CORE.md) orientiert sich am bisherigen FJ@-Entwurf. Funktionen können übergeben und zurückgegeben werden; Aufrufe haben genau eine kanonische Präfixform. `fj@nice` kann später Pipeline-, Infix- und Postfixschreibweisen in diese Form übersetzen. Diese Schreibweisen werden vom Basisinterpreter nicht erkannt. Weitergehende Metafunktionsregeln, externe Effekte, Tensoroperationen und die größere FJ@-Standardbibliothek gehören nicht zum Sprachkern 0.3. Externe Funktionen werden über die [Host-Policy](SECURITY.md) registriert und geprüft, ohne neue Sprachformen einzuführen.
+Der [eingefrorene Sprachkern](CORE.md) orientiert sich am bisherigen FJ@-Entwurf. Funktionen können übergeben und zurückgegeben werden; Aufrufe haben genau eine kanonische Präfixform. [FJ@nice](studio/README.md) übersetzt Pipeline-, Infix- und Postfixschreibweisen in diese Form. Diese Schreibweisen werden vom Basisinterpreter nicht erkannt. Weitergehende Metafunktionsregeln, externe Effekte, Tensoroperationen und die größere FJ@-Standardbibliothek gehören nicht zum Sprachkern 0.3. Externe Funktionen werden über die [Host-Policy](SECURITY.md) registriert und geprüft, ohne neue Sprachformen einzuführen.
 
 `@plus` ist der Name für die Addition, wie im bisherigen FJ@-Entwurf. `@add` ist kein eingebauter Alias.
 
@@ -202,21 +247,21 @@ Interpreter, Oberfläche und Styles vollständig. **Nur diese Datei
 herunterladen und per Doppelklick im Browser öffnen**; ein Webserver,
 Paketmanager und eine Internetverbindung sind dafür nicht nötig. **Code
 links und Daten rechts** sind gleichzeitig sichtbar. Der Code-Editor
-nimmt fjson-Quelltext entgegen. **Daten** nimmt einen JSON-Wert
+nimmt FJSON oder fjnice-Quelltext entgegen. Unter 800 CSS-Pixeln stehen die Panels untereinander. **Daten** nimmt einen JSON-Wert
 auf, der dem Programm und der Shell als `@data` zur Verfügung steht. Über
 das Menü oben lassen sich zusätzliche Code- und Daten-Tabs anlegen;
 weitere Daten-Tabs heißen `@data2`, `@data3` usw. Zum Beispiel liefert
 `["@get", "@data", "answer"]` den Wert des Schlüssels `answer`.
 `@get` und `@length` sind auch in Python und Node verfügbar.
 
-Die **Shell liegt unten links** und wertet einzelne JSON-Ausdrücke aus.
+Die **Shell liegt unten links** und wertet einzelne FJSON- oder fjnice-Ausdrücke aus.
 **Ergebnisse und Fehler erscheinen unten rechts**. Der untere Bereich
 lässt sich in der Höhe ändern; ein zweiter, senkrechter Trenner verändert
 die Breite von Shell und Ergebnis. Beide Trenner funktionieren per Ziehen
 oder Pfeiltasten. Deklarationen aus Code und Shell bleiben
-in derselben Sitzung. Die Toolbar lädt und speichert lokale JSON-Dateien
+in derselben Sitzung. Die Toolbar formatiert Code, übersetzt in neue Tabs und lädt oder speichert lokale JSON- und fjnice-Dateien
 für den aktiven Tab; beide Editoren haben Syntaxfarben. **Beispiele**
-enthält [73 ausführbare Lektionen](SHOWCASE.md) in acht Untermenüs,
+enthält [73 FJSON-Lektionen und 59 zusätzliche fjnice-Beispiele](SHOWCASE.md),
 darunter alle reservierten Sprachformen, Arithmetik, `@range`, `@map`,
 `@filter`, `@reduce`, Logik und Graphabfragen. **Shell-Snippets** fügt
 elf kurze Ausdrücke zum Experimentieren in die Shell ein. Datenbeispiele
@@ -239,7 +284,10 @@ ES-Modul. Sie lassen sich aus dem Repository mit
 beziehungsweise `http://localhost:8000/js/browser-test.html` öffnen.
 Die Node-Prüfungen laufen mit `node js/test.mjs`,
 `node js/test-showcase.mjs` und `node js/test-pages.mjs`; der letzte
-Befehl prüft auch die Offline-IDE.
+Befehl prüft auch die Offline-IDE. `node js/test-fjnice-shared.mjs`,
+`node js/sync-registry.mjs --check` und
+`python -m unittest discover -s tests -p test_fjnice_shared.py` prüfen die
+44 gemeinsamen fjnice-Fälle und die Registry.
 
 ### Effekte und Capabilities
 
@@ -292,7 +340,7 @@ Das Kommando gibt das Ergebnis als JSON aus. Closures, logische Variablen und Go
 
 1. Weitere Funktionskombinatoren wie `@compose` und `@curry` auf dem Sprachkern aufbauen.
 2. Die Logikbibliothek um verzögerte rekursive Regeln und faire Suche erweitern; anonyme Variablen und Klauseldatenbanken gesondert spezifizieren.
-3. Die weitergehenden FJ@-Metafunktionsregeln getrennt vom Präfixkern spezifizieren und testen; syntaktische Varianten für `fj@nice` entwerfen.
+3. Die weitergehenden FJ@-Metafunktionsregeln getrennt vom Präfixkern spezifizieren und testen; die vorhandenen Python- und JS-Frontends durch gemeinsame Tests weiterentwickeln.
 4. Host-Policies um Quoten und Ablaufzeiten erweitern, die Adapter gegen weitere Randfälle prüfen und numerische Kerne getrennt vom reinen Sprachkern ergänzen.
 
 ## Lizenz

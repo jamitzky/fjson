@@ -5,7 +5,7 @@ Die gemeinsame IDE befindet sich in [`web/`](../web/). Der fjnice-Compiler in [`
 ## Benutzung
 
 - **＋ FJSON**: nativer JSON-Code, **＋ fjnice**: lesbare Schreibweise.
-- **⇄ Syntax**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
+- **FJSON → fjnice** und **fjnice → FJSON**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
 - Shell-Sprache unabhängig wählen. Globale Deklarationen sind in beiden Sprachen sichtbar; Daten-Tabs bleiben JSON.
 - `.fjn` und `.fjnice` für fjnice, `.json` für FJSON/Daten. Bestehende Beispiele und das Tutorial bleiben verfügbar.
 
@@ -54,7 +54,7 @@ Operatorpräzedenz (stark nach schwach): Postfix/Index, Multiplikation/Division,
 
 Ergebnis: `{"x":2,"nested":{"y":12},"values":[0,1,4,9,16]}`.
 
-Objektschlüssel müssen JSON-Strings sein, Werte sind beliebige Ausdrücke. Arrays, Objekte und die übrige fjnice-Syntax dürfen verschachtelt werden. Anführungszeichen unterscheiden Literale von Referenzen und Logikvariablen. Reine JSON-Objekte mit mindestens einem @-Schlüssel werden automatisch als Daten quotiert. Berechnete Werte in Objekten mit @-Schlüsseln sind im aktuellen Kern nicht darstellbar und werden deshalb mit einem Parserfehler abgelehnt; `x := e` bleibt die Deklarationssyntax. Wie der Referenzinterpreter lehnt fjnice doppelte Schlüssel und Zahlen außerhalb des unterstützten Bereichs ab. Die Rückübersetzung und der Pretty Printer unterstützen Objekte.
+Objektschlüssel müssen JSON-Strings sein, Werte sind beliebige Ausdrücke. Arrays, Objekte und die übrige fjnice-Syntax dürfen verschachtelt werden. Anführungszeichen unterscheiden Literale von Referenzen und Logikvariablen. Reine JSON-Objekte mit mindestens einem @-Schlüssel werden automatisch als Daten quotiert. Berechnete Werte in Objekten mit @-Schlüsseln sind im aktuellen Kern nicht darstellbar und werden deshalb mit einem Parserfehler abgelehnt; `x := e` bleibt die Deklarationssyntax. Wie der Referenzinterpreter lehnt fjnice doppelte Schlüssel und Zahlen außerhalb des unterstützten Bereichs ab. Die JS-Rückübersetzung und die JS-Pretty-Printer unterstützen Objekte; Python bietet derzeit die Vorwärtsübersetzung.
 
 ## Build und Tests
 
@@ -63,7 +63,7 @@ node web/build-standalone.mjs
 node js/test-pages.mjs
 ```
 
-Der vorhandene Pages-Workflow baut und testet die Einzeldatei einschließlich der neuen Syntax. Die Runtime bleibt ohne Datei-, Netzwerk- oder Prozess-Capabilities. Die Syntaxerweiterung ist kein formaler Sicherheitsbeweis; Lean-Verifikation und Worker-Isolation sind nicht Bestandteil dieser Änderung.
+Der vorhandene Pages-Workflow baut und testet die Einzeldatei einschließlich der neuen Syntax. Die Browser-Runtime bleibt ohne Datei-, Netzwerk- oder Prozess-Capabilities; Python-Host-Adapter sind separat und opt-in. Die Syntaxerweiterung ist kein formaler Sicherheitsbeweis; Lean-Verifikation und Worker-Isolation sind nicht Bestandteil dieser Änderung.
 
 ## Python-Compiler und gemeinsame Bibliothek
 
@@ -73,7 +73,7 @@ python -m fjson.fjnice --run '{"x": 1 .+. 1}'
 python -m fjson.fjnice --run --file program.fjn
 ```
 
-Der Compiler `fjson.fjnice.translate` erzeugt denselben JSON-AST wie der
+Der Python-Compiler [`fjson.fjnice.translate`](../fjson/fjnice.py) erzeugt denselben JSON-AST wie der
 Studio-Compiler für die gemeinsamen Konformitätsfälle. Wiederholte direkte
 Pipe-Platzhalter (`x|f(_, _)`) werden über eine hygienische lokale
 `@let`-Bindung ausgewertet, genau einmal und vor dem Zielaufruf. Ein
@@ -100,3 +100,5 @@ node js/sync-registry.mjs --check
 node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
+
+Das Studio bietet 59 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 59 Einträge; die [44 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Unter 800 CSS-Pixeln werden die Panels vertikal angeordnet.

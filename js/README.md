@@ -2,8 +2,8 @@
 
 `fjson.mjs` ist eine eigenständige ESM-Referenzimplementierung des
 [eingefrorenen Sprachkerns 0.3](../CORE.md) und der endlichen
-[Logikbibliothek](../LOGIC.md). Dieselbe Datei läuft in Node und in modernen
-Browsern. `fjson.d.mts` liefert TypeScript-Deklarationen für diesen
+[Logikbibliothek](../LOGIC.md). Dasselbe ES-Modul läuft in Node und modernen Browsern und importiert
+`registry.mjs`, die aus der gemeinsamen JSON-Registry erzeugte Bibliotheksbeschreibung. `fjson.d.mts` liefert TypeScript-Deklarationen für diesen
 JavaScript-Code; es gibt keine zweite, abweichende Laufzeit.
 
 Die [JSON-Graphsicht](../GRAPH.md) ist ebenfalls in Python und JavaScript
@@ -20,6 +20,8 @@ Aus dem Repository-Verzeichnis:
 node js/test.mjs
 node js/test-modules.mjs
 node js/test-pages.mjs
+node js/test-fjnice-shared.mjs
+node js/sync-registry.mjs --check
 node js/example.ts
 ```
 
@@ -71,7 +73,8 @@ die Tests automatisch; der Knopf startet sie erneut. Die kleine
 
 Für die IDE gibt es zusätzlich eine
 [vollständig eigenständige HTML-Datei](../web/fjson-studio.html). Sie
-enthält `fjson.mjs`, die 43 Tutorial-Schritte, den App-Code und die Styles inline. Die Datei kann
+enthält `fjson.mjs`, die Registry, den fjnice-Compiler, 43 Tutorial-Schritte,
+73 FJSON-Lektionen und 59 fjnice-Beispiele sowie App-Code und Styles inline. Die Datei kann
 allein heruntergeladen und ohne Webserver über `file://` geöffnet werden.
 Sie wird aus den modularen Quelldateien mit
 `node web/build-standalone.mjs` erzeugt; `node js/test-pages.mjs` prüft
@@ -119,3 +122,24 @@ Reihenfolge von `Object.keys`; insbesondere numerische Schlüssel können
 anders geordnet werden als im Quelltext. Die gemeinsamen Fälle in
 [conformance.json](conformance.json) werden von Python und JavaScript
 ausgeführt. Sie prüfen die portablen Kern- und Logikregeln.
+
+## FJ@nice und Function Registry
+
+```js
+import { Interpreter } from './js/fjson.mjs';
+import { translateNice, coreToNice, formatNice, formatFjson } from './studio/fjnice.mjs';
+const fj = new Interpreter();
+const ast = translateNice('{"x": 1 .+. 1}');
+console.log(fj.run(JSON.stringify(ast))); // { x: 2 }
+console.log(coreToNice(ast));
+console.log(fj.eval(['@doku', 'map']));
+```
+
+Die 59 Einträge der [kanonischen Registry](../fjson/function_registry.json)
+werden durch `node js/sync-registry.mjs` in `registry.mjs` übernommen.
+`lookupDoku` und die reine Runtime-Funktion `@doku` geben Kopien der
+Metadaten zurück. Die Registry beschreibt keine aktuellen Host-Grants.
+Neue Bibliotheksfunktionen und Frontend-Syntax sind in
+[SHOWCASE.md](../SHOWCASE.md) und [studio/README.md](../studio/README.md)
+dokumentiert. Die [gemeinsamen fjnice-Fixtures](../tests/fjnice_shared.json)
+prüfen 44 Fälle in beiden Sprachen. Core 0.3 bleibt unverändert.

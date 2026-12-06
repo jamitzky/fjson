@@ -1,7 +1,8 @@
 # fjson lernen: interaktiver Showcase
 
 Die [fjson Studio Einzeldatei](web/fjson-studio.html) enthält 73 ausführbare
-Beispiele in acht Themenmenüs und 11 kurze Ausdrücke im Menü
+FJSON-Beispiele in acht Themenmenüs, 59 zusätzliche fjnice-Beispiele
+und 11 kurze Ausdrücke im Menü
 **Shell-Snippets**. Sie läuft nach dem Herunterladen ohne Webserver. Code
 steht links, JSON-Daten rechts; **Code ausführen** verwendet beide. Die
 Themenmenüs führen von einfachen JSON-Werten über alle reservierten
@@ -127,3 +128,27 @@ Datensatz in den rechten Editor. Andere Daten-Tabs und der linke
 Code-Tab bleiben erhalten. Das Shell-Menü enthält kurze Ausdrücke für
 Rechnen, Listen und Datenzugriff; nach der Auswahl genügt ein Klick auf
 **Ausführen** in der Shell.
+
+## Ergänzte Standardbibliothek und FJ@nice
+
+| FJ@nice | FJSON | Ergebnis |
+| --- | --- | --- |
+| `sum(1,2,3,4)` | `["@sum",1,2,3,4]` | 10 |
+| `product(2,3,4)` | `["@product",2,3,4]` | 24 |
+| `at([10,20,30],-1)` | `["@at",[10,20,30],-1]` | 30 |
+| `fold1(plus,[1,2,3])` | `["@fold1","@plus",[1,2,3]]` | 6 |
+| `textlength("😀")` | `["@textlength","😀"]` | 1 |
+| `divexact(6,3)` | `["@divexact",6,3]` | 2 |
+
+Summe und Produkt ohne Argumente liefern 0 bzw. 1. `@at` zählt bei
+negativen Indizes vom Ende des Arrays, `@fold1` verlangt ein nichtleeres
+Array. `@textlength` zählt Unicode-Codepoints, keine Graphemcluster.
+`@divexact` verlangt sichere ganze Zahlen, einen von null verschiedenen
+Divisor und keinen Rest. Die vorhandenen binären Rechenoperatoren,
+`@get`, `@length` und `@reduce` ändern ihre Signaturen nicht.
+
+`doku("map")` liefert die maschinenlesbare Signatur; `doku()` listet
+alle 59 Einträge der [Function Registry](fjson/function_registry.json).
+Die Syntaxdokumentation einschließlich JSON-Objekten mit berechneten
+Werten steht in [studio/README.md](studio/README.md). Core 0.3 bleibt
+unverändert.

@@ -2,11 +2,11 @@
 
 This contract applies to the browser IDE, not the Python host adapter or the language specification.
 
-- **One HTML file.** The complete IDE, interpreter, module loader, embedded libraries, examples, datasets, tutorial and CSS must be available as `fjson-studio.html`. Development remains modular; the build uses `web/build-standalone.mjs`.
+- **One HTML file.** The complete IDE, interpreter, module loader, embedded libraries, canonical registry snapshot, fjnice compiler, examples, datasets, tutorial, handbook and CSS must be available as `fjson-studio.html`. Development remains modular; the build uses `web/build-standalone.mjs`.
 - **Offline first.** Opening the isolated HTML using `file://` must not require a web server, Node, Python, CDN, account, API key or network request. User-initiated local file open/save through browser UI is allowed.
 - **Single runtime.** The IDE uses the existing JS reference interpreter and module loader; no fork of language semantics for the website.
 - **Default deny.** Publishing the IDE must not grant FJ@ programs filesystem, process or network capabilities. See [SECURITY.md](../SECURITY.md) for the broader host security model. The distribution contract is not a proof of interpreter isolation.
-- **Reproducible distribution.** Build from the checked-out source, run conformance, module, example and IDE tests, audit the resulting single HTML and exercise it in an isolated offline Chromium session. Publish only successful main builds.
+- **Reproducible distribution.** Build from the checked-out source, verify the generated registry against its canonical JSON source, run shared Python/JS fjnice conformance, module, example and IDE tests, audit the resulting single HTML and exercise it in an isolated offline Chromium session. Publish only successful main builds.
 - **Open source.** The published ZIP provides the matching Git commit's sources, including the builder and license (GPL-3.0-only).
 
 GitHub Pages is an optional distribution channel. The root landing page links to `web/fjson-studio.html` for download and `web/` for play; the latter is a byte-identical copy of the same single-file IDE, not a second implementation.

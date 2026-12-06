@@ -8,13 +8,29 @@ Pages 部署成功后：[打开 Studio](https://jamitzky.github.io/fjson/web/) �
 
 [设计清单](DESIGN-MANIFEST.md) 要求 IDE 为单个离线 HTML 文件，不向 FJ@ 程序授予宿主权限。[GitHub Actions](../.github/workflows/studio-pages.yml) 从模块化源码重新构建 IDE，测试解释器、模块、示例和 IDE，并在禁用网络的 Chromium 中打开独立文件。仅发布 main 分支的成功构建。构建产物 `fjson-studio-offline` 包含 HTML、许可证及对应源码 ZIP。在 [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages) 中将 Source 设为 GitHub Actions。
 
+## FJSON 与 fjnice
+
+**＋ FJSON** 和 **＋ fjnice** 创建代码标签页，**＋ Daten** 创建数据标签页。两种语法共用同一个解释器会话。Shell 可独立选择语言。**Formatieren** 格式化代码；**FJSON → fjnice** 和 **fjnice → FJSON** 在新标签页中转换代码，保留原始内容。`.fjn` 和 `.fjnice` 文件包含 fjnice 代码，数据文件仍为 JSON。
+
+屏幕宽度小于 800 CSS 像素时，代码、数据、Shell 和结果面板会在可滚动页面中纵向排列。**Doku** 和 **Handbuch** 提供离线可搜索文档及手册。
+
+原有 73 节 FJSON 课程之外增加了 59 个 fjnice 示例，包括可计算 JSON 对象、管道和自描述。43 个教程步骤及 11 个 Shell 片段继续保留。
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+共享[函数注册表](../fjson/function_registry.json) 描述 59 个核心形式及库函数。`doku()`、`doku("map")` 和 `doku("suche", "liste")` 在两个运行时中均可使用。新增库函数包括 `sum`、`product`、`at`、`fold1`、`textlength` 和 `divexact`。Python 编译器及 44 个共用一致性测试见 [fjnice 指南](../studio/README.md)。Core 0.3 保持不变；元数据不代表权限授予或形式化证明。
+
 ## 离线使用的单文件版本
 
 [fjson-studio.html](fjson-studio.html) 包含完整的 JavaScript 解释器、IDE 和 CSS。只需下载这个文件，在本地浏览器打开即可。无需服务器或互联网连接。
 
 工作区左侧显示代码，右侧显示数据，两者同时可见，中间分隔线可拖动。代码标签页仅切换左侧编辑器，数据标签页仅切换右侧。运行时使用当前可见代码及所有已打开的数据标签页。打开和保存针对最后选中的标签页。
 
-初始标签页为 Input 和 Daten（数据）。＋ Code 和 ＋ Daten 按钮可创建更多标签页。第一个数据标签页绑定为 `@data`，后续为 `@data2`、`@data3` 等。名称与标签页绑定，关闭标签页时移除相应绑定。可粘贴数据或加载本地 JSON 文件。每次执行时重新绑定所有打开的数据标签页。
+初始标签页为 Input 和 Daten（数据）。＋ FJSON、＋ fjnice 和 ＋ Daten 按钮可创建更多标签页。第一个数据标签页绑定为 `@data`，后续为 `@data2`、`@data3` 等。名称与标签页绑定，关闭标签页时移除相应绑定。可粘贴数据或加载本地 JSON 文件。每次执行时重新绑定所有打开的数据标签页。
 
 对于数据 `{"answer": 41}`，执行：
 

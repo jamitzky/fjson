@@ -101,3 +101,7 @@ erhält den Scope als erstes Argument. Die Tests in
 [tests/test_security.py](tests/test_security.py) prüfen die Freigaben und
 Ablehnungen. Dateischreiben und HTTPS-Antworten werden dort kontrolliert
 simuliert; ein echter Netzwerkkontakt ist nicht Teil der Tests.
+
+## Function Registry und Selbstbeschreibung
+
+Die [statische Function Registry](fjson/function_registry.json) und der reine Bibliotheksaufruf `@doku` beschreiben die Standardbibliothek. Sie lesen keine aktuellen Host-Grants und verleihen keine Rechte. `effects: null` bzw. `pure: null` bezeichnet unbekannte oder indirekte Eigenschaften, nicht Effektfreiheit. Algebraische Metadaten gelten nur für die angegebene Domäne. Eine spätere statische Analyse muss Bindungen, Closures, dynamische Aufrufe und tatsächliche Host-Policies berücksichtigen; die Registry ist kein Sicherheitsbeweis. Die Laufzeitprüfung und die nicht abfangbaren Sicherheits- und Ressourcenfehler bleiben unverändert.

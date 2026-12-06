@@ -5,6 +5,8 @@
 
 > **Die wichtigste Idee:** In gewöhnlichen Programmen schreibt man oft eine Folge von Anweisungen. In J lernt man dagegen, kleine Funktionen zu größeren Funktionen zusammenzusetzen. fjson erlaubt uns, das mit normalem JSON und ohne besondere mathematische Sonderzeichen auszuprobieren.
 
+**Kompatibilitätshinweis (Dezember 2026):** Die Standardbibliothek enthält inzwischen variadische `@sum` und `@product`. Die gleichnamigen lokalen Bindungen in diesem Primer demonstrieren bewusst J-Funktionskomposition und überschatten diese Bibliotheksnamen nur im jeweiligen lokalen Kontext. Sie behalten ihre einstellige Array-Signatur. Core 0.3 und das J-Modul bleiben unverändert. Siehe [SHOWCASE.md](SHOWCASE.md) und [studio/README.md](studio/README.md).
+
 ## So benutzt du diesen Primer
 
 Dieses Tutorial beginnt wirklich bei null. Du musst weder die Programmiersprache J noch JSON noch funktionale Programmierung kennen. Ein wenig Schulmathematik reicht völlig aus.

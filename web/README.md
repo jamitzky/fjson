@@ -10,7 +10,7 @@ Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io
 
 ## FJSON und fjnice
 
-Mit **＋ FJSON** oder **＋ fjnice** öffnet man einen Code-Tab in der jeweiligen Syntax. Beide benutzen dieselbe Interpreter-Sitzung, die JSON-Daten und die bestehenden Bibliotheken. **⇄ Syntax** öffnet die Übersetzung in einem neuen Tab, ohne das Original zu verändern. Die Shell hat eine eigene Sprachauswahl. Dateien mit `.fjn` oder `.fjnice` werden als fjnice geladen; Daten bleiben JSON. Die Dokumentation der neuen Syntax steht in [studio/README.md](../studio/README.md).
+Mit **＋ FJSON** oder **＋ fjnice** öffnet man einen Code-Tab in der jeweiligen Syntax. Beide benutzen dieselbe Interpreter-Sitzung, die JSON-Daten und die bestehenden Bibliotheken. **FJSON → fjnice** und **fjnice → FJSON** öffnen die Übersetzung in einem neuen Tab, ohne das Original zu verändern. Die Shell hat eine eigene Sprachauswahl. Dateien mit `.fjn` oder `.fjnice` werden als fjnice geladen; Daten bleiben JSON. Die Dokumentation der neuen Syntax steht in [studio/README.md](../studio/README.md).
 
 ## Einzeldatei für den Offline-Einsatz
 
@@ -27,7 +27,7 @@ allen offenen Daten-Tabs aus. Öffnen und Speichern beziehen sich auf den
 zuletzt ausgewählten Tab.
 
 Die Arbeitsfläche startet mit den Tabs **Input** und **Daten**.
-Im Menü oben erzeugen **＋ Code** und **＋ Daten** weitere Tabs. Der erste
+Im Menü oben erzeugen **＋ FJSON**, **＋ fjnice** und **＋ Daten** weitere Tabs. Der erste
 Daten-Tab ist als `@data` verfügbar, weitere als `@data2`, `@data3` usw.
 Diese Namen bleiben einem Tab zugeordnet; beim Schließen eines Daten-Tabs
 wird seine Bindung entfernt. Die Daten können eingefügt oder aus einer
@@ -49,9 +49,9 @@ und `@patho` zur Verfügung. Die Beispiele in
 [LOGIC_JSON.md](../LOGIC_JSON.md) lassen sich mit einem geladenen
 Daten-Tab ausführen; dessen Bindung heißt standardmäßig `@data`.
 
-Das Menü **Beispiele** enthält 73 Lektionen in acht aufklappbaren
+Das Menü **Beispiele** enthält 73 ursprüngliche FJSON-Lektionen in acht aufklappbaren
 Themenbereichen: JSON-Grundlagen, Funktionen, Kontrollfluss, Arithmetik,
-Bereiche und Listen, Logik, Graphabfragen sowie J-Komposition. Das getrennte Menü
+Bereiche und Listen, Logik, Graphabfragen sowie J-Komposition. Dazu kommen 59 fjnice-Beispiele. Das getrennte Menü
 **Shell-Snippets** fügt elf kurze Ausdrücke in die Shell ein, ohne sie
 sofort auszuführen. **Tutorial** führt mit 43 Schritten durch Grundlagen,
 Funktionen, Daten, relationale Abfragen, Graphen, Module und J-Funktionskomposition. Jeder Schritt
@@ -78,7 +78,7 @@ sowie `Strg+Enter`/`⌘+Enter`. **Ergebnisse und Fehler stehen unten rechts**.
 Der waagerechte Trenner über dem unteren Bereich verändert seine Höhe;
 der senkrechte Trenner zwischen Shell und Ergebnis verändert ihre Breite.
 Beide lassen sich ziehen oder mit den jeweiligen Pfeiltasten bedienen.
-Die Toolbar öffnet eine lokale JSON-Datei im aktiven Tab, speichert den
+Die Toolbar öffnet eine lokale JSON- oder fjnice-Datei im aktiven Tab, speichert den
 Tab als Datei und setzt die Interpreter-Sitzung zurück. `Strg+S` oder
 `⌘+S` speichert ebenfalls den aktiven Tab. Globale Deklarationen bleiben
 bis zum Zurücksetzen erhalten. Das Laden und Speichern läuft über die
@@ -113,4 +113,6 @@ fjson-Programme.
 
 ## Mobile Ansicht, Formatierung und Hilfe
 
-Unter 800 CSS-Pixeln stehen Code, Daten, Shell und Ergebnis untereinander; die Seite scrollt. **Formatieren** ordnet FJSON-Arrays kompakt mit eingerückten verschachtelten Aufrufen und fjnice-Listen und `do`-Blöcke zeilenweise. **FJSON → fjnice** und **fjnice → FJSON** öffnen einen neuen Tab. Im Beispiele-Menü gibt es zusätzlich 43 fjnice-Beispiele aus dem ursprünglichen Studio, inklusive Beispieldaten. **Doku** und **Handbuch** sind offline verfügbar; `doku()` bzw. `doku("map")` oder `doku("suche", "liste")` sind reine Bibliotheksaufrufe und auch in der Python-Runtime verfügbar.
+Unter 800 CSS-Pixeln stehen Code, Daten, Shell und Ergebnis untereinander; die Seite scrollt. **Formatieren** ordnet FJSON-Arrays kompakt mit eingerückten verschachtelten Aufrufen und fjnice-Listen und `do`-Blöcke zeilenweise. **FJSON → fjnice** und **fjnice → FJSON** öffnen einen neuen Tab. Im Beispiele-Menü gibt es zusätzlich 59 fjnice-Beispiele (43 aus dem ursprünglichen Studio und 16 neue), inklusive Beispieldaten. **Doku** und **Handbuch** sind offline verfügbar; `doku()` bzw. `doku("map")` oder `doku("suche", "liste")` sind reine Bibliotheksaufrufe und auch in der Python-Runtime verfügbar.
+
+Die gemeinsame [Function Registry](../fjson/function_registry.json) beschreibt 59 Kernformen und Bibliotheksfunktionen. Neue Beispiele verwenden berechenbare JSON-Objekte, `sum`, `product`, `at`, `fold1`, `textlength`, `divexact` und hygienische wiederholte Pipe-Platzhalter. Der Python-Compiler und die gemeinsamen 44 Konformitätsfälle sind in [studio/README.md](../studio/README.md) dokumentiert. Core 0.3 bleibt unverändert.

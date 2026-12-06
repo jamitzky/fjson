@@ -8,13 +8,29 @@ Pages のデプロイ成功後：[Studio を開く](https://jamitzky.github.io/f
 
 [設計マニフェスト](DESIGN-MANIFEST.md) は、FJ@ プログラムにホストの権限を与えない、オフラインの単一 HTML ファイルを要求します。[GitHub Actions](../.github/workflows/studio-pages.yml) がモジュール化されたソースから IDE を再構築し、インタープリター、モジュール、例題、IDE をテストし、ネットワークを無効にした Chromium で独立したファイルを開きます。main の成功したビルドだけが公開されます。成果物 `fjson-studio-offline` には HTML、ライセンス、対応するソース ZIP が含まれます。[Settings → Pages](https://github.com/jamitzky/fjson/settings/pages) の Source で GitHub Actions を選択してください。
 
+## FJSON と fjnice
+
+**＋ FJSON** と **＋ fjnice** でコードタブ、**＋ Daten** でデータタブを作成します。両方の構文は同じインタープリターセッションを共有します。Shell には独立した言語選択があります。**Formatieren** はコードを整形し、**FJSON → fjnice** と **fjnice → FJSON** は元の内容を保持して新しいタブに変換します。`.fjn` と `.fjnice` は fjnice ファイルで、データは JSON のままです。
+
+画面幅が 800 CSS ピクセル未満の場合、コード、データ、Shell、結果のパネルはスクロール可能なページに縦並びになります。**Doku** と **Handbuch** は検索可能なドキュメントとオフラインのハンドブックを提供します。
+
+従来の FJSON 73 レッスンに、計算可能な JSON オブジェクト、パイプライン、自己記述などの fjnice 59 例題が加わりました。チュートリアル 43 ステップと Shell の 11 例も利用できます。
+
+```text
+{"x": 1 .+. 1}
+```
+
+`{"x": 2}`
+
+共通の[関数レジストリ](../fjson/function_registry.json) は 59 個のコア形式とライブラリ関数を記述します。`doku()`、`doku("map")`、`doku("suche", "liste")` は両ランタイムで動作します。新しい関数には `sum`、`product`、`at`、`fold1`、`textlength`、`divexact` があります。Python コンパイラーと 44 個の共通適合性テストは [fjnice ガイド](../studio/README.md) を参照してください。Core 0.3 は変更されません。メタデータは権限の付与や形式的証明ではありません。
+
 ## オフライン用の単一ファイル
 
 [fjson-studio.html](fjson-studio.html) に JavaScript インタープリター、IDE、CSS のすべてが含まれます。このファイルだけをダウンロードし、ブラウザーでローカルに開いてください。サーバーもインターネット接続も不要です。
 
 作業画面は左にコード、右にデータを同時に表示し、境界線をドラッグできます。コードタブは左のエディターだけを、データタブは右だけを切り替えます。実行では表示中のコードとすべての開いているデータタブを使用します。ファイルの開閉・保存操作は最後に選択したタブが対象です。
 
-最初のタブは Input と Daten（データ）です。＋ Code と ＋ Daten で追加のタブを作成します。最初のデータタブは `@data`、以降は `@data2`、`@data3` などで参照できます。名前はタブに固定され、タブを閉じると束縛が削除されます。データを貼り付けるか、ローカル JSON ファイルを読み込めます。実行時には開いているすべてのデータタブが再束縛されます。
+最初のタブは Input と Daten（データ）です。＋ FJSON、＋ fjnice、＋ Daten で追加のタブを作成します。最初のデータタブは `@data`、以降は `@data2`、`@data3` などで参照できます。名前はタブに固定され、タブを閉じると束縛が削除されます。データを貼り付けるか、ローカル JSON ファイルを読み込めます。実行時には開いているすべてのデータタブが再束縛されます。
 
 データが `{"answer": 41}` の場合：
 
