@@ -2,6 +2,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildStandalone } from '../web/build-standalone.mjs';
+import { translateNice, coreToNice } from '../studio/fjnice.mjs';
+import { Interpreter } from './fjson.mjs';
+
+const niceRuntime = new Interpreter();
+const evaluateNice = source => niceRuntime.run(JSON.stringify(translateNice(source)));
+assert.equal(evaluateNice('2 .+. 3 .*. 4'), 14);
+assert.equal(evaluateNice('1 .gt. 2 .and. false .eq. false'), false);
+assert.deepEqual(evaluateNice('map(x -> x .*. x, range(5))'), [0,1,4,9,16]);
+assert.equal(evaluateNice('do local := 2, local .+. 3 end'), 5);
+assert.throws(() => evaluateNice('local'));
+assert.equal(evaluateNice('do fac := n -> if(n .le. 1, 1, n .*. fac(n .-. 1)), fac(5) end'), 120);
+assert.equal(evaluateNice('"@literal"'), '@literal');
+assert.equal(evaluateNice('"!X"'), '!X');
+assert.equal(evaluateNice('do end'), null);
+assert.equal(evaluateNice('1e3'), 1000);
+assert.equal(evaluateNice('range(5)|map(x -> x .*. x, _)|length'), 5);
+assert.throws(() => translateNice('1 .+.'));
+assert.throws(() => translateNice('core("{\\"a\\":1,\\"a\\":2}")'));
+for (const value of [[], [1,2], ['@map',['@function',['@x'],['@times','@x','@x']],['@range',5]], ['@quote','@x'], ['@let',{'@x':2},'@x'], {'a':1}, ['@function',{'@n':1},'@n']]) {
+  assert.deepEqual(JSON.parse(JSON.stringify(translateNice(coreToNice(value)))), value);
+}
+
 
 class Element {
   constructor(tag = 'div') {
@@ -283,6 +305,27 @@ async function checkIde(elements) {
   selectTab(1);
   assert.equal(JSON.parse(dataEditor.value).companies[0].name, 'ACME');
   assert.equal(get('data-hint').textContent.includes('@data'), true);
+
+  get('new-nice').click();
+  edit('sq := x -> x .*. x');
+  get('run').click();
+  get('shell-language').value = 'nice';
+  get('shell-language').listeners.get('change')();
+  get('shell-source').value = 'sq(7)';
+  get('run-shell').click();
+  assert.equal(result(), '49');
+  edit('map(sq, range(5))');
+  get('convert-code').click();
+  assert.deepEqual(JSON.parse(editor.value), ['@map','@sq',['@range',5]]);
+  get('run').click();
+  assert.deepEqual(JSON.parse(result()), [0,1,4,9,16]);
+  get('convert-code').click();
+  get('run').click();
+  assert.deepEqual(JSON.parse(result()), [0,1,4,9,16]);
+  get('shell-language').value = 'json';
+  get('shell-source').value = '["@sq",8]';
+  get('run-shell').click();
+  assert.equal(result(), '64');
 }
 
 const modular = documentFor(ideIds);
