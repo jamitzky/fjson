@@ -13,6 +13,18 @@ assert.equal(formatNice('[]'),'[]');
 assert.equal(formatNice('do end'),'do end');
 assert.deepEqual(translateNice(formatNice('do x:=2,[x,[],3] end')),translateNice('do x:=2,[x,[],3] end'));
 assert.deepEqual(JSON.parse(formatFjson('["@map",["@function",["@x"],["@times","@x","@x"]],["@range",5]]')), ['@map',['@function',['@x'],['@times','@x','@x']],['@range',5]]);
+for (const group of niceExamples) for (const item of group.items) {
+  const expr = translateNice(item.code);
+  assert.deepEqual(translateNice(formatNice(item.code)),expr);
+  const vm = new Interpreter();
+  if (item.data) vm.run(JSON.stringify({'@data':['@quote',JSON.parse(item.data)]}));
+  if (group.title === 'Doku') {
+    if(item.name.includes('Tippfehler')) assert.throws(()=>studioDoku(expr.slice(1)));
+    else studioDoku(expr.slice(1));
+  } else if (['Unbekannter Name','Falsche Argumentzahl','Division durch null'].includes(item.name)) {
+    assert.throws(()=>vm.run(JSON.stringify(expr)),item.name);
+  } else vm.run(JSON.stringify(expr));
+}
 const niceRuntime = new Interpreter();
 const evaluateNice = source => niceRuntime.run(JSON.stringify(translateNice(source)));
 assert.equal(evaluateNice('2 .+. 3 .*. 4'), 14);
