@@ -54,7 +54,7 @@ if (/^(?:import|export)\s/m.test(inlineTutorial)) {
 }
 const inlineApp = app.replace(/^import \{ Closure, Goal, Interpreter, LogicVar, parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\nimport \{ fredData, refsData, showcaseGroups, shellGroups, lessonSource \} from '\.\/showcase\.mjs';\r?\n/, '');
 const inlineAppWithTutorial = inlineApp.replace(/^import \{ tutorialGroups, tutorialSteps \} from '\.\/tutorial\.mjs';\r?\nimport \{ ModuleLoader \} from '\.\.\/js\/modules\.mjs';\r?\nimport \{ jModuleSource \} from '\.\/j-library\.mjs';\r?\n/, '');
-const inlineNice = nice.replace(/^export function /gm, 'function ');
+const inlineNice = nice.replace(/^import \{ parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\n/m, '').replace(/^export function /gm, 'function ');
 const inlineFullApp = inlineAppWithTutorial.replace(/^import \{ translateNice, coreToNice \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '');
 if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
   return page
