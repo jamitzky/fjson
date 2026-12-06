@@ -81,7 +81,7 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
-const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[\[\](),|]/g;
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[{}:\[\](),|]/g;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
 function colorize(value, nice = false) {
   let result = '';
@@ -92,7 +92,7 @@ function colorize(value, nice = false) {
     let kind = 'punct';
     if (token.startsWith('"')) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
-        token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
+        nice ? 'string' : token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^-?\d/.test(token)) kind = 'number';
     else if (/^(true|false|null|do|end)$/.test(token)) kind = 'literal';
     else if (nice && token.startsWith('!')) kind = 'logic';
