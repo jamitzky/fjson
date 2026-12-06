@@ -526,7 +526,7 @@ async function openFile() {
   const file = fileInput.files?.[0], mode=pendingFileMode, target=pendingFileTab;
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
-  let tab=target??active;
+  let tab=mode==='data'?target:(target??active);
   if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
