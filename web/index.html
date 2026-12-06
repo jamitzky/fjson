@@ -12,7 +12,8 @@
     <header class="titlebar">
       <div class="brand"><span class="brand-mark">fj@</span><strong>fjson Studio</strong></div>
       <nav class="menu" aria-label="Datei und Tabs">
-        <button id="new-code" type="button" title="Neuer Code-Tab">＋ Code</button>
+        <button id="new-code" type="button" title="Neuer FJSON-Code-Tab">＋ FJSON</button>
+        <button id="new-nice" type="button" title="Neuer fjnice-Code-Tab">＋ fjnice</button>
         <button id="new-data" type="button" title="Neuer Daten-Tab">＋ Daten</button>
       </nav>
       <span class="title-note">JSON-Sprachkern · lokal</span>
@@ -20,10 +21,11 @@
 
     <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
       <button id="run" class="run-button" type="button" title="Code links mit den Daten rechts ausführen (Strg/⌘+Enter)">▶ Code ausführen</button>
+      <button id="convert-code" type="button" title="In die jeweils andere Syntax übersetzen (neuer Tab)">⇄ Syntax</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button id="open" type="button">Datei öffnen</button>
       <button id="save" type="button" title="Aktiven Tab speichern (Strg/⌘+S)">Speichern</button>
-      <input id="file-input" class="sr-only" type="file" accept=".json,application/json">
+      <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
       <span class="toolbar-divider" aria-hidden="true"></span>
       <div id="code-menu" class="showcase-menu">
         <button id="code-menu-button" type="button" aria-expanded="false"
@@ -101,7 +103,7 @@
       <div id="lower-pane" class="lower-pane">
         <section id="shell-pane" class="shell-pane" aria-label="Shell-Eingabe">
           <div class="output-header">
-            <div class="output-title"><strong>SHELL</strong><span>JSON-Ausdruck</span></div>
+            <div class="output-title"><strong>SHELL</strong><select id="shell-language" aria-label="Shell-Sprache"><option value="json">FJSON</option><option value="nice">fjnice</option></select></div>
             <button id="run-shell" type="button" title="Shell ausführen (Strg/⌘+Enter)">▶ Ausführen</button>
           </div>
           <div class="editor-wrap shell-editor">
