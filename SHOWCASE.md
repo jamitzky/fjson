@@ -1,7 +1,7 @@
 # fjson lernen: interaktiver Showcase
 
 Die [fjson Studio Einzeldatei](web/fjson-studio.html) enthält 73 ausführbare
-FJSON-Beispiele in acht Themenmenüs, 59 zusätzliche fjnice-Beispiele
+FJSON-Beispiele in acht Themenmenüs, 68 zusätzliche fjnice-Beispiele
 und 11 kurze Ausdrücke im Menü
 **Help → Shell snippets**. Sie läuft nach dem Herunterladen ohne Webserver. Code
 und JSON-Daten sind eigene Tabs; **Run** führt den ausgewählten Code- oder Shell-Tab aus. Die Ergebnisse stehen gemeinsam darunter; bei ausreichender Breite sind mehrere Tabs einschließlich Doku nebeneinander sichtbar. Die
@@ -147,7 +147,15 @@ Divisor und keinen Rest. Die vorhandenen binären Rechenoperatoren,
 `@get`, `@length` und `@reduce` ändern ihre Signaturen nicht.
 
 `doku("map")` liefert die maschinenlesbare Signatur; `doku()` listet
-alle 59 Einträge der [Function Registry](fjson/function_registry.json).
+alle 62 Einträge der [Function Registry](fjson/function_registry.json).
 Die Syntaxdokumentation einschließlich JSON-Objekten mit berechneten
 Werten steht in [studio/README.md](studio/README.md). Core 0.3 bleibt
 unverändert.
+
+## Lokale Algebren in FJ@nice
+
+```text
+let add := plus, plus := min, times := add in (2+3)*4 end
+```
+
+Ergebnis 6. `let` und `letrec` sind Frontend-Syntax für die bestehenden Kernformen; `dispatch` und `type` sind neue Bibliotheksfunktionen. Beispiele zur Vektoraddition und komplexen Zahlen stehen in [studio/README.md](studio/README.md) und im Menü Help → Examples.

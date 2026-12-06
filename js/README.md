@@ -74,7 +74,7 @@ die Tests automatisch; der Knopf startet sie erneut. Die kleine
 Für die IDE gibt es zusätzlich eine
 [vollständig eigenständige HTML-Datei](../web/fjson-studio.html). Sie
 enthält `fjson.mjs`, die Registry, den fjnice-Compiler, 43 Tutorial-Schritte,
-73 FJSON-Lektionen und 59 fjnice-Beispiele sowie App-Code und Styles inline. Die Datei kann
+73 FJSON-Lektionen und 68 fjnice-Beispiele sowie App-Code und Styles inline. Die Datei kann
 allein heruntergeladen und ohne Webserver über `file://` geöffnet werden.
 Sie wird aus den modularen Quelldateien mit
 `node web/build-standalone.mjs` erzeugt; `node js/test-pages.mjs` prüft
@@ -135,7 +135,7 @@ console.log(coreToNice(ast));
 console.log(fj.eval(['@doku', 'map']));
 ```
 
-Die 59 Einträge der [kanonischen Registry](../fjson/function_registry.json)
+Die 62 Einträge der [kanonischen Registry](../fjson/function_registry.json)
 werden durch `node js/sync-registry.mjs` in `registry.mjs` übernommen.
 `lookupDoku` und die reine Runtime-Funktion `@doku` geben Kopien der
 Metadaten zurück. Die Registry beschreibt keine aktuellen Host-Grants.
@@ -147,3 +147,5 @@ prüfen 44 Fälle in beiden Sprachen. Core 0.3 bleibt unverändert.
 Das Studio verwendet responsive Arbeitsbereiche für sechs Tab-Typen `json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku` und ein gemeinsames Ergebnisfenster darunter. Bei breiten Displays erscheint daneben die Liste globaler Sitzungsdefinitionen. `Run` richtet sich nach dem aktiven Tab. Der Browser-Test prüft auch schmale Ansichten.
 
 Die Formatierer `formatFjson(source, width = 88)` und `formatNice(source, width = 88)` halten kurze Ausdrücke kompakt. Layout, senkrechte Trenner und Themes sind reine UI-Funktionen; siehe [Web-Doku](../web/README.md).
+
+FJ@nice unterstützt `+ - * / ^`, Vergleiche, `.op.`, `let` und `letrec`. Die Bibliothek `@type`, `@ne`, `@dispatch` ist portabel; Dispatch erzeugt eine gewöhnliche Closure und verwendet `@apply` zur Methodenauswahl. Details: [studio/README.md](../studio/README.md).

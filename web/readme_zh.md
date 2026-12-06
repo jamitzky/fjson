@@ -10,9 +10,9 @@ Pages 部署成功后：[打开 Studio](https://jamitzky.github.io/fjson/web/) �
 
 ## FJSON 与 fjnice
 
-**New window** 提供六种标签页类型：`json-data`、`fjson`、`fjnice`、`fjson-shell`、`fjnice-shell`、`Doku`。窄屏显示一个标签页，宽屏每420 CSS像素并排显示一个面板，数量不超过打开的标签页。结果始终显示在下方的单一面板。宽度达到1100 CSS像素时，全局定义列表显示在结果旁边。水平和垂直分隔线（包括结果与定义之间）均可用指针或方向键调整。菜单栏只有一行，顺序为 Run、New window、Layout、Format、File、Help、Misc。Layout 提供 Auto 和1–12个窗口，受可用宽度和已打开标签页数量限制。Format 提供 fjson2fjnice、fjnice2fjson、format-fjson、format-fjnice，默认目标行宽为88字符。File 包含 Load、Save、Load data、Save data；Help 包含 Examples、Shell snippets、Tutorials、Doku、Handbook；Misc 包含 Settings（字体大小、格式宽度、重置面板宽度）、Reset session 和 Dark/Light 主题。Load data 使用活动或新建数据标签页，Save data 使用活动或最近使用的数据标签页。**Run**（Ctrl/⌘+Enter）运行活动代码或 Shell 标签页；数据标签页只验证并绑定 JSON，不执行其中的表达式。初始标签页为 fjson、json-data 和 fjson-shell。所有标签页共享同一会话。数据标签页依次绑定为 `@data`、`@data2`、`@data3` 等；关闭时移除绑定。执行程序前重新绑定所有打开的数据。Format 格式化活动标签页；转换按钮打开新的代码或 Shell 标签页。打开和保存按活动标签页类型处理；`.fjn`、`.fjnice` 包含 fjnice，数据仍为 JSON。Ctrl/⌘+S 保存活动标签页，重置清空会话和输出。文件操作由浏览器完成，不向 FJ@ 授予宿主权限。
+**New** 提供六种标签页类型：`json-data`、`fjson`、`fjnice`、`fjson-shell`、`fjnice-shell`、`Doku`。窄屏显示一个标签页，宽屏每420 CSS像素并排显示一个面板，数量不超过打开的标签页。结果始终显示在下方的单一面板。宽度达到1100 CSS像素时，全局定义列表显示在结果旁边。水平和垂直分隔线（包括结果与定义之间）均可用指针或方向键调整。菜单栏只有一行，顺序为 Run、New、Layout、Format、File、Help、Misc。Layout 提供 Auto 和1–12个窗口，受可用宽度和已打开标签页数量限制。Format 提供 fjson2fjnice、fjnice2fjson、format-fjson、format-fjnice，默认目标行宽为88字符。File 包含 Load、Save、Load data、Save data；Help 包含 Examples、Shell snippets、Tutorials、Doku、Handbook；Misc 包含 Settings（字体大小、格式宽度、重置面板宽度）、Reset session 和 Dark/Light 主题。Load data 使用活动或新建数据标签页，Save data 使用活动或最近使用的数据标签页。**Run**（Ctrl/⌘+Enter）运行活动代码或 Shell 标签页；数据标签页只验证并绑定 JSON，不执行其中的表达式。初始标签页为 fjson、json-data 和 fjson-shell。所有标签页共享同一会话。数据标签页依次绑定为 `@data`、`@data2`、`@data3` 等；关闭时移除绑定。执行程序前重新绑定所有打开的数据。Format 格式化活动标签页；转换按钮打开新的代码或 Shell 标签页。打开和保存按活动标签页类型处理；`.fjn`、`.fjnice` 包含 fjnice，数据仍为 JSON。Ctrl/⌘+S 保存活动标签页，重置清空会话和输出。文件操作由浏览器完成，不向 FJ@ 授予宿主权限。
 
-73 节 FJSON 课程、59 个 fjnice 示例、43 个教程步骤、11 个 Shell 片段、Doku 和 Handbuch 均可离线使用。Shell 片段载入 Shell 标签页但不立即执行。示例可能用 Fred 或引用数据替换 `@data`。共享注册表和 Python 编译器见 [fjnice 指南](../studio/README.md)。Core 0.3 保持不变。
+73 节 FJSON 课程、68 个 fjnice 示例、43 个教程步骤、11 个 Shell 片段、Doku 和 Handbuch 均可离线使用。Shell 片段载入 Shell 标签页但不立即执行。示例可能用 Fred 或引用数据替换 `@data`。共享注册表和 Python 编译器见 [fjnice 指南](../studio/README.md)。Core 0.3 保持不变。
 
 ```text
 {"x": 1 .+. 1}
@@ -38,3 +38,5 @@ python -m http.server 8000
 ```
 
 打开 http://localhost:8000/web/ 或 http://localhost:8000/js/browser-test.html。单文件版本无需此服务器。所有求值均在浏览器本地执行；IDE 不向 FJ@ 程序提供文件、进程或网络权限。当前 IDE 和教程为德语；这里只翻译文档。
+
+菜单顺序为 **Run | File | New | Format | Misc | Help**，Layout 位于 Misc 中。FJ@nice 支持 `+ - * / ^`、比较、命名二元运算符 `.op.`、`let ... in ... end` 和 `letrec ... in ... end`。库提供 `type` 和精确签名及通配符的二元 `dispatch`。旧运算符仍有效。参见[语法指南](../studio/README.md)。
