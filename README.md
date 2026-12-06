@@ -245,10 +245,12 @@ Datei-, Prozess- oder Netzwerk-Adapter.
 Die [fjson-IDE als einzelne HTML-Datei](web/fjson-studio.html) enthält
 Interpreter, Oberfläche und Styles vollständig. **Nur diese Datei herunterladen und per Doppelklick im Browser öffnen**;
 ein Webserver, Paketmanager und eine Internetverbindung sind nicht nötig.
-**New window** öffnet genau fünf Tab-Typen: `json-data`, `fjson`,
-`fjnice`, `fjson-shell` und `fjnice-shell`. Der ausgewählte Tab
-erscheint im gemeinsamen Editor; das Ergebnisfenster bleibt darunter,
-auch auf Smartphones. Der waagerechte Trenner ist verstellbar.
+**New window** öffnet sechs Tab-Typen: `json-data`, `fjson`,
+`fjnice`, `fjson-shell`, `fjnice-shell` und `Doku`. Auf schmalen Displays
+ist ein Tab sichtbar; pro 420 CSS-Pixel passt ein weiterer Arbeitsbereich
+nebeneinander. Das gemeinsame Ergebnisfenster bleibt darunter; ab 1100
+CSS-Pixeln steht daneben die Liste der globalen Sitzungsdefinitionen.
+Der waagerechte Trenner ist verstellbar. Run verwendet den fokussierten Tab.
 
 **Run** oder Strg/⌘+Enter führt den aktiven Code- oder Shell-Tab aus.
 Bei einem Daten-Tab validiert Run ausschließlich JSON, bindet es als
