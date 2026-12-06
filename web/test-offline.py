@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
 import os
+import json
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,30 +17,46 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     context.on('request', lambda r: requests.append(r.url) if r.url.startswith(('http:','https:','ws:','wss:')) else None)
     page.goto(path.as_uri(), wait_until='load')
-    expect(page.locator('#source')).to_be_visible()
-    expect(page.locator('#data-source')).to_be_visible()
+    editor = page.locator('#source')
     result = page.locator('#output .output-value').last
-    page.locator('#run').click()
+    tabs = page.locator('#tabs .tab-select')
+    def select(index):
+        tabs.nth(index).click()
+    def create(kind):
+        page.locator('#new-menu-button').click()
+        page.locator('#'+kind).click()
+    def run(text=None):
+        if text is not None:
+            editor.fill(text)
+        page.locator('#run').click()
+    expect(editor).to_be_visible()
+    expect(tabs).to_have_count(3)
+    expect(page.locator('textarea')).to_have_count(1)
+    run()
     expect(result).to_have_text('42')
-    page.locator('#data-source').fill('{"answer": 73}')
-    page.locator('#source').fill('["@plus",["@get","@data","answer"],1]')
-    page.locator('#run').click()
+    select(1)
+    run('{"answer":73,"literal":["@plus",1,2]}')
+    assert json.loads(result.inner_text())["literal"] == ["@plus",1,2]
+    select(0)
+    run('["@plus",["@get","@data","answer"],1]')
     expect(result).to_have_text('74')
-    page.locator('#source').fill('{"@n":41}')
-    page.locator('#run').click()
-    expect(result).to_have_text('41')
-    page.locator('#shell-source').fill('["@plus","@n",1]')
-    page.locator('#run-shell').click()
+    run('{"@n":41}')
+    select(2)
+    run('["@plus","@n",1]')
     expect(result).to_have_text('42')
-    page.locator('#new-data').click()
-    page.locator('#data-source').fill('{"answer": 7}')
-    page.locator('#source').fill('["@get","@data2","answer"]')
-    page.locator('#run').click()
+    create('new-data')
+    run('{"answer":7}')
+    select(0)
+    run('["@get","@data2","answer"]')
     expect(result).to_have_text('7')
-    page.locator('#data-source').fill('[1,]')
-    page.locator('#run').click()
+    select(3)
+    run('[1,]')
     expect(result).to_contain_text('SyntaxError')
-    page.locator('#data-source').fill('{"answer": 7}')
+    select(0)
+    run()
+    expect(result).to_contain_text('SyntaxError')
+    select(3)
+    editor.fill('{"answer":7}')
     page.locator('#tutorial-menu-button').click()
     lesson = page.locator('#tutorial-menu-content [data-example="tour_hello"]')
     lesson.locator('..').locator('summary').click()
@@ -47,33 +64,45 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#tutorial-panel')).to_be_visible()
     page.locator('#tutorial-run').click()
     expect(result).to_have_text('"Hallo fjson!"')
-    page.locator('#source').click()
     with page.expect_download() as downloaded:
         page.locator('#save').click()
     assert downloaded.value.suggested_filename.endswith('.json')
     page.locator('#reset').click()
-    page.locator('#shell-source').fill('"@n"')
-    page.locator('#run-shell').click()
+    select(2)
+    run('"@n"')
     expect(result).to_contain_text('ResolutionError')
-    # Mobile: each workspace panel occupies a separate row; page scrolls.
+    for width,height in [(390,844),(320,640),(1280,800)]:
+        page.set_viewport_size({'width':width,'height':height})
+        expect(editor).to_be_visible()
+        boxes = [page.locator(s).bounding_box() for s in ('#editor-pane','#output-pane')]
+        assert all(b is not None for b in boxes)
+        assert boxes[0]['y'] + boxes[0]['height'] <= boxes[1]['y']+1, boxes
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.evaluate('document.querySelectorAll("textarea").length === 1')
+        expect(page.locator('#run-shell')).to_have_count(0)
+        expect(page.locator('#run')).to_have_count(1)
+        page.locator('#new-menu-button').click()
+        expect(page.locator('#new-menu-content button')).to_have_count(5)
+        page.locator('#new-menu-button').click()
     page.set_viewport_size({'width':390,'height':844})
-    boxes = [page.locator(s).bounding_box() for s in ('#editor-pane','#data-pane','#shell-pane','#output-pane')]
-    assert all(b is not None for b in boxes)
-    assert all(a['y']+a['height'] <= b['y']+1 for a,b in zip(boxes,boxes[1:])), boxes
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    assert page.evaluate('document.documentElement.scrollHeight > innerHeight')
-    page.locator('#new-nice').click()
-    page.locator('#source').fill('do x:=2, x .+. 3 end')
-    page.locator('#format-code').click()
-    expect(page.locator('#source')).to_have_value('do\n  x := 2,\n  x .+. 3\nend')
-    page.locator('#run').click()
+    create('new-nice-shell')
+    run('do x:=2, x .+. 3 end')
     expect(result).to_have_text('5')
+    page.locator('#format-code').click()
+    expect(editor).to_have_value('do\n  x := 2,\n  x .+. 3\nend')
     page.locator('#to-fjson').click()
-    page.locator('#run').click()
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjson-shell')
+    run()
     expect(result).to_have_text('5')
     page.locator('#to-nice').click()
-    page.locator('#run').click()
+    run()
     expect(result).to_have_text('5')
+    create('new-nice')
+    run('{"x":1 .+. 1,"nested":{"y":sqrt(144)}}')
+    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
+    page.locator('#to-fjson').click()
+    run()
+    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     page.locator('#docs-open').click()
     page.locator('#help-search').fill('map')
     expect(page.locator('#help-body')).to_contain_text('@map')
@@ -81,20 +110,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#handbook-open').click()
     expect(page.locator('#help-body')).to_contain_text('Was ist fjnice?')
     page.locator('#help-close').click()
-    page.locator('#new-nice').click()
-    page.locator('#source').fill('{"x":1 .+. 1,"nested":{"y":sqrt(144)}}')
-    page.locator('#format-code').click()
-    page.locator('#run').click()
-    import json
-    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
-    page.locator('#to-fjson').click()
-    page.locator('#run').click()
-    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
-    page.locator('#to-nice').click()
-    page.locator('#run').click()
-    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     assert not errors, errors
     assert not requests, requests
-    print('Chromium file:// offline: editors, data bindings, shell, errors, tutorial, save, reset; no network requests')
+    print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
     context.close()
     browser.close()
