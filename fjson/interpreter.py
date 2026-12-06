@@ -272,6 +272,9 @@ class Interpreter:
         self.global_env = Environment()
         builtins = {
             "@doku": Native("@doku", None, self._doku),
+            "@type": Native("@type", 1, self._value_type),
+            "@ne": Native("@ne", 2, lambda a,b: not _json_equal(a,b)),
+            "@dispatch": Native("@dispatch", 1, self._dispatch),
             "@sum": Native("@sum", None, lambda *xs: self._variadic_number("@sum", 0, xs, False)),
             "@product": Native("@product", None, lambda *xs: self._variadic_number("@product", 1, xs, True)),
             "@at": Native("@at", 2, self._at),
@@ -379,6 +382,78 @@ class Interpreter:
         if b == 0 or int(a) % int(b):
             raise EvaluationError("@divexact requires exact nonzero divisor")
         return int(a) // int(b)
+
+    @staticmethod
+    def _value_type(value: Any) -> str:
+        # A non-reserved nonempty string tag on a record is a user-defined type.
+        reserved = {"null", "boolean", "number", "string", "array", "object",
+                    "function", "logic", "goal", "graph", "node", "pattern", "other", "*"}
+        if value is None:
+            return "null"
+        if type(value) is bool:
+            return "boolean"
+        if type(value) in (int, float):
+            return "number"
+        if isinstance(value, str):
+            return "string"
+        if isinstance(value, list):
+            return "array"
+        if isinstance(value, dict):
+            tag = value.get("type")
+            return tag if isinstance(tag, str) and tag and tag not in reserved else "object"
+        if isinstance(value, (Native, Closure)):
+            return "function"
+        if isinstance(value, LogicVar):
+            return "logic"
+        if isinstance(value, Goal):
+            return "goal"
+        if isinstance(value, JsonGraph):
+            return "graph"
+        if isinstance(value, GraphNode):
+            return "node"
+        if isinstance(value, (RecordPattern, SomePattern)):
+            return "pattern"
+        return "other"
+
+    def _dispatch(self, methods: Any) -> Closure:
+        if not isinstance(methods, list):
+            raise FjsonTypeError("@dispatch expects an array of [typeA,typeB,function]")
+        table = {}
+        for row in methods:
+            self._tick(0)
+            if (not isinstance(row, list) or len(row) != 3 or
+                    not all(isinstance(t, str) and t for t in row[:2])):
+                raise FjsonTypeError("@dispatch expects [typeA,typeB,function]")
+            a, b, fn = row
+            if not isinstance(fn, (Native, Closure)):
+                raise NotCallableError("@dispatch method is not callable")
+            if not self._accepts(fn, 2):
+                raise ArityError("@dispatch method must accept two arguments")
+            if (a, b) in table:
+                raise EvaluationError("@dispatch duplicate signature")
+            table[a, b] = fn
+
+        def select(a, b):
+            x, y = self._value_type(a), self._value_type(b)
+            if (x, y) in table:
+                return table[x, y]
+            candidates = [table[key] for key in ((x, "*"), ("*", y)) if key in table]
+            if len(candidates) > 1:
+                raise EvaluationError("@dispatch ambiguous signature")
+            if candidates:
+                return candidates[0]
+            if ("*", "*") in table:
+                return table["*", "*"]
+            raise EvaluationError("@dispatch no matching signature: " + x + ", " + y)
+
+        # The returned value is a normal closure. @apply retains arity, effect,
+        # recursion-depth and step checks for the selected method.
+        env = Environment()
+        env.values["@__select"] = Native("@__select", 2, select)
+        env.values["@__args"] = Native("@__args", 2, lambda a,b: [a,b])
+        return Closure(("@__a", "@__b"), None,
+                       ["@apply", ["@__select", "@__a", "@__b"],
+                        ["@__args", "@__a", "@__b"]], env)
 
     def register_native(
         self, name: str, arity: int, function: Callable[..., Any], *,
