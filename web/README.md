@@ -1,5 +1,13 @@
 # fjson Studio
 
+**[Deutsch](README.md) · [English](readme_en.md) · [Français](readme_fr.md) · [Español](readme_es.md) · [Italiano](readme_it.md) · [Türkçe](readme_tr.md) · [日本語](readme_ja.md) · [中文](readme_zh.md)**
+
+## Online und Download
+
+Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io/fjson/web/) · [Standalone-HTML](https://jamitzky.github.io/fjson/web/fjson-studio.html) · [Startseite mit Download](https://jamitzky.github.io/fjson/).
+
+[Design-Manifest](DESIGN-MANIFEST.md): **eine HTML-Datei**, offline, ohne Host-Capabilities für FJ@-Programme. [GitHub Actions](../.github/workflows/studio-pages.yml) regeneriert die HTML-Datei aus dem modularen Quellcode, prüft Interpreter, Module, Beispiele und IDE, testet mit Chromium die isolierte Datei bei deaktiviertem Netz und publiziert ausschließlich erfolgreiche Builds von `main`. Das Artefakt `fjson-studio-offline` enthält die HTML-Datei, Lizenz und passenden Quellcode-ZIP. Unter [Settings → Pages](https://github.com/jamitzky/fjson/settings/pages) muss GitHub Actions als Source ausgewählt werden.
+
 ## Einzeldatei für den Offline-Einsatz
 
 [`fjson-studio.html`](fjson-studio.html) enthält den vollständigen
