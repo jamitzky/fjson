@@ -223,7 +223,44 @@
   },
   {
     "source": "do fresh := x -> !X, fresh(0)|eq(_,_) end",
-    "expected": true
+    "expected": true,
+    "ast": [
+      "@apply",
+      [
+        "@function",
+        [],
+        [
+          "@get",
+          [
+            {
+              "@fresh": [
+                "@function",
+                [
+                  "@x"
+                ],
+                "!X"
+              ]
+            },
+            [
+              "@let",
+              {
+                "@__pipe_0": [
+                  "@fresh",
+                  0
+                ]
+              },
+              [
+                "@eq",
+                "@__pipe_0",
+                "@__pipe_0"
+              ]
+            ]
+          ],
+          1
+        ]
+      ],
+      []
+    ]
   },
   {
     "source": "do end",
@@ -263,65 +300,218 @@
   },
   {
     "source": "sum()",
-    "expected": 0
+    "expected": 0,
+    "ast": [
+      "@sum"
+    ]
   },
   {
     "source": "product(2,3,4)",
-    "expected": 24
+    "expected": 24,
+    "ast": [
+      "@product",
+      2,
+      3,
+      4
+    ]
   },
   {
     "source": "product()",
-    "expected": 1
+    "expected": 1,
+    "ast": [
+      "@product"
+    ]
   },
   {
     "source": "at([10,20,30],-1)",
-    "expected": 30
+    "expected": 30,
+    "ast": [
+      "@at",
+      [
+        10,
+        20,
+        30
+      ],
+      -1
+    ]
   },
   {
     "source": "fold1(plus,[1,2,3])",
-    "expected": 6
+    "expected": 6,
+    "ast": [
+      "@fold1",
+      "@plus",
+      [
+        1,
+        2,
+        3
+      ]
+    ]
   },
   {
     "source": "textlength(\"😀\")",
-    "expected": 1
+    "expected": 1,
+    "ast": [
+      "@textlength",
+      "😀"
+    ]
   },
   {
     "source": "divexact(6,3)",
-    "expected": 2
+    "expected": 2,
+    "ast": [
+      "@divexact",
+      6,
+      3
+    ]
   },
   {
     "source": "divexact(-6,3)",
-    "expected": -2
+    "expected": -2,
+    "ast": [
+      "@divexact",
+      -6,
+      3
+    ]
   },
   {
     "source": "try(divexact(7,3), \"not exact\")",
-    "expected": "not exact"
+    "expected": "not exact",
+    "ast": [
+      "@try",
+      [
+        "@divexact",
+        7,
+        3
+      ],
+      "not exact"
+    ]
   },
   {
     "source": "try(at([1],-2), \"missing\")",
-    "expected": "missing"
+    "expected": "missing",
+    "ast": [
+      "@try",
+      [
+        "@at",
+        [
+          1
+        ],
+        -2
+      ],
+      "missing"
+    ]
   },
   {
     "source": "try(sum(true), 99)",
-    "expected": 99
+    "expected": 99,
+    "ast": [
+      "@try",
+      [
+        "@sum",
+        true
+      ],
+      99
+    ]
   },
   {
     "source": "doku(\"map\")[\"arity\"]",
-    "expected": 2
+    "expected": 2,
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "arity"
+    ]
   },
   {
     "source": "doku(\"@map\")[\"name\"]",
-    "expected": "@map"
+    "expected": "@map",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        [
+          "@quote",
+          "@map"
+        ]
+      ],
+      "name"
+    ]
   },
   {
     "source": "run(1,!Name,matcho({\"name\":\"Ada\",\"age\":36},{\"name\":!Name}))",
     "expected": [
       "Ada"
+    ],
+    "ast": [
+      "@run",
+      1,
+      "!Name",
+      [
+        "@matcho",
+        {
+          "name": "Ada",
+          "age": 36
+        },
+        {
+          "name": "!Name"
+        }
+      ]
     ]
   },
   {
     "source": "do fac := n -> if(n .le. 1,1,n .*. fac(n .-. 1)), fac(5) end",
-    "expected": 120
+    "expected": 120,
+    "ast": [
+      "@apply",
+      [
+        "@function",
+        [],
+        [
+          "@get",
+          [
+            {
+              "@fac": [
+                "@function",
+                [
+                  "@n"
+                ],
+                [
+                  "@if",
+                  [
+                    "@le",
+                    "@n",
+                    1
+                  ],
+                  1,
+                  [
+                    "@times",
+                    "@n",
+                    [
+                      "@fac",
+                      [
+                        "@minus",
+                        "@n",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            },
+            [
+              "@fac",
+              5
+            ]
+          ],
+          1
+        ]
+      ],
+      []
+    ]
   },
   {
     "source": "{\"x\":1,\"x\":2}",
@@ -345,30 +535,73 @@
   },
   {
     "source": "sum(true)",
-    "error": "FjsonTypeError"
+    "error": "FjsonTypeError",
+    "ast": [
+      "@sum",
+      true
+    ]
   },
   {
     "source": "fold1(1,[2])",
-    "error": "NotCallableError"
+    "error": "NotCallableError",
+    "ast": [
+      "@fold1",
+      1,
+      [
+        2
+      ]
+    ]
   },
   {
     "source": "fold1(plus,[])",
-    "error": "EvaluationError"
+    "error": "EvaluationError",
+    "ast": [
+      "@fold1",
+      "@plus",
+      []
+    ]
   },
   {
     "source": "plus(1,2,3)",
-    "error": "ArityError"
+    "error": "ArityError",
+    "ast": [
+      "@plus",
+      1,
+      2,
+      3
+    ]
   },
   {
     "source": "[1,2][-1]",
-    "error": "EvaluationError"
+    "error": "EvaluationError",
+    "ast": [
+      "@get",
+      [
+        1,
+        2
+      ],
+      -1
+    ]
   },
   {
     "source": "reduce(plus,[1,2])",
-    "error": "ArityError"
+    "error": "ArityError",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        1,
+        2
+      ]
+    ]
   },
   {
     "source": "core(\"[\\\"@if\\\",false,42]\")",
-    "error": "ArityError"
+    "error": "ArityError",
+    "ast": [
+      "@if",
+      false,
+      42
+    ]
   }
 ]
