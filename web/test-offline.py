@@ -81,6 +81,18 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#handbook-open').click()
     expect(page.locator('#help-body')).to_contain_text('Was ist fjnice?')
     page.locator('#help-close').click()
+    page.locator('#new-nice').click()
+    page.locator('#source').fill('{"x":1 .+. 1,"nested":{"y":sqrt(144)}}')
+    page.locator('#format-code').click()
+    page.locator('#run').click()
+    import json
+    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
+    page.locator('#to-fjson').click()
+    page.locator('#run').click()
+    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
+    page.locator('#to-nice').click()
+    page.locator('#run').click()
+    assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: editors, data bindings, shell, errors, tutorial, save, reset; no network requests')
