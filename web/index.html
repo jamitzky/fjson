@@ -9,55 +9,25 @@
 </head>
 <body>
   <div class="workbench">
-    <header class="titlebar">
-      <div class="brand"><span class="brand-mark">fj@</span><strong>fjson Studio</strong></div>
-      <nav class="menu" aria-label="Datei und Tabs">
-        <div id="new-menu" class="showcase-menu">
-          <button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">＋ New window ▾</button>
-          <div id="new-menu-content" class="menu-popup new-popup" hidden>
-            <button id="new-data" type="button">json-data</button>
-            <button id="new-code" type="button">fjson</button>
-            <button id="new-nice" type="button">fjnice</button>
-            <button id="new-shell" type="button">fjson-shell</button>
-            <button id="new-nice-shell" type="button">fjnice-shell</button>
-            <button id="new-docs" type="button">Doku</button>
-          </div>
-        </div>
-      </nav>
-      <span class="title-note">JSON-Sprachkern · lokal</span>
-    </header>
-
-    <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
+    <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
-      <button id="format-code" type="button" title="Aktiven Quelltext formatieren">Formatieren</button>
-      <button id="to-nice" type="button" title="FJSON in neuem fjnice-Tab übersetzen">FJSON → fjnice</button>
-      <button id="to-fjson" type="button" title="fjnice in neuem FJSON-Tab übersetzen">fjnice → FJSON</button>
-      <button id="convert-code" type="button" hidden>⇄ Syntax</button>
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <button id="open" type="button">Datei öffnen</button>
-      <button id="save" type="button" title="Aktiven Tab speichern (Strg/⌘+S)">Speichern</button>
+      <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">＋ New window</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button></div></div>
+      <div id="layout-menu" class="showcase-menu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout</button><div id="layout-menu-content" class="menu-popup compact-popup" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div>
+      <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
+      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button></div></div>
+      <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button></div></div>
+      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <div id="code-menu" class="showcase-menu">
-        <button id="code-menu-button" type="button" aria-expanded="false"
-          aria-controls="code-menu-content">Beispiele ▾</button>
-        <div id="code-menu-content" class="menu-popup" hidden></div>
-      </div>
-      <div id="shell-menu" class="showcase-menu">
-        <button id="shell-menu-button" type="button" aria-expanded="false"
-          aria-controls="shell-menu-content">Shell-Snippets ▾</button>
-        <div id="shell-menu-content" class="menu-popup" hidden></div>
-      </div>
-      <div id="tutorial-menu" class="showcase-menu">
-        <button id="tutorial-menu-button" type="button" aria-expanded="false"
-          aria-controls="tutorial-menu-content">Tutorial ▾</button>
-        <div id="tutorial-menu-content" class="menu-popup" hidden></div>
-      </div>
-      <button id="docs-open" type="button">Doku</button>
-      <button id="handbook-open" type="button">Handbuch</button>
-      <span class="toolbar-spacer"></span>
-      <button id="reset" type="button" title="Interpreter-Sitzung zurücksetzen">Sitzung zurücksetzen</button>
     </div>
+
+    <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
+      <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
+      <div class="settings-body">
+        <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
+        <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
+        <button id="reset-widths" type="button">Reset pane widths</button>
+      </div>
+    </aside>
 
     <aside id="tutorial-panel" class="tutorial-panel" aria-labelledby="tutorial-title" hidden>
       <div class="tutorial-header">
@@ -82,7 +52,7 @@
         aria-valuemin="100" aria-valuemax="500" aria-valuenow="230"
         title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
 
-      <div class="results-grid">
+      <div id="results-grid" class="results-grid">
       <section id="output-pane" class="output-pane" aria-label="Ergebnis und Ausgabe">
           <div class="output-header">
             <div class="output-title"><strong>ERGEBNIS</strong><span id="output-count">0 Einträge</span></div>
@@ -92,6 +62,7 @@
             <p class="empty-output">Ausführen zeigt Ergebnisse und Fehler hier an.</p>
           </div>
       </section>
+      <div id="results-splitter" class="vertical-splitter" role="separator" aria-label="Breite von Ergebnis und Definitionen ändern" aria-orientation="vertical" tabindex="0"><span></span></div>
       <aside id="definitions-pane" class="definitions-pane" aria-label="Globale Definitionen">
         <div class="output-header"><div class="output-title"><strong>DEFINITIONEN</strong><span id="definitions-count"></span></div></div>
         <div id="definitions" class="definitions"></div>
