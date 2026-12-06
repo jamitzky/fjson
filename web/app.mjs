@@ -275,7 +275,7 @@ function refreshView(tab) {
 
 function layoutPanes() {
   const count = Math.min(tabs.length,paneCapacity());
-  const wanted = new Set([active,...recency,...tabs].filter(t=>t&&tabs.includes(t)).slice(0,count));
+  const wanted = new Set([...new Set([active,...recency,...tabs].filter(t=>t&&tabs.includes(t)))].slice(0,count));
   // Stable visual order: focus changes do not move existing panes.
   visibleTabs = tabs.filter(t=>wanted.has(t));
   editorGrid.style.setProperty('--pane-count',String(Math.max(1,visibleTabs.length)));
