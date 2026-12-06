@@ -150,7 +150,7 @@ class FnParser {
 
   primary() {
     const [kind, val, pos] = this.peek();
-    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n)) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
+    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
     if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
     if (kind === "LOGIC") { this.i++; return val; }
     if (kind === "IDENT") {
