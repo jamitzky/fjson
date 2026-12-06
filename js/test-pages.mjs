@@ -88,7 +88,8 @@ class Element {
   }
   addEventListener(name, fn) { this.listeners.set(name, fn); }
   setAttribute(name, value) { this.attributes.set(name, value); }
-  append(...children) { this.children.push(...children); }
+  append(...children) { for(const child of children){child.parent=this;this.children.push(child);} }
+  remove() { if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this); }
   replaceChildren() { this.children = []; }
   click() { this.clicked = true; return this.listeners.get('click')?.(); }
   getBoundingClientRect() {
@@ -137,27 +138,31 @@ assert.equal(browser.get('#results').children.length, browserCount);
 
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
-  '#editor-title','#editor-hint','#editor-pane','#source','#highlight','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell',
+  '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs',
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input',
-  '#convert-code','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#help-panel','#help-body','#help-search','#help-close',
+  '#convert-code','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open',
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
-assert.equal((pageSource.match(/<textarea\b/g)||[]).length,1);
-assert.match(pageSource,/id="editor-pane"[\s\S]*id="splitter"[\s\S]*id="output-pane"/);
+assert.match(pageSource,/id="editor-grid"/);
+assert.match(pageSource,/id="editor-grid"[\s\S]*id="splitter"[\s\S]*id="output-pane"[\s\S]*id="definitions-pane"/);
 assert.doesNotMatch(pageSource,/id="(?:run-shell|shell-pane|data-pane|column-splitter|editor-splitter)"/);
 assert.match(styleSource,/\.workarea\s*\{[^}]*grid-template-rows:/);
 
 async function checkIde(elements) {
-  const get=id=>elements.get('#'+id), tabs=get('tabs'), editor=get('source'), output=get('output');
+  const get=id=>elements.get('#'+id), tabs=get('tabs'), output=get('output');
+  const pane=()=>get('editor-grid').children.find(p=>p.className==='editor-pane active');
+  const editor=()=>pane()?.children[1]?.children[1];
+  const helpBody=()=>pane()?.children[2];
+  const helpSearch=()=>pane()?.children[1]?.children[2];
   const result=()=>output.children.at(-1).children[1].textContent;
   const select=i=>tabs.children[i].children[0].click();
   const type=()=>tabs.children.find(s=>s.children[0].attributes.get('aria-selected')==='true')?.dataset.type;
-  const edit=text=>{editor.value=text;editor.listeners.get('input')();};
+  const edit=text=>{editor().value=text;editor().listeners.get('input')();};
   const run=()=>get('run').click();
   const create=id=>{get('new-menu-button').click();assert.equal(get('new-menu-content').hidden,false);get(id).click();assert.equal(get('new-menu-content').hidden,true);};
   const choose=(menu,id)=>{
@@ -174,17 +179,18 @@ async function checkIde(elements) {
   assert.equal(get('to-nice').disabled,true);
   select(0);edit('["@plus",["@get","@data","answer"],1]');run();assert.equal(result(),'74');
   select(2);edit('["@get","@data","literal"]');run();assert.deepEqual(JSON.parse(result()),['@plus',1,2]);
-  select(0);assert.match(editor.value,/@get/);edit('{"@n":41}');run();assert.equal(result(),'41');
+  select(0);assert.match(editor().value,/@get/);edit('{"@n":41}');run();assert.equal(result(),'41');
+  assert.ok(get('definitions').children.some(r=>r.dataset.name==='@n'));
   select(2);edit('["@plus","@n",1]');run();assert.equal(result(),'42');
   create('new-data');assert.equal(type(),'json-data');edit('{"answer":7}');run();
-  assert.match(get('editor-hint').textContent,/@data2/);
+  assert.match(pane().children[0].children[1].textContent,/@data2/);
   select(0);edit('["@get","@data2","answer"]');run();assert.equal(result(),'7');
   select(3);edit('[1,]');run();assert.match(result(),/SyntaxError/);
   select(0);run();assert.match(result(),/SyntaxError/);
   select(3);edit('{"answer":7}');
   get('file-input').files=[{name:'extra.json',text:async()=> '{"answer":12}'}];
   await get('file-input').listeners.get('change')();
-  assert.equal(editor.value,'{"answer":12}');get('save').click();
+  assert.equal(editor().value,'{"answer":12}');get('save').click();
   assert.equal(elements.created.filter(n=>n.tag==='a').at(-1).download,'extra.json');
   select(0);run();assert.equal(result(),'12');
   tabs.children[3].children[1].click();run();assert.match(result(),/ResolutionError/);
@@ -193,7 +199,7 @@ async function checkIde(elements) {
   get('to-fjson').click();assert.equal(type(),'fjson-shell');run();assert.equal(result(),'10');
   get('to-nice').click();assert.equal(type(),'fjnice-shell');run();assert.equal(result(),'10');
   create('new-shell');assert.equal(type(),'fjson-shell');edit('["@plus","@n",2]');
-  editor.listeners.get('keydown')({key:'Enter',ctrlKey:true,preventDefault(){}});assert.equal(result(),'11');
+  editor().listeners.get('keydown')({key:'Enter',ctrlKey:true,preventDefault(){}});assert.equal(result(),'11');
   create('new-nice');assert.equal(type(),'fjnice');edit('sq := x -> x .*. x');run();
   edit('map(sq, range(5))');get('format-code').click();run();assert.deepEqual(JSON.parse(result()),[0,1,4,9,16]);
   get('to-fjson').click();assert.equal(type(),'fjson');run();assert.deepEqual(JSON.parse(result()),[0,1,4,9,16]);
@@ -201,7 +207,7 @@ async function checkIde(elements) {
   assert.deepEqual(JSON.parse(result()),[0,1,4,9,16]);
   select(0);choose('code','get_data');run();assert.equal(result(),'74');
   choose('code','logic_match');run();assert.deepEqual(JSON.parse(result()),['Fred']);
-  select(1);assert.deepEqual(JSON.parse(editor.value),JSON.parse(readFileSync(new URL('../examples/fred.json',import.meta.url),'utf8')));
+  select(1);assert.deepEqual(JSON.parse(editor().value),JSON.parse(readFileSync(new URL('../examples/fred.json',import.meta.url),'utf8')));
   select(0);choose('code','graph_refs');run();assert.deepEqual(JSON.parse(result()),['Winchester']);
   choose('code','map_squares');run();assert.deepEqual(JSON.parse(result()),[1,4,9,16,25]);
   choose('code','list_ast');run();assert.deepEqual(JSON.parse(result()),['@plus',41,1]);
@@ -211,10 +217,11 @@ async function checkIde(elements) {
   get('tutorial-prev').click();get('tutorial-run').click();assert.equal(result(),'"Hallo fjson!"');
   choose('tutorial','tour_modules');get('tutorial-run').click();assert.equal(result(),'42');
   choose('tutorial','tour_j_mean');get('tutorial-run').click();assert.equal(result(),'4');
-  choose('shell','Quadratwurzel');assert.equal(type(),'fjson-shell');assert.equal(editor.value,'["@sqrt",144]');run();assert.equal(result(),'12');
-  get('docs-open').click();assert.match(get('help-body').innerHTML,/@map/);
-  get('help-search').value='Unifikation';get('help-search').listeners.get('input')();assert.match(get('help-body').innerHTML,/@unify/);
-  get('handbook-open').click();assert.match(get('help-body').innerHTML,/Was ist fjnice/);
+  choose('shell','Quadratwurzel');assert.equal(type(),'fjson-shell');assert.equal(editor().value,'["@sqrt",144]');run();assert.equal(result(),'12');
+  create('new-docs');assert.equal(type(),'Doku');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
+  get('docs-open').click();assert.match(helpBody().innerHTML,/@map/);
+  helpSearch().value='Unifikation';helpSearch().listeners.get('input')();assert.match(helpBody().innerHTML,/@unify/);
+  get('handbook-open').click();assert.match(helpBody().innerHTML,/Was ist fjnice/);
   choose('code','nice_Grundlagen_1');run();assert.equal(result(),'3');
   create('new-nice-shell');edit('doku("map")');run();assert.equal(JSON.parse(result()).name,'@map');
   const splitter=get('splitter');
@@ -224,10 +231,10 @@ async function checkIde(elements) {
   splitter.listeners.get('pointerup')({pointerId:1});
   splitter.listeners.get('keydown')({key:'ArrowDown',preventDefault(){}});
   assert.equal(get('workarea').style.values.get('--output-height'),'256px');
-  get('reset').click();edit('n');run();assert.match(result(),/ResolutionError/);
+  get('reset').click();assert.equal(get('definitions-count').textContent,'0');edit('n');run();assert.match(result(),/ResolutionError/);
   get('clear-output').click();assert.equal(get('output-count').textContent,'0 Einträge');
   while(tabs.children.length)tabs.children[0].children[1].click();
-  assert.equal(get('run').disabled,true);assert.equal(editor.disabled,true);
+  assert.equal(get('run').disabled,true);assert.equal(pane(),undefined);
   create('new-shell');assert.equal(type(),'fjson-shell');run();assert.equal(result(),'3');
 }
 
