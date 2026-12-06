@@ -20,6 +20,7 @@
             <button id="new-nice" type="button">fjnice</button>
             <button id="new-shell" type="button">fjson-shell</button>
             <button id="new-nice-shell" type="button">fjnice-shell</button>
+            <button id="new-docs" type="button">Doku</button>
           </div>
         </div>
       </nav>
@@ -71,32 +72,17 @@
       </div>
     </aside>
 
-    <aside id="help-panel" class="help-panel" aria-label="Dokumentation" hidden>
-      <div class="help-header"><strong>FJSON · fjnice Dokumentation</strong><button id="help-close" type="button" aria-label="Dokumentation schließen">×</button></div>
-      <input id="help-search" type="search" placeholder="Funktionen suchen, z. B. map oder Liste">
-      <article id="help-body" class="help-body"></article>
-    </aside>
     <div id="tabs" class="tabs" role="tablist" aria-label="Offene Dateien"></div>
 
     <main id="workarea" class="workarea">
-      <section id="editor-pane" class="editor-pane" aria-labelledby="editor-title">
-        <div class="pane-header">
-          <span id="editor-title">fjson</span>
-          <span id="editor-hint">Strg/⌘+Enter</span>
-        </div>
-        <div class="editor-wrap">
-          <pre id="highlight" class="highlight" aria-hidden="true"></pre>
-          <label class="sr-only" for="source">Aktiver Tab</label>
-          <textarea id="source" spellcheck="false" autocapitalize="off"
-            autocomplete="off" autocorrect="off" aria-describedby="editor-hint"></textarea>
-        </div>
-      </section>
+      <div id="editor-grid" class="editor-grid" aria-label="Arbeitsbereiche"></div>
 
       <div id="splitter" class="splitter" role="separator" tabindex="0"
         aria-label="Größe der Ausgabe ändern" aria-orientation="horizontal"
         aria-valuemin="100" aria-valuemax="500" aria-valuenow="230"
         title="Ziehen oder Pfeiltasten verwenden"><span></span></div>
 
+      <div class="results-grid">
       <section id="output-pane" class="output-pane" aria-label="Ergebnis und Ausgabe">
           <div class="output-header">
             <div class="output-title"><strong>ERGEBNIS</strong><span id="output-count">0 Einträge</span></div>
@@ -106,6 +92,11 @@
             <p class="empty-output">Ausführen zeigt Ergebnisse und Fehler hier an.</p>
           </div>
       </section>
+      <aside id="definitions-pane" class="definitions-pane" aria-label="Globale Definitionen">
+        <div class="output-header"><div class="output-title"><strong>DEFINITIONEN</strong><span id="definitions-count"></span></div></div>
+        <div id="definitions" class="definitions"></div>
+      </aside>
+      </div>
     </main>
 
     <footer class="statusbar">
