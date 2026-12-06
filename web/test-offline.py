@@ -23,6 +23,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def select(index):
         tabs.nth(index).click()
     def menu_action(menu, action):
+        if menu == 'layout':
+            page.locator('#misc-menu-button').click()
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
     def create(kind):
@@ -34,6 +36,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#run').click()
     expect(editor).to_be_visible()
     expect(tabs).to_have_count(3)
+    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','File','New','Format','Misc','Help']
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     run()
     expect(result).to_have_text('42')
@@ -151,7 +154,17 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     run()
     expect(result).to_have_text('5')
     create('new-nice')
-    run('{"x":1 .+. 1,"nested":{"y":sqrt(144)}}')
+    run('let x := 2, y := 3 in x^y end')
+    expect(result).to_have_text('8')
+    menu_action('format','to-fjson')
+    assert '"@let"' in editor.input_value()
+    run()
+    expect(result).to_have_text('8')
+    menu_action('format','to-nice')
+    assert 'let' in editor.input_value() and 'core(' not in editor.input_value()
+    run('let scalar := plus, plus := min, times := scalar in (2+3)*4 end')
+    expect(result).to_have_text('6')
+    run('{"x":1+1,"nested":{"y":sqrt(144)}}')
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     menu_action('format','to-fjson')
     run()

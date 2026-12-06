@@ -12,8 +12,8 @@ const editorGrid = byId('editor-grid');
 const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
-const rootMenus = ['new','layout','format','file','help','misc'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
-const helpMenus = ['code','shell','tutorial'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const rootMenus = ['file','new','format','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const helpMenus = ['code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -74,7 +74,7 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
-const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[{}:\[\](),|]/g;
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|==|!=|<=|>=|[+*/^<>-]|![A-Z]\w*|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[{}:\[\](),|]/g;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
 function colorize(value, nice = false) {
   let result = '';
@@ -86,8 +86,8 @@ function colorize(value, nice = false) {
     if (token.startsWith('"')) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
         nice ? 'string' : token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
-    } else if (/^-?\d/.test(token)) kind = 'number';
-    else if (/^(true|false|null|do|end)$/.test(token)) kind = 'literal';
+    } else if (/^\d/.test(token)) kind = 'number';
+    else if (/^(true|false|null|do|let|letrec|in|end)$/.test(token)) kind = 'literal';
     else if (nice && token.startsWith('!')) kind = 'logic';
     else if (nice && /^[A-Za-z_.]/.test(token)) kind = 'name';
     result += '<span class="tok-' + kind + '">' + escapeHtml(token) + '</span>';
@@ -382,8 +382,8 @@ function addTab(kind, initial = false, language = 'json') {
     label: type + (number === 1 ? '' : ' ' + number),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: kind === 'docs' ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
-      kind === 'shell' ? (language === 'nice' ? '1 .+. 2' : '["@plus", 1, 2]') :
-      language === 'nice' ? 'map(x -> x .*. x, range(5))' :
+      kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
+      language === 'nice' ? 'map(x -> x * x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null,
   };
@@ -690,8 +690,9 @@ function toggleMenu(content,button){
   const opening=content.hidden;
   if(helpMenus.some(([c])=>c===content)){
     for(const [c,b] of helpMenus)closeMenu(c,b);
-    byId('help-menu-content').hidden=false;
-    byId('help-menu-button').setAttribute('aria-expanded','true');
+    const parent=content===byId('layout-menu-content')?'misc':'help';
+    byId(parent+'-menu-content').hidden=false;
+    byId(parent+'-menu-button').setAttribute('aria-expanded','true');
   }else{
     closeAllMenus();
     if(opening){
@@ -800,6 +801,7 @@ action('docs-open',()=>showHelp(false));
 action('handbook-open',()=>showHelp(true));
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
+byId('layout-menu-button').addEventListener('click',()=>toggleMenu(byId('layout-menu-content'),byId('layout-menu-button')));
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
 shellMenuButton.addEventListener('click', () => toggleMenu(shellMenuContent, shellMenuButton));
 tutorialMenuButton.addEventListener('click', () => toggleMenu(tutorialMenuContent, tutorialMenuButton));
