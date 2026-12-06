@@ -2,6 +2,7 @@
 // From the supplied Claude Studio, adapted to the reference runtime.
 import { lookupDoku } from '../js/registry.mjs';
 export const niceExamples = [
+  {"title":"Selbstbeschreibung und erweiterte Bibliothek","items":[{"name":"Funktionssignatur","code":"doku(\"map\")[\"parameters\"]"},{"name":"Variadische Summe","code":"sum(1,2,3,4)"},{"name":"Variadisches Produkt","code":"product(2,3,4)"},{"name":"Negativer Index","code":"at([10,20,30],-1)"},{"name":"Faltung ohne Startwert","code":"fold1(plus,[1,2,3])"},{"name":"Unicode-Codepoints","code":"textlength(\"😀\")"},{"name":"Exakte Division","code":"divexact(6,3)"},{"name":"if ohne else","code":"if(false,42)"},{"name":"Hygienische Pipeline","code":"do fresh := x -> !X, fresh(0)|eq(_,_) end"}]},
   {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 .+. 1, \"y\": sqrt(144), \"z\": map(x -> x .*. x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 .+. 3}, \"items\": [1, {\"square\": 4 .*. 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x .*. x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 .+. 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
     { name: "Zahl", code: "42" },
@@ -158,6 +159,9 @@ not([1] .eq. [1])            -> false</pre>
 <p><code>try(e, ersatz)</code> fängt einen Fehler ab und liefert den Ersatz. Ohne Ersatz liefert es ein Fehlerobjekt. Schrittlimit und Tiefenlimit lassen sich nicht abfangen.</p>
 <pre>try(["a"][5], "Ersatz")  -> "Ersatz"</pre>
 
+<h3>Selbstbeschreibende Bibliothek</h3>
+<p><code>doku("map")</code> liefert strukturierte Signaturen, Typen und Effekt-Metadaten. Indirekte oder unbekannte Effekte sind <code>null</code>; das Register erteilt keine Berechtigungen. Neue Funktionen: <code>sum(...)</code>, <code>product(...)</code>, <code>at(xs,-1)</code>, <code>fold1(f,xs)</code>, <code>textlength("😀")</code> und <code>divexact(a,b)</code>. Die bisherigen Kern- und Bibliothekssignaturen bleiben unverändert.</p>
+<p>Mehrfache direkte Pipe-Platzhalter werten die linke Seite einmal aus. <code>if(c,x)</code> ergänzt als Frontend-Zucker <code>null</code> als sonst-Zweig.</p>
 <h3>Formatieren</h3>
 <p>Der Knopf <em>Formatieren</em> bricht den Quelltext um: Listen und <code>do</code>-Blöcke bekommen je eine Zeile pro Element, Aufrufe bleiben in einer Zeile. Ein Index direkt hinter einem Wert bleibt in der Zeile, deshalb steht <code>][2]</code> zusammen. Die Formatierung ändert nur die Schreibweise.</p>
 
