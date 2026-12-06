@@ -11,3 +11,6 @@ license = {text = "GPL-3.0-only"}
 
 [tool.setuptools.packages.find]
 include = ["fjson*"]
+
+[tool.setuptools.package-data]
+fjson = ["function_registry.json"]
