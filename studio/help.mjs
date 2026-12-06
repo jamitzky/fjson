@@ -175,7 +175,7 @@ not([1] .eq. [1])            -> false</pre>
 </ul>
 
 <h3>Für LLMs</h3>
-<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Studio-Abfrage <code>doku()</code> zeigt das Dokumentationsregister.</p>
+<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Runtime-Funktion <code>doku()</code> zeigt das Dokumentationsregister.</p>
 `;
 
 export const niceDocs = {
@@ -203,8 +203,8 @@ export const niceDocs = {
   "@try": { kind: "form", args: "(ausdruck, [ersatz])", returns: "Wert, Ersatz oder {error, message}",
     desc: "Fängt Auswertungsfehler ab. Ohne Ersatz kommt ein Fehlerobjekt zurück. Ressourcenlimits werden nicht abgefangen.",
     beispiel: '["@try", ["@get", {}, "x"], 0]  -> 0' },
-  "@doku": { kind: "Studio-Abfrage", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
-    desc: "Eigenständige Studio-Abfrage (kein Runtime-Builtin). Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
+  "@doku": { kind: "function", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
+    desc: "Reine Runtime-Funktion. Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
     beispiel: '["@doku", "suche", "liste"]' },
 
   "@plus": { kind: "function", args: "(a, b)", returns: "Summe",
