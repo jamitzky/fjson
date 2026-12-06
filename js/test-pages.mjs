@@ -2,12 +2,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildStandalone } from '../web/build-standalone.mjs';
-import { translateNice, coreToNice } from '../studio/fjnice.mjs';
+import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { Interpreter } from './fjson.mjs';
 
+import { niceExamples, studioDoku } from '../studio/help.mjs';
+assert.equal(niceExamples.flatMap(g=>g.items).length,43);
+assert.ok(studioDoku(['map']).desc);
+assert.ok(studioDoku(['suche','liste']).includes('@map'));
+assert.equal(formatNice('[]'),'[]');
+assert.equal(formatNice('do end'),'do end');
+assert.deepEqual(translateNice(formatNice('do x:=2,[x,[],3] end')),translateNice('do x:=2,[x,[],3] end'));
+assert.deepEqual(JSON.parse(formatFjson('["@map",["@function",["@x"],["@times","@x","@x"]],["@range",5]]')), ['@map',['@function',['@x'],['@times','@x','@x']],['@range',5]]);
 const niceRuntime = new Interpreter();
 const evaluateNice = source => niceRuntime.run(JSON.stringify(translateNice(source)));
 assert.equal(evaluateNice('2 .+. 3 .*. 4'), 14);
+assert.equal(evaluateNice('7 ./. 2'),3.5);
 assert.equal(evaluateNice('1 .gt. 2 .and. false .eq. false'), false);
 assert.deepEqual(evaluateNice('map(x -> x .*. x, range(5))'), [0,1,4,9,16]);
 assert.equal(evaluateNice('do local := 2, local .+. 3 end'), 5);
@@ -109,7 +118,7 @@ const ideIds = [
   '#workarea', '#output-pane', '#splitter', '#source', '#highlight',
   '#lower-pane', '#shell-pane', '#column-splitter', '#shell-source',
   '#shell-highlight', '#run-shell',
-  '#new-code', '#new-nice', '#convert-code', '#shell-language', '#new-data', '#run', '#open', '#save', '#reset', '#clear-output',
+  '#new-code', '#new-nice', '#convert-code', '#format-code', '#to-nice', '#to-fjson', '#docs-open', '#handbook-open', '#help-panel', '#help-body', '#help-search', '#help-close', '#shell-language', '#new-data', '#run', '#open', '#save', '#reset', '#clear-output',
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
@@ -326,6 +335,20 @@ async function checkIde(elements) {
   get('shell-source').value = '["@sq",8]';
   get('run-shell').click();
   assert.equal(result(), '64');
+  get('format-code').click();
+  get('run').click();
+  assert.deepEqual(JSON.parse(result()),[0,1,4,9,16]);
+  get('docs-open').click();
+  assert.match(get('help-body').innerHTML, /@map/);
+  get('help-search').value='Unifikation';
+  get('help-search').listeners.get('input')();
+  assert.match(get('help-body').innerHTML, /@unify/);
+  get('handbook-open').click();
+  assert.match(get('help-body').innerHTML, /Was ist fjnice/);
+  choose('code','nice_Grundlagen_1');
+  get('run').click(); assert.equal(result(),'3');
+  get('shell-language').value='nice'; get('shell-source').value='doku("map")';
+  get('run-shell').click(); assert.equal(JSON.parse(result()).name,'@map');
 }
 
 const modular = documentFor(ideIds);
