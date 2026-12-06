@@ -1,5 +1,6 @@
 // fjson core 0.3 and finite logic library for browsers and Node.js.
 // No host I/O functions are installed by this module.
+import { lookupDoku } from './registry.mjs';
 
 export class FjsonError extends Error {
   constructor(message) { super(message); this.name = new.target.name; }
@@ -7,6 +8,8 @@ export class FjsonError extends Error {
 export class EvaluationError extends FjsonError {}
 export class ResolutionError extends EvaluationError {}
 export class ArityError extends EvaluationError {}
+export class FjsonTypeError extends EvaluationError {}
+export class NotCallableError extends EvaluationError {}
 export class ResourceLimitError extends FjsonError {}
 
 const SPECIAL = new Set([
@@ -661,6 +664,32 @@ export class Interpreter {
       }
       return result;
     }));
+    this.global.values.set('@doku',new Native('@doku',null,(...args)=>{
+      try { return lookupDoku(...args); } catch(error) { throw new EvaluationError(error.message); }
+    }));
+    for (const [name,identity,operation] of [['@sum',0,(a,b)=>a+b],['@product',1,(a,b)=>a*b]]) {
+      const combine=binary(name,operation);
+      this.global.values.set(name,new Native(name,null,(...values)=>{
+        let result=identity;
+        for(const value of values){this.tick(0);result=combine.fn(result,value);}
+        return result;
+      }));
+    }
+    this.global.values.set('@at',new Native('@at',2,(items,index)=>{
+      if(!Array.isArray(items)||!Number.isSafeInteger(index)) throw new FjsonTypeError('@at expects array and integer');
+      const i=index<0?items.length+index:index;
+      if(i<0||i>=items.length) throw new EvaluationError('@at index does not exist');
+      return items[i];
+    }));
+    this.global.values.set('@textlength',new Native('@textlength',1,value=>{
+      if(typeof value!=='string') throw new FjsonTypeError('@textlength expects a string');
+      return Array.from(value).length;
+    }));
+    this.global.values.set('@divexact',new Native('@divexact',2,(a,b)=>{
+      if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)) throw new FjsonTypeError('@divexact expects safe integers');
+      if(!b||a%b) throw new EvaluationError('@divexact requires exact nonzero divisor');
+      return a/b;
+    }));
     const sequenceArgs = (name, fn, items, arity) => {
       if (!(fn instanceof Native || fn instanceof Closure) || !Array.isArray(items))
         throw new EvaluationError(`${name} expects a function and an array`);
@@ -679,6 +708,13 @@ export class Interpreter {
       sequenceArgs('@reduce', fn, items, 2);
       let result = initial;
       for (const item of items) result = this.invoke(fn, [result, item], 0);
+      return result;
+    }));
+    this.global.values.set('@fold1',new Native('@fold1',2,(fn,items)=>{
+      sequenceArgs('@fold1',fn,items,2);
+      if(!items.length) throw new EvaluationError('@fold1 expects a nonempty array');
+      let result=items[0];
+      for(let i=1;i<items.length;i++) result=this.invoke(fn,[result,items[i]],0);
       return result;
     }));
     this.global.values.set('@unify', new Native('@unify', 2, (a, b) => new UnifyGoal(a, b)));
@@ -752,7 +788,7 @@ export class Interpreter {
     if (!this.accepts(fn, values.length)) {
       if (fn instanceof Native || fn instanceof Closure)
         throw new ArityError(`wrong number of arguments: ${values.length}`);
-      throw new EvaluationError('value is not callable');
+      throw new NotCallableError('value is not callable');
     }
     if (fn instanceof Native) return fn.fn(...values);
     const local = new Environment(fn.environment, new Map());
