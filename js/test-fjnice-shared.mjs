@@ -5,14 +5,16 @@ import { translateNice, formatNice } from '../studio/fjnice.mjs';
 import { lookupDoku } from './registry.mjs';
 const cases=JSON.parse(readFileSync(new URL('../tests/fjnice_shared.json',import.meta.url),'utf8'));
 const registry=JSON.parse(readFileSync(new URL('../fjson/function_registry.json',import.meta.url),'utf8'));
+// Compare portable JSON values, not host-language object prototypes.
+const portable = x => JSON.parse(JSON.stringify(x));
 for(const c of cases) {
   if(c.parse_error){assert.throws(()=>translateNice(c.source),undefined,c.source);continue;}
   const ast=translateNice(c.source);
-  if(Object.hasOwn(c,'ast')) assert.deepEqual(ast,c.ast,c.source);
-  assert.deepEqual(translateNice(formatNice(c.source)),ast,c.source);
+  if(Object.hasOwn(c,'ast')) assert.deepEqual(portable(ast),c.ast,c.source);
+  assert.deepEqual(portable(translateNice(formatNice(c.source))),portable(ast),c.source);
   const vm=new Interpreter();
   if(c.error) assert.throws(()=>vm.eval(ast),e=>e instanceof FjsonError&&e.name===c.error,c.source);
-  else assert.deepEqual(vm.eval(ast),c.expected,c.source);
+  else assert.deepEqual(portable(vm.eval(ast)),c.expected,c.source);
 }
 const vm=new Interpreter();
 assert.deepEqual(vm.eval(['@doku']),Object.keys(registry).sort());
