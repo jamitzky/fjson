@@ -1,5 +1,7 @@
 # fjson
 
+**fjson Studio:** [IDE online](https://jamitzky.github.io/fjson/web/) (nach erfolgreichem Pages-Deployment) · [Download-Startseite](https://jamitzky.github.io/fjson/) · [Web-IDE-Dokumentation](web/README.md) · [Ein-Datei-Design-Manifest](web/DESIGN-MANIFEST.md).
+
 **fjson** ist die Grundlage für eine in JSON geschriebene Implementierung von FJ@. Das Python-Modul und das JavaScript-ES-Modul werten denselben definierten Sprachkern aus: Referenzen, Funktionen, Funktionsaufrufe, lexikalische Bindungen und die unten beschriebenen besonderen Formen.
 
 > **Stand:** Das Repository mit Python-Paketversion 0.8 enthält den [eingefrorenen Sprachkern 0.3](CORE.md), die erste [Logikbibliothek](LOGIC.md), die [JSON-Graphsicht](GRAPH.md), [reine Arithmetik und Listenoperationen](SHOWCASE.md), einen separaten [Modul-Loader](MODULES.md), [Python-Host-Adapter mit Ressourcenscopes](SECURITY.md) und eine [JavaScript-/TypeScript-Referenz für Browser und Node](js/README.md). Quellformen und Auswertungsregeln stehen in [GRAMMAR.ebnf](GRAMMAR.ebnf) und [SEMANTICS.md](SEMANTICS.md).
