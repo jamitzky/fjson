@@ -211,7 +211,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
     <header class="titlebar">
       <div class="brand"><span class="brand-mark">fj@</span><strong>fjson Studio</strong></div>
       <nav class="menu" aria-label="Datei und Tabs">
-        <button id="new-code" type="button" title="Neuer Code-Tab">＋ Code</button>
+        <button id="new-code" type="button" title="Neuer FJSON-Code-Tab">＋ FJSON</button>
+        <button id="new-nice" type="button" title="Neuer fjnice-Code-Tab">＋ fjnice</button>
         <button id="new-data" type="button" title="Neuer Daten-Tab">＋ Daten</button>
       </nav>
       <span class="title-note">JSON-Sprachkern · lokal</span>
@@ -219,10 +220,11 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 
     <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
       <button id="run" class="run-button" type="button" title="Code links mit den Daten rechts ausführen (Strg/⌘+Enter)">▶ Code ausführen</button>
+      <button id="convert-code" type="button" title="In die jeweils andere Syntax übersetzen (neuer Tab)">⇄ Syntax</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button id="open" type="button">Datei öffnen</button>
       <button id="save" type="button" title="Aktiven Tab speichern (Strg/⌘+S)">Speichern</button>
-      <input id="file-input" class="sr-only" type="file" accept=".json,application/json">
+      <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
       <span class="toolbar-divider" aria-hidden="true"></span>
       <div id="code-menu" class="showcase-menu">
         <button id="code-menu-button" type="button" aria-expanded="false"
@@ -300,7 +302,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
       <div id="lower-pane" class="lower-pane">
         <section id="shell-pane" class="shell-pane" aria-label="Shell-Eingabe">
           <div class="output-header">
-            <div class="output-title"><strong>SHELL</strong><span>JSON-Ausdruck</span></div>
+            <div class="output-title"><strong>SHELL</strong><select id="shell-language" aria-label="Shell-Sprache"><option value="json">FJSON</option><option value="nice">fjnice</option></select></div>
             <button id="run-shell" type="button" title="Shell ausführen (Strg/⌘+Enter)">▶ Ausführen</button>
           </div>
           <div class="editor-wrap shell-editor">
@@ -1702,6 +1704,275 @@ Die J-Erweiterung übernimmt hier die Idee der taciten Komposition. Sie übernim
 
 const tutorialSteps = tutorialGroups.flatMap(group => group.steps);
 
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from the user-provided fjnice Studio parser. No interpreter fork.
+
+const FN_TOKENS = [
+  ["WS", /\s+/y],
+  ["ALIAS", /\.[+\-*/]\./y],
+  ["NAMED", /\.[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*\./y],
+  ["NUMBER", /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y],
+  ["STRING", /"(?:[^"\\]|\\.)*"/y],
+  ["LOGIC", /![A-Z][A-Za-z0-9_]*/y],
+  ["IDENT", /[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*/y],
+  ["ASSIGN", /:=/y],
+  ["ARROW", /->/y],
+  ["PUNCT", /[\[\](),|]/y],
+];
+const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "div" };
+const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
+const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, ge: 4, plus: 10, minus: 10, times: 20, div: 20})[name] ?? NAMED_BP;
+
+class NiceParseError extends Error { constructor(message) { super(message); this.name = "NiceParseError"; } }
+
+// Liste: beginnt das erste Element mit "@", wird daraus Daten (@list).
+function wrapList(items) {
+  return items.length && typeof items[0] === "string" && items[0].startsWith("@") ? ["@list", ...items] : items;
+}
+
+function fnTokenize(src) {
+  const toks = [];
+  let pos = 0;
+  while (pos < src.length) {
+    let found = false;
+    for (const [kind, re] of FN_TOKENS) {
+      re.lastIndex = pos;
+      const m = re.exec(src);
+      if (m) {
+        if (kind !== "WS") toks.push([kind, m[0], pos]);
+        pos = re.lastIndex;
+        found = true;
+        break;
+      }
+    }
+    if (!found) throw new NiceParseError(`unerwartetes Zeichen '${src[pos]}' bei Position ${pos}`);
+  }
+  toks.push(["EOF", "", src.length]);
+  return toks;
+}
+
+class FnParser {
+  constructor(src) { this.toks = fnTokenize(src); this.i = 0; }
+
+  peek(k = 0) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
+  at(kind, value) {
+    const t = this.peek();
+    return t[0] === kind && (value === undefined || t[1] === value);
+  }
+  take(kind, value) {
+    if (!this.at(kind, value)) {
+      const t = this.peek();
+      throw new NiceParseError(`erwartet '${value || kind}', gefunden '${t[1] || t[0]}' bei Position ${t[2]}`);
+    }
+    const t = this.peek();
+    this.i++;
+    return t;
+  }
+
+  program() {
+    const v = this.item();
+    this.take("EOF");
+    return v;
+  }
+
+  item() {
+    if (this.at("IDENT") && this.peek(1)[0] === "ASSIGN") {
+      const name = this.take("IDENT")[1];
+      this.take("ASSIGN");
+      return { ["@" + name]: this.expr(0) };
+    }
+    return this.expr(0);
+  }
+
+  expr(minBp) {
+    let left = this.postfix(this.primary());
+    for (;;) {
+      const t = this.peek();
+      let name, bp;
+      if (t[0] === "ALIAS") {
+        const op = t[1][1];
+        name = FN_ALIASES[op];
+        bp = "+-".includes(op) ? ADD_BP : MUL_BP;
+      } else if (t[0] === "NAMED") {
+        name = t[1].slice(1, -1);
+        bp = nicePrecedence(name);
+      } else {
+        break;
+      }
+      if (bp <= minBp) break;
+      this.i++;
+      const right = this.expr(bp);
+      left = ["@" + name, left, right];
+    }
+    return left;
+  }
+
+  // x|f ist f(x); x|f(a, _, b) setzt x an die Stelle von _; ohne _ wird x vorn eingesetzt.
+  pipeCall(name, value) {
+    if (!this.at("PUNCT", "(")) return ["@" + name, value];
+    this.i++;
+    const args = [];
+    if (!this.at("PUNCT", ")")) {
+      args.push(this.expr(0));
+      while (this.at("PUNCT", ",")) { this.i++; args.push(this.expr(0)); }
+    }
+    this.take("PUNCT", ")");
+    if (args.includes("@_")) return ["@" + name, ...args.map(a => a === "@_" ? value : a)];
+    return ["@" + name, value, ...args];
+  }
+
+  postfix(left) {
+    for (;;) {
+      if (this.at("PUNCT", "|")) {
+        this.i++;
+        const name = this.take("IDENT")[1];
+        left = this.pipeCall(name, left);
+      } else if (this.at("PUNCT", "[")) {
+        this.i++;
+        const index = this.expr(0);
+        this.take("PUNCT", "]");
+        left = ["@get", left, index];
+      } else {
+        return left;
+      }
+    }
+  }
+
+  primary() {
+    const [kind, val, pos] = this.peek();
+    if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n)) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
+    if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
+    if (kind === "LOGIC") { this.i++; return val; }
+    if (kind === "IDENT") {
+      if (val === "do") {
+        // Lokaler Block in einer parameterlosen Closure; Deklarationen bleiben lokal.
+        this.i++;
+        const items = [];
+        if (!this.at("IDENT", "end")) {
+          items.push(this.item());
+          while (this.at("PUNCT", ",")) { this.i++; items.push(this.item()); }
+        }
+        this.take("IDENT", "end");
+        if (!items.length) return null;
+        return ["@apply", ["@function", [], ["@get", wrapList(items), items.length - 1]], []];
+      }
+      if (val === "core" && this.peek(1)[1] === "(") {
+        this.i++; this.take("PUNCT", "(");
+        const source = JSON.parse(this.take("STRING")[1]);
+        this.take("PUNCT", ")");
+        return parseJson(source);
+      }
+      if (val === "true" || val === "false" || val === "null") {
+        this.i++;
+        return { true: true, false: false, null: null }[val];
+      }
+      this.i++;
+      if (this.at("ARROW")) {
+        this.take("ARROW");
+        return ["@function", ["@" + val], this.expr(0)];
+      }
+      if (this.at("PUNCT", "(")) {
+        this.i++;
+        const args = [];
+        if (!this.at("PUNCT", ")")) {
+          args.push(this.expr(0));
+          while (this.at("PUNCT", ",")) {
+            this.i++;
+            args.push(this.expr(0));
+          }
+        }
+        this.take("PUNCT", ")");
+        return ["@" + val, ...args];
+      }
+      return "@" + val;
+    }
+    if (kind === "PUNCT" && val === "(") {
+      if (this.isLambdaParams()) {
+        const params = this.params();
+        this.take("ARROW");
+        return ["@function", params, this.expr(0)];
+      }
+      this.i++;
+      const value = this.expr(0);
+      this.take("PUNCT", ")");
+      return value;
+    }
+    if (kind === "PUNCT" && val === "[") {
+      this.i++;
+      const items = [];
+      if (!this.at("PUNCT", "]")) {
+        items.push(this.item());
+        while (this.at("PUNCT", ",")) {
+          this.i++;
+          items.push(this.item());
+        }
+      }
+      this.take("PUNCT", "]");
+      return wrapList(items);
+    }
+    throw new NiceParseError(`unerwartet '${val || kind}' bei Position ${pos}`);
+  }
+
+  isLambdaParams() {
+    let j = this.i + 1;
+    if (this.toks[j][0] !== "IDENT") return false;
+    for (;;) {
+      if (this.toks[j][0] !== "IDENT") return false;
+      j++;
+      if (this.toks[j][0] === "PUNCT" && this.toks[j][1] === ",") { j++; continue; }
+      break;
+    }
+    return this.toks[j][0] === "PUNCT" && this.toks[j][1] === ")" && this.toks[j + 1][0] === "ARROW";
+  }
+
+  params() {
+    this.take("PUNCT", "(");
+    const names = ["@" + this.take("IDENT")[1]];
+    while (this.at("PUNCT", ",")) {
+      this.i++;
+      names.push("@" + this.take("IDENT")[1]);
+    }
+    this.take("PUNCT", ")");
+    return names;
+  }
+}
+
+function translateNice(src) {
+  if (typeof src !== "string" || src.length > 200000) throw new NiceParseError("Ungültiger oder zu großer Quelltext");
+  return new FnParser(src).program();
+}
+
+// Lossless fallback for arbitrary core JSON (including special forms and records).
+function coreToNice(value) {
+  const name = x => typeof x === "string" && /^@[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*$/.test(x);
+  const reserved = x => ["@do","@end","@core","@true","@false","@null"].includes(x);
+  const fallback = v => "core(" + JSON.stringify(JSON.stringify(v)) + ")";
+  const render = v => {
+    if (typeof v === "string" && name(v) && !reserved(v)) return v.slice(1);
+    if (typeof v === "string" && /^![A-Z][A-Za-z0-9_]*$/.test(v)) return v;
+    if (typeof v === "string" && v.startsWith("@")) return fallback(v);
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) {
+      if (v[0] === "@function" && v.length === 3 && Array.isArray(v[1]) &&
+          v[1].length && v[1].every(x => name(x) && !reserved(x))) {
+        const params = v[1].map(x => x.slice(1));
+        return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
+      }
+      if (name(v[0]) && !reserved(v[0])) return v[0].slice(1) + "(" + v.slice(1).map(render).join(", ") + ")";
+      return "[" + v.map(render).join(", ") + "]";
+    }
+    const entries = Object.entries(v);
+    if (entries.length === 1 && name(entries[0][0]) && !reserved(entries[0][0]))
+      return entries[0][0].slice(1) + " := " + render(entries[0][1]);
+    return fallback(v);
+  };
+  const candidate = render(value);
+  try {
+    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return candidate;
+  } catch { /* use exact JSON fallback */ }
+  return fallback(value);
+}
+
 
 const byId = id => document.querySelector('#' + id);
 const editor = byId('source');
@@ -1778,11 +2049,12 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[\[\](),|]/g;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
-function colorize(value) {
+function colorize(value, nice = false) {
   let result = '';
   let end = 0;
-  for (const match of value.matchAll(tokenPattern)) {
+  for (const match of value.matchAll(nice ? niceTokenPattern : tokenPattern)) {
     result += escapeHtml(value.slice(end, match.index));
     const token = match[0];
     let kind = 'punct';
@@ -1790,7 +2062,9 @@ function colorize(value) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
         token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^-?\d/.test(token)) kind = 'number';
-    else if (/^(true|false|null)$/.test(token)) kind = 'literal';
+    else if (/^(true|false|null|do|end)$/.test(token)) kind = 'literal';
+    else if (nice && token.startsWith('!')) kind = 'logic';
+    else if (nice && /^[A-Za-z_.]/.test(token)) kind = 'name';
     result += '<span class="tok-' + kind + '">' + escapeHtml(token) + '</span>';
     end = match.index + token.length;
   }
@@ -1806,7 +2080,7 @@ function updateLineCount(source) {
 }
 
 function updateEditor(source, colored) {
-  colored.innerHTML = colorize(source.value);
+  colored.innerHTML = colorize(source.value, source === editor && selectedCode?.language === 'nice');
   colored.scrollTop = source.scrollTop;
   colored.scrollLeft = source.scrollLeft;
   if ((source === editor && active === selectedCode) ||
@@ -1842,7 +2116,7 @@ function formatExample(value, depth = 0) {
 }
 
 function updateShell() {
-  shellHighlight.innerHTML = colorize(shellSource.value);
+  shellHighlight.innerHTML = colorize(shellSource.value, byId('shell-language')?.value === 'nice');
   shellHighlight.scrollTop = shellSource.scrollTop;
   shellHighlight.scrollLeft = shellSource.scrollLeft;
 }
@@ -1915,7 +2189,7 @@ function activateTab(tab) {
   } else {
     selectedCode = tab;
     editorTitle.textContent = tab.label;
-    editorHint.textContent = 'Code · Strg/⌘+Enter zum Ausführen';
+    editorHint.textContent = (tab.language === 'nice' ? 'fjnice' : 'FJSON') + ' · Strg/⌘+Enter zum Ausführen';
   }
   source.value = tab.content;
   source.scrollTop = 0;
@@ -1929,11 +2203,12 @@ function activateTab(tab) {
   updateLineCount(source);
 }
 
-function addTab(kind, initial = false) {
+function addTab(kind, initial = false, language = 'json') {
   const number = kind === 'code' ? ++codeCount : ++dataCount;
   const tab = {
     id: nextId++,
     kind,
+    language: kind === 'code' ? language : 'json',
     label: kind === 'data' ? (number === 1 ? 'Daten' : 'Daten ' + number) :
       (number === 1 ? 'Input' : 'Input ' + number),
     binding: kind === 'data' ? '@data' + (number === 1 ? '' : number) : null,
@@ -1943,6 +2218,10 @@ function addTab(kind, initial = false) {
     filename: null,
     dirty: false,
   };
+  if (kind === 'code' && language === 'nice') {
+    tab.label = 'fjnice ' + number;
+    tab.content = 'map(x -> x .*. x, range(5))';
+  }
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -2019,7 +2298,9 @@ function runActive() {
     if (selectedCode.module === 'j' && !moduleLoader.loaded.has('j'))
       moduleLoader.load('["@import","j"]');
     bindDataTabs();
-    const result = interpreter.run(selectedCode.content);
+    const result = selectedCode.language === 'nice'
+      ? interpreter.run(JSON.stringify(translateNice(selectedCode.content)))
+      : interpreter.run(selectedCode.content);
     appendOutput(selectedCode, format(result), false);
     setStatus(selectedCode.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -2033,7 +2314,8 @@ function runShell() {
   const shell = { label: 'Shell', binding: null };
   try {
     bindDataTabs();
-    const result = interpreter.run(shellSource.value);
+    const result = interpreter.run(byId('shell-language')?.value === 'nice'
+      ? JSON.stringify(translateNice(shellSource.value)) : shellSource.value);
     appendOutput(shell, format(result), false);
     setStatus('Shell ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -2046,8 +2328,8 @@ function saveActive() {
   if (!active) return;
   const filename = active.filename ??
     (active.kind === 'data' ? active.binding.slice(1) + '.json' :
-      'input' + active.id + '.fjson.json');
-  const url = URL.createObjectURL(new Blob([active.content], { type: 'application/json' }));
+      'input' + active.id + (active.language === 'nice' ? '.fjn' : '.fjson.json'));
+  const url = URL.createObjectURL(new Blob([active.content], { type: active.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -2064,7 +2346,10 @@ async function openFile() {
   if (!file || !active) return;
   try {
     const text = await file.text();
-    parseJson(text);
+    const nice = active.kind === 'code' && /\.(?:fjn|fjnice)$/i.test(file.name);
+    if (nice) translateNice(text); else parseJson(text);
+    active.language = nice ? 'nice' : 'json';
+    active.module = null;
     active.content = text;
     active.filename = file.name;
     active.label = file.name;
@@ -2188,6 +2473,21 @@ columnSplitter.addEventListener('keydown', event => {
 });
 
 byId('new-code').addEventListener('click', () => addTab('code'));
+byId('new-nice').addEventListener('click', () => addTab('code', false, 'nice'));
+byId('shell-language').addEventListener('change', updateShell);
+byId('convert-code').addEventListener('click', () => {
+  try {
+    const from = selectedCode;
+    const nice = from.language === 'nice';
+    const converted = nice ? JSON.stringify(translateNice(from.content), null, 2) : coreToNice(parseJson(from.content));
+    const tab = addTab('code', false, nice ? 'json' : 'nice');
+    tab.content = converted;
+    tab.module = from.module;
+    tab.dirty = true;
+    activateTab(tab);
+    setStatus('Übersetzung in neuem Tab geöffnet');
+  } catch (error) { setStatus(error.name + ': ' + error.message, true); }
+});
 byId('new-data').addEventListener('click', () => addTab('data'));
 byId('run').addEventListener('click', runActive);
 byId('run-shell').addEventListener('click', runShell);
@@ -2247,7 +2547,7 @@ function loadDemoData(preset) {
 function loadLesson(item) {
   const code = selectedCode ?? addTab('code');
   loadDemoData(item.data);
-  code.content = formatExample(lessonSource(item));
+  code.content = code.language === 'nice' ? coreToNice(lessonSource(item)) : formatExample(lessonSource(item));
   code.module = item.module ?? null;
   code.dirty = true;
   activateTab(code);
@@ -2257,7 +2557,7 @@ function loadLesson(item) {
 
 function loadSnippet(item) {
   loadDemoData(item.data);
-  shellSource.value = formatExample(item.source);
+  shellSource.value = byId('shell-language')?.value === 'nice' ? coreToNice(item.source) : formatExample(item.source);
   updateShell();
   closeMenu(shellMenuContent, shellMenuButton);
   setStatus(item.title + ' in die Shell eingefügt' +
