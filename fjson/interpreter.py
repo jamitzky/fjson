@@ -163,7 +163,7 @@ def _number(value: Any, operation: str) -> int | float:
     if type(value) not in (int, float) or (
         isinstance(value, float) and not math.isfinite(value)
     ):
-        raise FjsonTypeError(f"{operation} expects finite numbers")
+        raise EvaluationError(f"{operation} expects finite numbers")
     return value
 
 
@@ -336,8 +336,12 @@ class Interpreter:
         operation = _binary_number(name, (lambda a,b: a*b) if product else (lambda a,b: a+b))
         for value in values:
             self._tick(0)
+            if type(value) not in (int,float) or (type(value) is float and not math.isfinite(value)):
+                raise FjsonTypeError(name + " expects finite numbers")
+            if abs(value) > 2**53-1 and (type(value) is int or value.is_integer()):
+                raise EvaluationError(name + " expects numbers in the safe range")
             result = operation.function(result, value)
-            if type(result) is int and abs(result) > 2**53-1:
+            if abs(result) > 2**53-1 and (type(result) is int or result.is_integer()):
                 raise EvaluationError(name + " produced a number outside the safe range")
         return result
 
@@ -350,6 +354,10 @@ class Interpreter:
         return items[int(index)]
 
     def _fold1(self, function, items):
+        if not isinstance(function, (Native, Closure)):
+            raise NotCallableError("@fold1 expects a callable")
+        if not isinstance(items, list):
+            raise FjsonTypeError("@fold1 expects an array")
         self._sequence_args("@fold1", function, items, 2)
         if not items:
             raise EvaluationError("@fold1 expects a nonempty array")
@@ -479,7 +487,7 @@ class Interpreter:
         if not self._accepts(function, len(values)):
             if isinstance(function, (Native, Closure)):
                 raise ArityError(f"wrong number of arguments: {len(values)}")
-            raise NotCallableError("value is not callable")
+            raise EvaluationError("value is not callable")
         if isinstance(function, Native):
             if not function.effects.issubset(self.policy.allowed_effects):
                 missing = sorted(effect.value for effect in
