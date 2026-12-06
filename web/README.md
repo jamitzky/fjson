@@ -110,3 +110,7 @@ Anschließend `http://localhost:8000/web/` beziehungsweise
 braucht diesen Server nicht. Alle Auswertungen erfolgen lokal im Browser;
 die IDE bietet keine Datei-, Prozess- oder Netzwerk-Capabilities für
 fjson-Programme.
+
+## Mobile Ansicht, Formatierung und Hilfe
+
+Unter 800 CSS-Pixeln stehen Code, Daten, Shell und Ergebnis untereinander; die Seite scrollt. **Formatieren** ordnet FJSON-Arrays kompakt mit eingerückten verschachtelten Aufrufen und fjnice-Listen und `do`-Blöcke zeilenweise. **FJSON → fjnice** und **fjnice → FJSON** öffnen einen neuen Tab. Im Beispiele-Menü gibt es zusätzlich 43 fjnice-Beispiele aus dem ursprünglichen Studio, inklusive Beispieldaten. **Doku** und **Handbuch** sind offline verfügbar; `doku()` bzw. `doku("map")` oder `doku("suche", "liste")` sind eigenständige Studio-Kommandos (kein zusätzlicher Runtime-Builtin).
