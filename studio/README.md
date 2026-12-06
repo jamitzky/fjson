@@ -42,6 +42,20 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 
 Operatorpräzedenz (stark nach schwach): Postfix/Index, Multiplikation/Division, Addition/Subtraktion, sonstige benannte Operatoren, Vergleiche, `and`, `or`. Gleichrangige Infixoperatoren assoziieren links. Strings mit `@`-Präfix oder logischem Variablennamen werden als Literale quotiert; unquotierte Namen sind Referenzen. `core` ist syntaktischer Zucker und keine neue Kernfunktion. Die Rückübersetzung versucht lesbare Syntax und prüft den strukturellen Roundtrip; komplexe Kernformen bleiben eingebettetes JSON. JSONL-Moduldirektiven werden nicht als neue fjnice-Syntax eingeführt.
 
+## JSON ist Teil von fjnice
+
+```text
+{
+  "x": 1 .+. 1,
+  "nested": {"y": sqrt(144)},
+  "values": map(x -> x .*. x, range(5))
+}
+```
+
+Ergebnis: `{"x":2,"nested":{"y":12},"values":[0,1,4,9,16]}`.
+
+Objektschlüssel müssen JSON-Strings sein, Werte sind beliebige Ausdrücke. Arrays, Objekte und die übrige fjnice-Syntax dürfen verschachtelt werden. Anführungszeichen unterscheiden Literale von Referenzen und Logikvariablen. Reine JSON-Objekte mit mindestens einem @-Schlüssel werden automatisch als Daten quotiert. Berechnete Werte in Objekten mit @-Schlüsseln sind im aktuellen Kern nicht darstellbar und werden deshalb mit einem Parserfehler abgelehnt; `x := e` bleibt die Deklarationssyntax. Wie der Referenzinterpreter lehnt fjnice doppelte Schlüssel und Zahlen außerhalb des unterstützten Bereichs ab. Die Rückübersetzung und der Pretty Printer unterstützen Objekte.
+
 ## Build und Tests
 
 ```sh
