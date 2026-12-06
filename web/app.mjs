@@ -415,6 +415,7 @@ byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
+closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
