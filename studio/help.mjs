@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// From the supplied Claude Studio, adapted to the reference runtime.
+export const niceExamples = [
+  { title: "Grundlagen", items: [
+    { name: "Zahl", code: "42" },
+    { name: "Addieren", code: "1 .+. 2" },
+    { name: "Verschachteln", code: "(1 .+. 2) .*. (10 .-. 4)" },
+    { name: "Division", code: "7 ./. 2" },
+    { name: "Vorrang", code: "2 .+. 3 .*. 4" },
+    { name: "Liste als Daten", code: "[1, 1 .+. 1, 3]" },
+    { name: "Benannter Infix", code: "3 .plus. 4" },
+  ] },
+  { title: "Bindungen", items: [
+    { name: "Deklaration", code: "do\n  x := 41,\n  answer := x .+. 1,\n  answer\nend" },
+    { name: "do ... end (let)", code: "do\n  a := 2,\n  b := a .*. 5,\n  a .+. b\nend" },
+    { name: "Fakultät", code: "do\n  fak := n -> if(n .le. 1, 1, n .*. fak(n .-. 1)),\n  fak(5)\nend" },
+    { name: "Gegenseitige Funktionen", code: "do\n  gerade := n -> if(n .eq. 0, true, ungerade(n .-. 1)),\n  ungerade := n -> if(n .eq. 0, false, gerade(n .-. 1)),\n  gerade(10)\nend" },
+    { name: "Logische Variable", code: "!X" },
+  ] },
+  { title: "Funktionen", items: [
+    { name: "Funktion", code: "do\n  inc := x -> x .+. 1,\n  inc(41)\nend" },
+    { name: "Mehrere Parameter", code: "do\n  add := (a, b) -> a .+. b,\n  add(20, 22)\nend" },
+    { name: "Closure", code: "do\n  n := 1,\n  add_n := x -> x .+. n,\n  add_n(41)\nend" },
+    { name: "Höhere Ordnung", code: "do\n  twice := (f, x) -> f(f(x)),\n  twice(y -> y .*. 3, 2)\nend" },
+    { name: "apply", code: "apply(plus, [20, 22])" },
+  ] },
+  { title: "Listen", items: [
+    { name: "map: Quadrate", code: "map(x -> x .*. x, range(5))" },
+    { name: "filter", code: "filter(x -> x .gt. 5, range(10))" },
+    { name: "reduce: Summe 1..10", code: "reduce(plus, range(1, 11), 0)" },
+    { name: "reduce mit Startwert", code: "reduce((acc, x) -> acc .+. x .*. x, range(4), 0)" },
+    { name: "Länge und Index", code: "[length(range(7)), [\"a\", \"b\", \"c\"][1]]" },
+    { name: "Letztes Element", code: "[10, 20, 30][2]" },
+    { name: "Pipe", code: "range(5)|length" },
+  ] },
+  { title: "Daten (data)", items: [
+    { name: "Einzelwert lesen", code: "data[\"answer\"]", data: "{\"answer\":42}" },
+    { name: "Namen aus Liste", code: "map(p -> p[\"name\"], data[\"people\"])", data: "{\"people\":[{\"name\":\"Ada\"},{\"name\":\"Alan\"}]}" },
+    { name: "Daten zählen", code: "length(data[\"people\"])", data: "{\"people\":[{\"name\":\"Ada\"},{\"name\":\"Alan\"}]}" },
+  ] },
+  { title: "Bedingungen", items: [
+    { name: "if", code: "if(3 .gt. 2, \"ja\", \"nein\")" },
+    { name: "and: Kurzschluss", code: "and(1, \"x\", 0, \"nie\")" },
+    { name: "or: erster Treffer", code: "or(null, 0, \"ersatz\")" },
+    { name: "not", code: "not([1] .eq. [1])" },
+  ] },
+  { title: "Quote", items: [
+    { name: "Programm als Daten", code: "quote(1 .+. 2)" },
+    { name: "Referenz als Daten", code: "[x := 5, list(quote(x), x)]" },
+  ] },
+  { title: "Fehler", items: [
+    { name: "try mit Ersatz", code: "try([\"a\"][5], \"Ersatz\")" },
+    { name: "try ohne Ersatz", code: "try(unbekannt .+. 1)" },
+    { name: "Unbekannter Name", code: "unbekannt .+. 1" },
+    { name: "Falsche Argumentzahl", code: "not(1, 2)" },
+    { name: "Division durch null", code: "1 ./. 0" },
+  ] },
+  { title: "Großes Beispiel", items: [
+    { name: "Auswertung", code: "do\n  quadrat := n -> n .*. n,\n  summe := xs -> xs|reduce(plus, _, 0),\n  mittel := xs -> summe(xs) ./. length(xs),\n  punkte := p -> p[\"punkte\"],\n  alle := data[\"people\"]|map(punkte, _),\n  gesamt := data[\"people\"]|map(punkte, _)|map(summe, _),\n  namen := data[\"people\"]|map(p -> p[\"name\"], _),\n  erwachsen := filter(p -> not(p[\"alter\"] .lt. 40), data[\"people\"]),\n  bericht := data[\"people\"]|map(p -> [p[\"name\"], summe(p[\"punkte\"]), mittel(p[\"punkte\"])], _),\n  quadrate := range(1, 6)|map(quadrat, _),\n  anzahl := quadrate|length,\n  fehler := try(data[\"fehlt\"][\"x\"], \"kein Wert\"),\n  haupt := if(length(erwachsen) .gt. 0 .and. anzahl .eq. 5, \"ok\", \"nein\"),\n  [namen, gesamt, bericht, quadrate, anzahl, fehler, haupt, quote(summe(range(3)))]\nend", data: "{\"people\": [{\"name\": \"Ada\", \"alter\": 36, \"punkte\": [3, 5, 8]}, {\"name\": \"Alan\", \"alter\": 41, \"punkte\": [7, 2]}]}" },
+  ] },
+  { title: "Doku", items: [
+    { name: "Alle Namen", code: "doku()" },
+    { name: "Suche: liste", code: "doku(\"suche\", \"liste\")" },
+    { name: "Beschreibung: map", code: "doku(\"map\")" },
+    { name: "Tippfehler: mapp", code: "doku(\"mapp\")" },
+  ] },
+];
+
+export const niceHandbook = `
+<h3>Was ist fjnice?</h3>
+<p>fjnice ist die lesbare Schreibweise für fjson. Ein fjnice-Programm wird vor der Auswertung in den JSON-Kern übersetzt. Der Kern ist die eigentliche Sprache: Was du unter <em>fjnice → FJSON</em> siehst, führt der Interpreter aus. fjnice ändert nichts an der Bedeutung, nur an der Schreibweise.</p>
+
+<h3>Erste Schritte</h3>
+<p>Rechnen: <code>1 .+. 2</code> ergibt 3. Mit <code>.+.</code>, <code>.-.</code>, <code>.*.</code> und <code>./.</code> rechnest du. Der Punkt-Operator bindet stark: <code>2 .+. 3 .*. 4</code> ergibt 14.</p>
+<p>Jedes Programm ist ein Ausdruck. Der Wert des Programms ist das Ergebnis. Das Feld <em>Daten</em> ist JSON und steht im Programm als <code>data</code> bereit.</p>
+
+<h3>Syntax-Übersicht</h3>
+<table>
+<tr><th>Schreibweise</th><th>Bedeutung</th><th>JSON-Kern</th></tr>
+<tr><td><code>x := e</code></td><td>Deklaration</td><td><code>{"@x": e}</code></td></tr>
+<tr><td><code>x -> e</code></td><td>Funktion mit einem Parameter</td><td><code>["@function", ["@x"], e]</code></td></tr>
+<tr><td><code>(a, b) -> e</code></td><td>Funktion mit mehreren Parametern</td><td><code>["@function", ["@a", "@b"], e]</code></td></tr>
+<tr><td><code>f(a, b)</code></td><td>Aufruf</td><td><code>["@f", a, b]</code></td></tr>
+<tr><td><code>a .name. b</code></td><td>benannte Infix-Form</td><td><code>["@name", a, b]</code></td></tr>
+<tr><td><code>a .+. b</code></td><td>Alias für plus (ebenso <code>.-.</code> minus, <code>.*.</code> times, <code>./.</code> div)</td><td><code>["@plus", a, b]</code></td></tr>
+<tr><td><code>x|f</code></td><td>Postfix, bedeutet <code>f(x)</code></td><td><code>["@f", x]</code></td></tr>
+<tr><td><code>e[i]</code></td><td>Index ab 0 (keine negativen Indizes)</td><td><code>["@get", e, i]</code></td></tr>
+<tr><td><code>[a, b, c]</code></td><td>Liste</td><td>Liste oder <code>["@list", ...]</code></td></tr>
+<tr><td><code>do a, b end</code></td><td>Block: der letzte Wert ist das Ergebnis</td><td>lokale parameterlose Closure</td></tr>
+<tr><td><code>!X</code></td><td>logische Variable</td><td><code>"!X"</code></td></tr>
+<tr><td><code>"text", 42, true, null</code></td><td>Literale</td><td>unverändert</td></tr>
+</table>
+
+<h3>Rangfolge</h3>
+<p>Stark nach schwach: Postfix (<code>|</code> und <code>[</code>), Alias <code>.*.</code> und <code>./.</code>, Alias <code>.+.</code> und <code>.-.</code>, andere benannte Operatoren, Vergleiche, <code>.and.</code>, <code>.or.</code>. Alle Infixe sind links assoziativ. Klammern ändern die Reihenfolge.</p>
+<pre>2 .+. 3 .*. 4        -> 14
+(2 .+. 3) .*. 4      -> 20
+range(5)|length      -> 5</pre>
+
+<h3>Deklarationen und Blöcke</h3>
+<p>Mit <code>do ... end</code> schreibst du einen Block. Die Ausdrücke werden nacheinander ausgewertet, spätere sehen die früheren Deklarationen. Das Ergebnis ist der letzte Ausdruck. <code>do ... end</code> erzeugt eine lokale Closure. Deklarationen außerhalb eines Blocks bleiben in der Sitzung.</p>
+<pre>do
+  a := 2,
+  b := a .*. 5,
+  a .+. b
+end                  -> 12</pre>
+
+<h3>Funktionen</h3>
+<p>Eine Funktion ist ein Wert. Sie kann einer Deklaration zugewiesen, übergeben und zurückgegeben werden. Sie merkt sich die Umgebung, in der sie entstanden ist (Closure).</p>
+<pre>do
+  n := 1,
+  add_n := x -> x .+. n,
+  add_n(41)
+end                  -> 42</pre>
+<p>Rekursion funktioniert, weil die Funktion ihre Umgebung festhält:</p>
+<pre>do fak := n -> if(n .le. 1, 1, n .*. fak(n .-. 1)), fak(5) end   -> 120</pre>
+<p>Gegenseitige Funktionen: Auch eine Deklaration in derselben Liste sieht die späteren.</p>
+<pre>do
+  gerade := n -> if(n .eq. 0, true, ungerade(n .-. 1)),
+  ungerade := n -> if(n .eq. 0, false, gerade(n .-. 1)),
+  gerade(10)
+end                  -> true</pre>
+
+<h3>Listen</h3>
+<p>Listen stehen in eckigen Klammern. Ein Index in eckigen Klammern hinter einem Wert holt ein Element, der Index beginnt bei 0.</p>
+<pre>[10, 20, 30][2]     -> 30
+map(x -> x .*. x, range(5))  -> [0,1,4,9,16]
+filter(x -> x .gt. 5, range(10)) -> [6,7,8,9]
+reduce(plus, range(1, 11), 0)   -> 55</pre>
+<p><strong>Regel:</strong> Beginnt das erste Element einer Liste mit einem <code>"@"</code>-Text, würde der Interpreter sie als Aufruf lesen. fjnice macht daraus automatisch <code>["@list", ...]</code>, sodass die Liste als Daten gilt.</p>
+
+<h3>Pipe</h3>
+<p><code>x|f</code> ist dasselbe wie <code>f(x)</code>. Die Pipe ist praktisch zum Hintereinanderschreiben: <code>range(5)|length</code> ergibt 5. Die Pipe bindet stark, also <code>a .+. b|f</code> ist <code>a .+. f(b)</code>.</p>
+<p>Mit Aufruf und Platz: <code>xs|reduce(plus, _, 0)</code> ist <code>reduce(plus, xs, 0)</code>. Der Platz <code>_</code> markiert, wo der Wert hin soll. Ohne <code>_</code> steht er vorn: <code>x|f(1)</code> ist <code>f(x, 1)</code>.</p>
+
+<h3>Daten</h3>
+<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Studio-Doku ist kein Bestandteil des Sprachkerns. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
+
+<h3>Bedingungen</h3>
+<pre>if(3 .gt. 2, "ja", "nein")   -> "ja"
+and(1, "x", 0, "nie")        -> 0
+or(null, 0, "ersatz")        -> "ersatz"
+not([1] .eq. [1])            -> false</pre>
+<p><code>and</code> und <code>or</code> werten nur so weit aus, wie nötig.</p>
+
+<h3>Quote: Programm als Daten</h3>
+<p><code>quote(e)</code> verhindert die Auswertung. Der Ausdruck bleibt als Daten im JSON-Kern. Praktisch für Werkzeuge, die Programme untersuchen oder erzeugen.</p>
+<pre>quote(1 .+. 2)       -> ["@plus",1,2]</pre>
+
+<h3>Fehler</h3>
+<p><code>try(e, ersatz)</code> fängt einen Fehler ab und liefert den Ersatz. Ohne Ersatz liefert es ein Fehlerobjekt. Schrittlimit und Tiefenlimit lassen sich nicht abfangen.</p>
+<pre>try(["a"][5], "Ersatz")  -> "Ersatz"</pre>
+
+<h3>Formatieren</h3>
+<p>Der Knopf <em>Formatieren</em> bricht den Quelltext um: Listen und <code>do</code>-Blöcke bekommen je eine Zeile pro Element, Aufrufe bleiben in einer Zeile. Ein Index direkt hinter einem Wert bleibt in der Zeile, deshalb steht <code>][2]</code> zusammen. Die Formatierung ändert nur die Schreibweise.</p>
+
+<h3>Doku</h3>
+<p>Die Doku-Spalte kennt jede Funktion. Als eigenständige Studio-Abfrage erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
+
+<h3>Logische Variablen</h3>
+<p>Ein Name aus Großbuchstaben nach dem <code>!</code>, etwa <code>!X</code>, ist eine logische Variable. Die gemeinsame Runtime unterstützt Unifikation und Graphabfragen, etwa <code>run(1, !X, unify(!X, 42))</code>.</p>
+
+<h3>Was fjnice noch nicht kann</h3>
+<ul>
+<li>Objekt-Literale können über <code>core("...")</code> eingebettet werden; Daten kommen auch über das Feld <em>Daten</em>.</li>
+<li>Parameter mit Standardwert gibt es nicht. Schreibe stattdessen einen Block mit einer Deklaration.</li>
+<li>Die vorhandene J-Bibliothek kann über die bisherigen J-Beispiele geladen werden; eigene Adverb-Syntax fehlt.</li>
+</ul>
+
+<h3>Für LLMs</h3>
+<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Studio-Abfrage <code>doku()</code> zeigt das Dokumentationsregister.</p>
+`;
+
+export const niceDocs = {
+  "@quote": { kind: "form", args: "(wert)", returns: "wert unverändert",
+    desc: "Verhindert die Auswertung. Alles darin bleibt Daten, auch Referenzen und Aufrufe.",
+    beispiel: '["@quote", ["@plus", 1, 2]]  -> ["@plus", 1, 2]' },
+  "@function": { kind: "form", args: "(parameter, rumpf)", returns: "Funktion (Closure)",
+    desc: "Erzeugt eine Funktion. Parameter sind eine Liste (Pflicht) oder ein Objekt mit Standardwerten. Der Rumpf wird erst beim Aufruf ausgewertet. Die Funktion merkt sich ihre Umgebung.",
+    beispiel: '["@function", ["@x"], ["@plus", "@x", 1]]' },
+  "@let": { kind: "form", args: "(bindungen, rumpf)", returns: "Wert des Rumpfs",
+    desc: "Lokale Bindungen. Sie werden nacheinander ausgewertet, spätere Bindungen sehen frühere. Der Rumpf sieht die Namen, außerhalb sind sie nicht sichtbar.",
+    beispiel: '["@let", {"@n": 1}, ["@plus", "@n", 1]]  -> 2' },
+  "@letrec": { kind: "form", args: "(bindungen, rumpf)", returns: "Wert des Rumpfs",
+    desc: "Wie @let, aber alle Namen sind schon vor der Auswertung sichtbar. Dadurch sind rekursive und gegenseitige Funktionen möglich.",
+    beispiel: '["@letrec", {"@f": ["@function", ["@n"], ...]}, ["@f", 5]]' },
+  "@if": { kind: "form", args: "(bedingung, dann, [sonst])", returns: "Wert des gewählten Zweigs, sonst null",
+    desc: "Wertet die Bedingung aus und danach nur den gewählten Zweig. Falsch sind false, null, 0, \"\", [] und {}.",
+    beispiel: '["@if", ["@gt", 3, 2], "ja", "nein"]  -> "ja"' },
+  "@and": { kind: "form", args: "(...)", returns: "erster falscher Wert oder letzter Wert",
+    desc: "Auswertung von links mit Kurzschluss. Liefert den entscheidenden Wert, nicht true oder false.",
+    beispiel: '["@and", 1, "x", 0, "nie"]  -> 0' },
+  "@or": { kind: "form", args: "(...)", returns: "erster wahrer Wert oder letzter Wert",
+    desc: "Auswertung von links mit Kurzschluss. Liefert den ersten wahren Wert.",
+    beispiel: '["@or", null, 0, "ersatz"]  -> "ersatz"' },
+  "@try": { kind: "form", args: "(ausdruck, [ersatz])", returns: "Wert, Ersatz oder {error, message}",
+    desc: "Fängt Auswertungsfehler ab. Ohne Ersatz kommt ein Fehlerobjekt zurück. Ressourcenlimits werden nicht abgefangen.",
+    beispiel: '["@try", ["@get", {}, "x"], 0]  -> 0' },
+  "@doku": { kind: "Studio-Abfrage", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
+    desc: "Eigenständige Studio-Abfrage (kein Runtime-Builtin). Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
+    beispiel: '["@doku", "suche", "liste"]' },
+
+  "@plus": { kind: "function", args: "(a, b)", returns: "Summe",
+    desc: "Addiert zwei Zahlen.", beispiel: '["@plus", 1, 2]  -> 3' },
+  "@minus": { kind: "function", args: "(a, b)", returns: "a-b",
+    desc: "Differenz zweier Zahlen; für Negation @negate verwenden.", beispiel: '["@minus", 5, 2]  -> 3' },
+  "@times": { kind: "function", args: "(a, b)", returns: "Produkt",
+    desc: "Multipliziert zwei Zahlen.", beispiel: '["@times", 2, 3]  -> 6' },
+  "@divide": { kind: "function", args: "(a, b)", returns: "Quotient",
+    desc: "Division. Durch null ist ein Fehler.", beispiel: '["@divide", 7, 2]  -> 3.5' },
+  "@eq": { kind: "function", args: "(a, b)", returns: "true oder false",
+    desc: "Strukturelle Gleichheit. true und 1 sind verschieden.", beispiel: '["@eq", [1, 2], [1, 2]]  -> true' },
+  "@lt": { kind: "function", args: "(a, b)", returns: "a < b",
+    desc: "Kleiner als, nur für Zahlen.", beispiel: '["@lt", 1, 2]  -> true' },
+  "@le": { kind: "function", args: "(a, b)", returns: "a <= b",
+    desc: "Kleiner oder gleich, nur für Zahlen.", beispiel: '["@le", 2, 2]  -> true' },
+  "@gt": { kind: "function", args: "(a, b)", returns: "a > b",
+    desc: "Größer als, nur für Zahlen.", beispiel: '["@gt", 1, 2]  -> false' },
+  "@not": { kind: "function", args: "(wert)", returns: "logische Negation",
+    desc: "Nach den Wahrheitsregeln von fjson: 0, \"\", [] und null sind falsch.", beispiel: '["@not", 0]  -> true' },
+  "@list": { kind: "function", args: "(...)", returns: "Liste der Argumente",
+    desc: "Erzeugt ein Array aus den ausgewerteten Argumenten. Nützlich, wenn der erste Wert ein @-String ist.",
+    beispiel: '["@let", {"@x": 5}, ["@list", ["@quote", "@x"], "@x"]]  -> ["@x", 5]' },
+  "@get": { kind: "function", args: "(behälter, schlüssel_oder_index)", returns: "Wert",
+    desc: "Liest einen Schlüssel aus einem Objekt oder einen Index aus einem Array. Fehlt er, ist es ein Fehler.",
+    beispiel: '["@get", {"a": 1}, "a"]  -> 1' },
+  "@length": { kind: "function", args: "(liste_oder_objekt)", returns: "Anzahl",
+    desc: "Anzahl der Einträge eines Arrays oder Objekts.", beispiel: '["@length", [1, 2]]  -> 2' },
+  "@range": { kind: "function", args: "(n) oder (a, b, [schritt])", returns: "Liste",
+    desc: "Ganzzahlen von 0 bis n-1 bzw. von a bis b-1.", beispiel: '["@range", 3]  -> [0, 1, 2]' },
+  "@map": { kind: "function", args: "(funktion, liste)", returns: "Liste der Ergebnisse",
+    desc: "Wendet die Funktion auf jedes Element an.",
+    beispiel: '["@map", ["@function", ["@x"], ["@times", "@x", "@x"]], ["@range", 4]]  -> [0, 1, 4, 9]' },
+  "@filter": { kind: "function", args: "(funktion, liste)", returns: "Liste",
+    desc: "Behält die Elemente, für die die Funktion einen wahren Wert liefert.",
+    beispiel: '["@filter", ["@function", ["@x"], ["@gt", "@x", 5]], ["@range", 8]]  -> [6, 7]' },
+  "@reduce": { kind: "function", args: "(funktion, liste, startwert)", returns: "akkumulierter Wert",
+    desc: "Faltet die Liste mit der Funktion (akkumulator, element). Der Startwert ist erforderlich.",
+    beispiel: '["@reduce", "@plus", ["@range", 1, 5], 0]  -> 10' },
+  "@apply": { kind: "function", args: "(funktion, argumentliste)", returns: "Ergebnis des Aufrufs",
+    desc: "Ruft eine Funktion mit den Werten einer Liste auf. Nützlich, wenn die Argumente berechnet werden.",
+    beispiel: '["@apply", "@plus", [20, 22]]  -> 42' },
+};
+
+// The register also covers the reference runtime's logic, math and graph library.
+for (const [name,args,desc] of [
+  ["negate","(a)","Negiert eine Zahl."], ["abs","(a)","Absolutbetrag."],
+  ["pow","(a,b)","Potenz."], ["min","(a,b)","Minimum."], ["max","(a,b)","Maximum."],
+  ["mod","(a,b)","Ganzzahliger Rest."], ["floor","(a)","Abrunden."], ["ceil","(a)","Aufrunden."],
+  ["trunc","(a)","Abschneiden."], ["round","(a)","Runden."], ["sqrt","(a)","Quadratwurzel."],
+  ["gte","(a,b)","Größer oder gleich."], ["unify","(a,b)","Erzeugt ein Unifikationsziel."],
+  ["choice","(a,b)","Alternative Ziele."], ["conj","(a,b)","Konjunktion von Zielen."],
+  ["run","(limit,abfrage,ziel)","Sucht Lösungen."], ["membero","(liste,element)","Sucht Elemente."],
+  ["patho","(daten,pfad,wert)","Sucht Pfade."], ["matcho","(daten,muster)","Partieller Mustervergleich."],
+  ["neqo","(a,b)","Ungleichheitsziel."], ["ge","(a,b)","Verzögertes Größer-gleich-Ziel."],
+  ["project","(funktion,args,resultat)","Verzögerte Berechnung."], ["graph","(daten,[optionen])","Erstellt eine Graphsicht."],
+  ["edgeo","(quelle,schlüssel,ziel)","Kantenabfrage."], ["nodeo","(graph,id,knoten)","Knotenabfrage."],
+  ["record","(felder)","Erstellt ein Objektmuster."], ["some","(muster)","Existenzmuster."]
+]) niceDocs["@"+name] = {kind:"function",args,returns:"siehe Beschreibung",desc,beispiel:""};
+export function studioDoku(args) {
+  const names = Object.keys(niceDocs).sort();
+  if (!args.length) return names;
+  if (args[0] === "suche") {
+    const terms = args.slice(1).map(x => String(x).toLowerCase());
+    return names.filter(n => terms.some(t => (n+" "+Object.values(niceDocs[n]).join(" ")).toLowerCase().includes(t)));
+  }
+  if (args.length !== 1 || typeof args[0] !== "string") throw new Error("doku: Name oder suche, begriffe");
+  const name = args[0].startsWith("@") ? args[0] : "@"+args[0];
+  if (!Object.hasOwn(niceDocs,name)) throw new Error("Keine Dokumentation für "+name+"; ähnliche Namen: "+names.filter(n=>n.includes(name.slice(0,-1))).join(", "));
+  return {name,...niceDocs[name]};
+}
