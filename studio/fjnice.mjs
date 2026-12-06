@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from the user-provided fjnice Studio parser. No interpreter fork.
+import { parseJson } from '../js/fjson.mjs';
+
 const FN_TOKENS = [
   ["WS", /\s+/y],
   ["ALIAS", /\.[+\-*/]\./y],
@@ -147,13 +149,13 @@ class FnParser {
         }
         this.take("IDENT", "end");
         if (!items.length) return null;
-        return ["@apply", ["@function", [], ["@get", wrapList(items), -1]], []];
+        return ["@apply", ["@function", [], ["@get", wrapList(items), items.length - 1]], []];
       }
       if (val === "core" && this.peek(1)[1] === "(") {
         this.i++; this.take("PUNCT", "(");
         const source = JSON.parse(this.take("STRING")[1]);
         this.take("PUNCT", ")");
-        return JSON.parse(source);
+        return parseJson(source);
       }
       if (val === "true" || val === "false" || val === "null") {
         this.i++;
@@ -236,4 +238,32 @@ export function translateNice(src) {
 }
 
 // Lossless fallback for arbitrary core JSON (including special forms and records).
-export function coreToNice(value) { return "core(" + JSON.stringify(JSON.stringify(value)) + ")"; }
+export function coreToNice(value) {
+  const name = x => typeof x === "string" && /^@[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*$/.test(x);
+  const reserved = x => ["@do","@end","@core","@true","@false","@null"].includes(x);
+  const fallback = v => "core(" + JSON.stringify(JSON.stringify(v)) + ")";
+  const render = v => {
+    if (typeof v === "string" && name(v) && !reserved(v)) return v.slice(1);
+    if (typeof v === "string" && /^![A-Z][A-Za-z0-9_]*$/.test(v)) return v;
+    if (typeof v === "string" && v.startsWith("@")) return fallback(v);
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) {
+      if (v[0] === "@function" && v.length === 3 && Array.isArray(v[1]) &&
+          v[1].length && v[1].every(x => name(x) && !reserved(x))) {
+        const params = v[1].map(x => x.slice(1));
+        return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
+      }
+      if (name(v[0]) && !reserved(v[0])) return v[0].slice(1) + "(" + v.slice(1).map(render).join(", ") + ")";
+      return "[" + v.map(render).join(", ") + "]";
+    }
+    const entries = Object.entries(v);
+    if (entries.length === 1 && name(entries[0][0]) && !reserved(entries[0][0]))
+      return entries[0][0].slice(1) + " := " + render(entries[0][1]);
+    return fallback(v);
+  };
+  const candidate = render(value);
+  try {
+    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return candidate;
+  } catch { /* use exact JSON fallback */ }
+  return fallback(value);
+}
