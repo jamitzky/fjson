@@ -203,6 +203,46 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   .statusbar { gap: .5rem; }
   #binding-info { max-width: 35%; }
 }
+
+/* Studio help and responsive, scrollable mobile workspace */
+.help-panel { position: fixed; z-index: 20; right: 12px; top: 96px; bottom: 36px;
+  width: min(520px, calc(100vw - 24px)); display: flex; flex-direction: column;
+  background: #20242b; color: #dce5ee; border: 1px solid #46505d; border-radius: 6px; padding: 12px; box-shadow: 0 8px 30px #0008; }
+.help-panel[hidden], button[hidden] { display: none; }
+.help-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.help-header button, #help-search, #shell-language { background: #303744; color: #dce5ee; border: 1px solid #46505d; border-radius: 4px; padding: 6px; }
+#help-search { margin: 8px 0; width: 100%; }
+.help-body { overflow: auto; min-height: 0; line-height: 1.5; font-size: .85rem; }
+.help-body details { padding: .5rem; border-bottom: 1px solid #343a46; }
+.help-body summary { cursor: pointer; }
+.help-body pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: #17191e; }
+.help-body code { color: #82c6f4; }
+.help-body table { border-collapse: collapse; width: 100%; }
+.help-body td, .help-body th { border: 1px solid #46505d; padding: .4rem; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  html, body { height: auto; min-height: 100%; min-width: 0; overflow-x: hidden; }
+  .workbench { height: auto; min-height: 100dvh; display: flex; flex-direction: column; }
+  .titlebar { min-height: 44px; height: auto; flex-wrap: wrap; padding: .3rem .5rem; }
+  .menu { flex-wrap: wrap; }
+  .toolbar { flex-wrap: wrap; min-height: 42px; padding: .35rem .5rem; }
+  .title-note, .toolbar-spacer { display: none; }
+  .tabs { min-height: 38px; }
+  .workarea, .top-pane, .lower-pane { display: flex; flex-direction: column; overflow: visible; }
+  .workarea { flex: 1; }
+  .editor-pane { min-height: 320px; height: 54dvh; }
+  .data-pane { min-height: 180px; height: 32dvh; }
+  .shell-pane { min-height: 160px; height: 24dvh; }
+  .output-pane { min-height: 240px; height: 42dvh; }
+  .splitter, .column-splitter { display: none; }
+  .statusbar { min-height: 26px; flex-wrap: wrap; padding: .3rem .5rem; }
+  .help-panel { top: 10px; bottom: 10px; right: 8px; width: calc(100vw - 16px); }
+  .menu-popup { max-width: calc(100vw - 20px); }
+  .editor-wrap textarea, .editor-wrap .highlight { font-size: 16px; padding: .65rem; }
+}
+
+/* More toolbar actions may wrap on medium desktop windows, too. */
+@media (min-width: 801px) { .workbench { grid-template-rows: 42px auto 38px minmax(0,1fr) 26px; } .toolbar { min-height: 46px; flex-wrap: wrap; padding-block: .25rem; } }
+@media (max-width: 800px) { .menu-popup { position: fixed; top: 100px; left: 8px; right: 8px; width: auto; max-width: none; } }
 </style>
   
 </head>
@@ -220,7 +260,10 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 
     <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
       <button id="run" class="run-button" type="button" title="Code links mit den Daten rechts ausführen (Strg/⌘+Enter)">▶ Code ausführen</button>
-      <button id="convert-code" type="button" title="In die jeweils andere Syntax übersetzen (neuer Tab)">⇄ Syntax</button>
+      <button id="format-code" type="button" title="Aktiven Quelltext formatieren">Formatieren</button>
+      <button id="to-nice" type="button" title="FJSON in neuem fjnice-Tab übersetzen">FJSON → fjnice</button>
+      <button id="to-fjson" type="button" title="fjnice in neuem FJSON-Tab übersetzen">fjnice → FJSON</button>
+      <button id="convert-code" type="button" hidden>⇄ Syntax</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button id="open" type="button">Datei öffnen</button>
       <button id="save" type="button" title="Aktiven Tab speichern (Strg/⌘+S)">Speichern</button>
@@ -241,6 +284,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
           aria-controls="tutorial-menu-content">Tutorial ▾</button>
         <div id="tutorial-menu-content" class="menu-popup" hidden></div>
       </div>
+      <button id="docs-open" type="button">Doku</button>
+      <button id="handbook-open" type="button">Handbuch</button>
       <span class="toolbar-spacer"></span>
       <button id="reset" type="button" title="Interpreter-Sitzung zurücksetzen">Sitzung zurücksetzen</button>
     </div>
@@ -258,6 +303,11 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
       </div>
     </aside>
 
+    <aside id="help-panel" class="help-panel" aria-label="Dokumentation" hidden>
+      <div class="help-header"><strong>FJSON · fjnice Dokumentation</strong><button id="help-close" type="button" aria-label="Dokumentation schließen">×</button></div>
+      <input id="help-search" type="search" placeholder="Funktionen suchen, z. B. map oder Liste">
+      <article id="help-body" class="help-body"></article>
+    </aside>
     <div id="tabs" class="tabs" role="tablist" aria-label="Offene Dateien"></div>
 
     <main id="workarea" class="workarea">
@@ -1719,9 +1769,9 @@ const FN_TOKENS = [
   ["ARROW", /->/y],
   ["PUNCT", /[\[\](),|]/y],
 ];
-const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "div" };
+const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "divide" };
 const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
-const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, ge: 4, plus: 10, minus: 10, times: 20, div: 20})[name] ?? NAMED_BP;
+const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, gte: 4, plus: 10, minus: 10, times: 20, div: 20, divide: 20})[name] ?? NAMED_BP;
 
 class NiceParseError extends Error { constructor(message) { super(message); this.name = "NiceParseError"; } }
 
@@ -1958,6 +2008,10 @@ function coreToNice(value) {
         const params = v[1].map(x => x.slice(1));
         return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
       }
+      if (v.length === 3 && ["@plus","@minus","@times","@divide","@eq","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
+        const op = ({"@plus":".+.","@minus":".-.","@times":".*.","@divide":"./."})[v[0]] ?? "." + v[0].slice(1) + ".";
+        return "(" + render(v[1]) + " " + op + " " + render(v[2]) + ")";
+      }
       if (name(v[0]) && !reserved(v[0])) return v[0].slice(1) + "(" + v.slice(1).map(render).join(", ") + ")";
       return "[" + v.map(render).join(", ") + "]";
     }
@@ -1968,9 +2022,349 @@ function coreToNice(value) {
   };
   const candidate = render(value);
   try {
-    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return candidate;
+    if (JSON.stringify(translateNice(candidate)) === JSON.stringify(value)) return formatNice(candidate);
   } catch { /* use exact JSON fallback */ }
   return fallback(value);
+}
+
+/** Pretty-print JSON from tokens, preserving member order and literal spelling. */
+function formatFjson(source) {
+  parseJson(source);
+  const tokens = source.match(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g) ?? [];
+  let i = 0;
+  const parse = () => {
+    const t = tokens[i++];
+    if (t !== "[" && t !== "{") return {atom:t};
+    const end = t === "[" ? "]" : "}";
+    const parts = [];
+    while (tokens[i] !== end) {
+      let key = null;
+      if (t === "{") { key = tokens[i++]; i++; }
+      parts.push({key, value:parse()});
+      if (tokens[i] === ",") i++;
+    }
+    i++;
+    return {open:t,end,parts};
+  };
+  const emit = (node,d) => {
+    if ("atom" in node) return node.atom;
+    if (!node.parts.length) return node.open+node.end;
+    const pad = "  ".repeat(d), child = pad+"  ";
+    const leaf = x => "atom" in x.value;
+    const renderPart = x => (x.key === null ? "" : x.key+": ")+emit(x.value,d+1);
+    if (node.open==="[" && node.parts.every(leaf)) return "["+node.parts.map(renderPart).join(", ")+"]";
+    // Keep an array's initial scalar arguments on its opening line, and put
+    // each nested array/record on its own indented line.
+    let first=0;
+    if(node.open==="[") while(first<node.parts.length && leaf(node.parts[first])) first++;
+    const head=node.open+node.parts.slice(0,first).map(renderPart).join(", ")+(first?",":"");
+    return head+"\n"+node.parts.slice(first).map(x=>child+renderPart(x)).join(",\n")+"\n"+pad+node.end;
+  };
+  return emit(parse(),0);
+}
+
+/** Token-based formatting preserves the source language, including pipe sugar. */
+function formatNice(source) {
+  const before=JSON.stringify(translateNice(source));
+  const ts=fnTokenize(source).slice(0,-1), stack=[];
+  let out="", depth=0, line=true, prev=null;
+  const newline=()=>{if(!line){out+="\n";line=true;}};
+  const put=t=>{
+    const v=t[1], p=prev?.[1];
+    if(line){out+="  ".repeat(depth);line=false;}
+    else if(prev && !["(","[","|"].includes(p) && ![")","]",",","|"].includes(v)
+      && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
+    out+=v;prev=t;
+  };
+  for(let i=0;i<ts.length;i++){
+    const t=ts[i],v=t[1], p=prev?.[1];
+    if((t[0]==="PUNCT"&&v==="[") || (t[0]==="IDENT"&&v==="do")){
+      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")"].includes(p));
+      const empty=ts[i+1]?.[1]===(v==="["?"]":"end");
+      put(t);stack.push({block:!index&&!empty});
+      if(!index&&!empty){depth++;newline();}
+    }else if((t[0]==="PUNCT"&&v==="]") || (t[0]==="IDENT"&&v==="end")){
+      if(stack.pop()?.block){depth--;newline();}
+      put(t);
+    }else if(t[0]==="PUNCT"&&v==="("){put(t);stack.push({block:false});}
+    else if(t[0]==="PUNCT"&&v===")"){stack.pop();put(t);}
+    else if(t[0]==="PUNCT"&&v===","){put(t);if(stack.at(-1)?.block)newline();}
+    else put(t);
+  }
+  if(JSON.stringify(translateNice(out))!==before) throw new NiceParseError("Formatierung würde den Ausdruck ändern");
+  return out;
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// From the supplied Claude Studio, adapted to the reference runtime.
+const niceExamples = [
+  { title: "Grundlagen", items: [
+    { name: "Zahl", code: "42" },
+    { name: "Addieren", code: "1 .+. 2" },
+    { name: "Verschachteln", code: "(1 .+. 2) .*. (10 .-. 4)" },
+    { name: "Division", code: "7 ./. 2" },
+    { name: "Vorrang", code: "2 .+. 3 .*. 4" },
+    { name: "Liste als Daten", code: "[1, 1 .+. 1, 3]" },
+    { name: "Benannter Infix", code: "3 .plus. 4" },
+  ] },
+  { title: "Bindungen", items: [
+    { name: "Deklaration", code: "do\n  x := 41,\n  answer := x .+. 1,\n  answer\nend" },
+    { name: "do ... end (let)", code: "do\n  a := 2,\n  b := a .*. 5,\n  a .+. b\nend" },
+    { name: "Fakultät", code: "do\n  fak := n -> if(n .le. 1, 1, n .*. fak(n .-. 1)),\n  fak(5)\nend" },
+    { name: "Gegenseitige Funktionen", code: "do\n  gerade := n -> if(n .eq. 0, true, ungerade(n .-. 1)),\n  ungerade := n -> if(n .eq. 0, false, gerade(n .-. 1)),\n  gerade(10)\nend" },
+    { name: "Logische Variable", code: "!X" },
+  ] },
+  { title: "Funktionen", items: [
+    { name: "Funktion", code: "do\n  inc := x -> x .+. 1,\n  inc(41)\nend" },
+    { name: "Mehrere Parameter", code: "do\n  add := (a, b) -> a .+. b,\n  add(20, 22)\nend" },
+    { name: "Closure", code: "do\n  n := 1,\n  add_n := x -> x .+. n,\n  add_n(41)\nend" },
+    { name: "Höhere Ordnung", code: "do\n  twice := (f, x) -> f(f(x)),\n  twice(y -> y .*. 3, 2)\nend" },
+    { name: "apply", code: "apply(plus, [20, 22])" },
+  ] },
+  { title: "Listen", items: [
+    { name: "map: Quadrate", code: "map(x -> x .*. x, range(5))" },
+    { name: "filter", code: "filter(x -> x .gt. 5, range(10))" },
+    { name: "reduce: Summe 1..10", code: "reduce(plus, range(1, 11), 0)" },
+    { name: "reduce mit Startwert", code: "reduce((acc, x) -> acc .+. x .*. x, range(4), 0)" },
+    { name: "Länge und Index", code: "[length(range(7)), [\"a\", \"b\", \"c\"][1]]" },
+    { name: "Letztes Element", code: "[10, 20, 30][2]" },
+    { name: "Pipe", code: "range(5)|length" },
+  ] },
+  { title: "Daten (data)", items: [
+    { name: "Einzelwert lesen", code: "data[\"answer\"]", data: "{\"answer\":42}" },
+    { name: "Namen aus Liste", code: "map(p -> p[\"name\"], data[\"people\"])", data: "{\"people\":[{\"name\":\"Ada\"},{\"name\":\"Alan\"}]}" },
+    { name: "Daten zählen", code: "length(data[\"people\"])", data: "{\"people\":[{\"name\":\"Ada\"},{\"name\":\"Alan\"}]}" },
+  ] },
+  { title: "Bedingungen", items: [
+    { name: "if", code: "if(3 .gt. 2, \"ja\", \"nein\")" },
+    { name: "and: Kurzschluss", code: "and(1, \"x\", 0, \"nie\")" },
+    { name: "or: erster Treffer", code: "or(null, 0, \"ersatz\")" },
+    { name: "not", code: "not([1] .eq. [1])" },
+  ] },
+  { title: "Quote", items: [
+    { name: "Programm als Daten", code: "quote(1 .+. 2)" },
+    { name: "Referenz als Daten", code: "[x := 5, list(quote(x), x)]" },
+  ] },
+  { title: "Fehler", items: [
+    { name: "try mit Ersatz", code: "try([\"a\"][5], \"Ersatz\")" },
+    { name: "try ohne Ersatz", code: "try(unbekannt .+. 1)" },
+    { name: "Unbekannter Name", code: "unbekannt .+. 1" },
+    { name: "Falsche Argumentzahl", code: "not(1, 2)" },
+    { name: "Division durch null", code: "1 ./. 0" },
+  ] },
+  { title: "Großes Beispiel", items: [
+    { name: "Auswertung", code: "do\n  quadrat := n -> n .*. n,\n  summe := xs -> xs|reduce(plus, _, 0),\n  mittel := xs -> summe(xs) ./. length(xs),\n  punkte := p -> p[\"punkte\"],\n  alle := data[\"people\"]|map(punkte, _),\n  gesamt := data[\"people\"]|map(punkte, _)|map(summe, _),\n  namen := data[\"people\"]|map(p -> p[\"name\"], _),\n  erwachsen := filter(p -> not(p[\"alter\"] .lt. 40), data[\"people\"]),\n  bericht := data[\"people\"]|map(p -> [p[\"name\"], summe(p[\"punkte\"]), mittel(p[\"punkte\"])], _),\n  quadrate := range(1, 6)|map(quadrat, _),\n  anzahl := quadrate|length,\n  fehler := try(data[\"fehlt\"][\"x\"], \"kein Wert\"),\n  haupt := if(length(erwachsen) .gt. 0 .and. anzahl .eq. 5, \"ok\", \"nein\"),\n  [namen, gesamt, bericht, quadrate, anzahl, fehler, haupt, quote(summe(range(3)))]\nend", data: "{\"people\": [{\"name\": \"Ada\", \"alter\": 36, \"punkte\": [3, 5, 8]}, {\"name\": \"Alan\", \"alter\": 41, \"punkte\": [7, 2]}]}" },
+  ] },
+  { title: "Doku", items: [
+    { name: "Alle Namen", code: "doku()" },
+    { name: "Suche: liste", code: "doku(\"suche\", \"liste\")" },
+    { name: "Beschreibung: map", code: "doku(\"map\")" },
+    { name: "Tippfehler: mapp", code: "doku(\"mapp\")" },
+  ] },
+];
+
+const niceHandbook = `
+<h3>Was ist fjnice?</h3>
+<p>fjnice ist die lesbare Schreibweise für fjson. Ein fjnice-Programm wird vor der Auswertung in den JSON-Kern übersetzt. Der Kern ist die eigentliche Sprache: Was du unter <em>fjnice → FJSON</em> siehst, führt der Interpreter aus. fjnice ändert nichts an der Bedeutung, nur an der Schreibweise.</p>
+
+<h3>Erste Schritte</h3>
+<p>Rechnen: <code>1 .+. 2</code> ergibt 3. Mit <code>.+.</code>, <code>.-.</code>, <code>.*.</code> und <code>./.</code> rechnest du. Der Punkt-Operator bindet stark: <code>2 .+. 3 .*. 4</code> ergibt 14.</p>
+<p>Jedes Programm ist ein Ausdruck. Der Wert des Programms ist das Ergebnis. Das Feld <em>Daten</em> ist JSON und steht im Programm als <code>data</code> bereit.</p>
+
+<h3>Syntax-Übersicht</h3>
+<table>
+<tr><th>Schreibweise</th><th>Bedeutung</th><th>JSON-Kern</th></tr>
+<tr><td><code>x := e</code></td><td>Deklaration</td><td><code>{"@x": e}</code></td></tr>
+<tr><td><code>x -> e</code></td><td>Funktion mit einem Parameter</td><td><code>["@function", ["@x"], e]</code></td></tr>
+<tr><td><code>(a, b) -> e</code></td><td>Funktion mit mehreren Parametern</td><td><code>["@function", ["@a", "@b"], e]</code></td></tr>
+<tr><td><code>f(a, b)</code></td><td>Aufruf</td><td><code>["@f", a, b]</code></td></tr>
+<tr><td><code>a .name. b</code></td><td>benannte Infix-Form</td><td><code>["@name", a, b]</code></td></tr>
+<tr><td><code>a .+. b</code></td><td>Alias für plus (ebenso <code>.-.</code> minus, <code>.*.</code> times, <code>./.</code> div)</td><td><code>["@plus", a, b]</code></td></tr>
+<tr><td><code>x|f</code></td><td>Postfix, bedeutet <code>f(x)</code></td><td><code>["@f", x]</code></td></tr>
+<tr><td><code>e[i]</code></td><td>Index ab 0 (keine negativen Indizes)</td><td><code>["@get", e, i]</code></td></tr>
+<tr><td><code>[a, b, c]</code></td><td>Liste</td><td>Liste oder <code>["@list", ...]</code></td></tr>
+<tr><td><code>do a, b end</code></td><td>Block: der letzte Wert ist das Ergebnis</td><td>lokale parameterlose Closure</td></tr>
+<tr><td><code>!X</code></td><td>logische Variable</td><td><code>"!X"</code></td></tr>
+<tr><td><code>"text", 42, true, null</code></td><td>Literale</td><td>unverändert</td></tr>
+</table>
+
+<h3>Rangfolge</h3>
+<p>Stark nach schwach: Postfix (<code>|</code> und <code>[</code>), Alias <code>.*.</code> und <code>./.</code>, Alias <code>.+.</code> und <code>.-.</code>, andere benannte Operatoren, Vergleiche, <code>.and.</code>, <code>.or.</code>. Alle Infixe sind links assoziativ. Klammern ändern die Reihenfolge.</p>
+<pre>2 .+. 3 .*. 4        -> 14
+(2 .+. 3) .*. 4      -> 20
+range(5)|length      -> 5</pre>
+
+<h3>Deklarationen und Blöcke</h3>
+<p>Mit <code>do ... end</code> schreibst du einen Block. Die Ausdrücke werden nacheinander ausgewertet, spätere sehen die früheren Deklarationen. Das Ergebnis ist der letzte Ausdruck. <code>do ... end</code> erzeugt eine lokale Closure. Deklarationen außerhalb eines Blocks bleiben in der Sitzung.</p>
+<pre>do
+  a := 2,
+  b := a .*. 5,
+  a .+. b
+end                  -> 12</pre>
+
+<h3>Funktionen</h3>
+<p>Eine Funktion ist ein Wert. Sie kann einer Deklaration zugewiesen, übergeben und zurückgegeben werden. Sie merkt sich die Umgebung, in der sie entstanden ist (Closure).</p>
+<pre>do
+  n := 1,
+  add_n := x -> x .+. n,
+  add_n(41)
+end                  -> 42</pre>
+<p>Rekursion funktioniert, weil die Funktion ihre Umgebung festhält:</p>
+<pre>do fak := n -> if(n .le. 1, 1, n .*. fak(n .-. 1)), fak(5) end   -> 120</pre>
+<p>Gegenseitige Funktionen: Auch eine Deklaration in derselben Liste sieht die späteren.</p>
+<pre>do
+  gerade := n -> if(n .eq. 0, true, ungerade(n .-. 1)),
+  ungerade := n -> if(n .eq. 0, false, gerade(n .-. 1)),
+  gerade(10)
+end                  -> true</pre>
+
+<h3>Listen</h3>
+<p>Listen stehen in eckigen Klammern. Ein Index in eckigen Klammern hinter einem Wert holt ein Element, der Index beginnt bei 0.</p>
+<pre>[10, 20, 30][2]     -> 30
+map(x -> x .*. x, range(5))  -> [0,1,4,9,16]
+filter(x -> x .gt. 5, range(10)) -> [6,7,8,9]
+reduce(plus, range(1, 11), 0)   -> 55</pre>
+<p><strong>Regel:</strong> Beginnt das erste Element einer Liste mit einem <code>"@"</code>-Text, würde der Interpreter sie als Aufruf lesen. fjnice macht daraus automatisch <code>["@list", ...]</code>, sodass die Liste als Daten gilt.</p>
+
+<h3>Pipe</h3>
+<p><code>x|f</code> ist dasselbe wie <code>f(x)</code>. Die Pipe ist praktisch zum Hintereinanderschreiben: <code>range(5)|length</code> ergibt 5. Die Pipe bindet stark, also <code>a .+. b|f</code> ist <code>a .+. f(b)</code>.</p>
+<p>Mit Aufruf und Platz: <code>xs|reduce(plus, _, 0)</code> ist <code>reduce(plus, xs, 0)</code>. Der Platz <code>_</code> markiert, wo der Wert hin soll. Ohne <code>_</code> steht er vorn: <code>x|f(1)</code> ist <code>f(x, 1)</code>.</p>
+
+<h3>Daten</h3>
+<p>Mit <code>data</code> liest du die Daten aus dem Feld. Die Studio-Doku ist kein Bestandteil des Sprachkerns. Einzelne Werte holst du mit einem Schlüssel: <code>data["answer"]</code> ergibt 42. Namen aus einer Liste: <code>map(p -> p["name"], data["people"])</code>.</p>
+
+<h3>Bedingungen</h3>
+<pre>if(3 .gt. 2, "ja", "nein")   -> "ja"
+and(1, "x", 0, "nie")        -> 0
+or(null, 0, "ersatz")        -> "ersatz"
+not([1] .eq. [1])            -> false</pre>
+<p><code>and</code> und <code>or</code> werten nur so weit aus, wie nötig.</p>
+
+<h3>Quote: Programm als Daten</h3>
+<p><code>quote(e)</code> verhindert die Auswertung. Der Ausdruck bleibt als Daten im JSON-Kern. Praktisch für Werkzeuge, die Programme untersuchen oder erzeugen.</p>
+<pre>quote(1 .+. 2)       -> ["@plus",1,2]</pre>
+
+<h3>Fehler</h3>
+<p><code>try(e, ersatz)</code> fängt einen Fehler ab und liefert den Ersatz. Ohne Ersatz liefert es ein Fehlerobjekt. Schrittlimit und Tiefenlimit lassen sich nicht abfangen.</p>
+<pre>try(["a"][5], "Ersatz")  -> "Ersatz"</pre>
+
+<h3>Formatieren</h3>
+<p>Der Knopf <em>Formatieren</em> bricht den Quelltext um: Listen und <code>do</code>-Blöcke bekommen je eine Zeile pro Element, Aufrufe bleiben in einer Zeile. Ein Index direkt hinter einem Wert bleibt in der Zeile, deshalb steht <code>][2]</code> zusammen. Die Formatierung ändert nur die Schreibweise.</p>
+
+<h3>Doku</h3>
+<p>Die Doku-Spalte kennt jede Funktion. Als eigenständige Studio-Abfrage erreichst du sie mit <code>doku()</code>, <code>doku("map")</code> oder <code>doku("suche", "liste")</code>. Die Beispiele in der Doku-Spalte zeigen den JSON-Kern, weil dort die genaue Form zählt.</p>
+
+<h3>Logische Variablen</h3>
+<p>Ein Name aus Großbuchstaben nach dem <code>!</code>, etwa <code>!X</code>, ist eine logische Variable. Die gemeinsame Runtime unterstützt Unifikation und Graphabfragen, etwa <code>run(1, !X, unify(!X, 42))</code>.</p>
+
+<h3>Was fjnice noch nicht kann</h3>
+<ul>
+<li>Objekt-Literale können über <code>core("...")</code> eingebettet werden; Daten kommen auch über das Feld <em>Daten</em>.</li>
+<li>Parameter mit Standardwert gibt es nicht. Schreibe stattdessen einen Block mit einer Deklaration.</li>
+<li>Die vorhandene J-Bibliothek kann über die bisherigen J-Beispiele geladen werden; eigene Adverb-Syntax fehlt.</li>
+</ul>
+
+<h3>Für LLMs</h3>
+<p>Ein LLM darf fjnice schreiben. Der Agent übersetzt die Antwort mit dem Übersetzer und prüft, ob ein gültiger JSON-Kern entsteht. Die Auswertung läuft mit Schritt- und Tiefenlimit. Die Studio-Abfrage <code>doku()</code> zeigt das Dokumentationsregister.</p>
+`;
+
+const niceDocs = {
+  "@quote": { kind: "form", args: "(wert)", returns: "wert unverändert",
+    desc: "Verhindert die Auswertung. Alles darin bleibt Daten, auch Referenzen und Aufrufe.",
+    beispiel: '["@quote", ["@plus", 1, 2]]  -> ["@plus", 1, 2]' },
+  "@function": { kind: "form", args: "(parameter, rumpf)", returns: "Funktion (Closure)",
+    desc: "Erzeugt eine Funktion. Parameter sind eine Liste (Pflicht) oder ein Objekt mit Standardwerten. Der Rumpf wird erst beim Aufruf ausgewertet. Die Funktion merkt sich ihre Umgebung.",
+    beispiel: '["@function", ["@x"], ["@plus", "@x", 1]]' },
+  "@let": { kind: "form", args: "(bindungen, rumpf)", returns: "Wert des Rumpfs",
+    desc: "Lokale Bindungen. Sie werden nacheinander ausgewertet, spätere Bindungen sehen frühere. Der Rumpf sieht die Namen, außerhalb sind sie nicht sichtbar.",
+    beispiel: '["@let", {"@n": 1}, ["@plus", "@n", 1]]  -> 2' },
+  "@letrec": { kind: "form", args: "(bindungen, rumpf)", returns: "Wert des Rumpfs",
+    desc: "Wie @let, aber alle Namen sind schon vor der Auswertung sichtbar. Dadurch sind rekursive und gegenseitige Funktionen möglich.",
+    beispiel: '["@letrec", {"@f": ["@function", ["@n"], ...]}, ["@f", 5]]' },
+  "@if": { kind: "form", args: "(bedingung, dann, [sonst])", returns: "Wert des gewählten Zweigs, sonst null",
+    desc: "Wertet die Bedingung aus und danach nur den gewählten Zweig. Falsch sind false, null, 0, \"\", [] und {}.",
+    beispiel: '["@if", ["@gt", 3, 2], "ja", "nein"]  -> "ja"' },
+  "@and": { kind: "form", args: "(...)", returns: "erster falscher Wert oder letzter Wert",
+    desc: "Auswertung von links mit Kurzschluss. Liefert den entscheidenden Wert, nicht true oder false.",
+    beispiel: '["@and", 1, "x", 0, "nie"]  -> 0' },
+  "@or": { kind: "form", args: "(...)", returns: "erster wahrer Wert oder letzter Wert",
+    desc: "Auswertung von links mit Kurzschluss. Liefert den ersten wahren Wert.",
+    beispiel: '["@or", null, 0, "ersatz"]  -> "ersatz"' },
+  "@try": { kind: "form", args: "(ausdruck, [ersatz])", returns: "Wert, Ersatz oder {error, message}",
+    desc: "Fängt Auswertungsfehler ab. Ohne Ersatz kommt ein Fehlerobjekt zurück. Ressourcenlimits werden nicht abgefangen.",
+    beispiel: '["@try", ["@get", {}, "x"], 0]  -> 0' },
+  "@doku": { kind: "Studio-Abfrage", args: "([name] oder suche, begriff, ...)", returns: "Liste, Beschreibung oder Suchtreffer",
+    desc: "Eigenständige Studio-Abfrage (kein Runtime-Builtin). Beschreibt Namen für das Modell oder den Menschen. Ohne Argument: alle Namen. Mit Namen: Beschreibung. Mit suche: Treffer in Namen und Beschreibungen.",
+    beispiel: '["@doku", "suche", "liste"]' },
+
+  "@plus": { kind: "function", args: "(a, b)", returns: "Summe",
+    desc: "Addiert zwei Zahlen.", beispiel: '["@plus", 1, 2]  -> 3' },
+  "@minus": { kind: "function", args: "(a, b)", returns: "a-b",
+    desc: "Differenz zweier Zahlen; für Negation @negate verwenden.", beispiel: '["@minus", 5, 2]  -> 3' },
+  "@times": { kind: "function", args: "(a, b)", returns: "Produkt",
+    desc: "Multipliziert zwei Zahlen.", beispiel: '["@times", 2, 3]  -> 6' },
+  "@divide": { kind: "function", args: "(a, b)", returns: "Quotient",
+    desc: "Division. Durch null ist ein Fehler.", beispiel: '["@divide", 7, 2]  -> 3.5' },
+  "@eq": { kind: "function", args: "(a, b)", returns: "true oder false",
+    desc: "Strukturelle Gleichheit. true und 1 sind verschieden.", beispiel: '["@eq", [1, 2], [1, 2]]  -> true' },
+  "@lt": { kind: "function", args: "(a, b)", returns: "a < b",
+    desc: "Kleiner als, nur für Zahlen.", beispiel: '["@lt", 1, 2]  -> true' },
+  "@le": { kind: "function", args: "(a, b)", returns: "a <= b",
+    desc: "Kleiner oder gleich, nur für Zahlen.", beispiel: '["@le", 2, 2]  -> true' },
+  "@gt": { kind: "function", args: "(a, b)", returns: "a > b",
+    desc: "Größer als, nur für Zahlen.", beispiel: '["@gt", 1, 2]  -> false' },
+  "@not": { kind: "function", args: "(wert)", returns: "logische Negation",
+    desc: "Nach den Wahrheitsregeln von fjson: 0, \"\", [] und null sind falsch.", beispiel: '["@not", 0]  -> true' },
+  "@list": { kind: "function", args: "(...)", returns: "Liste der Argumente",
+    desc: "Erzeugt ein Array aus den ausgewerteten Argumenten. Nützlich, wenn der erste Wert ein @-String ist.",
+    beispiel: '["@let", {"@x": 5}, ["@list", ["@quote", "@x"], "@x"]]  -> ["@x", 5]' },
+  "@get": { kind: "function", args: "(behälter, schlüssel_oder_index)", returns: "Wert",
+    desc: "Liest einen Schlüssel aus einem Objekt oder einen Index aus einem Array. Fehlt er, ist es ein Fehler.",
+    beispiel: '["@get", {"a": 1}, "a"]  -> 1' },
+  "@length": { kind: "function", args: "(liste_oder_objekt)", returns: "Anzahl",
+    desc: "Anzahl der Einträge eines Arrays oder Objekts.", beispiel: '["@length", [1, 2]]  -> 2' },
+  "@range": { kind: "function", args: "(n) oder (a, b, [schritt])", returns: "Liste",
+    desc: "Ganzzahlen von 0 bis n-1 bzw. von a bis b-1.", beispiel: '["@range", 3]  -> [0, 1, 2]' },
+  "@map": { kind: "function", args: "(funktion, liste)", returns: "Liste der Ergebnisse",
+    desc: "Wendet die Funktion auf jedes Element an.",
+    beispiel: '["@map", ["@function", ["@x"], ["@times", "@x", "@x"]], ["@range", 4]]  -> [0, 1, 4, 9]' },
+  "@filter": { kind: "function", args: "(funktion, liste)", returns: "Liste",
+    desc: "Behält die Elemente, für die die Funktion einen wahren Wert liefert.",
+    beispiel: '["@filter", ["@function", ["@x"], ["@gt", "@x", 5]], ["@range", 8]]  -> [6, 7]' },
+  "@reduce": { kind: "function", args: "(funktion, liste, startwert)", returns: "akkumulierter Wert",
+    desc: "Faltet die Liste mit der Funktion (akkumulator, element). Der Startwert ist erforderlich.",
+    beispiel: '["@reduce", "@plus", ["@range", 1, 5], 0]  -> 10' },
+  "@apply": { kind: "function", args: "(funktion, argumentliste)", returns: "Ergebnis des Aufrufs",
+    desc: "Ruft eine Funktion mit den Werten einer Liste auf. Nützlich, wenn die Argumente berechnet werden.",
+    beispiel: '["@apply", "@plus", [20, 22]]  -> 42' },
+};
+
+// The register also covers the reference runtime's logic, math and graph library.
+for (const [name,args,desc] of [
+  ["negate","(a)","Negiert eine Zahl."], ["abs","(a)","Absolutbetrag."],
+  ["pow","(a,b)","Potenz."], ["min","(a,b)","Minimum."], ["max","(a,b)","Maximum."],
+  ["mod","(a,b)","Ganzzahliger Rest."], ["floor","(a)","Abrunden."], ["ceil","(a)","Aufrunden."],
+  ["trunc","(a)","Abschneiden."], ["round","(a)","Runden."], ["sqrt","(a)","Quadratwurzel."],
+  ["gte","(a,b)","Größer oder gleich."], ["unify","(a,b)","Erzeugt ein Unifikationsziel."],
+  ["choice","(a,b)","Alternative Ziele."], ["conj","(a,b)","Konjunktion von Zielen."],
+  ["run","(limit,abfrage,ziel)","Sucht Lösungen."], ["membero","(liste,element)","Sucht Elemente."],
+  ["patho","(daten,pfad,wert)","Sucht Pfade."], ["matcho","(daten,muster)","Partieller Mustervergleich."],
+  ["neqo","(a,b)","Ungleichheitsziel."], ["ge","(a,b)","Verzögertes Größer-gleich-Ziel."],
+  ["project","(funktion,args,resultat)","Verzögerte Berechnung."], ["graph","(daten,[optionen])","Erstellt eine Graphsicht."],
+  ["edgeo","(quelle,schlüssel,ziel)","Kantenabfrage."], ["nodeo","(graph,id,knoten)","Knotenabfrage."],
+  ["record","(felder)","Erstellt ein Objektmuster."], ["some","(muster)","Existenzmuster."]
+]) niceDocs["@"+name] = {kind:"function",args,returns:"siehe Beschreibung",desc,beispiel:""};
+function studioDoku(args) {
+  const names = Object.keys(niceDocs).sort();
+  if (!args.length) return names;
+  if (args[0] === "suche") {
+    const terms = args.slice(1).map(x => String(x).toLowerCase());
+    return names.filter(n => terms.some(t => (n+" "+Object.values(niceDocs[n]).join(" ")).toLowerCase().includes(t)));
+  }
+  if (args.length !== 1 || typeof args[0] !== "string") throw new Error("doku: Name oder suche, begriffe");
+  const name = args[0].startsWith("@") ? args[0] : "@"+args[0];
+  if (!Object.hasOwn(niceDocs,name)) throw new Error("Keine Dokumentation für "+name+"; ähnliche Namen: "+names.filter(n=>n.includes(name.slice(0,-1))).join(", "));
+  return {name,...niceDocs[name]};
 }
 
 
@@ -2292,15 +2686,22 @@ function appendOutput(tab, result, failed) {
   output.scrollTop = output.scrollHeight;
 }
 
+function evaluateStudio(source, language) {
+  const expr = language === 'nice' ? translateNice(source) : parseJson(source);
+  // Documentation is a top-level IDE command, not a second language builtin.
+  if (Array.isArray(expr) && expr[0] === '@doku') {
+    const args = expr.slice(1).map(x => Array.isArray(x) && x[0] === '@quote' ? x[1] : x);
+    return studioDoku(args);
+  }
+  return language === 'nice' ? interpreter.run(JSON.stringify(expr)) : interpreter.run(source);
+}
 function runActive() {
   if (!selectedCode) return;
   try {
     if (selectedCode.module === 'j' && !moduleLoader.loaded.has('j'))
       moduleLoader.load('["@import","j"]');
     bindDataTabs();
-    const result = selectedCode.language === 'nice'
-      ? interpreter.run(JSON.stringify(translateNice(selectedCode.content)))
-      : interpreter.run(selectedCode.content);
+    const result = evaluateStudio(selectedCode.content, selectedCode.language);
     appendOutput(selectedCode, format(result), false);
     setStatus(selectedCode.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -2314,8 +2715,7 @@ function runShell() {
   const shell = { label: 'Shell', binding: null };
   try {
     bindDataTabs();
-    const result = interpreter.run(byId('shell-language')?.value === 'nice'
-      ? JSON.stringify(translateNice(shellSource.value)) : shellSource.value);
+    const result = evaluateStudio(shellSource.value, byId('shell-language').value);
     appendOutput(shell, format(result), false);
     setStatus('Shell ausgeführt · ' + interpreter.steps + ' Schritte');
   } catch (error) {
@@ -2475,11 +2875,12 @@ columnSplitter.addEventListener('keydown', event => {
 byId('new-code').addEventListener('click', () => addTab('code'));
 byId('new-nice').addEventListener('click', () => addTab('code', false, 'nice'));
 byId('shell-language').addEventListener('change', updateShell);
-byId('convert-code').addEventListener('click', () => {
+function convertCode(target) {
   try {
     const from = selectedCode;
     const nice = from.language === 'nice';
-    const converted = nice ? JSON.stringify(translateNice(from.content), null, 2) : coreToNice(parseJson(from.content));
+    if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
+    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content))) : coreToNice(parseJson(from.content));
     const tab = addTab('code', false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
@@ -2487,6 +2888,16 @@ byId('convert-code').addEventListener('click', () => {
     activateTab(tab);
     setStatus('Übersetzung in neuem Tab geöffnet');
   } catch (error) { setStatus(error.name + ': ' + error.message, true); }
+}
+byId('convert-code').addEventListener('click', () => convertCode());
+byId('to-nice').addEventListener('click', () => convertCode('nice'));
+byId('to-fjson').addEventListener('click', () => convertCode('json'));
+byId('format-code').addEventListener('click', () => {
+  try {
+    const tab = active ?? selectedCode;
+    tab.content = tab.language === 'nice' ? formatNice(tab.content) : formatFjson(tab.content);
+    tab.dirty = true; activateTab(tab); setStatus('Quelltext formatiert');
+  } catch(error) { setStatus(error.name + ': ' + error.message, true); }
 });
 byId('new-data').addEventListener('click', () => addTab('data'));
 byId('run').addEventListener('click', runActive);
@@ -2545,6 +2956,17 @@ function loadDemoData(preset) {
 }
 
 function loadLesson(item) {
+  if (item.niceSource !== undefined) {
+    const tab = selectedCode?.language === 'nice' ? selectedCode : addTab('code', false, 'nice');
+    if (item.niceData) {
+      const data = tabs.find(t => t.binding === '@data') ?? addTab('data');
+      data.content = formatFjson(item.niceData); data.dirty = true; activateTab(data);
+    }
+    tab.content = item.niceSource; tab.module = null; tab.dirty = true;
+    activateTab(tab); closeMenu(codeMenuContent, codeMenuButton);
+    setStatus(item.title + ' geladen' + (item.niceData ? ' · @data ersetzt' : ''));
+    return;
+  }
   const code = selectedCode ?? addTab('code');
   loadDemoData(item.data);
   code.content = code.language === 'nice' ? coreToNice(lessonSource(item)) : formatExample(lessonSource(item));
@@ -2586,7 +3008,24 @@ function fillMenu(content, groups, itemsKey, onChoose) {
   }
 }
 
-fillMenu(codeMenuContent, showcaseGroups, 'lessons', loadLesson);
+const niceLessonGroups = niceExamples.map(group => ({title:'fjnice · '+group.title,
+  lessons:group.items.map((item,i)=>({title:item.name,id:'nice_'+group.title+'_'+i,niceSource:item.code,niceData:item.data}))}));
+fillMenu(codeMenuContent, [...showcaseGroups,...niceLessonGroups], 'lessons', loadLesson);
+const helpPanel = byId('help-panel'), helpBody = byId('help-body'), helpSearch = byId('help-search');
+function showHelp(handbook = false) {
+  helpPanel.hidden = false;
+  helpSearch.hidden = handbook;
+  if (handbook) { helpBody.innerHTML = niceHandbook; return; }
+  const q = helpSearch.value.trim().toLowerCase();
+  helpBody.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
+    .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
+    .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
+    || '<p>Keine Treffer.</p>';
+}
+byId('docs-open').addEventListener('click',()=>showHelp(false));
+byId('handbook-open').addEventListener('click',()=>showHelp(true));
+byId('help-close').addEventListener('click',()=>{helpPanel.hidden=true;});
+helpSearch.addEventListener('input',()=>showHelp(false));
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));

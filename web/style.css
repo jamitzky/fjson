@@ -196,3 +196,43 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
   .statusbar { gap: .5rem; }
   #binding-info { max-width: 35%; }
 }
+
+/* Studio help and responsive, scrollable mobile workspace */
+.help-panel { position: fixed; z-index: 20; right: 12px; top: 96px; bottom: 36px;
+  width: min(520px, calc(100vw - 24px)); display: flex; flex-direction: column;
+  background: #20242b; color: #dce5ee; border: 1px solid #46505d; border-radius: 6px; padding: 12px; box-shadow: 0 8px 30px #0008; }
+.help-panel[hidden], button[hidden] { display: none; }
+.help-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.help-header button, #help-search, #shell-language { background: #303744; color: #dce5ee; border: 1px solid #46505d; border-radius: 4px; padding: 6px; }
+#help-search { margin: 8px 0; width: 100%; }
+.help-body { overflow: auto; min-height: 0; line-height: 1.5; font-size: .85rem; }
+.help-body details { padding: .5rem; border-bottom: 1px solid #343a46; }
+.help-body summary { cursor: pointer; }
+.help-body pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: #17191e; }
+.help-body code { color: #82c6f4; }
+.help-body table { border-collapse: collapse; width: 100%; }
+.help-body td, .help-body th { border: 1px solid #46505d; padding: .4rem; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  html, body { height: auto; min-height: 100%; min-width: 0; overflow-x: hidden; }
+  .workbench { height: auto; min-height: 100dvh; display: flex; flex-direction: column; }
+  .titlebar { min-height: 44px; height: auto; flex-wrap: wrap; padding: .3rem .5rem; }
+  .menu { flex-wrap: wrap; }
+  .toolbar { flex-wrap: wrap; min-height: 42px; padding: .35rem .5rem; }
+  .title-note, .toolbar-spacer { display: none; }
+  .tabs { min-height: 38px; }
+  .workarea, .top-pane, .lower-pane { display: flex; flex-direction: column; overflow: visible; }
+  .workarea { flex: 1; }
+  .editor-pane { min-height: 320px; height: 54dvh; }
+  .data-pane { min-height: 180px; height: 32dvh; }
+  .shell-pane { min-height: 160px; height: 24dvh; }
+  .output-pane { min-height: 240px; height: 42dvh; }
+  .splitter, .column-splitter { display: none; }
+  .statusbar { min-height: 26px; flex-wrap: wrap; padding: .3rem .5rem; }
+  .help-panel { top: 10px; bottom: 10px; right: 8px; width: calc(100vw - 16px); }
+  .menu-popup { max-width: calc(100vw - 20px); }
+  .editor-wrap textarea, .editor-wrap .highlight { font-size: 16px; padding: .65rem; }
+}
+
+/* More toolbar actions may wrap on medium desktop windows, too. */
+@media (min-width: 801px) { .workbench { grid-template-rows: 42px auto 38px minmax(0,1fr) 26px; } .toolbar { min-height: 46px; flex-wrap: wrap; padding-block: .25rem; } }
+@media (max-width: 800px) { .menu-popup { position: fixed; top: 100px; left: 8px; right: 8px; width: auto; max-width: none; } }

@@ -21,7 +21,10 @@
 
     <div class="toolbar" role="toolbar" aria-label="Editoraktionen">
       <button id="run" class="run-button" type="button" title="Code links mit den Daten rechts ausführen (Strg/⌘+Enter)">▶ Code ausführen</button>
-      <button id="convert-code" type="button" title="In die jeweils andere Syntax übersetzen (neuer Tab)">⇄ Syntax</button>
+      <button id="format-code" type="button" title="Aktiven Quelltext formatieren">Formatieren</button>
+      <button id="to-nice" type="button" title="FJSON in neuem fjnice-Tab übersetzen">FJSON → fjnice</button>
+      <button id="to-fjson" type="button" title="fjnice in neuem FJSON-Tab übersetzen">fjnice → FJSON</button>
+      <button id="convert-code" type="button" hidden>⇄ Syntax</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button id="open" type="button">Datei öffnen</button>
       <button id="save" type="button" title="Aktiven Tab speichern (Strg/⌘+S)">Speichern</button>
@@ -42,6 +45,8 @@
           aria-controls="tutorial-menu-content">Tutorial ▾</button>
         <div id="tutorial-menu-content" class="menu-popup" hidden></div>
       </div>
+      <button id="docs-open" type="button">Doku</button>
+      <button id="handbook-open" type="button">Handbuch</button>
       <span class="toolbar-spacer"></span>
       <button id="reset" type="button" title="Interpreter-Sitzung zurücksetzen">Sitzung zurücksetzen</button>
     </div>
@@ -59,6 +64,11 @@
       </div>
     </aside>
 
+    <aside id="help-panel" class="help-panel" aria-label="Dokumentation" hidden>
+      <div class="help-header"><strong>FJSON · fjnice Dokumentation</strong><button id="help-close" type="button" aria-label="Dokumentation schließen">×</button></div>
+      <input id="help-search" type="search" placeholder="Funktionen suchen, z. B. map oder Liste">
+      <article id="help-body" class="help-body"></article>
+    </aside>
     <div id="tabs" class="tabs" role="tablist" aria-label="Offene Dateien"></div>
 
     <main id="workarea" class="workarea">

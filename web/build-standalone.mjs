@@ -14,6 +14,7 @@ export function buildStandalone() {
   const tutorial = read('tutorial.mjs');
   const app = read('app.mjs');
   const nice = read('../studio/fjnice.mjs');
+  const help = read('../studio/help.mjs');
 
 if (!page.includes('<link rel="stylesheet" href="./style.css">') ||
     !page.includes('<script type="module" src="./app.mjs"></script>') ||
@@ -24,7 +25,7 @@ if (!page.includes('<link rel="stylesheet" href="./style.css">') ||
       "import { jModuleSource } from './j-library.mjs';")) {
   throw new Error('Die Vorlagen haben sich geändert; Standalone-Build prüfen.');
 }
-if (/<\/script/i.test(runtime + modules + jLibrary + showcase + tutorial + nice + app) || /<\/style/i.test(style)) {
+if (/<\/script/i.test(runtime + modules + jLibrary + showcase + tutorial + nice + help + app) || /<\/style/i.test(style)) {
   throw new Error('Ein eingebetteter Abschluss-Tag würde die HTML-Datei beschädigen.');
 }
 
@@ -55,13 +56,14 @@ if (/^(?:import|export)\s/m.test(inlineTutorial)) {
 const inlineApp = app.replace(/^import \{ Closure, Goal, Interpreter, LogicVar, parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\nimport \{ fredData, refsData, showcaseGroups, shellGroups, lessonSource \} from '\.\/showcase\.mjs';\r?\n/, '');
 const inlineAppWithTutorial = inlineApp.replace(/^import \{ tutorialGroups, tutorialSteps \} from '\.\/tutorial\.mjs';\r?\nimport \{ ModuleLoader \} from '\.\.\/js\/modules\.mjs';\r?\nimport \{ jModuleSource \} from '\.\/j-library\.mjs';\r?\n/, '');
 const inlineNice = nice.replace(/^import \{ parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\n/m, '').replace(/^export function /gm, 'function ');
-const inlineFullApp = inlineAppWithTutorial.replace(/^import \{ translateNice, coreToNice \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '');
-if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
+const inlineHelp = help.replace(/^export (const|function) /gm, '$1 ');
+const inlineFullApp = inlineAppWithTutorial.replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '');
+if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
   return page
   .replace('<link rel="stylesheet" href="./style.css">', `<style>\n${style}</style>`)
   .replace('<script type="module" src="./app.mjs"></script>', '')
   .replace(/\s*<nav aria-label="Projektlinks">[\s\S]*?<\/nav>/, '')
-    .replace('</body>', `<script>\n'use strict';\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineFullApp}\n</script>\n</body>`);
+    .replace('</body>', `<script>\n'use strict';\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineFullApp}\n</script>\n</body>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
