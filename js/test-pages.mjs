@@ -6,7 +6,7 @@ import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fj
 import { Interpreter } from './fjson.mjs';
 
 import { niceExamples, studioDoku } from '../studio/help.mjs';
-assert.equal(niceExamples.flatMap(g=>g.items).length,50);
+assert.equal(niceExamples.flatMap(g=>g.items).length,59);
 assert.ok(studioDoku(['map']).desc);
 assert.ok(studioDoku(['suche','liste']).includes('@map'));
 assert.equal(formatNice('[]'),'[]');
