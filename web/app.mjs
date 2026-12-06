@@ -325,13 +325,7 @@ function appendOutput(tab, result, failed) {
 }
 
 function evaluateStudio(source, language) {
-  const expr = language === 'nice' ? translateNice(source) : parseJson(source);
-  // Documentation is a top-level IDE command, not a second language builtin.
-  if (Array.isArray(expr) && expr[0] === '@doku') {
-    const args = expr.slice(1).map(x => Array.isArray(x) && x[0] === '@quote' ? x[1] : x);
-    return studioDoku(args);
-  }
-  return language === 'nice' ? interpreter.run(JSON.stringify(expr)) : interpreter.run(source);
+  return language === 'nice' ? interpreter.run(JSON.stringify(translateNice(source))) : interpreter.run(source);
 }
 function runActive() {
   if (!selectedCode) return;
