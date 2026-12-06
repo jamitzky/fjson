@@ -32,10 +32,28 @@ Pipelines und lokale `do ... end`-Blöcke. Der JS-Compiler bietet auch
 Rückübersetzung und Formatierer für beide Syntaxen. Die Details und
 Grenzen stehen in [studio/README.md](studio/README.md).
 
+### Mathematische Operatoren und lokale Bindungen
+
+```text
+let
+  sq := x -> x^2,
+  x := 3
+in
+  sq(x) + 1
+end
+```
+
+Ergebnis: 10. Standardoperatoren `+ - * / ^` und Vergleiche sind
+Aliase für benannte Funktionen; `a .op. b` bleibt die allgemeine
+Infixsyntax. `let` und `letrec` übersetzen direkt in die vorhandenen
+Kernformen; `do ... end` bleibt ein lokaler Closure-Block.
+Mit `type` und `dispatch` kann eine dyadische Funktion nach beiden
+Argumenttypen auswählen. Details und Beispiele: [FJ@nice](studio/README.md).
+
 ## Selbstbeschreibende Standardbibliothek
 
 Die gemeinsame [Function Registry](fjson/function_registry.json) enthält
-59 Einträge für Kernformen und Standardfunktionen. `doku()`,
+62 Einträge für Kernformen und Standardfunktionen. `doku()`,
 `doku("map")` und `doku("suche", "liste")` sind reine
 Bibliotheksaufrufe in beiden Runtimes. In FJSON entspricht beispielsweise
 `["@doku","map"]` der zweiten Abfrage. Die Registry beschreibt Signaturen,
@@ -137,7 +155,7 @@ Für Bedingungen gilt: `false`, `null`, `0`, `""`, `[]` und `{}` sind falsch; an
 
 `@apply` ist zusätzlich ein **Laufzeit-Primitiv** für `["@apply", funktion, argumentliste]`. Es übergibt die Werte der ausgewerteten Argumentliste direkt an die Funktion, ohne diese Werte nochmals als FJ@-Quelltext zu interpretieren. Das benötigt Unterstützung im Aufrufmechanismus, ist aber keine neue Bindungs- oder Kontrollform. `@try` fängt `EvaluationError` und dessen Unterklassen ab, aber weder `ResourceLimitError` noch `SecurityError`; ohne Ersatz liefert es `{"error": "Klassenname", "message": "Text"}`. Bereits erfolgte Deklarationen werden durch `@try` nicht zurückgerollt.
 
-Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 59 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
+Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 68 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
 
 Der separate [Modul-Loader](MODULES.md) verarbeitet JSONL-Direktiven wie
 `["@import", "math"]` und `@namespace`. Er bindet Funktionen bei Bedarf
@@ -245,14 +263,14 @@ Datei-, Prozess- oder Netzwerk-Adapter.
 Die [fjson-IDE als einzelne HTML-Datei](web/fjson-studio.html) enthält
 Interpreter, Oberfläche und Styles vollständig. **Nur diese Datei herunterladen und per Doppelklick im Browser öffnen**;
 ein Webserver, Paketmanager und eine Internetverbindung sind nicht nötig.
-**New window** öffnet sechs Tab-Typen: `json-data`, `fjson`,
+**New** öffnet sechs Tab-Typen: `json-data`, `fjson`,
 `fjnice`, `fjson-shell`, `fjnice-shell` und `Doku`. Auf schmalen Displays
 ist ein Tab sichtbar; pro 420 CSS-Pixel passt ein weiterer Arbeitsbereich
 nebeneinander. Das gemeinsame Ergebnisfenster bleibt darunter; ab 1100
 CSS-Pixeln steht daneben die Liste der globalen Sitzungsdefinitionen.
 Der waagerechte und die senkrechten Trenner sind verstellbar. Run verwendet den fokussierten Tab.
 
-Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **File**, **New**, **Format**, **Misc**, **Help**. Misc → Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
 
 **Run** oder Strg/⌘+Enter führt den aktiven Code- oder Shell-Tab aus.
 Bei einem Daten-Tab validiert Run ausschließlich JSON, bindet es als
@@ -261,7 +279,7 @@ Daten-Tabs werden vor Programmausführungen erneut gebunden.
 Die Toolbar formatiert Quelltext, übersetzt Code und Shell in neue Tabs
 und öffnet oder speichert Dateien des aktiven Tab-Typs.
 
-**Beispiele** enthält [73 FJSON-Lektionen und 59 fjnice-Beispiele](SHOWCASE.md).
+**Beispiele** enthält [73 FJSON-Lektionen und 68 fjnice-Beispiele](SHOWCASE.md).
 **Shell-Snippets** lädt elf kurze Ausdrücke in einen Shell-Tab.
 Das Tutorial bietet 43 Schritte. Datenbeispiele ersetzen den Inhalt von
 `@data`. Doku und Handbuch sind offline verfügbar.
@@ -284,7 +302,7 @@ Die Node-Prüfungen laufen mit `node js/test.mjs`,
 Befehl prüft auch die Offline-IDE. `node js/test-fjnice-shared.mjs`,
 `node js/sync-registry.mjs --check` und
 `python -m unittest discover -s tests -p test_fjnice_shared.py` prüfen die
-44 gemeinsamen fjnice-Fälle und die Registry.
+77 gemeinsamen fjnice-Fälle und die Registry.
 
 ### Effekte und Capabilities
 

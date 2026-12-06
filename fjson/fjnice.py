@@ -15,19 +15,20 @@ TOKEN_SPEC = [
     ("WS", r"\s+"),
     ("ALIAS", r"\.[+\-*/]\."),
     ("NAMED", r"\.[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*\."),
-    ("NUMBER", r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"),
+    ("NUMBER", r"(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"),
     ("STRING", r'"(?:[^"\\]|\\.)*"'),
     ("LOGIC", r"![A-Z][A-Za-z0-9_]*"),
     ("IDENT", r"[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*"),
     ("ASSIGN", r":="),
     ("ARROW", r"->"),
+    ("OP", r"==|!=|<=|>=|[+*/^<>-]"),
     ("PUNCT", r"[{}:\[\](),|]"),
 ]
 TOKEN_RE = re.compile("|".join(f"(?P<{name}>{pat})" for name, pat in TOKEN_SPEC))
 
-ALIASES = {"+": "plus", "-": "minus", "*": "times", "/": "divide"}
+ALIASES = {"+":"plus","-":"minus","*":"times","/":"divide","^":"pow","==":"eq","!=":"ne","<":"lt","<=":"le",">":"gt",">=":"gte"}
 NAMED_BP = 6
-PRECEDENCE = dict(or_=1, and_=2, eq=4, ne=4, lt=4, le=4, gt=4, gte=4, plus=10, minus=10, times=20, div=20, divide=20)
+PRECEDENCE = dict(or_=1, and_=2, eq=4, ne=4, lt=4, le=4, gt=4, gte=4, plus=10, minus=10, times=20, div=20, divide=20, pow=30)
 PRECEDENCE.update({'or': 1, 'and': 2})
 ADD_BP = 10
 MUL_BP = 20
@@ -95,13 +96,22 @@ class Parser:
         return self.expr(0)
 
     def expr(self, min_bp: int) -> Any:
-        left = self.postfix(self.primary())
+        if self.at("OP", "-"):
+            minus = self.take("OP", "-")
+            next_token = self.peek()
+            value = self.expr(25)
+            left = -value if next_token[0] == "NUMBER" and next_token[2] == minus[2]+1 and type(value) in (int,float) else ["@negate", value]
+        else:
+            left = self.postfix(self.primary())
         while True:
             t = self.peek()
             if t[0] == "ALIAS":
                 op = t[1][1]
                 name = ALIASES[op]
-                bp = ADD_BP if op in "+-" else MUL_BP
+                bp = PRECEDENCE.get(name, NAMED_BP)
+            elif t[0] == "OP":
+                name = ALIASES[t[1]]
+                bp = PRECEDENCE.get(name, NAMED_BP)
             elif t[0] == "NAMED":
                 name = t[1][1:-1]
                 bp = PRECEDENCE.get(name, NAMED_BP)
@@ -110,7 +120,7 @@ class Parser:
             if bp <= min_bp:
                 break
             self.i += 1
-            right = self.expr(bp)
+            right = self.expr(bp-1 if name == 'pow' else bp)
             left = ["@" + name, left, right]
         return left
 
@@ -181,6 +191,23 @@ class Parser:
             self.i += 1
             return val
         if kind == "IDENT":
+            if val in ("let", "letrec"):
+                self.i += 1
+                bindings = {}
+                if not self.at("IDENT", "in"):
+                    while True:
+                        name = "@" + self.take("IDENT")[1]
+                        if name in bindings:
+                            raise ParseError("Doppelte Bindung: " + name)
+                        self.take("ASSIGN")
+                        bindings[name] = self.expr(0)
+                        if not self.at("PUNCT", ","):
+                            break
+                        self.i += 1
+                self.take("IDENT", "in")
+                body = self.expr(0)
+                self.take("IDENT", "end")
+                return ["@" + val, bindings, body]
             if val == "do":
                 self.i += 1
                 items = []

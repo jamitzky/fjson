@@ -6,17 +6,18 @@ const FN_TOKENS = [
   ["WS", /\s+/y],
   ["ALIAS", /\.[+\-*/]\./y],
   ["NAMED", /\.[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*\./y],
-  ["NUMBER", /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y],
+  ["NUMBER", /(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y],
   ["STRING", /"(?:[^"\\]|\\.)*"/y],
   ["LOGIC", /![A-Z][A-Za-z0-9_]*/y],
   ["IDENT", /[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*/y],
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
+  ["OP", /==|!=|<=|>=|[+*/^<>-]/y],
   ["PUNCT", /[{}:\[\](),|]/y],
 ];
-const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "divide" };
+const FN_ALIASES = {"+":"plus","-":"minus","*":"times","/":"divide","^":"pow","==":"eq","!=":"ne","<":"lt","<=":"le",">":"gt",">=":"gte"};
 const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
-const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, gte: 4, plus: 10, minus: 10, times: 20, div: 20, divide: 20})[name] ?? NAMED_BP;
+const nicePrecedence = name => ({or: 1, and: 2, eq: 4, ne: 4, lt: 4, le: 4, gt: 4, gte: 4, plus: 10, minus: 10, times: 20, div: 20, divide: 20, pow: 30})[name] ?? NAMED_BP;
 
 class NiceParseError extends Error { constructor(message) { super(message); this.name = "NiceParseError"; } }
 
@@ -80,14 +81,22 @@ class FnParser {
   }
 
   expr(minBp) {
-    let left = this.postfix(this.primary());
+    let left;
+    if (this.at("OP","-")) {
+      const minus=this.take("OP","-"), next=this.peek();
+      const value=this.expr(25);
+      left=next[0]==="NUMBER" && next[2]===minus[2]+1 && typeof value==="number" ? -value : ["@negate",value];
+    } else left = this.postfix(this.primary());
     for (;;) {
       const t = this.peek();
       let name, bp;
       if (t[0] === "ALIAS") {
         const op = t[1][1];
         name = FN_ALIASES[op];
-        bp = "+-".includes(op) ? ADD_BP : MUL_BP;
+        bp = nicePrecedence(name);
+      } else if (t[0] === "OP") {
+        name = FN_ALIASES[t[1]];
+        bp = nicePrecedence(name);
       } else if (t[0] === "NAMED") {
         name = t[1].slice(1, -1);
         bp = nicePrecedence(name);
@@ -96,7 +105,7 @@ class FnParser {
       }
       if (bp <= minBp) break;
       this.i++;
-      const right = this.expr(bp);
+      const right = this.expr(name === 'pow' ? bp-1 : bp);
       left = ["@" + name, left, right];
     }
     return left;
@@ -154,6 +163,24 @@ class FnParser {
     if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
     if (kind === "LOGIC") { this.i++; return val; }
     if (kind === "IDENT") {
+      if (val === "let" || val === "letrec") {
+        this.i++;
+        const bindings=Object.create(null);
+        if (!this.at("IDENT","in")) {
+          for (;;) {
+            const name="@"+this.take("IDENT")[1];
+            if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
+            this.take("ASSIGN");
+            bindings[name]=this.expr(0);
+            if (!this.at("PUNCT",",")) break;
+            this.i++;
+          }
+        }
+        this.take("IDENT","in");
+        const body=this.expr(0);
+        this.take("IDENT","end");
+        return ["@"+val,bindings,body];
+      }
       if (val === "do") {
         // Lokaler Block in einer parameterlosen Closure; Deklarationen bleiben lokal.
         this.i++;
@@ -279,7 +306,7 @@ export function translateNice(src) {
 // Lossless fallback for arbitrary core JSON (including special forms and records).
 export function coreToNice(value) {
   const name = x => typeof x === "string" && /^@[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*$/.test(x);
-  const reserved = x => ["@do","@end","@core","@true","@false","@null"].includes(x);
+  const reserved = x => ["@do","@end","@let","@letrec","@in","@core","@true","@false","@null"].includes(x);
   const fallback = v => "core(" + JSON.stringify(JSON.stringify(v)) + ")";
   const render = v => {
     if (typeof v === "string" && name(v) && !reserved(v)) return v.slice(1);
@@ -297,8 +324,11 @@ export function coreToNice(value) {
         const params = v[1].map(x => x.slice(1));
         return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
       }
-      if (v.length === 3 && ["@plus","@minus","@times","@divide","@eq","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
-        const op = ({"@plus":".+.","@minus":".-.","@times":".*.","@divide":"./."})[v[0]] ?? "." + v[0].slice(1) + ".";
+      if (v.length===3 && ["@let","@letrec"].includes(v[0]) && v[1] && typeof v[1]==="object" && !Array.isArray(v[1]) && Object.keys(v[1]).every(k=>name(k)&&!reserved(k))) {
+        return v[0].slice(1)+" "+Object.entries(v[1]).map(([k,x])=>k.slice(1)+" := "+render(x)).join(", ")+" in "+render(v[2])+" end";
+      }
+      if (v.length === 3 && ["@plus","@minus","@times","@divide","@pow","@eq","@ne","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
+        const op = ({"@plus":"+","@minus":"-","@times":"*","@divide":"/","@pow":"^","@eq":"==","@ne":"!=","@lt":"<","@le":"<=","@gt":">","@gte":">="})[v[0]] ?? "." + v[0].slice(1) + ".";
         return "(" + render(v[1]) + " " + op + " " + render(v[2]) + ")";
       }
       if (name(v[0]) && !reserved(v[0])) return v[0].slice(1) + "(" + v.slice(1).map(render).join(", ") + ")";
@@ -367,18 +397,24 @@ export function formatFjson(source, width = 88) {
 export function formatNice(source, width = 88) {
   const before=JSON.stringify(translateNice(source));
   const ts=fnTokenize(source).slice(0,-1), stack=[];
-  let out="", depth=0, line=true, prev=null;
+  let out="", depth=0, line=true, prev=null, prefixMinus=false;
   const newline=()=>{if(!line){out+="\n";line=true;}};
   const put=t=>{
     const v=t[1], p=prev?.[1];
+    const joinNegative=prefixMinus && (t[0]!=="NUMBER" || t[2]===prev[2]+1);
+    const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","in","do"].includes(p));
     if(line){out+="  ".repeat(depth);line=false;}
-    else if(prev && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
+    else if(prev && !joinNegative && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
-    out+=v;prev=t;
+    out+=v;prev=t;prefixMinus=isPrefix;
   };
   for(let i=0;i<ts.length;i++){
     const t=ts[i],v=t[1], p=prev?.[1];
-    if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
+    if(t[0]==="IDENT"&&["let","letrec"].includes(v)){
+      put(t);stack.push({block:true,let:true});depth++;newline();
+    }else if(t[0]==="IDENT"&&v==="in"&&stack.at(-1)?.let){
+      depth--;newline();put(t);depth++;newline();
+    }else if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
       const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")","}"].includes(p));
       const empty=ts[i+1]?.[1]===(v==="["?"]":v==="{"?"}":"end");
       // Short arrays/records stay inline; do/end always remain structured.
@@ -387,7 +423,7 @@ export function formatNice(source, width = 88) {
         let nesting=0, size=0;
         for(let j=i;j<ts.length;j++){
           const [k,x]=ts[j];size+=x.length+1;
-          if(k==="IDENT"&&x==="do")break;
+          if(k==="IDENT"&&["do","let","letrec"].includes(x))break;
           if(k==="PUNCT"&&["[","{"].includes(x))nesting++;
           if(k==="PUNCT"&&["]","}"].includes(x))nesting--;
           if(!nesting){compact=size+depth*2<=width;break;}

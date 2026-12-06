@@ -878,5 +878,45 @@
     "desc": "Exakte ganzzahlige Division im sicheren Integerbereich; Fehler bei Rest.",
     "effects": [],
     "pure": true
+  },
+  "@ne": {
+    "name": "@ne",
+    "module": "logic",
+    "kind": "function",
+    "arity": 2,
+    "parameters": [
+      "Value",
+      "Value"
+    ],
+    "returns": "Boolean",
+    "desc": "Ungleichheit gemäß struktureller JSON-Gleichheit.",
+    "effects": [],
+    "pure": true
+  },
+  "@type": {
+    "name": "@type",
+    "module": "functional",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Value"
+    ],
+    "returns": "String",
+    "desc": "Laufzeittyp oder expliziter nicht reservierter String-Tag type eines Objekts.",
+    "effects": [],
+    "pure": true
+  },
+  "@dispatch": {
+    "name": "@dispatch",
+    "module": "functional",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Array<[String,String,Callable]>"
+    ],
+    "returns": "Callable",
+    "desc": "Dyadischer Multiple Dispatch: exakte Typ-Paare vor einfachen Wildcards, dann doppelte Wildcard. Fehler bei Mehrdeutigkeit oder fehlender Signatur.",
+    "effects": null,
+    "pure": null
   }
 }

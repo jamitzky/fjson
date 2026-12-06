@@ -105,3 +105,7 @@ simuliert; ein echter Netzwerkkontakt ist nicht Teil der Tests.
 ## Function Registry und Selbstbeschreibung
 
 Die [statische Function Registry](fjson/function_registry.json) und der reine Bibliotheksaufruf `@doku` beschreiben die Standardbibliothek. Sie lesen keine aktuellen Host-Grants und verleihen keine Rechte. `effects: null` bzw. `pure: null` bezeichnet unbekannte oder indirekte Eigenschaften, nicht Effektfreiheit. Algebraische Metadaten gelten nur für die angegebene Domäne. Eine spätere statische Analyse muss Bindungen, Closures, dynamische Aufrufe und tatsächliche Host-Policies berücksichtigen; die Registry ist kein Sicherheitsbeweis. Die Laufzeitprüfung und die nicht abfangbaren Sicherheits- und Ressourcenfehler bleiben unverändert.
+
+### Multiple Dispatch
+
+`@type` prüft Runtime-Werte und explizite Objekt-Tags; Tags sind keine validierten Datentypen und verleihen keine Rechte. `@dispatch` konstruiert eine normale Closure mit einem privaten, rein auswählenden Methodentisch. Die gewählte Methode wird durch `@apply` aufgerufen; Arity-, Ressourcen- und Capability-Prüfungen bleiben wirksam. Die Registry kennzeichnet indirekte Effekte konservativ. Ein Typ-Tag oder eine Dispatch-Signatur ersetzt keinen Sicherheitsbeweis.

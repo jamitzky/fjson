@@ -276,3 +276,6 @@ button[hidden], [hidden] { display: none !important; }
 [data-theme="light"] :is(.docs-controls button,.docs-search,.settings-body input,.settings-body button,#settings-close,.tutorial-actions button) { background:#e6edf5; color:#263344; border-color:#9cacc1; }
 [data-theme="light"] .output-entry.error .output-value { color:#a12535; }
 [data-theme="light"] .menu-popup summary { color:#275675; }
+
+/* Layout is a nested Misc menu; top-level order stays compact. */
+#layout-menu-content { max-height: 65dvh; overflow-y: auto; }

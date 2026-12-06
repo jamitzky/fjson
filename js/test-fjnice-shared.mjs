@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Interpreter, FjsonError, ResourceLimitError } from './fjson.mjs';
-import { translateNice, formatNice } from '../studio/fjnice.mjs';
+import { translateNice, formatNice, coreToNice } from '../studio/fjnice.mjs';
 import { lookupDoku } from './registry.mjs';
 const cases=JSON.parse(readFileSync(new URL('../tests/fjnice_shared.json',import.meta.url),'utf8'));
 const registry=JSON.parse(readFileSync(new URL('../fjson/function_registry.json',import.meta.url),'utf8'));
@@ -12,6 +12,7 @@ for(const c of cases) {
   const ast=translateNice(c.source);
   if(Object.hasOwn(c,'ast')) assert.deepEqual(portable(ast),c.ast,c.source);
   assert.deepEqual(portable(translateNice(formatNice(c.source))),portable(ast),c.source);
+  assert.deepEqual(portable(translateNice(coreToNice(ast))),portable(ast),c.source);
   const vm=new Interpreter();
   if(c.error) assert.throws(()=>vm.eval(ast),e=>e instanceof FjsonError&&e.name===c.error,c.source);
   else assert.deepEqual(portable(vm.eval(ast)),c.expected,c.source);

@@ -4,24 +4,24 @@ Die gemeinsame IDE befindet sich in [`web/`](../web/). Der fjnice-Compiler in [`
 
 ## Benutzung
 
-Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **File**, **New**, **Format**, **Misc**, **Help**. Misc → Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
 
-- **New window**: sechs Tab-Typen (`json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku`).
+- **New**: sechs Tab-Typen (`json-data`, `fjson`, `fjnice`, `fjson-shell`, `fjnice-shell`, `Doku`).
 - **Format → fjson2fjnice** und **Format → fjnice2fjson**: Übersetzung in einen neuen Tab; das Original bleibt erhalten. Bei nicht direkt darstellbaren JSON-Formen verwendet die Rückübersetzung `core("...")` mit eingebettetem FJSON.
 - Code, Daten, Shell und Doku erscheinen abhängig von der Breite in einem oder mehreren Arbeitsbereichen nebeneinander; ein gemeinsames Ergebnisfenster bleibt darunter. **Run** führt den aktiven Tab aus; JSON-Daten werden nur validiert und gebunden. Globale Deklarationen sind in beiden Sprachen sichtbar.
 - `.fjn` und `.fjnice` für fjnice, `.json` für FJSON/Daten. Bestehende Beispiele und das Tutorial bleiben verfügbar.
 
 ```text
-sq := x -> x .*. x
+sq := x -> x * x
 ```
 
 ```text
-map(x -> x .*. x, range(5))
+map(x -> x * x, range(5))
 ```
 
 ```text
 do
-  sq := x -> x .*. x,
+  sq := x -> x * x,
   map(sq, range(5))
 end
 ```
@@ -33,8 +33,11 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 | `x := e` | Deklaration |
 | `x -> e`, `(x,y) -> e` | Closure |
 | `f(a,b)` | Präfixaufruf |
-| `a .+. b`, `a .*. b` | Arithmetik (auch `.-.` und `./.`) |
-| `a .eq. b`, `a .and. b` | Vergleich / logischer Operator |
+| `a + b`, `a - b`, `a * b`, `a / b`, `a ^ b` | Mathematische Dyaden; alte Punkt-Aliase bleiben gültig |
+| `a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b` | Vergleichsdyaden |
+| `a .op. b` | Benannte Dyade |
+| `let x := a in b end` | Lokale sequenzielle Bindungen (`@let`) |
+| `letrec x := a in b end` | Lokale vorab reservierte Bindungen (`@letrec`) |
 | `x\|f` | `f(x)` |
 | `xs\|map(f,_)` | `map(f,xs)` |
 | `a[i]` | `get(a,i)` gemäß Referenzruntime (Index ab 0, keine negativen Indizes) |
@@ -42,15 +45,68 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 | `plus@math(a,b)` | qualifizierter Name, sofern gebunden |
 | `core("[\\"@plus\\",1,2]")` | expliziter eingebetteter FJSON-Ausdruck |
 
-Operatorpräzedenz (stark nach schwach): Postfix/Index, Multiplikation/Division, Addition/Subtraktion, sonstige benannte Operatoren, Vergleiche, `and`, `or`. Gleichrangige Infixoperatoren assoziieren links. Strings mit `@`-Präfix oder logischem Variablennamen werden als Literale quotiert; unquotierte Namen sind Referenzen. `core` ist syntaktischer Zucker und keine neue Kernfunktion. Die Rückübersetzung versucht lesbare Syntax und prüft den strukturellen Roundtrip; komplexe Kernformen bleiben eingebettetes JSON. JSONL-Moduldirektiven werden nicht als neue fjnice-Syntax eingeführt.
+Operatorpräzedenz (stark nach schwach): Aufruf/Index/Pipe, Potenz `^` (rechtsassoziativ), unäres Minus, Multiplikation/Division, Addition/Subtraktion, sonstige benannte Dyaden, Vergleiche, `and`, `or`. Alle anderen Infixoperatoren assoziieren links. `-2^2` ergibt -4, `(-2)^2` ergibt 4. Ein unmittelbar vor einer Zahl stehendes Minus ohne stärkeren Folgeoperator ergibt ein negatives JSON-Literal; `negate(x)` bzw. `- x` ruft die unäre Funktion auf. Strings mit `@`-Präfix oder logischem Variablennamen werden als Literale quotiert; unquotierte Namen sind Referenzen. `core` ist syntaktischer Zucker und keine neue Kernfunktion. Die Rückübersetzung versucht lesbare Syntax und prüft den strukturellen Roundtrip; komplexe Kernformen bleiben eingebettetes JSON. JSONL-Moduldirektiven werden nicht als neue fjnice-Syntax eingeführt.
+
+## Lokale Algebren und Multiple Dispatch
+
+```text
+let
+  add := plus,
+  plus := min,
+  times := add
+in
+  (2 + 3) * 4
+end
+```
+
+Ergebnis: 6. `+` bedeutet `plus(a,b)`, und `a .plus. b` ebenso.
+Die fünf arithmetischen Operatoren sowie Vergleiche sind Namensaliase,
+keine reservierten Kernoperationen. Eine lokale Bindung kann sie
+überschreiben. `let` bindet sequenziell; `letrec` reserviert alle
+Namen vorab, und der Zugriff auf nicht initialisierte Namen ist ein
+Fehler. Beide sind syntaktischer Zucker für die gleichnamigen Kernformen
+und teilen den Logikvariablen-Namensbereich mit der Umgebung; `do` bleibt
+ein Block in einer parameterlosen Closure.
+
+```text
+let
+  scalarPlus := plus,
+  plus := dispatch([
+    ["number", "number", scalarPlus],
+    ["array", "array", (a,b) ->
+      map(i -> scalarPlus(a[i], b[i]), range(length(a)))]
+  ])
+in
+  [1,2,3] + [4,5,6]
+end
+```
+
+Ergebnis: `[5,7,9]` (die Beispieldyade setzt gleich lange Arrays voraus).
+`dispatch` liefert eine normale binäre Closure. Einträge sind Tripel
+`[TypA, TypB, Funktion]`. Exakte Paare haben Vorrang; danach folgen
+einzelne Wildcards `"*"` und zuletzt `["*","*",f]`. Zwei gleich
+spezifische Treffer, doppelte Signaturen und fehlende Methoden sind Fehler.
+Alle Methoden müssen zwei Argumente akzeptieren. `type(v)` liefert
+`number`, `string`, `boolean`, `null`, `array`, `object`,
+`function`, `logic`, `goal`, `graph`, `node`, `pattern` oder
+`other`. Ein nichtleerer, nicht reservierter String im Objektfeld
+`type` (z. B. `"complex"`) kennzeichnet einen eigenen Typ. Dies ist ein
+explizites Tag, keine Strukturvalidierung und keine Vererbung. Arrays
+werden nicht automatisch als Vektoren oder Matrizen erkannt. Die Methoden
+werden über den regulären Kernaufruf ausgeführt; die Registry kennzeichnet
+Dispatch konservativ hinsichtlich indirekter Effekte. `ne` ist strukturelle
+Ungleichheit, entsprechend `!=`.
+
+Die Rückübersetzung rendert Standardoperatoren und let/letrec lesbar;
+bei nicht exakt rückübersetzbaren Formen bleibt `core(...)` erhalten.
 
 ## JSON ist Teil von fjnice
 
 ```text
 {
-  "x": 1 .+. 1,
+  "x": 1 + 1,
   "nested": {"y": sqrt(144)},
-  "values": map(x -> x .*. x, range(5))
+  "values": map(x -> x * x, range(5))
 }
 ```
 
@@ -70,8 +126,8 @@ Der vorhandene Pages-Workflow baut und testet die Einzeldatei einschließlich de
 ## Python-Compiler und gemeinsame Bibliothek
 
 ```sh
-python -m fjson.fjnice '{"x": 1 .+. 1}'
-python -m fjson.fjnice --run '{"x": 1 .+. 1}'
+python -m fjson.fjnice '{"x": 1 + 1}'
+python -m fjson.fjnice --run '{"x": 1 + 1}'
 python -m fjson.fjnice --run --file program.fjn
 ```
 
@@ -103,4 +159,4 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 59 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 59 Einträge; die [44 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+Das Studio bietet 68 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [77 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.

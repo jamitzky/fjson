@@ -603,5 +603,250 @@
       false,
       42
     ]
+  },
+  {
+    "source": "1-2*3",
+    "ast": [
+      "@minus",
+      1,
+      [
+        "@times",
+        2,
+        3
+      ]
+    ],
+    "expected": -5
+  },
+  {
+    "source": "2^3^2",
+    "ast": [
+      "@pow",
+      2,
+      [
+        "@pow",
+        3,
+        2
+      ]
+    ],
+    "expected": 512
+  },
+  {
+    "source": "-2^2",
+    "ast": [
+      "@negate",
+      [
+        "@pow",
+        2,
+        2
+      ]
+    ],
+    "expected": -4
+  },
+  {
+    "source": "(-2)^2",
+    "ast": [
+      "@pow",
+      -2,
+      2
+    ],
+    "expected": 4
+  },
+  {
+    "source": "2^-3",
+    "ast": [
+      "@pow",
+      2,
+      -3
+    ],
+    "expected": 0.125
+  },
+  {
+    "source": "1--2",
+    "ast": [
+      "@minus",
+      1,
+      -2
+    ],
+    "expected": 3
+  },
+  {
+    "source": "- 2",
+    "ast": [
+      "@negate",
+      2
+    ],
+    "expected": -2
+  },
+  {
+    "source": "{\"negative\":-2,\"scientific\":1e-3,\"calc\":3-1}",
+    "ast": {
+      "negative": -2,
+      "scientific": 0.001,
+      "calc": [
+        "@minus",
+        3,
+        1
+      ]
+    },
+    "expected": {
+      "negative": -2,
+      "scientific": 0.001,
+      "calc": 2
+    }
+  },
+  {
+    "source": "[1<2, 1<=1, 3>2, 3>=3, 1==1, 1!=2]",
+    "expected": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "source": "[true!=1, {\"x\":1}=={\"x\":1}]",
+    "expected": [
+      true,
+      true
+    ]
+  },
+  {
+    "source": "let x := 2, y := x + 3 in x*y end",
+    "ast": [
+      "@let",
+      {
+        "@x": 2,
+        "@y": [
+          "@plus",
+          "@x",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@x",
+        "@y"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "source": "let in 42 end",
+    "ast": [
+      "@let",
+      {},
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "source": "let x := 2 in let x := x+1 in x end + x end",
+    "expected": 5
+  },
+  {
+    "source": "do x := 9, let x := 2 in x end, x end",
+    "expected": 9
+  },
+  {
+    "source": "letrec fac := n -> if(n <= 1, 1, n*fac(n-1)) in fac(5) end",
+    "expected": 120
+  },
+  {
+    "source": "letrec even := n -> if(n==0,true,odd(n-1)), odd := n -> if(n==0,false,even(n-1)) in even(10) end",
+    "expected": true
+  },
+  {
+    "source": "letrec x := y, y := 2 in x end",
+    "error": "ResolutionError"
+  },
+  {
+    "source": "let x := 1, x := 2 in x end",
+    "parse_error": true
+  },
+  {
+    "source": "let x := 2 end",
+    "parse_error": true
+  },
+  {
+    "source": "let plus := (a,b) -> a*b in 2+3 end",
+    "expected": 6
+  },
+  {
+    "source": "let mean := (a,b) -> (a+b)/2 in 10 .mean. 20 end",
+    "expected": 15
+  },
+  {
+    "source": "let add := plus, plus := min, times := add in (2+3)*4 end",
+    "expected": 6
+  },
+  {
+    "source": "[type(null),type(true),type(1),type(\"x\"),type([]),type({}),type({\"type\":\"complex\"}),type({\"type\":\"number\"}),type(plus)]",
+    "expected": [
+      "null",
+      "boolean",
+      "number",
+      "string",
+      "array",
+      "object",
+      "complex",
+      "object",
+      "function"
+    ]
+  },
+  {
+    "source": "let add := plus, plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]]) in [2+3,[1,2]+[3,4]] end",
+    "expected": [
+      5,
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "source": "let f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]]) in f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}) end",
+    "expected": {
+      "type": "complex",
+      "re": 6,
+      "im": 8
+    }
+  },
+  {
+    "source": "let f := dispatch([[\"*\",\"*\", (a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]]) in [f(2,3),f(2,\"x\"),f(\"x\",2)] end",
+    "expected": [
+      5,
+      1,
+      0
+    ]
+  },
+  {
+    "source": "let f := dispatch([[\"number\",\"*\",plus],[\"*\",\"number\",plus]]) in f(1,2) end",
+    "error": "EvaluationError"
+  },
+  {
+    "source": "let f := dispatch([[\"number\",\"number\",plus]]) in f([],[]) end",
+    "error": "EvaluationError"
+  },
+  {
+    "source": "dispatch([[\"number\",\"number\",plus],[\"number\",\"number\",minus]])",
+    "error": "EvaluationError"
+  },
+  {
+    "source": "dispatch([[\"number\",\"number\",sqrt]])",
+    "error": "ArityError"
+  },
+  {
+    "source": "dispatch([[\"number\",\"number\",1]])",
+    "error": "NotCallableError"
+  },
+  {
+    "source": "dispatch([[\"number\",1,plus]])",
+    "error": "FjsonTypeError"
+  },
+  {
+    "source": "let f := dispatch([[\"number\",\"number\",(a,b)->f(a,b)]]) in try(f(1,2),0) end",
+    "error": "ResourceLimitError"
   }
 ]

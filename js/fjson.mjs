@@ -636,6 +636,9 @@ export class Interpreter {
       number(a, '@gte') >= number(b, '@gte')));
     this.global.values.set('@not', new Native('@not', 1, value => !truthy(value)));
     this.global.values.set('@eq', new Native('@eq', 2, jsonEqual));
+    this.global.values.set('@ne', new Native('@ne', 2, (a,b)=>!jsonEqual(a,b)));
+    this.global.values.set('@type', new Native('@type', 1, value=>this.valueType(value)));
+    this.global.values.set('@dispatch', new Native('@dispatch', 1, methods=>this.makeDispatch(methods)));
     this.global.values.set('@get', new Native('@get', 2, (container, key) => {
       if (Array.isArray(container) && Number.isSafeInteger(key)) {
         if (key >= 0 && key < container.length) return container[key];
@@ -775,6 +778,47 @@ export class Interpreter {
     this.steps++;
     if (this.steps > this.maxSteps) throw new ResourceLimitError('evaluation step limit exceeded');
     if (depth > this.maxDepth) throw new ResourceLimitError('evaluation depth limit exceeded');
+  }
+  valueType(value) {
+    const reserved=new Set(['null','boolean','number','string','array','object','function','logic','goal','graph','node','pattern','other','*']);
+    if(value===null)return 'null';
+    if(['boolean','number','string'].includes(typeof value))return typeof value;
+    if(Array.isArray(value))return 'array';
+    if(isRecord(value))return Object.hasOwn(value,'type')&&typeof value.type==='string'&&value.type&&!reserved.has(value.type)?value.type:'object';
+    if(value instanceof Native||value instanceof Closure)return 'function';
+    if(value instanceof LogicVar)return 'logic';
+    if(value instanceof Goal)return 'goal';
+    if(value instanceof JsonGraph)return 'graph';
+    if(value instanceof GraphNode)return 'node';
+    if(value instanceof RecordPattern||value instanceof SomePattern)return 'pattern';
+    return 'other';
+  }
+  makeDispatch(methods) {
+    if(!Array.isArray(methods))throw new FjsonTypeError('@dispatch expects an array of [typeA,typeB,function]');
+    const table=new Map(), key=(a,b)=>JSON.stringify([a,b]);
+    for(const row of methods){
+      this.tick(0);
+      if(!Array.isArray(row)||row.length!==3||!row.slice(0,2).every(t=>typeof t==='string'&&t))
+        throw new FjsonTypeError('@dispatch expects [typeA,typeB,function]');
+      const [a,b,fn]=row;
+      if(!(fn instanceof Native||fn instanceof Closure))throw new NotCallableError('@dispatch method is not callable');
+      if(!this.accepts(fn,2))throw new ArityError('@dispatch method must accept two arguments');
+      if(table.has(key(a,b)))throw new EvaluationError('@dispatch duplicate signature');
+      table.set(key(a,b),fn);
+    }
+    const select=(a,b)=>{
+      const x=this.valueType(a),y=this.valueType(b),exact=key(x,y);
+      if(table.has(exact))return table.get(exact);
+      const candidates=[key(x,'*'),key('*',y)].filter(k=>table.has(k));
+      if(candidates.length>1)throw new EvaluationError('@dispatch ambiguous signature');
+      if(candidates.length)return table.get(candidates[0]);
+      if(table.has(key('*','*')))return table.get(key('*','*'));
+      throw new EvaluationError('@dispatch no matching signature: '+x+', '+y);
+    };
+    const env=new Environment();
+    env.values.set('@__select',new Native('@__select',2,select));
+    env.values.set('@__args',new Native('@__args',2,(a,b)=>[a,b]));
+    return new Closure(['@__a','@__b'],null,['@apply',['@__select','@__a','@__b'],['@__args','@__a','@__b']],env);
   }
   binding(name) {
     if (!isName(name) || SPECIAL.has(name))

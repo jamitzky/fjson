@@ -10,7 +10,7 @@ Nach erfolgreichem Pages-Deployment: [Studio öffnen](https://jamitzky.github.io
 
 ## Ein Tab-Arbeitsbereich für alle Eingaben
 
-**New window** bietet diese sechs Typen:
+**New** bietet diese sechs Typen:
 
 | Typ | Bedeutung |
 | --- | --- |
@@ -44,7 +44,7 @@ Ungültige JSON-Daten blockieren die Auswertung.
 
 ## Menüleiste
 
-Die Menüleiste steht vollständig in einer Zeile: **Run**, **New window**, **Layout**, **Format**, **File**, **Help**, **Misc**. Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
+Die Menüleiste steht vollständig in einer Zeile: **Run**, **File**, **New**, **Format**, **Misc**, **Help**. Misc → Layout bietet Auto (420 CSS-Pixel pro Arbeitsbereich) und 1–12 Fenster; die tatsächliche Zahl ist durch offene Tabs und Platz begrenzt (manuell mindestens ca. 220 CSS-Pixel pro Fenster). Vertikale Trenner zwischen den oberen Fenstern sowie zwischen Ergebnis und Definitionen sind per Maus, Touch oder Pfeiltasten verschiebbar. Format bietet `fjson2fjnice`, `fjnice2fjson`, `format-fjson`, `format-fjnice`; kurze Ausdrücke bleiben kompakt, die Zielzeilenbreite ist standardmäßig 88. File bietet Load, Save, Load data und Save data. Load data lädt reines JSON in den aktiven Datentab oder öffnet einen neuen; Save data speichert den aktiven bzw. zuletzt verwendeten Datentab. Help bündelt Examples, Shell snippets, Tutorials, Doku und Handbook. Misc enthält Settings (Schriftgröße, Formatbreite, Fensterbreiten zurücksetzen), Reset session und Dark/Light theme. Das Theme wird lokal gespeichert, sofern der Browser dies erlaubt.
 
 Konvertierung öffnet einen neuen Tab; das Original bleibt erhalten. Strg/⌘+S speichert den aktiven Tab. Globale Definitionen bleiben über alle Tabs hinweg sichtbar. Reset session erstellt einen neuen Interpreter und leert die Ausgabe.
 
@@ -55,7 +55,7 @@ Compiler, IDE und CSS. Die Datei lokal im Browser öffnen; kein Server
 oder Internet ist nötig.
 
 **Help → Examples** enthält 73 ursprüngliche FJSON-Lektionen und
-59 fjnice-Beispiele. **Shell snippets** lädt elf kurze Ausdrücke in einen
+68 fjnice-Beispiele. **Shell snippets** lädt elf kurze Ausdrücke in einen
 Shell-Tab, ohne sie sofort auszuführen. **Tutorials** führt durch 43 Schritte.
 Die J-Beispiele laden das [J-Modul](../J_MODULE.md) bei der Ausführung.
 Fred- und Referenzbeispiele laden ihren Datensatz in den `@data`-Tab
@@ -91,4 +91,6 @@ fjson-Programme.
 
 ## Gemeinsame Bibliothek
 
-Die gemeinsame [Function Registry](../fjson/function_registry.json) beschreibt 59 Kernformen und Bibliotheksfunktionen. Neue Beispiele verwenden berechenbare JSON-Objekte, `sum`, `product`, `at`, `fold1`, `textlength`, `divexact` und hygienische wiederholte Pipe-Platzhalter. Der Python-Compiler und die gemeinsamen 44 Konformitätsfälle sind in [studio/README.md](../studio/README.md) dokumentiert. Core 0.3 bleibt unverändert.
+Die gemeinsame [Function Registry](../fjson/function_registry.json) beschreibt 62 Kernformen und Bibliotheksfunktionen. Neue Beispiele verwenden berechenbare JSON-Objekte, `sum`, `product`, `at`, `fold1`, `textlength`, `divexact` und hygienische wiederholte Pipe-Platzhalter. Der Python-Compiler und die gemeinsamen 44 Konformitätsfälle sind in [studio/README.md](../studio/README.md) dokumentiert. Core 0.3 bleibt unverändert.
+
+Mathematische Standardoperatoren, `let ... in ... end`, `letrec ... in ... end` und dyadischer Multiple Dispatch sind in beiden Compilern verfügbar; siehe [FJ@nice](../studio/README.md). Die alte Punktnotation bleibt gültig.
