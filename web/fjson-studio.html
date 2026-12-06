@@ -1767,7 +1767,7 @@ const FN_TOKENS = [
   ["IDENT", /[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*/y],
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
-  ["PUNCT", /[\[\](),|]/y],
+  ["PUNCT", /[{}:\[\](),|]/y],
 ];
 const FN_ALIASES = { "+": "plus", "-": "minus", "*": "times", "/": "divide" };
 const NAMED_BP = 6, ADD_BP = 10, MUL_BP = 20;
@@ -1802,7 +1802,7 @@ function fnTokenize(src) {
 }
 
 class FnParser {
-  constructor(src) { this.toks = fnTokenize(src); this.i = 0; }
+  constructor(src) { this.src = src; this.toks = fnTokenize(src); this.i = 0; }
 
   peek(k = 0) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
   at(kind, value) {
@@ -1947,6 +1947,29 @@ class FnParser {
       this.take("PUNCT", ")");
       return value;
     }
+    if (kind === "PUNCT" && val === "{") {
+      this.i++;
+      const entries = [], seen = new Set();
+      if (!this.at("PUNCT", "}")) {
+        for (;;) {
+          const key = JSON.parse(this.take("STRING")[1]);
+          if (seen.has(key)) throw new NiceParseError("Doppelter Objektschlüssel: " + JSON.stringify(key));
+          seen.add(key);
+          this.take("PUNCT", ":");
+          entries.push([key, this.expr(0)]);
+          if (!this.at("PUNCT", ",")) break;
+          this.i++;
+        }
+      }
+      const close = this.take("PUNCT", "}");
+      if (entries.some(([key]) => key.startsWith("@"))) {
+        // The frozen core interprets @-key objects as declarations, not records.
+        // Quote plain JSON so every accepted JSON data object remains data.
+        try { return ["@quote", parseJson(this.src.slice(pos, close[2] + 1))]; }
+        catch { throw new NiceParseError("Objekte mit @-Schlüsseln müssen reine JSON-Daten sein; berechnete @-Felder sind im Kern nicht darstellbar"); }
+      }
+      return Object.fromEntries(entries);
+    }
     if (kind === "PUNCT" && val === "[") {
       this.i++;
       const items = [];
@@ -2003,6 +2026,11 @@ function coreToNice(value) {
     if (typeof v === "string" && v.startsWith("@")) return fallback(v);
     if (v === null || typeof v !== "object") return JSON.stringify(v);
     if (Array.isArray(v)) {
+      if (v[0] === "@quote" && v.length === 2) {
+        const literal = JSON.stringify(v[1]);
+        try { if (JSON.stringify(translateNice(literal)) === JSON.stringify(v)) return literal; }
+        catch { /* explicit quote remains available */ }
+      }
       if (v[0] === "@function" && v.length === 3 && Array.isArray(v[1]) &&
           v[1].length && v[1].every(x => name(x) && !reserved(x))) {
         const params = v[1].map(x => x.slice(1));
@@ -2018,6 +2046,8 @@ function coreToNice(value) {
     const entries = Object.entries(v);
     if (entries.length === 1 && name(entries[0][0]) && !reserved(entries[0][0]))
       return entries[0][0].slice(1) + " := " + render(entries[0][1]);
+    if (entries.every(([key]) => !key.startsWith("@")))
+      return "{" + entries.map(([key,item]) => JSON.stringify(key) + ": " + render(item)).join(", ") + "}";
     return fallback(v);
   };
   const candidate = render(value);
@@ -2072,18 +2102,18 @@ function formatNice(source) {
   const put=t=>{
     const v=t[1], p=prev?.[1];
     if(line){out+="  ".repeat(depth);line=false;}
-    else if(prev && !["(","[","|"].includes(p) && ![")","]",",","|"].includes(v)
+    else if(prev && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
     out+=v;prev=t;
   };
   for(let i=0;i<ts.length;i++){
     const t=ts[i],v=t[1], p=prev?.[1];
-    if((t[0]==="PUNCT"&&v==="[") || (t[0]==="IDENT"&&v==="do")){
-      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")"].includes(p));
-      const empty=ts[i+1]?.[1]===(v==="["?"]":"end");
+    if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
+      const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")","}"].includes(p));
+      const empty=ts[i+1]?.[1]===(v==="["?"]":v==="{"?"}":"end");
       put(t);stack.push({block:!index&&!empty});
       if(!index&&!empty){depth++;newline();}
-    }else if((t[0]==="PUNCT"&&v==="]") || (t[0]==="IDENT"&&v==="end")){
+    }else if((t[0]==="PUNCT"&&["]","}"].includes(v)) || (t[0]==="IDENT"&&v==="end")){
       if(stack.pop()?.block){depth--;newline();}
       put(t);
     }else if(t[0]==="PUNCT"&&v==="("){put(t);stack.push({block:false});}
@@ -2098,6 +2128,7 @@ function formatNice(source) {
 // SPDX-License-Identifier: GPL-3.0-only
 // From the supplied Claude Studio, adapted to the reference runtime.
 const niceExamples = [
+  {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 .+. 1, \"y\": sqrt(144), \"z\": map(x -> x .*. x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 .+. 3}, \"items\": [1, {\"square\": 4 .*. 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x .*. x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 .+. 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
     { name: "Zahl", code: "42" },
     { name: "Addieren", code: "1 .+. 2" },
@@ -2218,6 +2249,11 @@ end                  -> 42</pre>
   gerade(10)
 end                  -> true</pre>
 
+<h3>JSON mit Ausdrücken</h3>
+<p>JSON-Objekte sind direkte fjnice-Ausdrücke. Schlüssel sind JSON-Strings, Werte können beliebige fjnice-Ausdrücke sein. Arrays und Objekte dürfen beliebig verschachtelt werden. Ein String in Anführungszeichen bleibt Daten, auch wenn er mit @ oder ! beginnt.</p>
+<pre>{"x": 1 .+. 1, "y": sqrt(144)}
+→ {"x": 2, "y": 12}</pre>
+<p>Reine JSON-Objekte mit @-Schlüsseln werden automatisch quotiert, damit sie keine Deklarationen auslösen. Berechnete Felder in solchen Objekten sind mit dem unveränderten Kern nicht darstellbar. Deklarationen schreibt man mit <code>:=</code>. Doppelte Schlüssel sind Fehler.</p>
 <h3>Listen</h3>
 <p>Listen stehen in eckigen Klammern. Ein Index in eckigen Klammern hinter einem Wert holt ein Element, der Index beginnt bei 0.</p>
 <pre>[10, 20, 30][2]     -> 30
@@ -2259,7 +2295,7 @@ not([1] .eq. [1])            -> false</pre>
 
 <h3>Was fjnice noch nicht kann</h3>
 <ul>
-<li>Objekt-Literale können über <code>core("...")</code> eingebettet werden; Daten kommen auch über das Feld <em>Daten</em>.</li>
+<li>JSON-Objekte sind direkt verfügbar; <code>core("...")</code> bleibt für spezielle Kernformen erhalten.</li>
 <li>Parameter mit Standardwert gibt es nicht. Schreibe stattdessen einen Block mit einer Deklaration.</li>
 <li>Die vorhandene J-Bibliothek kann über die bisherigen J-Beispiele geladen werden; eigene Adverb-Syntax fehlt.</li>
 </ul>
@@ -2443,7 +2479,7 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
-const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[\[\](),|]/g;
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|![A-Z]\w*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[{}:\[\](),|]/g;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
 function colorize(value, nice = false) {
   let result = '';
@@ -2454,7 +2490,7 @@ function colorize(value, nice = false) {
     let kind = 'punct';
     if (token.startsWith('"')) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
-        token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
+        nice ? 'string' : token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^-?\d/.test(token)) kind = 'number';
     else if (/^(true|false|null|do|end)$/.test(token)) kind = 'literal';
     else if (nice && token.startsWith('!')) kind = 'logic';
