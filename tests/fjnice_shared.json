@@ -955,5 +955,161 @@
   {
     "source": "let x:=2 in let([y:=3],x+y) end",
     "expected": 5
+  },
+  {
+    "source": "{x:=1,y:=2}",
+    "ast": {
+      "@x": 1,
+      "@y": 2
+    },
+    "expected": 2
+  },
+  {
+    "source": "{x:=2,y:=x+3}",
+    "ast": {
+      "@x": 2,
+      "@y": [
+        "@plus",
+        "@x",
+        3
+      ]
+    },
+    "expected": 5
+  },
+  {
+    "source": "quote({x:=1,y:=2})",
+    "ast": [
+      "@quote",
+      {
+        "@x": 1,
+        "@y": 2
+      }
+    ],
+    "expected": {
+      "@x": 1,
+      "@y": 2
+    }
+  },
+  {
+    "source": "{\"@x\":1,\"@y\":2}",
+    "ast": [
+      "@quote",
+      {
+        "@x": 1,
+        "@y": 2
+      }
+    ],
+    "expected": {
+      "@x": 1,
+      "@y": 2
+    }
+  },
+  {
+    "source": "{\"x\":1,\"y\":2}",
+    "ast": {
+      "x": 1,
+      "y": 2
+    },
+    "expected": {
+      "x": 1,
+      "y": 2
+    }
+  },
+  {
+    "source": "do {x:=2,y:=x+3},x*y end",
+    "expected": 10
+  },
+  {
+    "source": "let({x:=2,y:=x+3},x*y)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2,
+        "@y": [
+          "@plus",
+          "@x",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@x",
+        "@y"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "source": "let({},42)",
+    "ast": [
+      "@let",
+      {},
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "source": "let({x:=2},let({x:=x+1},x)+x)",
+    "expected": 5
+  },
+  {
+    "source": "do x:=9,let({x:=2},x),x end",
+    "expected": 9
+  },
+  {
+    "source": "let({x:=2,y:=3},do z:=x+y,z^2 end)",
+    "expected": 25
+  },
+  {
+    "source": "letrec({fac:=n->if(n<=1,1,n*fac(n-1))},fac(5))",
+    "expected": 120
+  },
+  {
+    "source": "letrec({even:=n->if(n==0,true,odd(n-1)),odd:=n->if(n==0,false,even(n-1))},even(10))",
+    "expected": true
+  },
+  {
+    "source": "letrec({x:=y,y:=2},x)",
+    "error": "ResolutionError"
+  },
+  {
+    "source": "{x:=1,x:=2}",
+    "parse_error": true
+  },
+  {
+    "source": "{x:=1,\"y\":2}",
+    "parse_error": true
+  },
+  {
+    "source": "{\"x\":1,y:=2}",
+    "parse_error": true
+  },
+  {
+    "source": "let({\"@x\":2},x)",
+    "parse_error": true
+  },
+  {
+    "source": "let({x:=2,x:=3},x)",
+    "parse_error": true
+  },
+  {
+    "source": "let({x:=2},x,3)",
+    "parse_error": true
+  },
+  {
+    "source": "let({add:=plus,plus:=min,times:=add},(2+3)*4)",
+    "expected": 6
+  },
+  {
+    "source": "do f:=let({x:=2},y->x+y),f(3) end",
+    "expected": 5
+  },
+  {
+    "source": "let({x:=2},let([y:=3],x+y))",
+    "expected": 5
+  },
+  {
+    "source": "let([x:=2],let({y:=3},x+y))",
+    "expected": 5
   }
 ]

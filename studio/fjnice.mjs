@@ -157,6 +157,23 @@ class FnParser {
     }
   }
 
+  // A declaration object is syntax, not an evaluated dictionary.
+  bindings(closeKind, closeValue) {
+    const bindings=Object.create(null);
+    if (!this.at(closeKind,closeValue)) {
+      for (;;) {
+        const name="@"+this.take("IDENT")[1];
+        if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
+        this.take("ASSIGN");
+        bindings[name]=this.expr(0);
+        if (!this.at("PUNCT",",")) break;
+        this.i++;
+      }
+    }
+    this.take(closeKind,closeValue);
+    return bindings;
+  }
+
   primary() {
     const [kind, val, pos] = this.peek();
     if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
@@ -166,25 +183,15 @@ class FnParser {
       if (val === "let" || val === "letrec") {
         this.i++;
         const call = this.at("PUNCT","(");
+        let bindings;
         if (call) {
           this.take("PUNCT","(");
-          this.take("PUNCT","[");
-        }
-        const bindings=Object.create(null);
-        if (!(call ? this.at("PUNCT","]") : this.at("IDENT","in"))) {
-          for (;;) {
-            const name="@"+this.take("IDENT")[1];
-            if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
-            this.take("ASSIGN");
-            bindings[name]=this.expr(0);
-            if (!this.at("PUNCT",",")) break;
-            this.i++;
-          }
-        }
-        if (call) {
-          this.take("PUNCT","]");
+          // Curly binding objects are canonical; retain the older list spelling.
+          const open = this.at("PUNCT","{") ? "{" : "[";
+          this.take("PUNCT",open);
+          bindings=this.bindings("PUNCT",open==="{"?"}":"]");
           this.take("PUNCT",",");
-        } else this.take("IDENT","in");
+        } else bindings=this.bindings("IDENT","in");
         const body=this.expr(0);
         if (call) this.take("PUNCT",")");
         else this.take("IDENT","end");
@@ -246,6 +253,8 @@ class FnParser {
     }
     if (kind === "PUNCT" && val === "{") {
       this.i++;
+      if (this.at("IDENT") && this.peek(1)[0]==="ASSIGN")
+        return this.bindings("PUNCT","}");
       const entries = [], seen = new Set();
       if (!this.at("PUNCT", "}")) {
         for (;;) {
@@ -334,7 +343,7 @@ export function coreToNice(value) {
         return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
       }
       if (v.length===3 && ["@let","@letrec"].includes(v[0]) && v[1] && typeof v[1]==="object" && !Array.isArray(v[1]) && Object.keys(v[1]).every(k=>name(k)&&!reserved(k))) {
-        return v[0].slice(1)+"(["+Object.entries(v[1]).map(([k,x])=>k.slice(1)+" := "+render(x)).join(", ")+"], "+render(v[2])+")";
+        return v[0].slice(1)+"({"+Object.entries(v[1]).map(([k,x])=>k.slice(1)+" := "+render(x)).join(", ")+"}, "+render(v[2])+")";
       }
       if (v.length === 3 && ["@plus","@minus","@times","@divide","@pow","@eq","@ne","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
         const op = ({"@plus":"+","@minus":"-","@times":"*","@divide":"/","@pow":"^","@eq":"==","@ne":"!=","@lt":"<","@le":"<=","@gt":">","@gte":">="})[v[0]] ?? "." + v[0].slice(1) + ".";
@@ -346,6 +355,8 @@ export function coreToNice(value) {
     const entries = Object.entries(v);
     if (entries.length === 1 && name(entries[0][0]) && !reserved(entries[0][0]))
       return entries[0][0].slice(1) + " := " + render(entries[0][1]);
+    if (entries.length && entries.every(([key])=>name(key)&&!reserved(key)))
+      return "{"+entries.map(([key,item])=>key.slice(1)+" := "+render(item)).join(", ")+"}";
     if (entries.every(([key]) => !key.startsWith("@")))
       return "{" + entries.map(([key,item]) => JSON.stringify(key) + ": " + render(item)).join(", ") + "}";
     return fallback(v);
