@@ -848,5 +848,112 @@
   {
     "source": "let f := dispatch([[\"number\",\"number\",(a,b)->f(a,b)]]) in try(f(1,2),0) end",
     "error": "ResourceLimitError"
+  },
+  {
+    "source": "let([x := 2, y := x + 3], x*y)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2,
+        "@y": [
+          "@plus",
+          "@x",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@x",
+        "@y"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "source": "let([],42)",
+    "ast": [
+      "@let",
+      {},
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "source": "let([x:=2],let([x:=x+1],x)+x)",
+    "expected": 5
+  },
+  {
+    "source": "do x:=9, let([x:=2],x), x end",
+    "expected": 9
+  },
+  {
+    "source": "let([x:=2],do y:=x+1, x*y end)",
+    "expected": 6
+  },
+  {
+    "source": "do r:=let([x:=2,y:=3],x*y), r+1 end",
+    "expected": 7
+  },
+  {
+    "source": "letrec([fac:=n->if(n<=1,1,n*fac(n-1))],fac(5))",
+    "expected": 120
+  },
+  {
+    "source": "letrec([even:=n->if(n==0,true,odd(n-1)),odd:=n->if(n==0,false,even(n-1))],even(10))",
+    "expected": true
+  },
+  {
+    "source": "letrec([x:=y,y:=2],x)",
+    "error": "ResolutionError"
+  },
+  {
+    "source": "let([x:=1,x:=2],x)",
+    "parse_error": true
+  },
+  {
+    "source": "let([1,2],3)",
+    "parse_error": true
+  },
+  {
+    "source": "let({\"x\":2},x)",
+    "parse_error": true
+  },
+  {
+    "source": "let([x:=2])",
+    "parse_error": true
+  },
+  {
+    "source": "let([x:=2],x,3)",
+    "parse_error": true
+  },
+  {
+    "source": "let([add:=plus,plus:=min,times:=add],(2+3)*4)",
+    "expected": 6
+  },
+  {
+    "source": "let([add:=plus,plus:=dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]])],[2+3,[1,2]+[3,4]])",
+    "expected": [
+      5,
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "source": "do f:=let([x:=2],y->x+y), f(3) end",
+    "expected": 5
+  },
+  {
+    "source": "let([x:=2],x)+3",
+    "expected": 5
+  },
+  {
+    "source": "let([x:=2],let y:=3 in x+y end)",
+    "expected": 5
+  },
+  {
+    "source": "let x:=2 in let([y:=3],x+y) end",
+    "expected": 5
   }
 ]

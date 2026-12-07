@@ -35,12 +35,12 @@ Grenzen stehen in [studio/README.md](studio/README.md).
 ### Mathematische Operatoren und lokale Bindungen
 
 ```text
-let
+let([
   sq := x -> x^2,
   x := 3
-in
+],
   sq(x) + 1
-end
+)
 ```
 
 Ergebnis: 10. Standardoperatoren `+ - * / ^` und Vergleiche sind
@@ -155,7 +155,7 @@ Für Bedingungen gilt: `false`, `null`, `0`, `""`, `[]` und `{}` sind falsch; an
 
 `@apply` ist zusätzlich ein **Laufzeit-Primitiv** für `["@apply", funktion, argumentliste]`. Es übergibt die Werte der ausgewerteten Argumentliste direkt an die Funktion, ohne diese Werte nochmals als FJ@-Quelltext zu interpretieren. Das benötigt Unterstützung im Aufrufmechanismus, ist aber keine neue Bindungs- oder Kontrollform. `@try` fängt `EvaluationError` und dessen Unterklassen ab, aber weder `ResourceLimitError` noch `SecurityError`; ohne Ersatz liefert es `{"error": "Klassenname", "message": "Text"}`. Bereits erfolgte Deklarationen werden durch `@try` nicht zurückgerollt.
 
-Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 68 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
+Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 70 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
 
 Der separate [Modul-Loader](MODULES.md) verarbeitet JSONL-Direktiven wie
 `["@import", "math"]` und `@namespace`. Er bindet Funktionen bei Bedarf
@@ -279,7 +279,7 @@ Daten-Tabs werden vor Programmausführungen erneut gebunden.
 Die Toolbar formatiert Quelltext, übersetzt Code und Shell in neue Tabs
 und öffnet oder speichert Dateien des aktiven Tab-Typs.
 
-**Beispiele** enthält [73 FJSON-Lektionen und 68 fjnice-Beispiele](SHOWCASE.md).
+**Beispiele** enthält [73 FJSON-Lektionen und 70 fjnice-Beispiele](SHOWCASE.md).
 **Shell-Snippets** lädt elf kurze Ausdrücke in einen Shell-Tab.
 Das Tutorial bietet 43 Schritte. Datenbeispiele ersetzen den Inhalt von
 `@data`. Doku und Handbuch sind offline verfügbar.
@@ -302,7 +302,7 @@ Die Node-Prüfungen laufen mit `node js/test.mjs`,
 Befehl prüft auch die Offline-IDE. `node js/test-fjnice-shared.mjs`,
 `node js/sync-registry.mjs --check` und
 `python -m unittest discover -s tests -p test_fjnice_shared.py` prüfen die
-77 gemeinsamen fjnice-Fälle und die Registry.
+97 gemeinsamen fjnice-Fälle und die Registry.
 
 ### Effekte und Capabilities
 

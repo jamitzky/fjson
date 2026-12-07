@@ -2,7 +2,7 @@
 // From the supplied Claude Studio, adapted to the reference runtime.
 import { lookupDoku } from '../js/registry.mjs';
 export const niceExamples = [
-  {"title":"Operatoren, let und Multiple Dispatch","items":[{"name":"Potenz und Präzedenz","code":"[2^3^2, -2^2, (-2)^2]"},{"name":"Lokale Bindungen","code":"let\n  x := 2,\n  y := x + 3\nin\n  x * y\nend"},{"name":"Rekursive Bindung","code":"letrec fac := n -> if(n <= 1, 1, n*fac(n-1)) in fac(5) end"},{"name":"Benannte Dyade","code":"let mean := (a,b) -> (a+b)/2 in 10 .mean. 20 end"},{"name":"Lexikalisches Overloading","code":"let add := plus, plus := (a,b) -> add(a,b)*10 in 2+3 end"},{"name":"Tropische Algebra","code":"let add := plus, plus := min, times := add in (2+3)*4 end"},{"name":"Multiple Dispatch: Zahlen und Arrays","code":"let add := plus, plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]]) in [2+3,[1,2]+[3,4]] end"},{"name":"Komplexe Zahlen","code":"let f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]]) in f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}) end"},{"name":"Wildcard-Dispatch","code":"let f := dispatch([[\"*\",\"*\", (a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]]) in [f(2,3),f(2,\"x\"),f(\"x\",2)] end"}]},
+  {"title":"Operatoren, let und Multiple Dispatch","items":[{"name":"Potenz und Präzedenz","code":"[2^3^2, -2^2, (-2)^2]"},{"name":"Lokale Bindungen","code":"let([x := 2,\n  y := x + 3], x * y)"},{"name":"Rekursive Bindung","code":"letrec([fac := n -> if(n <= 1, 1, n*fac(n-1))], fac(5))"},{"name":"Benannte Dyade","code":"let([mean := (a,b) -> (a+b)/2], 10 .mean. 20)"},{"name":"Lexikalisches Overloading","code":"let([add := plus, plus := (a,b) -> add(a,b)*10], 2+3)"},{"name":"Tropische Algebra","code":"let([add := plus, plus := min, times := add], (2+3)*4)"},{"name":"Multiple Dispatch: Zahlen und Arrays","code":"let([add := plus, plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]])], [2+3,[1,2]+[3,4]])"},{"name":"Komplexe Zahlen","code":"let([f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]])], f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}))"},{"name":"Wildcard-Dispatch","code":"let([f := dispatch([[\"*\",\"*\", (a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]])], [f(2,3),f(2,\"x\"),f(\"x\",2)])"},{"name":"let mit do-Block","code":"let([x := 2, y := 3], do\n  z := x + y,\n  z^2\nend)"},{"name":"Closure aus let","code":"do\n  f := let([x := 2], y -> x+y),\n  f(3)\nend"}]},
   {"title":"Selbstbeschreibung und erweiterte Bibliothek","items":[{"name":"Funktionssignatur","code":"doku(\"map\")[\"parameters\"]"},{"name":"Variadische Summe","code":"sum(1,2,3,4)"},{"name":"Variadisches Produkt","code":"product(2,3,4)"},{"name":"Negativer Index","code":"at([10,20,30],-1)"},{"name":"Faltung ohne Startwert","code":"fold1(plus,[1,2,3])"},{"name":"Unicode-Codepoints","code":"textlength(\"😀\")"},{"name":"Exakte Division","code":"divexact(6,3)"},{"name":"if ohne else","code":"if(false,42)"},{"name":"Hygienische Pipeline","code":"do fresh := x -> !X, fresh(0)|eq(_,_) end"}]},
   {"title":"JSON mit Ausdrücken","items":[{"name":"JSON-Literal","code":"{\"name\": \"Ada\", \"active\": true, \"values\": [1, 2, null]}"},{"name":"Berechnete Felder","code":"{\"x\": 1 + 1, \"y\": sqrt(144), \"z\": map(x -> x * x, range(5))}"},{"name":"Verschachteltes JSON","code":"{\"nested\": {\"sum\": 2 + 3}, \"items\": [1, {\"square\": 4 * 4}]}"},{"name":"Lokale Funktion und Bericht","code":"do\n  sq := x -> x * x,\n  {\"domain\": range(5), \"values\": map(sq, range(5)), \"sum\": reduce(plus, map(sq, range(5)), 0)}\nend"},{"name":"Reservierte Zeichen als Daten","code":"{\"@id\": \"@x\", \"pattern\": \"!X\", \"ast\": [\"@plus\", 1, 2]}"},{"name":"JSON-Muster und Logik","code":"run(1, !Name, matcho({\"name\": \"Ada\", \"age\": 36}, {\"name\": !Name}))"},{"name":"Objektzugriff","code":"{\"answer\": 40 + 2}[\"answer\"]"}]},
   { title: "Grundlagen", items: [
@@ -87,8 +87,8 @@ export const niceHandbook = `
 <tr><td><code>f(a, b)</code></td><td>Aufruf</td><td><code>["@f", a, b]</code></td></tr>
 <tr><td><code>a .name. b</code></td><td>benannte Infix-Form</td><td><code>["@name", a, b]</code></td></tr>
 <tr><td><code>a + b</code></td><td>Alias für plus (alte Form .+. bleibt gültig)</td><td><code>["@plus", a, b]</code></td></tr>
-<tr><td><code>let x := a in b end</code></td><td>Lokale sequenzielle Bindungen</td><td><code>["@let", {"@x":a}, b]</code></td></tr>
-<tr><td><code>letrec x := a in b end</code></td><td>Lokale vorab reservierte Bindungen</td><td><code>["@letrec", {"@x":a}, b]</code></td></tr>
+<tr><td><code>let([x := a], b)</code></td><td>Lokale sequenzielle Bindungen</td><td><code>["@let", {"@x":a}, b]</code></td></tr>
+<tr><td><code>letrec([x := a], b)</code></td><td>Lokale vorab reservierte Bindungen</td><td><code>["@letrec", {"@x":a}, b]</code></td></tr>
 <tr><td><code>x|f</code></td><td>Postfix, bedeutet <code>f(x)</code></td><td><code>["@f", x]</code></td></tr>
 <tr><td><code>e[i]</code></td><td>Index ab 0 (keine negativen Indizes)</td><td><code>["@get", e, i]</code></td></tr>
 <tr><td><code>[a, b, c]</code></td><td>Liste</td><td>Liste oder <code>["@list", ...]</code></td></tr>
@@ -112,22 +112,22 @@ range(5)|length      -> 5</pre>
 end                  -> 12</pre>
 
 <h3>let und letrec</h3>
-<pre>let
+<pre>let([
   x := 2,
   y := x + 3
-in
+],
   x * y
-end</pre>
-<p>Ergebnis 10. let wird direkt in @let übersetzt, letrec in @letrec. let bindet sequenziell; letrec reserviert vorher alle Namen, noch nicht initialisierte Werte sind Fehler. Anders als do/end teilen beide den logischen Namensbereich mit ihrer Umgebung. do/end bleibt ein lokaler Auswertungsblock in einer Closure.</p>
+)</pre>
+<p>Ergebnis 10. Die Bindungsliste enthält ausschließlich Deklarationen (:=), keine allgemeinen Ausdrücke. Leere Listen sind erlaubt, doppelte Namen sind Fehler. Die bisherige Schreibweise let ... in ... end (auch letrec) bleibt als Kompatibilitätsalias verfügbar. let wird direkt in @let übersetzt, letrec in @letrec. let bindet sequenziell; letrec reserviert vorher alle Namen, noch nicht initialisierte Werte sind Fehler. Anders als do/end teilen beide den logischen Namensbereich mit ihrer Umgebung. do/end bleibt ein lokaler Auswertungsblock in einer Closure.</p>
 <h3>Operator-Overloading und Multiple Dispatch</h3>
 <p>Operatoren sind normale Namensauflösungen, nicht fest verdrahtete Methoden. Mit let kann man z. B. plus lokal ersetzen. dispatch nimmt ein Array von Tripeln [TypA, TypB, Funktion] und liefert eine Dyade. Exakte Typ-Paare gewinnen vor einer Wildcard "*", dann vor zwei Wildcards. Mehrdeutige, doppelte oder fehlende Signaturen sind Fehler. type unterscheidet number, boolean, string, null, array, object und Runtime-Werte; ein nicht reservierter String im Objektfeld type markiert eigene Typen, etwa complex. Arrays werden nicht automatisch als Vektoren oder Matrizen klassifiziert. Die Auswahl verändert keine Sicherheitsrechte.</p>
-<pre>let
+<pre>let([
   add := plus,
   plus := min,
   times := add
-in
+],
   (2 + 3) * 4
-end</pre>
+)</pre>
 <p>Ergebnis 6 (tropische Algebra). Für eine typenabhängige Addition: <code>dispatch([["number","number",plus],["array","array",vectorPlus]])</code> mit einer zuvor definierten vectorPlus-Dyade.</p>
 <h3>Funktionen</h3>
 <p>Eine Funktion ist ein Wert. Sie kann einer Deklaration zugewiesen, übergeben und zurückgegeben werden. Sie merkt sich die Umgebung, in der sie entstanden ist (Closure).</p>
