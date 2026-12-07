@@ -158,9 +158,9 @@ class FnParser {
   }
 
   // A declaration object is syntax, not an evaluated dictionary.
-  bindings(closeKind, closeValue) {
+  bindings() {
     const bindings=Object.create(null);
-    if (!this.at(closeKind,closeValue)) {
+    if (!this.at("PUNCT","}")) {
       for (;;) {
         const name="@"+this.take("IDENT")[1];
         if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
@@ -170,7 +170,7 @@ class FnParser {
         this.i++;
       }
     }
-    this.take(closeKind,closeValue);
+    this.take("PUNCT","}");
     return bindings;
   }
 
@@ -182,19 +182,12 @@ class FnParser {
     if (kind === "IDENT") {
       if (val === "let" || val === "letrec") {
         this.i++;
-        const call = this.at("PUNCT","(");
-        let bindings;
-        if (call) {
-          this.take("PUNCT","(");
-          // Curly binding objects are canonical; retain the older list spelling.
-          const open = this.at("PUNCT","{") ? "{" : "[";
-          this.take("PUNCT",open);
-          bindings=this.bindings("PUNCT",open==="{"?"}":"]");
-          this.take("PUNCT",",");
-        } else bindings=this.bindings("IDENT","in");
+        this.take("PUNCT","(");
+        this.take("PUNCT","{");
+        const bindings=this.bindings();
+        this.take("PUNCT",",");
         const body=this.expr(0);
-        if (call) this.take("PUNCT",")");
-        else this.take("IDENT","end");
+        this.take("PUNCT",")");
         return ["@"+val,bindings,body];
       }
       if (val === "do") {
@@ -254,7 +247,7 @@ class FnParser {
     if (kind === "PUNCT" && val === "{") {
       this.i++;
       if (this.at("IDENT") && this.peek(1)[0]==="ASSIGN")
-        return this.bindings("PUNCT","}");
+        return this.bindings();
       const entries = [], seen = new Set();
       if (!this.at("PUNCT", "}")) {
         for (;;) {
@@ -324,7 +317,7 @@ export function translateNice(src) {
 // Lossless fallback for arbitrary core JSON (including special forms and records).
 export function coreToNice(value) {
   const name = x => typeof x === "string" && /^@[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*$/.test(x);
-  const reserved = x => ["@do","@end","@let","@letrec","@in","@core","@true","@false","@null"].includes(x);
+  const reserved = x => ["@do","@end","@let","@letrec","@core","@true","@false","@null"].includes(x);
   const fallback = v => "core(" + JSON.stringify(JSON.stringify(v)) + ")";
   const render = v => {
     if (typeof v === "string" && name(v) && !reserved(v)) return v.slice(1);
@@ -422,7 +415,7 @@ export function formatNice(source, width = 88) {
   const put=t=>{
     const v=t[1], p=prev?.[1];
     const joinNegative=prefixMinus && (t[0]!=="NUMBER" || t[2]===prev[2]+1);
-    const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","in","do"].includes(p));
+    const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","do"].includes(p));
     if(line){out+="  ".repeat(depth);line=false;}
     else if(prev && !joinNegative && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
@@ -430,11 +423,7 @@ export function formatNice(source, width = 88) {
   };
   for(let i=0;i<ts.length;i++){
     const t=ts[i],v=t[1], p=prev?.[1];
-    if(t[0]==="IDENT"&&["let","letrec"].includes(v)&&ts[i+1]?.[1]!=="("){
-      put(t);stack.push({block:true,let:true});depth++;newline();
-    }else if(t[0]==="IDENT"&&v==="in"&&stack.at(-1)?.let){
-      depth--;newline();put(t);depth++;newline();
-    }else if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
+    if((t[0]==="PUNCT"&&["[","{"].includes(v)) || (t[0]==="IDENT"&&v==="do")){
       const index=v==="[" && prev && ((["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) && p!=="do") || ["]",")","}"].includes(p));
       const empty=ts[i+1]?.[1]===(v==="["?"]":v==="{"?"}":"end");
       // Short arrays/records stay inline; do/end always remain structured.
@@ -443,7 +432,7 @@ export function formatNice(source, width = 88) {
         let nesting=0, size=0;
         for(let j=i;j<ts.length;j++){
           const [k,x]=ts[j];size+=x.length+1;
-          if(k==="IDENT"&&["do","let","letrec"].includes(x))break;
+          if(k==="IDENT"&&x==="do")break;
           if(k==="PUNCT"&&["[","{"].includes(x))nesting++;
           if(k==="PUNCT"&&["]","}"].includes(x))nesting--;
           if(!nesting){compact=size+depth*2<=width;break;}

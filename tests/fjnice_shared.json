@@ -713,7 +713,7 @@
     ]
   },
   {
-    "source": "let x := 2, y := x + 3 in x*y end",
+    "source": "let({x := 2, y := (x + 3)}, (x * y))",
     "ast": [
       "@let",
       {
@@ -733,7 +733,7 @@
     "expected": 10
   },
   {
-    "source": "let in 42 end",
+    "source": "let({}, 42)",
     "ast": [
       "@let",
       {},
@@ -742,23 +742,23 @@
     "expected": 42
   },
   {
-    "source": "let x := 2 in let x := x+1 in x end + x end",
+    "source": "let({x := 2}, (let({x := (x + 1)}, x) + x))",
     "expected": 5
   },
   {
-    "source": "do x := 9, let x := 2 in x end, x end",
+    "source": "apply(function([], get([\n  x := 9,\n  let({x := 2}, x),\n  x\n], 2)), [])",
     "expected": 9
   },
   {
-    "source": "letrec fac := n -> if(n <= 1, 1, n*fac(n-1)) in fac(5) end",
+    "source": "letrec({fac := (n -> if((n <= 1), 1, (n * fac((n - 1)))))}, fac(5))",
     "expected": 120
   },
   {
-    "source": "letrec even := n -> if(n==0,true,odd(n-1)), odd := n -> if(n==0,false,even(n-1)) in even(10) end",
+    "source": "letrec({\n  even := (n -> if((n == 0), true, odd((n - 1)))),\n  odd := (n -> if((n == 0), false, even((n - 1))))\n}, even(10))",
     "expected": true
   },
   {
-    "source": "letrec x := y, y := 2 in x end",
+    "source": "letrec({x := y, y := 2}, x)",
     "error": "ResolutionError"
   },
   {
@@ -770,15 +770,15 @@
     "parse_error": true
   },
   {
-    "source": "let plus := (a,b) -> a*b in 2+3 end",
+    "source": "let({plus := ((a, b) -> (a * b))}, (2 + 3))",
     "expected": 6
   },
   {
-    "source": "let mean := (a,b) -> (a+b)/2 in 10 .mean. 20 end",
+    "source": "let({mean := ((a, b) -> ((a + b) / 2))}, mean(10, 20))",
     "expected": 15
   },
   {
-    "source": "let add := plus, plus := min, times := add in (2+3)*4 end",
+    "source": "let({add := plus, plus := min, times := add}, ((2 + 3) * 4))",
     "expected": 6
   },
   {
@@ -796,7 +796,7 @@
     ]
   },
   {
-    "source": "let add := plus, plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]]) in [2+3,[1,2]+[3,4]] end",
+    "source": "let({\n  add := plus,\n  plus := dispatch([\n    [\"number\", \"number\", add],\n    [\n      \"array\",\n      \"array\",\n      ((a, b) -> map((i -> add(get(a, i), get(b, i))), range(length(a))))\n    ]\n  ])\n}, [(2 + 3), ([1, 2] + [3, 4])])",
     "expected": [
       5,
       [
@@ -806,7 +806,7 @@
     ]
   },
   {
-    "source": "let f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]]) in f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}) end",
+    "source": "let({\n  f := dispatch([\n    [\n      \"complex\",\n      \"complex\",\n      ((a, b) -> {\n        \"type\": \"complex\",\n        \"re\": (get(a, \"re\") + get(b, \"re\")),\n        \"im\": (get(a, \"im\") + get(b, \"im\"))\n      })\n    ]\n  ])\n}, f({\"type\": \"complex\", \"re\": 2, \"im\": 3}, {\"type\": \"complex\", \"re\": 4, \"im\": 5}))",
     "expected": {
       "type": "complex",
       "re": 6,
@@ -814,7 +814,7 @@
     }
   },
   {
-    "source": "let f := dispatch([[\"*\",\"*\", (a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]]) in [f(2,3),f(2,\"x\"),f(\"x\",2)] end",
+    "source": "let({\n  f := dispatch([\n    [\"*\", \"*\", ((a, b) -> 0)],\n    [\"number\", \"*\", ((a, b) -> 1)],\n    [\"number\", \"number\", plus]\n  ])\n}, [f(2, 3), f(2, \"x\"), f(\"x\", 2)])",
     "expected": [
       5,
       1,
@@ -822,11 +822,11 @@
     ]
   },
   {
-    "source": "let f := dispatch([[\"number\",\"*\",plus],[\"*\",\"number\",plus]]) in f(1,2) end",
+    "source": "let({f := dispatch([[\"number\", \"*\", plus], [\"*\", \"number\", plus]])}, f(1, 2))",
     "error": "EvaluationError"
   },
   {
-    "source": "let f := dispatch([[\"number\",\"number\",plus]]) in f([],[]) end",
+    "source": "let({f := dispatch([[\"number\", \"number\", plus]])}, f([], []))",
     "error": "EvaluationError"
   },
   {
@@ -846,65 +846,16 @@
     "error": "FjsonTypeError"
   },
   {
-    "source": "let f := dispatch([[\"number\",\"number\",(a,b)->f(a,b)]]) in try(f(1,2),0) end",
+    "source": "let({f := dispatch([[\"number\", \"number\", ((a, b) -> f(a, b))]])}, try(f(1, 2), 0))",
     "error": "ResourceLimitError"
   },
   {
-    "source": "let([x := 2, y := x + 3], x*y)",
-    "ast": [
-      "@let",
-      {
-        "@x": 2,
-        "@y": [
-          "@plus",
-          "@x",
-          3
-        ]
-      },
-      [
-        "@times",
-        "@x",
-        "@y"
-      ]
-    ],
-    "expected": 10
-  },
-  {
-    "source": "let([],42)",
-    "ast": [
-      "@let",
-      {},
-      42
-    ],
-    "expected": 42
-  },
-  {
-    "source": "let([x:=2],let([x:=x+1],x)+x)",
-    "expected": 5
-  },
-  {
-    "source": "do x:=9, let([x:=2],x), x end",
-    "expected": 9
-  },
-  {
-    "source": "let([x:=2],do y:=x+1, x*y end)",
+    "source": "let({x := 2}, apply(function([], get([y := (x + 1), (x * y)], 1)), []))",
     "expected": 6
   },
   {
-    "source": "do r:=let([x:=2,y:=3],x*y), r+1 end",
+    "source": "apply(function([], get([\n  r := let({x := 2, y := 3}, (x * y)),\n  (r + 1)\n], 1)), [])",
     "expected": 7
-  },
-  {
-    "source": "letrec([fac:=n->if(n<=1,1,n*fac(n-1))],fac(5))",
-    "expected": 120
-  },
-  {
-    "source": "letrec([even:=n->if(n==0,true,odd(n-1)),odd:=n->if(n==0,false,even(n-1))],even(10))",
-    "expected": true
-  },
-  {
-    "source": "letrec([x:=y,y:=2],x)",
-    "error": "ResolutionError"
   },
   {
     "source": "let([x:=1,x:=2],x)",
@@ -927,33 +878,15 @@
     "parse_error": true
   },
   {
-    "source": "let([add:=plus,plus:=min,times:=add],(2+3)*4)",
-    "expected": 6
-  },
-  {
-    "source": "let([add:=plus,plus:=dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]])],[2+3,[1,2]+[3,4]])",
-    "expected": [
-      5,
-      [
-        4,
-        6
-      ]
-    ]
-  },
-  {
-    "source": "do f:=let([x:=2],y->x+y), f(3) end",
+    "source": "apply(function([], get([\n  f := let({x := 2}, (y -> (x + y))),\n  f(3)\n], 1)), [])",
     "expected": 5
   },
   {
-    "source": "let([x:=2],x)+3",
+    "source": "(let({x := 2}, x) + 3)",
     "expected": 5
   },
   {
-    "source": "let([x:=2],let y:=3 in x+y end)",
-    "expected": 5
-  },
-  {
-    "source": "let x:=2 in let([y:=3],x+y) end",
+    "source": "let({x := 2}, let({y := 3}, (x + y)))",
     "expected": 5
   },
   {
@@ -1105,11 +1038,47 @@
     "expected": 5
   },
   {
+    "source": "let([x := 2], x)",
+    "parse_error": true
+  },
+  {
+    "source": "letrec([f := n -> n], f(2))",
+    "parse_error": true
+  },
+  {
+    "source": "let([],42)",
+    "parse_error": true
+  },
+  {
+    "source": "letrec([],42)",
+    "parse_error": true
+  },
+  {
+    "source": "let x := 2 in x end",
+    "parse_error": true
+  },
+  {
+    "source": "letrec f := n -> n in f(2) end",
+    "parse_error": true
+  },
+  {
+    "source": "let in 42 end",
+    "parse_error": true
+  },
+  {
+    "source": "letrec in 42 end",
+    "parse_error": true
+  },
+  {
     "source": "let({x:=2},let([y:=3],x+y))",
-    "expected": 5
+    "parse_error": true
   },
   {
     "source": "let([x:=2],let({y:=3},x+y))",
+    "parse_error": true
+  },
+  {
+    "source": "let({in:=2},in+3)",
     "expected": 5
   }
 ]

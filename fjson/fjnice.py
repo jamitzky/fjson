@@ -173,10 +173,10 @@ class Parser:
             else:
                 return left
 
-    def bindings(self, close_kind, close_value):
+    def bindings(self):
         """Read a declaration object, preserving source order."""
         bindings = {}
-        if not self.at(close_kind, close_value):
+        if not self.at("PUNCT", "}"):
             while True:
                 name = "@" + self.take("IDENT")[1]
                 if name in bindings:
@@ -186,7 +186,7 @@ class Parser:
                 if not self.at("PUNCT", ","):
                     break
                 self.i += 1
-        self.take(close_kind, close_value)
+        self.take("PUNCT", "}")
         return bindings
 
     def primary(self) -> Any:
@@ -209,20 +209,12 @@ class Parser:
         if kind == "IDENT":
             if val in ("let", "letrec"):
                 self.i += 1
-                call = self.at("PUNCT", "(")
-                if call:
-                    self.take("PUNCT", "(")
-                    opening = "{" if self.at("PUNCT", "{") else "["
-                    self.take("PUNCT", opening)
-                    bindings = self.bindings("PUNCT", "}" if opening == "{" else "]")
-                    self.take("PUNCT", ",")
-                else:
-                    bindings = self.bindings("IDENT", "in")
+                self.take("PUNCT", "(")
+                self.take("PUNCT", "{")
+                bindings = self.bindings()
+                self.take("PUNCT", ",")
                 body = self.expr(0)
-                if call:
-                    self.take("PUNCT", ")")
-                else:
-                    self.take("IDENT", "end")
+                self.take("PUNCT", ")")
                 return ["@" + val, bindings, body]
             if val == "do":
                 self.i += 1
@@ -275,7 +267,7 @@ class Parser:
         if kind == "PUNCT" and val == "{":
             self.i += 1
             if self.at("IDENT") and self.peek(1)[0] == "ASSIGN":
-                return self.bindings("PUNCT", "}")
+                return self.bindings()
             obj = {}
             if not self.at("PUNCT", "}"):
                 while True:
