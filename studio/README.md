@@ -36,8 +36,8 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ b` | Mathematische Dyaden; alte Punkt-Aliase bleiben gültig |
 | `a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b` | Vergleichsdyaden |
 | `a .op. b` | Benannte Dyade |
-| `let([x := a], b)` | Lokale sequenzielle Bindungen (`@let`) |
-| `letrec([x := a], b)` | Lokale vorab reservierte Bindungen (`@letrec`) |
+| `let({x := a}, b)` | Lokale sequenzielle Bindungen (`@let`) |
+| `letrec({x := a}, b)` | Lokale vorab reservierte Bindungen (`@letrec`) |
 | `x\|f` | `f(x)` |
 | `xs\|map(f,_)` | `map(f,xs)` |
 | `a[i]` | `get(a,i)` gemäß Referenzruntime (Index ab 0, keine negativen Indizes) |
@@ -50,11 +50,11 @@ Operatorpräzedenz (stark nach schwach): Aufruf/Index/Pipe, Potenz `^` (rechtsas
 ## Lokale Algebren und Multiple Dispatch
 
 ```text
-let([
+let({
   add := plus,
   plus := min,
   times := add
-],
+},
   (2 + 3) * 4
 )
 ```
@@ -62,21 +62,21 @@ let([
 Ergebnis: 6. `+` bedeutet `plus(a,b)`, und `a .plus. b` ebenso.
 Die fünf arithmetischen Operatoren sowie Vergleiche sind Namensaliase,
 keine reservierten Kernoperationen. Eine lokale Bindung kann sie
-überschreiben. Die bevorzugte Syntax ist `let([x := e, y := f], body)` bzw. `letrec([x := e], body)`. Die Bindungsliste ist syntaktisch und wird direkt in ein FJSON-Bindungsobjekt übersetzt; sie ist keine auszuwertende Liste. Leere Bindungslisten sind zulässig, doppelte Namen oder gewöhnliche Listenelemente sind Fehler. `let ... in ... end` bleibt als Kompatibilitätsalias erhalten. `let` bindet sequenziell; `letrec` reserviert alle
+überschreiben. Die bevorzugte Syntax ist `let({x := e, y := f}, body)` bzw. `letrec({x := e}, body)`. Das Bindungsobjekt ist syntaktisch und wird direkt als FJSON-Deklarationsobjekt übernommen. Leere Objekte sind zulässig; doppelte Namen und gewöhnliche Datenfelder innerhalb eines Bindungsobjekts sind Fehler. `let([x := e], body)` und `let ... in ... end` bleiben Kompatibilitätsaliase. `let` bindet sequenziell; `letrec` reserviert alle
 Namen vorab, und der Zugriff auf nicht initialisierte Namen ist ein
 Fehler. Beide sind syntaktischer Zucker für die gleichnamigen Kernformen
 und teilen den Logikvariablen-Namensbereich mit der Umgebung; `do` bleibt
 ein Block in einer parameterlosen Closure.
 
 ```text
-let([
+let({
   scalarPlus := plus,
   plus := dispatch([
     ["number", "number", scalarPlus],
     ["array", "array", (a,b) ->
       map(i -> scalarPlus(a[i], b[i]), range(length(a)))]
   ])
-],
+},
   [1,2,3] + [4,5,6]
 )
 ```
@@ -99,6 +99,19 @@ Ungleichheit, entsprechend `!=`.
 
 Die Rückübersetzung rendert Standardoperatoren und let/letrec lesbar;
 bei nicht exakt rückübersetzbaren Formen bleibt `core(...)` erhalten.
+
+## Deklarationsobjekte
+
+`{x := 1, y := x + 1}` wird direkt zu
+`{"@x":1,"@y":["@plus","@x",1]}`. Außerhalb von let werden die
+Deklarationen im aktuellen Geltungsbereich nacheinander ausgewertet;
+der Wert des Objektausdrucks ist der letzte deklarierte Wert.
+Mit `quote({x := 1, y := 2})` erhält man dagegen das Objekt als Daten.
+Gewöhnliches JSON mit zitierten Schlüsseln bleibt Daten; insbesondere
+`{"@x":1,"@y":2}` wird in FJ@nice weiterhin automatisch quotiert.
+Deklarationsfelder und gewöhnliche JSON-Felder dürfen nicht im selben
+Objekt gemischt werden. Für let/letrec ist die geschweifte Form die
+bevorzugte Schreibweise; Listensyntax und ältere Blocksyntax bleiben gültig.
 
 ## JSON ist Teil von fjnice
 
@@ -159,4 +172,4 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 70 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [97 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [121 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
