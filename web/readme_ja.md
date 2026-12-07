@@ -39,4 +39,4 @@ python -m http.server 8000
 
 http://localhost:8000/web/ または http://localhost:8000/js/browser-test.html を開きます。単一ファイル版にはサーバーが不要です。評価はブラウザー内でローカルに実行され、IDE は FJ@ プログラムにファイル、プロセス、ネットワークの権限を与えません。現在の IDE とチュートリアルはドイツ語です。このファイルはドキュメントのみの翻訳です。
 
-メニュー順は **Run | File | New | Format | Misc | Help** です。Layout は Misc 内にあります。FJ@nice は `+ - * / ^`、比較、`.op.`、`let([bindings], body)`、`letrec([bindings], body)` に対応します。ライブラリには `type` と完全一致・ワイルドカードによる二項 `dispatch` があります。従来の演算子も有効です。[構文ガイド](../studio/README.md) を参照してください。
+メニュー順は **Run | File | New | Format | Misc | Help** です。Layout は Misc 内にあります。FJ@nice は `+ - * / ^`、比較、`.op.`、`let({bindings}, body)`、`letrec({bindings}, body)` に対応します。ライブラリには `type` と完全一致・ワイルドカードによる二項 `dispatch` があります。従来の演算子も有効です。[構文ガイド](../studio/README.md) を参照してください。

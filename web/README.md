@@ -55,7 +55,7 @@ Compiler, IDE und CSS. Die Datei lokal im Browser öffnen; kein Server
 oder Internet ist nötig.
 
 **Help → Examples** enthält 73 ursprüngliche FJSON-Lektionen und
-70 fjnice-Beispiele. **Shell snippets** lädt elf kurze Ausdrücke in einen
+72 fjnice-Beispiele. **Shell snippets** lädt elf kurze Ausdrücke in einen
 Shell-Tab, ohne sie sofort auszuführen. **Tutorials** führt durch 43 Schritte.
 Die J-Beispiele laden das [J-Modul](../J_MODULE.md) bei der Ausführung.
 Fred- und Referenzbeispiele laden ihren Datensatz in den `@data`-Tab
@@ -93,4 +93,6 @@ fjson-Programme.
 
 Die gemeinsame [Function Registry](../fjson/function_registry.json) beschreibt 62 Kernformen und Bibliotheksfunktionen. Neue Beispiele verwenden berechenbare JSON-Objekte, `sum`, `product`, `at`, `fold1`, `textlength`, `divexact` und hygienische wiederholte Pipe-Platzhalter. Der Python-Compiler und die gemeinsamen 44 Konformitätsfälle sind in [studio/README.md](../studio/README.md) dokumentiert. Core 0.3 bleibt unverändert.
 
-Mathematische Standardoperatoren, `let([bindings], body)`, `letrec([bindings], body)` und dyadischer Multiple Dispatch sind in beiden Compilern verfügbar; siehe [FJ@nice](../studio/README.md). Die alte Punktnotation bleibt gültig.
+Mathematische Standardoperatoren, `let({bindings}, body)`, `letrec({bindings}, body)` und dyadischer Multiple Dispatch sind in beiden Compilern verfügbar; siehe [FJ@nice](../studio/README.md). Die alte Punktnotation bleibt gültig.
+
+Die Syntax ist `let({x := 1, y := 2}, x+y)`. Deklarationsobjekte sind auch eigenständige Ausdrücke; normale JSON-Objekte bleiben Daten. 

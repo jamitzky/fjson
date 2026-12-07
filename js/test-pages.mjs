@@ -6,12 +6,12 @@ import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fj
 import { Interpreter } from './fjson.mjs';
 
 import { niceExamples, studioDoku } from '../studio/help.mjs';
-assert.equal(niceExamples.flatMap(g=>g.items).length,70);
+assert.equal(niceExamples.flatMap(g=>g.items).length,72);
 assert.ok(studioDoku(['map']).desc);
 assert.ok(studioDoku(['suche','liste']).includes('@map'));
 assert.equal(formatNice('[]'),'[]');
-assert.equal(coreToNice(['@let',{'@x':2},'@x']),'let([x := 2], x)');
-assert.equal(coreToNice(['@letrec',{},42]),'letrec([], 42)');
+assert.equal(coreToNice(['@let',{'@x':2},'@x']),'let({x := 2}, x)');
+assert.equal(coreToNice(['@letrec',{},42]),'letrec({}, 42)');
 assert.equal(formatFjson('["@plus",["@times",2,3],4]'),'["@plus", ["@times", 2, 3], 4]');
 assert.equal(formatNice('{"a":[1,2],"b":3}'),'{"a": [1, 2], "b": 3}');
 assert.deepEqual(JSON.parse(formatFjson(JSON.stringify(Array.from({length:100},(_,i)=>i)),40)),Array.from({length:100},(_,i)=>i));

@@ -1,5 +1,7 @@
 # fjson
 
+**Sprachdesign:** [FJ@-Manifest für FJSON und FJ@nice](MANIFEST.md).
+
 **fjson Studio:** [IDE online](https://jamitzky.github.io/fjson/web/) (nach erfolgreichem Pages-Deployment) · [Download-Startseite](https://jamitzky.github.io/fjson/) · [Web-IDE-Dokumentation](web/README.md) · [Ein-Datei-Design-Manifest](web/DESIGN-MANIFEST.md).
 
 **fjson** ist die Grundlage für eine in JSON geschriebene Implementierung von FJ@. Das Python-Modul und das JavaScript-ES-Modul werten denselben definierten Sprachkern aus: Referenzen, Funktionen, Funktionsaufrufe, lexikalische Bindungen und die unten beschriebenen besonderen Formen.
@@ -35,10 +37,10 @@ Grenzen stehen in [studio/README.md](studio/README.md).
 ### Mathematische Operatoren und lokale Bindungen
 
 ```text
-let([
+let({
   sq := x -> x^2,
   x := 3
-],
+},
   sq(x) + 1
 )
 ```
@@ -155,7 +157,7 @@ Für Bedingungen gilt: `false`, `null`, `0`, `""`, `[]` und `{}` sind falsch; an
 
 `@apply` ist zusätzlich ein **Laufzeit-Primitiv** für `["@apply", funktion, argumentliste]`. Es übergibt die Werte der ausgewerteten Argumentliste direkt an die Funktion, ohne diese Werte nochmals als FJ@-Quelltext zu interpretieren. Das benötigt Unterstützung im Aufrufmechanismus, ist aber keine neue Bindungs- oder Kontrollform. `@try` fängt `EvaluationError` und dessen Unterklassen ab, aber weder `ResourceLimitError` noch `SecurityError`; ohne Ersatz liefert es `{"error": "Klassenname", "message": "Text"}`. Bereits erfolgte Deklarationen werden durch `@try` nicht zurückgerollt.
 
-Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 70 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
+Operationen wie `@plus`, `@range`, `@map`, `@filter` und `@reduce` sind aufrufbare Bibliotheksfunktionen, keine reservierten Sprachformen. Das Paket bietet Grundarithmetik, Rundung, Zahlenvergleiche, JSON-Zugriff sowie die Logikfunktionen `@unify`, `@matcho`, `@membero`, `@patho`, `@neqo`, `@ge`, `@project`, `@choice`, `@conj` und `@run`. [SHOWCASE.md](SHOWCASE.md) erklärt die Zahlen- und Listenoperationen; die [IDE](web/README.md) bietet 73 ursprüngliche FJSON-Lektionen und 72 zusätzliche fjnice-Beispiele, elf Shell-Snippets und ein geführtes Tutorial mit 43 Schritten. `@get` liest einen Objektschlüssel oder einen Arrayindex; `@length` zählt Einträge. Bei fehlendem Schlüssel oder Index entsteht ein Fehler. `@compose` und `@curry` sind noch nicht als Bibliotheksfunktionen enthalten. Ein später aus Leistungsgründen nativer Rechenkern bleibt eine aufrufbare Funktion statt eines Keywords.
 
 Der separate [Modul-Loader](MODULES.md) verarbeitet JSONL-Direktiven wie
 `["@import", "math"]` und `@namespace`. Er bindet Funktionen bei Bedarf
@@ -279,7 +281,7 @@ Daten-Tabs werden vor Programmausführungen erneut gebunden.
 Die Toolbar formatiert Quelltext, übersetzt Code und Shell in neue Tabs
 und öffnet oder speichert Dateien des aktiven Tab-Typs.
 
-**Beispiele** enthält [73 FJSON-Lektionen und 70 fjnice-Beispiele](SHOWCASE.md).
+**Beispiele** enthält [73 FJSON-Lektionen und 72 fjnice-Beispiele](SHOWCASE.md).
 **Shell-Snippets** lädt elf kurze Ausdrücke in einen Shell-Tab.
 Das Tutorial bietet 43 Schritte. Datenbeispiele ersetzen den Inhalt von
 `@data`. Doku und Handbuch sind offline verfügbar.
@@ -302,7 +304,7 @@ Die Node-Prüfungen laufen mit `node js/test.mjs`,
 Befehl prüft auch die Offline-IDE. `node js/test-fjnice-shared.mjs`,
 `node js/sync-registry.mjs --check` und
 `python -m unittest discover -s tests -p test_fjnice_shared.py` prüfen die
-97 gemeinsamen fjnice-Fälle und die Registry.
+120 gemeinsamen fjnice-Fälle und die Registry.
 
 ### Effekte und Capabilities
 
@@ -362,3 +364,5 @@ Das Kommando gibt das Ergebnis als JSON aus. Closures, logische Variablen und Go
 
 Dieses Repository steht unter der [GNU General Public License Version 3](LICENSE).
 
+
+Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekten mit `@`-Schlüsseln. Sie können in `let({x := 1, y := 2}, x+y)` als lokale Bindungen verwendet werden. Normales JSON bleibt Daten; let und letrec erwarten ein Deklarationsobjekt.

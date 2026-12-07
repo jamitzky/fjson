@@ -173,6 +173,22 @@ class Parser:
             else:
                 return left
 
+    def bindings(self):
+        """Read a declaration object, preserving source order."""
+        bindings = {}
+        if not self.at("PUNCT", "}"):
+            while True:
+                name = "@" + self.take("IDENT")[1]
+                if name in bindings:
+                    raise ParseError("Doppelte Bindung: " + name)
+                self.take("ASSIGN")
+                bindings[name] = self.expr(0)
+                if not self.at("PUNCT", ","):
+                    break
+                self.i += 1
+        self.take("PUNCT", "}")
+        return bindings
+
     def primary(self) -> Any:
         kind, val, pos = self.peek()
         if kind == "NUMBER":
@@ -193,31 +209,12 @@ class Parser:
         if kind == "IDENT":
             if val in ("let", "letrec"):
                 self.i += 1
-                call = self.at("PUNCT", "(")
-                if call:
-                    self.take("PUNCT", "(")
-                    self.take("PUNCT", "[")
-                bindings = {}
-                if not (self.at("PUNCT", "]") if call else self.at("IDENT", "in")):
-                    while True:
-                        name = "@" + self.take("IDENT")[1]
-                        if name in bindings:
-                            raise ParseError("Doppelte Bindung: " + name)
-                        self.take("ASSIGN")
-                        bindings[name] = self.expr(0)
-                        if not self.at("PUNCT", ","):
-                            break
-                        self.i += 1
-                if call:
-                    self.take("PUNCT", "]")
-                    self.take("PUNCT", ",")
-                else:
-                    self.take("IDENT", "in")
+                self.take("PUNCT", "(")
+                self.take("PUNCT", "{")
+                bindings = self.bindings()
+                self.take("PUNCT", ",")
                 body = self.expr(0)
-                if call:
-                    self.take("PUNCT", ")")
-                else:
-                    self.take("IDENT", "end")
+                self.take("PUNCT", ")")
                 return ["@" + val, bindings, body]
             if val == "do":
                 self.i += 1
@@ -269,6 +266,8 @@ class Parser:
             return value
         if kind == "PUNCT" and val == "{":
             self.i += 1
+            if self.at("IDENT") and self.peek(1)[0] == "ASSIGN":
+                return self.bindings()
             obj = {}
             if not self.at("PUNCT", "}"):
                 while True:

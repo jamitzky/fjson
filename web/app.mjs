@@ -87,7 +87,7 @@ function colorize(value, nice = false) {
       kind = /^\s*:/.test(value.slice(match.index + token.length)) ? 'key' :
         nice ? 'string' : token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^\d/.test(token)) kind = 'number';
-    else if (/^(true|false|null|do|let|letrec|in|end)$/.test(token)) kind = 'literal';
+    else if (/^(true|false|null|do|let|letrec|end)$/.test(token)) kind = 'literal';
     else if (nice && token.startsWith('!')) kind = 'logic';
     else if (nice && /^[A-Za-z_.]/.test(token)) kind = 'name';
     result += '<span class="tok-' + kind + '">' + escapeHtml(token) + '</span>';
