@@ -36,8 +36,8 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ b` | Mathematische Dyaden; alte Punkt-Aliase bleiben gültig |
 | `a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b` | Vergleichsdyaden |
 | `a .op. b` | Benannte Dyade |
-| `let x := a in b end` | Lokale sequenzielle Bindungen (`@let`) |
-| `letrec x := a in b end` | Lokale vorab reservierte Bindungen (`@letrec`) |
+| `let([x := a], b)` | Lokale sequenzielle Bindungen (`@let`) |
+| `letrec([x := a], b)` | Lokale vorab reservierte Bindungen (`@letrec`) |
 | `x\|f` | `f(x)` |
 | `xs\|map(f,_)` | `map(f,xs)` |
 | `a[i]` | `get(a,i)` gemäß Referenzruntime (Index ab 0, keine negativen Indizes) |
@@ -50,35 +50,35 @@ Operatorpräzedenz (stark nach schwach): Aufruf/Index/Pipe, Potenz `^` (rechtsas
 ## Lokale Algebren und Multiple Dispatch
 
 ```text
-let
+let([
   add := plus,
   plus := min,
   times := add
-in
+],
   (2 + 3) * 4
-end
+)
 ```
 
 Ergebnis: 6. `+` bedeutet `plus(a,b)`, und `a .plus. b` ebenso.
 Die fünf arithmetischen Operatoren sowie Vergleiche sind Namensaliase,
 keine reservierten Kernoperationen. Eine lokale Bindung kann sie
-überschreiben. `let` bindet sequenziell; `letrec` reserviert alle
+überschreiben. Die bevorzugte Syntax ist `let([x := e, y := f], body)` bzw. `letrec([x := e], body)`. Die Bindungsliste ist syntaktisch und wird direkt in ein FJSON-Bindungsobjekt übersetzt; sie ist keine auszuwertende Liste. Leere Bindungslisten sind zulässig, doppelte Namen oder gewöhnliche Listenelemente sind Fehler. `let ... in ... end` bleibt als Kompatibilitätsalias erhalten. `let` bindet sequenziell; `letrec` reserviert alle
 Namen vorab, und der Zugriff auf nicht initialisierte Namen ist ein
 Fehler. Beide sind syntaktischer Zucker für die gleichnamigen Kernformen
 und teilen den Logikvariablen-Namensbereich mit der Umgebung; `do` bleibt
 ein Block in einer parameterlosen Closure.
 
 ```text
-let
+let([
   scalarPlus := plus,
   plus := dispatch([
     ["number", "number", scalarPlus],
     ["array", "array", (a,b) ->
       map(i -> scalarPlus(a[i], b[i]), range(length(a)))]
   ])
-in
+],
   [1,2,3] + [4,5,6]
-end
+)
 ```
 
 Ergebnis: `[5,7,9]` (die Beispieldyade setzt gleich lange Arrays voraus).
@@ -159,4 +159,4 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 68 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [77 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+Das Studio bietet 70 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [97 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
