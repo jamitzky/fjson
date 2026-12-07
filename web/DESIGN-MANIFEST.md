@@ -1,5 +1,7 @@
 # fjson Studio — Distribution contract
 
+The overarching language design principles are defined in the [FJ@ language manifesto](../MANIFEST.md).
+
 This contract applies to the browser IDE, not the Python host adapter or the language specification.
 
 - **One HTML file.** The complete IDE, interpreter, module loader, embedded libraries, canonical registry snapshot, fjnice compiler, examples, datasets, tutorial, handbook and CSS must be available as `fjson-studio.html`. Development remains modular; the build uses `web/build-standalone.mjs`.

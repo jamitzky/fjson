@@ -1,5 +1,7 @@
 # FJ@Studio — FJSON und fjnice
 
+Die übergeordneten Sprachdesignprinzipien stehen im [FJ@-Manifest](../MANIFEST.md).
+
 Die gemeinsame IDE befindet sich in [`web/`](../web/). Der fjnice-Compiler in [`fjnice.mjs`](fjnice.mjs) übersetzt in den eingefrorenen FJSON-Kern 0.3. Beide Editoren und die Shell verwenden die bestehende JavaScript-Referenzimplementierung; kein zweiter Interpreter.
 
 ## Benutzung
