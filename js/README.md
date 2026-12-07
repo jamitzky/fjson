@@ -150,4 +150,4 @@ Die Formatierer `formatFjson(source, width = 88)` und `formatNice(source, width 
 
 FJ@nice unterstützt `+ - * / ^`, Vergleiche, `.op.`, `let({bindings}, body)` und `letrec({bindings}, body)`. Die Bibliothek `@type`, `@ne`, `@dispatch` ist portabel; Dispatch erzeugt eine gewöhnliche Closure und verwendet `@apply` zur Methodenauswahl. Details: [studio/README.md](../studio/README.md).
 
-Die Compiler übersetzen `{x := 1, y := 2}` als Deklarationsobjekt; `let({x := 1}, x)` ist die kanonische Schreibweise. Bindungslisten bleiben kompatibel.
+Die Compiler übersetzen `{x := 1, y := 2}` als Deklarationsobjekt; `let({x := 1}, x)` ist die kanonische Schreibweise. 

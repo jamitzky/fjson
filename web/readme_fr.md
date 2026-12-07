@@ -39,4 +39,4 @@ python -m http.server 8000
 
 Ouvrir http://localhost:8000/web/ ou http://localhost:8000/js/browser-test.html. Le fichier unique ne nécessite pas ce serveur. L’évaluation se fait localement ; l’IDE ne donne aux programmes FJ@ aucune capacité d’accès aux fichiers, processus ou réseau. L’interface et le tutoriel sont actuellement en allemand ; seule la documentation est traduite.
 
-**Run | File | New | Format | Misc | Help** est l’ordre des menus ; Layout se trouve dans Misc. FJ@nice accepte les opérateurs `+ - * / ^`, les comparaisons, les dyades `.op.`, `let({bindings}, body)` et `letrec({bindings}, body)`. La bibliothèque propose `type` et `dispatch` binaire par types exacts et jokers. Les anciens alias restent valides. Voir le [guide](../studio/README.md).
+**Run | File | New | Format | Misc | Help** est l’ordre des menus ; Layout se trouve dans Misc. FJ@nice accepte les opérateurs `+ - * / ^`, les comparaisons, les dyades `.op.`, `let({bindings}, body)` et `letrec({bindings}, body)`. La bibliothèque propose `type` et `dispatch` binaire par types exacts et jokers. Les anciens alias arithmétiques restent valides. Voir le [guide](../studio/README.md).

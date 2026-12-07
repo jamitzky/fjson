@@ -302,7 +302,7 @@ Die Node-Prüfungen laufen mit `node js/test.mjs`,
 Befehl prüft auch die Offline-IDE. `node js/test-fjnice-shared.mjs`,
 `node js/sync-registry.mjs --check` und
 `python -m unittest discover -s tests -p test_fjnice_shared.py` prüfen die
-121 gemeinsamen fjnice-Fälle und die Registry.
+120 gemeinsamen fjnice-Fälle und die Registry.
 
 ### Effekte und Capabilities
 
@@ -363,4 +363,4 @@ Das Kommando gibt das Ergebnis als JSON aus. Closures, logische Variablen und Go
 Dieses Repository steht unter der [GNU General Public License Version 3](LICENSE).
 
 
-Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekten mit `@`-Schlüsseln. Sie können in `let({x := 1, y := 2}, x+y)` als lokale Bindungen verwendet werden. Normales JSON bleibt Daten; die frühere Bindungslistensyntax bleibt kompatibel.
+Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekten mit `@`-Schlüsseln. Sie können in `let({x := 1, y := 2}, x+y)` als lokale Bindungen verwendet werden. Normales JSON bleibt Daten; let und letrec erwarten ein Deklarationsobjekt.
