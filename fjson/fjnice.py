@@ -193,8 +193,12 @@ class Parser:
         if kind == "IDENT":
             if val in ("let", "letrec"):
                 self.i += 1
+                call = self.at("PUNCT", "(")
+                if call:
+                    self.take("PUNCT", "(")
+                    self.take("PUNCT", "[")
                 bindings = {}
-                if not self.at("IDENT", "in"):
+                if not (self.at("PUNCT", "]") if call else self.at("IDENT", "in")):
                     while True:
                         name = "@" + self.take("IDENT")[1]
                         if name in bindings:
@@ -204,9 +208,16 @@ class Parser:
                         if not self.at("PUNCT", ","):
                             break
                         self.i += 1
-                self.take("IDENT", "in")
+                if call:
+                    self.take("PUNCT", "]")
+                    self.take("PUNCT", ",")
+                else:
+                    self.take("IDENT", "in")
                 body = self.expr(0)
-                self.take("IDENT", "end")
+                if call:
+                    self.take("PUNCT", ")")
+                else:
+                    self.take("IDENT", "end")
                 return ["@" + val, bindings, body]
             if val == "do":
                 self.i += 1

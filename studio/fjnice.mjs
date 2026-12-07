@@ -165,8 +165,13 @@ class FnParser {
     if (kind === "IDENT") {
       if (val === "let" || val === "letrec") {
         this.i++;
+        const call = this.at("PUNCT","(");
+        if (call) {
+          this.take("PUNCT","(");
+          this.take("PUNCT","[");
+        }
         const bindings=Object.create(null);
-        if (!this.at("IDENT","in")) {
+        if (!(call ? this.at("PUNCT","]") : this.at("IDENT","in"))) {
           for (;;) {
             const name="@"+this.take("IDENT")[1];
             if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
@@ -176,9 +181,13 @@ class FnParser {
             this.i++;
           }
         }
-        this.take("IDENT","in");
+        if (call) {
+          this.take("PUNCT","]");
+          this.take("PUNCT",",");
+        } else this.take("IDENT","in");
         const body=this.expr(0);
-        this.take("IDENT","end");
+        if (call) this.take("PUNCT",")");
+        else this.take("IDENT","end");
         return ["@"+val,bindings,body];
       }
       if (val === "do") {
@@ -325,7 +334,7 @@ export function coreToNice(value) {
         return "(" + (params.length === 1 ? params[0] : "(" + params.join(", ") + ")") + " -> " + render(v[2]) + ")";
       }
       if (v.length===3 && ["@let","@letrec"].includes(v[0]) && v[1] && typeof v[1]==="object" && !Array.isArray(v[1]) && Object.keys(v[1]).every(k=>name(k)&&!reserved(k))) {
-        return v[0].slice(1)+" "+Object.entries(v[1]).map(([k,x])=>k.slice(1)+" := "+render(x)).join(", ")+" in "+render(v[2])+" end";
+        return v[0].slice(1)+"(["+Object.entries(v[1]).map(([k,x])=>k.slice(1)+" := "+render(x)).join(", ")+"], "+render(v[2])+")";
       }
       if (v.length === 3 && ["@plus","@minus","@times","@divide","@pow","@eq","@ne","@lt","@le","@gt","@gte","@and","@or"].includes(v[0])) {
         const op = ({"@plus":"+","@minus":"-","@times":"*","@divide":"/","@pow":"^","@eq":"==","@ne":"!=","@lt":"<","@le":"<=","@gt":">","@gte":">="})[v[0]] ?? "." + v[0].slice(1) + ".";
@@ -410,7 +419,7 @@ export function formatNice(source, width = 88) {
   };
   for(let i=0;i<ts.length;i++){
     const t=ts[i],v=t[1], p=prev?.[1];
-    if(t[0]==="IDENT"&&["let","letrec"].includes(v)){
+    if(t[0]==="IDENT"&&["let","letrec"].includes(v)&&ts[i+1]?.[1]!=="("){
       put(t);stack.push({block:true,let:true});depth++;newline();
     }else if(t[0]==="IDENT"&&v==="in"&&stack.at(-1)?.let){
       depth--;newline();put(t);depth++;newline();
