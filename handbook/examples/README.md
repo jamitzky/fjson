@@ -1,3 +1,3 @@
 # Ausführbare Beispiele
 
-Hier entstehen die kanonischen, eindeutig identifizierten Beispiele des Handbooks mit Quellcode, erwarteten Ergebnissen und Runtime-Anforderungen. Eine automatische Ausführung in CI und der Import in Studio sind geplant; zurzeit existiert noch kein neuer Handbook-Test-Harness.
+`portable.json` enthält die gemeinsamen Fixtures (ID, Kapitel, FJ@nice, FJSON-AST, Ergebnis oder Fehlertyp). `node handbook/test-examples.mjs` prüft die Kapitelblöcke und JS-Laufzeit. `python -m unittest discover -s tests -p 'test_handbook_examples.py'` prüft dieselben Beispiele in Python. Beide laufen in der Pages-CI. Host-spezifische Beispiele sind noch nicht erfasst.

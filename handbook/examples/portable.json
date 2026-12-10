@@ -1,0 +1,235 @@
+[
+  {
+    "id": "01-square-sum",
+    "chapter": 1,
+    "nice": "reduce(plus, map(x -> x*x, range(5)), 0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          5
+        ]
+      ],
+      0
+    ],
+    "expected": 30
+  },
+  {
+    "id": "01-square-sum-next",
+    "chapter": 1,
+    "nice": "reduce(plus, map(x -> x*x, range(6)), 0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          6
+        ]
+      ],
+      0
+    ],
+    "expected": 55
+  },
+  {
+    "id": "02-data",
+    "chapter": 2,
+    "nice": "[1,2,3]",
+    "ast": [
+      1,
+      2,
+      3
+    ],
+    "expected": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "02-record",
+    "chapter": 2,
+    "nice": "{\"value\": 2+3, \"unit\":\"m\"}",
+    "ast": {
+      "value": [
+        "@plus",
+        2,
+        3
+      ],
+      "unit": "m"
+    },
+    "expected": {
+      "value": 5,
+      "unit": "m"
+    }
+  },
+  {
+    "id": "03-execute",
+    "chapter": 3,
+    "nice": "2+3",
+    "ast": [
+      "@plus",
+      2,
+      3
+    ],
+    "expected": 5
+  },
+  {
+    "id": "03-quote",
+    "chapter": 3,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "03-apply",
+    "chapter": 3,
+    "nice": "apply(plus,[2,3])",
+    "ast": [
+      "@apply",
+      "@plus",
+      [
+        2,
+        3
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "04-precedence",
+    "chapter": 4,
+    "nice": "2 + 3 * 4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "04-parentheses",
+    "chapter": 4,
+    "nice": "(2+3)*4",
+    "ast": [
+      "@times",
+      [
+        "@plus",
+        2,
+        3
+      ],
+      4
+    ],
+    "expected": 20
+  },
+  {
+    "id": "05-branch",
+    "chapter": 5,
+    "nice": "if(true,42,1/0)",
+    "ast": [
+      "@if",
+      true,
+      42,
+      [
+        "@divide",
+        1,
+        0
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "05-error",
+    "chapter": 5,
+    "nice": "try(1/0,42)",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "06-report",
+    "chapter": 6,
+    "nice": "{\"sum\":reduce(plus,[2,3,4],0),\"count\":length([2,3,4])}",
+    "ast": {
+      "sum": [
+        "@reduce",
+        "@plus",
+        [
+          2,
+          3,
+          4
+        ],
+        0
+      ],
+      "count": [
+        "@length",
+        [
+          2,
+          3,
+          4
+        ]
+      ]
+    },
+    "expected": {
+      "sum": 9,
+      "count": 3
+    }
+  },
+  {
+    "id": "06-unknown",
+    "chapter": 6,
+    "nice": "unbekannt(1)",
+    "ast": [
+      "@unbekannt",
+      1
+    ],
+    "error": "ResolutionError"
+  }
+]

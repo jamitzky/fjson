@@ -19,42 +19,73 @@
           "title": "Warum noch eine Programmiersprache?",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/001-why-fj.md"
+          "path": "01-philosophy/001-why-fj.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "01-square-sum",
+            "01-square-sum-next"
+          ]
         },
         {
           "number": 2,
           "title": "JSON als universelle Sprache",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/002.md"
+          "path": "01-philosophy/002.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "02-data",
+            "02-record"
+          ]
         },
         {
           "number": 3,
           "title": "Programme sind Daten, Daten sind Programme",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/003.md"
+          "path": "01-philosophy/003.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "03-execute",
+            "03-quote",
+            "03-apply"
+          ]
         },
         {
           "number": 4,
           "title": "FJSON und FJ@nice – zwei Schreibweisen, eine Semantik",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/004.md"
+          "path": "01-philosophy/004.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "04-precedence",
+            "04-parentheses"
+          ]
         },
         {
           "number": 5,
           "title": "Der minimale Sprachkern",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/005.md"
+          "path": "01-philosophy/005.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "05-branch",
+            "05-error"
+          ]
         },
         {
           "number": 6,
           "title": "Eine gemeinsame Sprache für Menschen, Maschinen und KI",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "01-philosophy/006.md"
+          "path": "01-philosophy/006.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "06-report",
+            "06-unknown"
+          ]
         }
       ]
     },

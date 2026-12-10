@@ -28,7 +28,7 @@ Beispiele erhalten stabile IDs; zukünftige Build-Werkzeuge sollen sie in Studio
 
 ## Publikationsplan
 
-Eine Markdown-Quelldatei pro Kapitel; stabile Kapitelnummern und Pfade im contents.json. Die Teil-README-Dateien dienen als Navigationsseiten. Deutsch zuerst, Englisch nach redaktioneller Stabilisierung. Geplante Ausgaben: GitHub Pages HTML, online lesbares Handbook im Studio-Doku-Tab (keine Kapitel im Offline-Download), PDF, EPUB und maschinenlesbare LLM-Edition. Der HTML-Build und die Online-Studio-Anbindung werden separat gepflegt. Übersetzung, PDF, EPUB und automatische Ausführung der Beispiele bleiben Folgeschritte.
+Eine Markdown-Quelldatei pro Kapitel; stabile Kapitelnummern und Pfade im contents.json. Die Teil-README-Dateien dienen als Navigationsseiten. Deutsch zuerst, Englisch nach redaktioneller Stabilisierung. Geplante Ausgaben: GitHub Pages HTML, online lesbares Handbook im Studio-Doku-Tab (keine Kapitel im Offline-Download), PDF, EPUB und maschinenlesbare LLM-Edition. Der HTML-Build und die Online-Studio-Anbindung werden separat gepflegt. Übersetzung, PDF und EPUB bleiben Folgeschritte. Portable Beispiele werden in Python und JavaScript gegen gemeinsame Fixtures geprüft; host-spezifische Beispiele benötigen eigene Testfälle.
 
 ## Definition of done für ein Kapitel
 
@@ -37,3 +37,7 @@ Eine Markdown-Quelldatei pro Kapitel; stabile Kapitelnummern und Pfade im conten
 - Codebeispiele und erwartete Ergebnisse in den betreffenden Laufzeiten geprüft.
 - Begriffe, Syntax und Verweise konsistent; Status und Grenzen klar benannt.
 - Indexstatus erst nach Prüfung von planned über draft zu reviewed und published ändern.
+
+## Erweiterte Kapitel
+
+Das Feld editorialStage=expanded kennzeichnet ausführlichere Lehrtexte, nicht eine abgeschlossene Fachprüfung. Portable Beispiele erhalten IDs im Kapitelindex und in examples/portable.json. Der JavaScript-Test prüft auch die Übereinstimmung der abgedruckten Codeblöcke und Erwartungen mit den Fixtures. CI muss erfolgreich sein, bevor Beispiele als getestet gelten.
