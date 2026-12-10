@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs','#new-html',
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input',
@@ -242,6 +242,9 @@ async function checkIde(elements) {
   get('handbook-open').click();assert.match(helpBody().innerHTML,/Was ist fjnice/);
   choose('code','nice_Grundlagen_1');run();assert.equal(result(),'3');
   create('new-nice-shell');edit('doku("map")');run();assert.equal(JSON.parse(result()).name,'@map');
+  edit('doku("render@dom")');run();assert.equal(JSON.parse(result()).name,'@render@dom');
+  edit('node@dom("p",{},["hello"])');run();assert.equal(JSON.parse(result()).tag,'p');
+  edit('node@dom("script",{},[])');run();assert.match(result(),/EvaluationError/);
   const splitter=get('splitter');
   splitter.listeners.get('pointerdown')({clientY:300,pointerId:1});
   splitter.listeners.get('pointermove')({clientY:250,pointerId:1});

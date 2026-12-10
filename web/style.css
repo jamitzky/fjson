@@ -279,3 +279,6 @@ button[hidden], [hidden] { display: none !important; }
 
 /* Layout is a nested Misc menu; top-level order stays compact. */
 #layout-menu-content { max-height: 65dvh; overflow-y: auto; }
+
+.html-preview { flex:1; min-height:0; overflow:auto; background:white; }
+.editor-pane[data-type="HTML"] { display:flex; flex-direction:column; }

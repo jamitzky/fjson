@@ -93,7 +93,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         else:
             expect(page.locator('#definitions-pane')).to_be_hidden()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(6)
+        expect(page.locator('#new-menu-content button')).to_have_count(7)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
@@ -192,6 +192,27 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert downloaded_data.value.suggested_filename == 'test-data.json'
     page.locator('.tab-slot.active .tab-close').click()
 
+    # DOM preview is declarative, local and free of script/network capabilities.
+    create('new-html')
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','HTML')
+    expect(page.locator('#run')).to_be_disabled()
+    create('new-nice')
+    run('do render@dom(node@dom("div",{},[node@dom("button",{"id":"calc"},["Calculate"]),node@dom("p",{"id":"result"},["Ready"])])), on@dom("#calc","click",e -> set@dom("#result",{"text":"42"})) end')
+    preview=page.locator('.html-preview:visible')
+    expect(preview.locator('#result')).to_have_text('Ready')
+    preview.locator('#calc').click()
+    expect(preview.locator('#result')).to_have_text('42')
+    run('query@dom("#result")')
+    assert json.loads(result.inner_text())[0]["children"] == ["42"]
+    run('render@dom(plot@dom([0,1,2],[0,1,4]))')
+    expect(preview.locator('svg polyline')).to_have_count(1)
+    run('render@dom({"tag":"script","children":["alert(1)"]})')
+    expect(result).to_contain_text('EvaluationError')
+    expect(preview.locator('svg polyline')).to_have_count(1)
+    run('node@dom("div",{"onclick":"alert(1)"},[])')
+    expect(result).to_contain_text('EvaluationError')
+    run('doku("render@dom")')
+    assert json.loads(result.inner_text())["name"] == "@render@dom"
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')

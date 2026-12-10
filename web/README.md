@@ -96,3 +96,7 @@ Die gemeinsame [Function Registry](../fjson/function_registry.json) beschreibt 6
 Mathematische Standardoperatoren, `let({bindings}, body)`, `letrec({bindings}, body)` und dyadischer Multiple Dispatch sind in beiden Compilern verfügbar; siehe [FJ@nice](../studio/README.md). Die alte Punktnotation bleibt gültig.
 
 Die Syntax ist `let({x := 1, y := 2}, x+y)`. Deklarationsobjekte sind auch eigenständige Ausdrücke; normale JSON-Objekte bleiben Daten. 
+
+## HTML preview
+
+New → HTML opens a constrained local JSON DOM preview. See [DOM module](DOM.md) for bindings, examples and security limits. External libraries and SQLite are not enabled.
