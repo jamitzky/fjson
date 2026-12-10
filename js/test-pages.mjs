@@ -149,7 +149,7 @@ const ideIds = [
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input',
   '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open',
-  '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#open-data','#save-data','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
+  '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
   '#run','#open','#save','#reset','#clear-output'

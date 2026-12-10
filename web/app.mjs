@@ -8,6 +8,8 @@ import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help
 
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
+import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
+
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
 const editorGrid = byId('editor-grid');
@@ -40,6 +42,7 @@ const workarea = byId('workarea');
 const splitter = byId('splitter');
 
 let interpreter = new Interpreter();
+let wasmOriginal = new Map(interpreter.global.values), executionBackend='interpreter';
 let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
 let tabs = [];
 let active = null;
@@ -483,7 +486,16 @@ function appendOutput(tab, result, failed) {
 }
 
 function evaluateStudio(source, language) {
-  return language === 'nice' ? interpreter.run(JSON.stringify(translateNice(source))) : interpreter.run(source);
+  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source))):parseJson(source);
+  const info=byId('backend-info'),wat=byId('wasm-code');
+  wat.textContent='';
+  if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
+  const r=runWasmExpression(ast,interpreter,wasmOriginal);
+  if(r.backend==='wasm'){
+    info.textContent='WebAssembly · '+r.compiled.binary.length+' bytes · compile '+r.compileMs.toFixed(3)+' ms · execute '+r.runMs.toFixed(3)+' ms · step upper bound '+r.compiled.maxSteps;
+    wat.textContent=r.compiled.wat;
+  }else info.textContent='Interpreter fallback: '+r.reason;
+  return r.value;
 }
 function renderDefinitions() {
   const list=byId('definitions');
@@ -672,8 +684,9 @@ action('open-data',()=>chooseFile('data'));
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
+byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();installDomBindings();
+  domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

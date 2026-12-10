@@ -22,6 +22,7 @@
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
+        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (experimental WASM)</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
         <button id="reset-widths" type="button">Reset pane widths</button>
@@ -68,7 +69,7 @@
       </section>
       <aside id="definitions-pane" class="definitions-pane" role="tabpanel" aria-labelledby="lower-info" hidden>
         <div class="output-header"><div class="output-title"><strong>DEFINITIONEN</strong><span id="definitions-count"></span></div></div>
-        <div id="definitions" class="definitions"></div>
+        <div id="backend-info" class="backend-info">JavaScript interpreter</div><details class="wasm-details"><summary>WebAssembly Text (WAT)</summary><pre id="wasm-code"></pre></details><div id="definitions" class="definitions"></div>
       </aside>
       <section id="html-pane" class="output-pane" role="tabpanel" aria-labelledby="lower-html" hidden><div id="html-preview" class="html-preview"><p class="empty-output">render@dom(tree) zeigt hier HTML und Plots.</p></div></section>
       </div>
