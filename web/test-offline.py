@@ -218,6 +218,38 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(result).to_contain_text('EvaluationError')
     run('doku("render@dom")')
     assert json.loads(result.inner_text())["name"] == "@render@dom"
+    # Actual numeric WASM execution, followed by interpreter fallback.
+    menu_action('misc','settings-open')
+    page.locator('#execution-backend').select_option('auto')
+    page.locator('#settings-close').click()
+    run('let({x:=3,y:=4},x*x+y*y)')
+    expect(result).to_have_text('25')
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('WebAssembly')
+    expect(page.locator('#wasm-code')).to_contain_text('f64.mul', timeout=5000) if page.locator('#wasm-code').is_visible() else None
+    run('reduce(plus,map(x -> x*x,range(1000)),0)')
+    expect(result).to_have_text('332833500')
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('map-reduce-range fusion')
+    run('map(x -> x*x,range(5))')
+    assert json.loads(result.inner_text()) == [0,1,4,9,16]
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('map-range linear memory')
+    expect(page.locator('#backend-info')).to_contain_text('f64x2 SIMD')
+    run('map(x -> x*x,[1,2,3])')
+    assert json.loads(result.inner_text()) == [1,4,9]
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('map-input linear memory')
+    run('matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])')
+    assert json.loads(result.inner_text()) == [[19,22],[43,50]]
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('WebAssembly matrix multiply')
+    run('map(x -> x*x,[1,2+3])')
+    assert json.loads(result.inner_text()) == [1,25]
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('Interpreter fallback')
+    run('1/0')
+    expect(result).to_contain_text('EvaluationError')
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')

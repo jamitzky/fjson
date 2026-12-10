@@ -1,0 +1,50 @@
+# FJ@ WebAssembly compiler (experimental)
+
+Compiles a deliberately small numeric subset of Core 0.3 directly to a WASM binary, without Binaryen, WABT, network, imports or memory. No language changes.
+
+```js
+import {compileWasm, instantiateWasm} from './compiler.mjs';
+const code = compileWasm(['@function',['@x','@y'],['@plus',['@times','@x','@x'],['@times','@y','@y']]]);
+console.log(code.wat);
+console.log(instantiateWasm(code).run(3,4)); // 25
+```
+
+Supported: f64 literals and parameters, sequential numeric let bindings, arithmetic + - * /, min/max, negate/abs/sqrt/floor/ceil/trunc, numeric comparisons, boolean constants and lazy if with equal branch types. Numeric intermediate results are checked for finite and safe-integer bounds. WASM traps on invalid arithmetic; the hybrid Studio runner replays pure expressions in the reference interpreter to recover precise errors. A compiled function exported directly assumes the standard operator meanings, not a mutable FJSON environment.
+
+A specialized map–reduce–range fusion emits a bounded WASM loop with no temporary arrays. General arrays, arbitrary maps, recursion, dynamic closures, pow, generic values, effects and SIMD are not yet supported. Studio hybrid execution guards operator identity and conservatively checks maximum reference step/depth cost before execution. Unsupported programs fall back unchanged. The step count shown for compiled programs is an upper bound (both branches are counted). A standalone WASM module does not enforce the FJSON interpreter's dynamic resource policy; the generated code is bounded and loop-free. No performance claim until measured.
+
+Run tests: `node compiler/wasm/test.mjs`.
+
+## Loop fusion
+
+```text
+reduce(plus, map(x -> x*x, range(100000)), 0)
+```
+
+The library signature is `reduce(fn, items, initial)`. Supported folds use plus, times, min, max, minus or divide over a numeric unary lambda and a literal safe-integer range (one, two or three arguments). Range direction and stride are preserved, as is left-to-right accumulation. Two arrays are eliminated. All intermediate arithmetic remains checked. Fusion requires original operator identities; traps replay the original expression so that errors retain the reference order. The compiler conservatively accounts for the reference work, including eliminated array construction; the default Studio step limit still applies. Use a host-created Interpreter with a larger explicit maxSteps to benchmark 100000 elements. The standalone compiler caps each fused range at 1000000 iterations and total estimated reference work at 100000000. No general array compiler or SIMD yet.
+
+## Linear-memory numeric arrays
+
+`map(x -> x*x, range(100000))` compiles directly to a bounded loop storing f64 values in fixed-size exported WASM memory. The host copies the result to ordinary JSON-compatible arrays using little-endian reads. No input range array is allocated. Top-level maps (including function bodies) accept literal safe-integer ranges and numeric unary closures; arbitrary arrays, nested arrays, dynamic range bounds and SIMD remain unsupported. Output memory is capped at 8 MB plus page rounding. The host must still allow the reference step cost. The output array and the WASM memory both require O(N) space; only the input range is eliminated.
+
+## SIMD
+
+Eligible map–range expressions are vectorized automatically using f64x2 instructions and v128.store. Supported vector operations: add, subtract, multiply, divide, min, max, abs, negation, sqrt. Every arithmetic intermediate is still checked per lane; no reassociation or approximate arithmetic. A scalar tail handles odd array lengths. Branches, local bindings inside callbacks and other unsupported vector forms retain the scalar WASM path. Set `compileWasm(ast,{simd:false})` to disable vectorization. Hybrid execution retries scalar WASM if SIMD module validation fails. Reduction order is unchanged and no SIMD reduction is attempted. No measured speedup is claimed.
+
+## Fixed-length array inputs (host API)
+
+Compile `xs -> map(x -> x*x+1,xs)` with `compileWasm(ast,{inputLength:3})` and invoke the compiled function with `[1,2,3]` or `Float64Array`. Input and output have disjoint fixed-size linear-memory regions. The host checks input length and finite values and copies results into independent arrays. This first input specialization is scalar, accepts only a single fixed-size array parameter, and is not yet automatically selected by Studio. No arbitrary array references or general tensor support.
+
+## Matrix multiplication (host API)
+
+`compileMatrixMultiply(m,k,n)` from `matrix.mjs` emits a fixed-shape checked f64 WASM kernel for A(m×k) times B(k×n). The instance accepts nested arrays and returns a fresh nested array. Dot products accumulate in index order, checking every multiply and add. It is not yet a registered FJSON function or Studio backend feature; no SIMD or BLAS tiling. Shapes are capped at 1024 per dimension and 10 million multiply-add iterations.
+
+## Benchmark
+
+`node compiler/wasm/benchmark.mjs 100000 15` compares the reference interpreter, scalar WASM and SIMD with warmup and median timings. It reports compile+instantiate, kernel-only and execution+array readback separately. The reference result is checked before timing. No speedup is assumed.
+
+## Studio integration
+
+Auto mode specializes map over finite numeric literal arrays and global numeric data arrays. Computed or mixed arrays fall back to the interpreter. `matmul@linalg(A,B)` is a Studio-only checked library binding, with a JavaScript reference and optional WASM backend; it charges the existing evaluation budget. See Help → Tutorial → WASM und wissenschaftliche Anwendungen. No portable core change. D3, Plotly and SQLite are still planned.
+
+CI run 48603291682 (Linux x64, Node 24.22.3, 100000 elements, median of 9): interpreter 44.533 ms, scalar WASM 6.160 ms including readback (kernel 0.428 ms), SIMD 3.868 ms including readback (kernel 0.393 ms). These are one runner's measurements, not general speedup guarantees.

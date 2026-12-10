@@ -372,3 +372,7 @@ Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekte
 The optional Studio host adapter provides local JSON DOM bindings, event callbacks and SVG plots in HTML tabs; see [web/DOM.md](web/DOM.md). Core 0.3 remains unchanged.
 
 Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.
+
+## Experimental WebAssembly compiler
+
+The dependency-free [numeric compiler](compiler/wasm/README.md) emits actual WASM bytes and WAT. Studio Misc → Settings → Execution backend → Auto enables guarded hybrid execution; Info shows the backend and timings. Unsupported expressions use the reference interpreter. Core 0.3 is unchanged.

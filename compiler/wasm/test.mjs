@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import {Interpreter} from '../../js/fjson.mjs';
+import {translateNice} from '../../studio/fjnice.mjs';
+import {compileWasm,instantiateWasm,runWasmExpression,WasmUnsupported} from './compiler.mjs';
+const vm=new Interpreter(),original=new Map(vm.global.values);
+const run=s=>runWasmExpression(translateNice(s),vm,original);
+for(const s of ['2+3*4','let({x:=2,y:=x+3},x*y)','if(2<3,42,1/0)','if(2>3,1/0,42)','2<3','sqrt(144)','min(-2,3)','max(-2,3)','floor(-2.2)','ceil(-2.2)','abs(-2)','let({x:=2},let({x:=x+1},x*x))']){
+ const ast=translateNice(s),r=run(s);assert.equal(r.backend,'wasm',s);assert.equal(r.value,vm.eval(ast),s);assert(WebAssembly.validate(r.compiled.binary));
+}
+const fn=instantiateWasm(compileWasm(translateNice('(x,y) -> x*x+y*y')));
+assert.equal(fn.run(3,4),25);assert.throws(()=>fn.run(3));assert.throws(()=>fn.run('3',4));
+for(let i=-30;i<=30;i++)for(let j=-10;j<=10;j++)assert.equal(fn.run(i,j),i*i+j*j);
+assert.throws(()=>run('1/0'),/safe range/);
+assert.throws(()=>run('sqrt(-1)'),/safe range/);
+assert.throws(()=>run('(9007199254740991+1)-1'),/safe range/);
+assert.equal(run('map(x -> x*x,range(5))').backend,'wasm');
+assert.deepEqual(run('map(x -> x*x,range(5))').value,[0,1,4,9,16]);
+assert.equal(run('map(x -> x*x,[1,2,3])').backend,'wasm');
+assert.equal(run('let({plus:=min},2+3)').value,2);
+assert.equal(run('let({plus:=min},2+3)').backend,'interpreter');
+vm.eval({'@plus':'@min'});assert.equal(run('2+3').value,2);assert.equal(run('2+3').backend,'interpreter');
+assert.throws(()=>compileWasm(['@pow',2,3]),WasmUnsupported);
+assert.throws(()=>compileWasm(['@function',['@if'],1]),WasmUnsupported);
+const limited=new Interpreter({maxSteps:2});assert.throws(()=>runWasmExpression(['@plus',1,2],limited,new Map(limited.global.values)),/step limit/);
+console.log('WASM: scalar arithmetic, lexical locals, lazy branches, binary validation, 1281 function calls, errors, resource limits and fallback passed');
+
+const fusionVm=new Interpreter({maxSteps:3000000}),fusionOriginal=new Map(fusionVm.global.values);
+const fusionRun=s=>runWasmExpression(translateNice(s),fusionVm,fusionOriginal);
+for(const s of [
+ 'reduce(plus,map(x -> x*x,range(100000)),0)',
+ 'reduce(plus,map(x -> x*x,range(0)),17)',
+ 'reduce(plus,map(x -> x*x,range(3,14,2)),0)',
+ 'reduce(min,map(x -> x*x,range(10,-4,-2)),1000)',
+ 'reduce(times,map(x -> x+1,range(6)),1)',
+ 'reduce(minus,map(x -> x/3,range(1,9)),10)',
+ 'reduce(divide,map(x -> x+1,range(1,6)),720)',
+ 'let({scale:=2},reduce(plus,map(x -> x*scale,range(10)),0))',
+ 'reduce(plus,map(x -> if(x<3,x*x,x+1),range(10)),0)'
+]){
+ const ast=translateNice(s),r=fusionRun(s);assert.equal(r.backend,'wasm',s);assert.equal(r.value,fusionVm.eval(ast),s);
+ assert.ok(r.compiled.optimizations.length,s);assert.ok(r.compiled.wat.includes('loop'));
+ assert.ok(r.compiled.maxSteps>=fusionVm.steps,s+' reference cost');
+}
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(100000)),0)').value,333328333350000);
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(100000)),0)').compiled.optimizations[0].arraysEliminated,2);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> 1/x,range(2)),0)'),/safe range/);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> x+1,range(3)),9007199254740991)'),/safe range/);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> x,range(0,4,0)),0)'),/step must not be zero/);
+assert.throws(()=>runWasmExpression(translateNice('reduce(plus,map(x -> x*x,range(100000)),0)'),new Interpreter(),original),/step limit/);
+fusionVm.eval({'@plus':'@min'});
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').backend,'interpreter');
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').value,0);
+console.log('WASM loop fusion: 100000 elements, signed strides, empty ranges, ordered folds, checked errors and dynamic operator fallback passed');
+
+const arrayVm=new Interpreter({maxSteps:3000000}),arrayOriginal=new Map(arrayVm.global.values);
+for(const s of ['map(x -> x*x,range(100000))','map(x -> x,range(0))','map(x -> x/3,range(10,-5,-3))','map(x -> if(x<3,x+1,x*x),range(8))','map(x -> let({y:=x+1},y*y),range(10))']){
+ const ast=translateNice(s),r=runWasmExpression(ast,arrayVm,arrayOriginal);
+ assert.equal(r.backend,'wasm',s);assert.deepEqual(r.value,arrayVm.eval(ast),s);
+ assert.ok(r.compiled.maxSteps>=arrayVm.steps);assert.ok(r.compiled.wat.includes('f64.store'));
+ assert.equal(r.compiled.arrayLength,r.value.length);assert.ok(WebAssembly.validate(r.compiled.binary));
+}
+const arrayFn=instantiateWasm(compileWasm(translateNice('a -> map(x -> x*a,range(4))')));
+const first=arrayFn.run(2);assert.deepEqual(first,[0,2,4,6]);assert.deepEqual(arrayFn.run(3),[0,3,6,9]);assert.deepEqual(first,[0,2,4,6]);
+assert.throws(()=>runWasmExpression(translateNice('map(x -> 1/x,range(3))'),arrayVm,arrayOriginal),/safe range/);
+console.log('WASM linear memory arrays: 100000 elements, signed ranges, empty arrays, conditionals, parameters and independent copies passed');
+
+const simdVm=new Interpreter({maxSteps:3000000}),simdOriginal=new Map(simdVm.global.values);
+for(const source of [
+ 'map(x -> x*x,range(100000))','map(x -> x*x+1,range(7))',
+ 'map(x -> x/3,range(10,-5,-3))','map(x -> sqrt(abs(x)),range(-9,8))',
+ 'map(x -> min(x,-x),range(-3,4))','map(x -> max(x,-x),range(-3,4))',
+ 'map(x -> (x+2)*(x-3)/(x+20),range(-5,8))',
+ 'map(x -> x,range(9007199254740985,9007199254740991,2))'
+]){
+ const ast=translateNice(source),compiled=compileWasm(ast),scalar=compileWasm(ast,{simd:false});
+ assert.ok(compiled.simd,source);assert.ok(!scalar.simd);assert.ok(WebAssembly.validate(compiled.binary),source);
+ assert.deepEqual(instantiateWasm(compiled).run(),instantiateWasm(scalar).run(),source);
+ assert.deepEqual(instantiateWasm(compiled).run(),simdVm.eval(ast),source);
+ assert.equal(runWasmExpression(ast,simdVm,simdOriginal).backend,'wasm');
+ assert.ok(compiled.wat.includes('v128.store'));
+}
+const simdFn=instantiateWasm(compileWasm(translateNice('a -> map(x -> x*a+1,range(5))')));
+assert.deepEqual(simdFn.run(2),[1,3,5,7,9]);
+for(const source of ['map(x -> if(x<3,x,x*x),range(8))','map(x -> let({y:=x+1},y*y),range(10))','map(x -> x*x,range(1))','map(x -> x*x,range(0))']){
+ const ast=translateNice(source),c=compileWasm(ast);assert.ok(!c.simd);assert.deepEqual(instantiateWasm(c).run(),simdVm.eval(ast));
+}
+for(const source of ['map(x -> 1/x,range(3))','map(x -> (9007199254740991+x)-x,range(3))']){
+ assert.throws(()=>runWasmExpression(translateNice(source),simdVm,simdOriginal),/safe range/);
+}
+const signed=compileWasm(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]);
+assert.deepEqual(instantiateWasm(signed).run(),simdVm.eval(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]));
+console.log('WASM SIMD: f64x2 operations, odd tails, signed strides, captured parameters, checked intermediates and scalar equivalence passed');
+
+const inputAst=translateNice('xs -> map(x -> x*x+1,xs)');
+for(const a of [[],[1,2,3],[-2,0.5,4],Array.from({length:10000},(_,i)=>i/10)]){
+ const c=compileWasm(inputAst,{inputLength:a.length}),fn=instantiateWasm(c);
+ assert.ok(WebAssembly.validate(c.binary));assert.deepEqual(fn.run(a),a.map(x=>x*x+1));
+ assert.deepEqual(fn.run(Float64Array.from(a)),a.map(x=>x*x+1));
+}
+const inputFn=instantiateWasm(compileWasm(inputAst,{inputLength:2}));
+assert.throws(()=>inputFn.run([1]),/fixed-length/);assert.throws(()=>inputFn.run([1,NaN]),/finite/);
+assert.throws(()=>inputFn.run([1,1e100]),WebAssembly.RuntimeError);
+assert.throws(()=>compileWasm(translateNice('xs -> xs'),{inputLength:2}),WasmUnsupported);
+console.log('WASM fixed-length numeric input array tests passed');
+
+import {compileMatrixMultiply} from './matrix.mjs';
+for(const [m,k,n] of [[1,1,1],[2,3,4],[5,7,3],[16,16,16]]){
+ const a=Array.from({length:m},(_,i)=>Array.from({length:k},(_,j)=>(i-j)/3));
+ const b=Array.from({length:k},(_,i)=>Array.from({length:n},(_,j)=>(i+j)/7));
+ const c=compileMatrixMultiply(m,k,n);assert.ok(WebAssembly.validate(c.binary));
+ const fn=c.instantiate(),expected=a.map(row=>b[0].map((_,j)=>row.reduce((s,v,p)=>s+v*b[p][j],0)));
+ assert.deepEqual(fn.run(a,b),expected);
+}
+const mat=compileMatrixMultiply(2,2,2).instantiate();
+assert.deepEqual(mat.run([[1,2],[3,4]],[[5,6],[7,8]]),[[19,22],[43,50]]);
+assert.throws(()=>mat.run([[1,2]],[[5,6],[7,8]]),/row count/);
+assert.throws(()=>mat.run([[1,NaN],[3,4]],[[5,6],[7,8]]),/finite/);
+assert.throws(()=>mat.run([[1e100,2],[3,4]],[[5,6],[7,8]]),WebAssembly.RuntimeError);
+assert.throws(()=>compileMatrixMultiply(1024,1024,1024),/limit/);
+console.log('WASM fixed-shape matrix multiplication tests passed');
+
+const studioInputVm=new Interpreter(),studioInputOriginal=new Map(studioInputVm.global.values);
+studioInputVm.eval({'@data':['@quote',[1,2,3]]});
+for(const s of ['map(x -> x*x,[1,2,3])','map(x -> x*x,data)','map(x -> x+1,[])']){
+ const ast=translateNice(s),r=runWasmExpression(ast,studioInputVm,studioInputOriginal);assert.equal(r.backend,'wasm');assert.deepEqual(r.value,studioInputVm.eval(ast));
+}
+for(const s of ['map(x -> x*x,[1,2+3])','map(x -> x,[1,"a"])']){
+ const ast=translateNice(s),r=runWasmExpression(ast,studioInputVm,studioInputOriginal);assert.equal(r.backend,'interpreter');assert.deepEqual(r.value,studioInputVm.eval(ast));
+}
+import {matrixReference} from './matrix.mjs';
+assert.deepEqual(matrixReference([[1,2],[3,4]],[[5,6],[7,8]]),[[19,22],[43,50]]);
+assert.throws(()=>matrixReference([[1e100]],[[1]]),/safe range/);
+console.log('Studio array specialization and matrix reference tests passed');
