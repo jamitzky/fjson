@@ -59,60 +59,60 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ### [Teil 5 – Thinking in Arrays: J und APL](05-array-programming/README.md)
 
-34. Die Philosophie von APL und J
-35. Monaden und Dyaden
-36. Verben, Adverben und Konjunktionen
-37. Tacit Programming
-38. Atop – Funktionsverkettung
-39. Hooks – zwei Wege durch eine Funktion
-40. Forks – Funktionen als Rechenbäume
-41. Each, Insert und Scan
-42. Vektoren und Matrizen
-43. Statistik ohne explizite Schleifen
-44. Die J-Modulbibliothek
-45. Von klassischem J zu FJ@nice
+34. [Die Philosophie von APL und J](05-array-programming/034.md)
+35. [Monaden und Dyaden](05-array-programming/035.md)
+36. [Verben, Adverben und Konjunktionen](05-array-programming/036.md)
+37. [Tacit Programming](05-array-programming/037.md)
+38. [Atop – Funktionsverkettung](05-array-programming/038.md)
+39. [Hooks – zwei Wege durch eine Funktion](05-array-programming/039.md)
+40. [Forks – Funktionen als Rechenbäume](05-array-programming/040.md)
+41. [Each, Insert und Scan](05-array-programming/041.md)
+42. [Vektoren und Matrizen](05-array-programming/042.md)
+43. [Statistik ohne explizite Schleifen](05-array-programming/043.md)
+44. [Die J-Modulbibliothek](05-array-programming/044.md)
+45. [Von klassischem J zu FJ@nice](05-array-programming/045.md)
 
 ### [Teil 6 – Programmierbare Mathematik](06-mathematics/README.md)
 
-46. Operatoren sind Funktionen
-47. Lokale Algebren
-48. Typen und eigene Datentypen
-49. Multiple Dispatch
-50. Überladen mathematischer Operatoren
-51. Komplexe Zahlen als eigene Algebra
-52. Vektor- und Matrixalgebren
-53. Alternative Rechenregeln und Halbringe
-54. Algebraische Eigenschaften in der Function Registry
+46. [Operatoren sind Funktionen](06-mathematics/046.md)
+47. [Lokale Algebren](06-mathematics/047.md)
+48. [Typen und eigene Datentypen](06-mathematics/048.md)
+49. [Multiple Dispatch](06-mathematics/049.md)
+50. [Überladen mathematischer Operatoren](06-mathematics/050.md)
+51. [Komplexe Zahlen als eigene Algebra](06-mathematics/051.md)
+52. [Vektor- und Matrixalgebren](06-mathematics/052.md)
+53. [Alternative Rechenregeln und Halbringe](06-mathematics/053.md)
+54. [Algebraische Eigenschaften in der Function Registry](06-mathematics/054.md)
 
 ### [Teil 7 – Thinking in Logic: Prolog und Relationen](07-logic/README.md)
 
-55. Die logische Denkweise
-56. Logische Variablen: !X
-57. Fakten, Regeln und Relationen
-58. Unifikation
-59. Goals und Wahrheitswerte
-60. Konjunktion und Disjunktion
-61. Backtracking und Suchbäume
-62. Finden mehrerer Lösungen
-63. Logische Gültigkeitsbereiche
-64. Verzögerte Bedingungen
-65. Logik und numerische Berechnungen
-66. Prolog, miniKanren und FJSON im Vergleich
-67. Grenzen der aktuellen relationalen Laufzeit
+55. [Die logische Denkweise](07-logic/055.md)
+56. [Logische Variablen: !X](07-logic/056.md)
+57. [Fakten, Regeln und Relationen](07-logic/057.md)
+58. [Unifikation](07-logic/058.md)
+59. [Goals und Wahrheitswerte](07-logic/059.md)
+60. [Konjunktion und Disjunktion](07-logic/060.md)
+61. [Backtracking und Suchbäume](07-logic/061.md)
+62. [Finden mehrerer Lösungen](07-logic/062.md)
+63. [Logische Gültigkeitsbereiche](07-logic/063.md)
+64. [Verzögerte Bedingungen](07-logic/064.md)
+65. [Logik und numerische Berechnungen](07-logic/065.md)
+66. [Prolog, miniKanren und FJSON im Vergleich](07-logic/066.md)
+67. [Grenzen der aktuellen relationalen Laufzeit](07-logic/067.md)
 
 ### [Teil 8 – JSON als Datenbank und Graph](08-graphs/README.md)
 
-68. JSON als relationales Datenmodell
-69. Pattern Matching
-70. Partielle Objektmuster
-71. Relationale Abfragen über Arrays
-72. Pfade durch verschachtelte Daten
-73. JSON als Graph interpretieren
-74. Knoten, Kanten und Referenzen
-75. Graphabfragen
-76. Beziehungen und Wissensgraphen
-77. Empfehlungssysteme
-78. JSON-Graphen als Wissensspeicher für KI *(Ausblick / zu prüfen)*
+68. [JSON als relationales Datenmodell](08-graphs/068.md)
+69. [Pattern Matching](08-graphs/069.md)
+70. [Partielle Objektmuster](08-graphs/070.md)
+71. [Relationale Abfragen über Arrays](08-graphs/071.md)
+72. [Pfade durch verschachtelte Daten](08-graphs/072.md)
+73. [JSON als Graph interpretieren](08-graphs/073.md)
+74. [Knoten, Kanten und Referenzen](08-graphs/074.md)
+75. [Graphabfragen](08-graphs/075.md)
+76. [Beziehungen und Wissensgraphen](08-graphs/076.md)
+77. [Empfehlungssysteme](08-graphs/077.md)
+78. [JSON-Graphen als Wissensspeicher für KI](08-graphs/078.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 9 – Module und Bibliotheken](09-modules/README.md)
 
@@ -238,4 +238,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Kapitel 1–33 liegen als erste Entwürfe vor; die weiteren Kapitel werden aus den Quellen neu erarbeitet. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.
+Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Kapitel 1–78 liegen als erste Entwürfe vor; die weiteren Kapitel werden aus den Quellen neu erarbeitet. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.

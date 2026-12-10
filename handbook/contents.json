@@ -299,74 +299,86 @@
         {
           "number": 34,
           "title": "Die Philosophie von APL und J",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/034.md"
         },
         {
           "number": 35,
           "title": "Monaden und Dyaden",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/035.md"
         },
         {
           "number": 36,
           "title": "Verben, Adverben und Konjunktionen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/036.md"
         },
         {
           "number": 37,
           "title": "Tacit Programming",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/037.md"
         },
         {
           "number": 38,
           "title": "Atop – Funktionsverkettung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/038.md"
         },
         {
           "number": 39,
           "title": "Hooks – zwei Wege durch eine Funktion",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/039.md"
         },
         {
           "number": 40,
           "title": "Forks – Funktionen als Rechenbäume",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/040.md"
         },
         {
           "number": 41,
           "title": "Each, Insert und Scan",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/041.md"
         },
         {
           "number": 42,
           "title": "Vektoren und Matrizen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/042.md"
         },
         {
           "number": 43,
           "title": "Statistik ohne explizite Schleifen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/043.md"
         },
         {
           "number": 44,
           "title": "Die J-Modulbibliothek",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/044.md"
         },
         {
           "number": 45,
           "title": "Von klassischem J zu FJ@nice",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/045.md"
         }
       ]
     },
@@ -384,56 +396,65 @@
         {
           "number": 46,
           "title": "Operatoren sind Funktionen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/046.md"
         },
         {
           "number": 47,
           "title": "Lokale Algebren",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/047.md"
         },
         {
           "number": 48,
           "title": "Typen und eigene Datentypen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/048.md"
         },
         {
           "number": 49,
           "title": "Multiple Dispatch",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/049.md"
         },
         {
           "number": 50,
           "title": "Überladen mathematischer Operatoren",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/050.md"
         },
         {
           "number": 51,
           "title": "Komplexe Zahlen als eigene Algebra",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/051.md"
         },
         {
           "number": 52,
           "title": "Vektor- und Matrixalgebren",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/052.md"
         },
         {
           "number": 53,
           "title": "Alternative Rechenregeln und Halbringe",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/053.md"
         },
         {
           "number": 54,
           "title": "Algebraische Eigenschaften in der Function Registry",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/054.md"
         }
       ]
     },
@@ -451,80 +472,93 @@
         {
           "number": 55,
           "title": "Die logische Denkweise",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/055.md"
         },
         {
           "number": 56,
           "title": "Logische Variablen: !X",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/056.md"
         },
         {
           "number": 57,
           "title": "Fakten, Regeln und Relationen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/057.md"
         },
         {
           "number": 58,
           "title": "Unifikation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/058.md"
         },
         {
           "number": 59,
           "title": "Goals und Wahrheitswerte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/059.md"
         },
         {
           "number": 60,
           "title": "Konjunktion und Disjunktion",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/060.md"
         },
         {
           "number": 61,
           "title": "Backtracking und Suchbäume",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/061.md"
         },
         {
           "number": 62,
           "title": "Finden mehrerer Lösungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/062.md"
         },
         {
           "number": 63,
           "title": "Logische Gültigkeitsbereiche",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/063.md"
         },
         {
           "number": 64,
           "title": "Verzögerte Bedingungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/064.md"
         },
         {
           "number": 65,
           "title": "Logik und numerische Berechnungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/065.md"
         },
         {
           "number": 66,
           "title": "Prolog, miniKanren und FJSON im Vergleich",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/066.md"
         },
         {
           "number": 67,
           "title": "Grenzen der aktuellen relationalen Laufzeit",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/067.md"
         }
       ]
     },
@@ -542,68 +576,79 @@
         {
           "number": 68,
           "title": "JSON als relationales Datenmodell",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/068.md"
         },
         {
           "number": 69,
           "title": "Pattern Matching",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/069.md"
         },
         {
           "number": 70,
           "title": "Partielle Objektmuster",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/070.md"
         },
         {
           "number": 71,
           "title": "Relationale Abfragen über Arrays",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/071.md"
         },
         {
           "number": 72,
           "title": "Pfade durch verschachtelte Daten",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/072.md"
         },
         {
           "number": 73,
           "title": "JSON als Graph interpretieren",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/073.md"
         },
         {
           "number": 74,
           "title": "Knoten, Kanten und Referenzen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/074.md"
         },
         {
           "number": 75,
           "title": "Graphabfragen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/075.md"
         },
         {
           "number": 76,
           "title": "Beziehungen und Wissensgraphen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/076.md"
         },
         {
           "number": 77,
           "title": "Empfehlungssysteme",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/077.md"
         },
         {
           "number": 78,
           "title": "JSON-Graphen als Wissensspeicher für KI",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "08-graphs/078.md"
         }
       ]
     },
