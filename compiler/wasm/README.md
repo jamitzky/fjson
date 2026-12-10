@@ -11,6 +11,14 @@ console.log(instantiateWasm(code).run(3,4)); // 25
 
 Supported: f64 literals and parameters, sequential numeric let bindings, arithmetic + - * /, min/max, negate/abs/sqrt/floor/ceil/trunc, numeric comparisons, boolean constants and lazy if with equal branch types. Numeric intermediate results are checked for finite and safe-integer bounds. WASM traps on invalid arithmetic; the hybrid Studio runner replays pure expressions in the reference interpreter to recover precise errors. A compiled function exported directly assumes the standard operator meanings, not a mutable FJSON environment.
 
-Not yet supported: arrays, maps, loops, recursion, dynamic closures, pow, generic values, effects, SIMD. Studio hybrid execution guards operator identity and conservatively checks maximum reference step/depth cost before execution. Unsupported programs fall back unchanged. The step count shown for compiled programs is an upper bound (both branches are counted). A standalone WASM module does not enforce the FJSON interpreter's dynamic resource policy; the generated code is bounded and loop-free. No performance claim until measured.
+A specialized map–reduce–range fusion emits a bounded WASM loop with no temporary arrays. General arrays, arbitrary maps, recursion, dynamic closures, pow, generic values, effects and SIMD are not yet supported. Studio hybrid execution guards operator identity and conservatively checks maximum reference step/depth cost before execution. Unsupported programs fall back unchanged. The step count shown for compiled programs is an upper bound (both branches are counted). A standalone WASM module does not enforce the FJSON interpreter's dynamic resource policy; the generated code is bounded and loop-free. No performance claim until measured.
 
 Run tests: `node compiler/wasm/test.mjs`.
+
+## Loop fusion
+
+```text
+reduce(plus, map(x -> x*x, range(100000)), 0)
+```
+
+The library signature is `reduce(fn, items, initial)`. Supported folds use plus, times, min, max, minus or divide over a numeric unary lambda and a literal safe-integer range (one, two or three arguments). Range direction and stride are preserved, as is left-to-right accumulation. Two arrays are eliminated. All intermediate arithmetic remains checked. Fusion requires original operator identities; traps replay the original expression so that errors retain the reference order. The compiler conservatively accounts for the reference work, including eliminated array construction; the default Studio step limit still applies. Use a host-created Interpreter with a larger explicit maxSteps to benchmark 100000 elements. The standalone compiler caps each fused range at 1000000 iterations and total estimated reference work at 100000000. No general array compiler or SIMD yet.

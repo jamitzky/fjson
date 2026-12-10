@@ -21,3 +21,31 @@ assert.throws(()=>compileWasm(['@pow',2,3]),WasmUnsupported);
 assert.throws(()=>compileWasm(['@function',['@if'],1]),WasmUnsupported);
 const limited=new Interpreter({maxSteps:2});assert.throws(()=>runWasmExpression(['@plus',1,2],limited,new Map(limited.global.values)),/step limit/);
 console.log('WASM: scalar arithmetic, lexical locals, lazy branches, binary validation, 1281 function calls, errors, resource limits and fallback passed');
+
+const fusionVm=new Interpreter({maxSteps:3000000}),fusionOriginal=new Map(fusionVm.global.values);
+const fusionRun=s=>runWasmExpression(translateNice(s),fusionVm,fusionOriginal);
+for(const s of [
+ 'reduce(plus,map(x -> x*x,range(100000)),0)',
+ 'reduce(plus,map(x -> x*x,range(0)),17)',
+ 'reduce(plus,map(x -> x*x,range(3,14,2)),0)',
+ 'reduce(min,map(x -> x*x,range(10,-4,-2)),1000)',
+ 'reduce(times,map(x -> x+1,range(6)),1)',
+ 'reduce(minus,map(x -> x/3,range(1,9)),10)',
+ 'reduce(divide,map(x -> x+1,range(1,6)),720)',
+ 'let({scale:=2},reduce(plus,map(x -> x*scale,range(10)),0))',
+ 'reduce(plus,map(x -> if(x<3,x*x,x+1),range(10)),0)'
+]){
+ const ast=translateNice(s),r=fusionRun(s);assert.equal(r.backend,'wasm',s);assert.equal(r.value,fusionVm.eval(ast),s);
+ assert.ok(r.compiled.optimizations.length,s);assert.ok(r.compiled.wat.includes('loop'));
+ assert.ok(r.compiled.maxSteps>=fusionVm.steps,s+' reference cost');
+}
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(100000)),0)').value,333328333350000);
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(100000)),0)').compiled.optimizations[0].arraysEliminated,2);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> 1/x,range(2)),0)'),/safe range/);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> x+1,range(3)),9007199254740991)'),/safe range/);
+assert.throws(()=>fusionRun('reduce(plus,map(x -> x,range(0,4,0)),0)'),/step must not be zero/);
+assert.throws(()=>runWasmExpression(translateNice('reduce(plus,map(x -> x*x,range(100000)),0)'),new Interpreter(),original),/step limit/);
+fusionVm.eval({'@plus':'@min'});
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').backend,'interpreter');
+assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').value,0);
+console.log('WASM loop fusion: 100000 elements, signed strides, empty ranges, ordered folds, checked errors and dynamic operator fallback passed');

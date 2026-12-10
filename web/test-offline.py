@@ -227,6 +227,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('WebAssembly')
     expect(page.locator('#wasm-code')).to_contain_text('f64.mul', timeout=5000) if page.locator('#wasm-code').is_visible() else None
+    run('reduce(plus,map(x -> x*x,range(1000)),0)')
+    expect(result).to_have_text('332833500')
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('map-reduce-range fusion')
     run('map(x -> x*x,range(5))')
     assert json.loads(result.inner_text()) == [0,1,4,9,16]
     page.locator('#lower-info').click()

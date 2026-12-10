@@ -493,6 +493,7 @@ function evaluateStudio(source, language) {
   const r=runWasmExpression(ast,interpreter,wasmOriginal);
   if(r.backend==='wasm'){
     info.textContent='WebAssembly · '+r.compiled.binary.length+' bytes · compile '+r.compileMs.toFixed(3)+' ms · execute '+r.runMs.toFixed(3)+' ms · step upper bound '+r.compiled.maxSteps;
+    if(r.compiled.optimizations?.length)info.textContent+=' · '+r.compiled.optimizations.map(o=>o.kind+' ('+o.iterations+' iterations, '+o.arraysEliminated+' arrays eliminated)').join('; ');
     wat.textContent=r.compiled.wat;
   }else info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
