@@ -6,6 +6,8 @@ import { jModuleSource } from './j-library.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 
+import { createDomAdapter, paintDomPreview } from './dom.mjs';
+
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
 const editorGrid = byId('editor-grid');
@@ -58,6 +60,17 @@ let splitters = [], splitKey = '';
 let resultRatio = .28;
 let pendingFileMode = null;
 let pendingFileTab = null;
+let domEventTab=null;
+const domAdapter=createDomAdapter({target:()=>{const t=domEventTab??(active?.kind==='html'?active:recency.find(t=>t.kind==='html'&&tabs.includes(t)));return t??addTab('html');},paint:tab=>{if(tab.view?.previewRoot)paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{domEventTab=tab;try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}finally{domEventTab=null;}},onError:e=>setStatus(e.message,true)});
+function installDomBindings(){
+  const original=interpreter.global.values.get('@doku');
+  for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,(...args)=>{try{return fn(...args);}catch(e){throw new Error(e.message);}});}
+  // The host extends documentation locally; the portable registry is untouched.
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',arity,desc,pure,effects:pure?[]:['studio.dom']}));
+  interpreter.global.values.set('@doku',new original.constructor('@doku',null,(...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=original.fn(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;}));
+  builtinBindings=new Map(interpreter.global.values);
+}
+installDomBindings();
 
 function escapeHtml(value) {
   return value.replace(/[&<>"]/g, char => ({
@@ -163,7 +176,7 @@ function renderTabs() {
     select.setAttribute('aria-label', tab.label);
     const icon = document.createElement('span');
     icon.className = 'tab-icon';
-    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : '◇';
+    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : tab.kind === 'html' ? '▧' : '◇';
     select.append(icon);
     const label = document.createElement('span');
     label.textContent = tab.label;
@@ -188,7 +201,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'html' ? 'HTML' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
@@ -199,7 +212,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && active.kind !== 'docs';
+  const executable = !!active && !['docs','html'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -290,7 +303,13 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if (tab.kind === 'docs') {
+  if (tab.kind === 'html') {
+    const host=document.createElement('div');host.className='html-preview';pane.append(host);
+    const shadow=host.attachShadow({mode:'closed'});
+    const style=document.createElement('style');style.textContent=':host{display:block;color:#182230;background:#fff;overflow:auto;min-height:0;flex:1} .preview{padding:16px;overflow-wrap:anywhere;font:15px system-ui} svg{max-width:100%;height:auto} button,input,select{font:inherit} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px}';
+    const root=document.createElement('div');root.className='preview';shadow.append(style,root);view.previewRoot=root;
+    paintDomPreview(root,tab.domTree,event=>domAdapter.dispatch(tab,event));
+  } else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
     const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
     const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbuch';
@@ -387,6 +406,7 @@ function addTab(kind, initial = false, language = 'json') {
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null,
   };
+  if(kind==='html'){tab.content='';tab.domTree={tag:'div',attrs:{},children:[{tag:'p',attrs:{},children:['render@dom(tree)']}]};}
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -397,6 +417,7 @@ function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
   tabs.splice(index, 1);
+  domAdapter.close(tab.id);
   recency=recency.filter(t=>t!==tab);
   tab.view?.pane.remove();
   if (tab.binding) interpreter.global.values.delete(tab.binding);
@@ -482,7 +503,7 @@ function renderDefinitions() {
 
 function runActive() {
   const tab = active;
-  if (!tab || tab.kind === 'docs') return;
+  if (!tab || ['docs','html'].includes(tab.kind)) return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   try {
     let result;
@@ -527,7 +548,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||['docs','html'].includes(tab.kind)||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -602,13 +623,14 @@ byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
+byId('new-html').addEventListener('click', () => newTab('html'));
 byId('new-docs').addEventListener('click', () => newTab('docs'));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || from.kind === 'data' || from.kind === 'docs') return;
+    if (!from || ['data','docs','html'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -623,7 +645,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||tab.kind==='docs'||tab.language!==language)return;
+    if(!tab||['docs','html'].includes(tab.kind)||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -645,7 +667,7 @@ action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 action('reset',()=>{
-  interpreter=new Interpreter();builtinBindings=new Map(interpreter.global.values);
+  domAdapter.clear();interpreter=new Interpreter();installDomBindings();
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

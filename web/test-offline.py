@@ -93,7 +93,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         else:
             expect(page.locator('#definitions-pane')).to_be_hidden()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(6)
+        expect(page.locator('#new-menu-content button')).to_have_count(7)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.

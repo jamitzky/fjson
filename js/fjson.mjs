@@ -828,6 +828,11 @@ export class Interpreter {
   length(expr, expected) {
     if (expr.length !== expected) throw new ArityError(`${expr[0]} expects ${expected - 1} operands`);
   }
+  registerStudioNative(name, arity, fn) {
+    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@dom$/.test(name) || this.global.values.has(name))
+      throw new EvaluationError('invalid or duplicate Studio binding');
+    this.global.values.set(name,new Native(name,arity,fn));
+  }
   accepts(fn, count) {
     if (fn instanceof Native) return fn.arity === null ||
       (Array.isArray(fn.arity) ? fn.arity.includes(count) : fn.arity === count);
