@@ -24,32 +24,37 @@
         {
           "number": 2,
           "title": "JSON als universelle Sprache",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/002.md"
         },
         {
           "number": 3,
           "title": "Programme sind Daten, Daten sind Programme",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/003.md"
         },
         {
           "number": 4,
           "title": "FJSON und FJ@nice – zwei Schreibweisen, eine Semantik",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/004.md"
         },
         {
           "number": 5,
           "title": "Der minimale Sprachkern",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/005.md"
         },
         {
           "number": 6,
           "title": "Eine gemeinsame Sprache für Menschen, Maschinen und KI",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/006.md"
         }
       ]
     },
@@ -67,44 +72,51 @@
         {
           "number": 7,
           "title": "Installation und Online-Studio",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/007.md"
         },
         {
           "number": 8,
           "title": "Das erste Programm: Hello, World!",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/008.md"
         },
         {
           "number": 9,
           "title": "Editoren, Shells und Datenfenster",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/009.md"
         },
         {
           "number": 10,
           "title": "Programme ausführen und Ergebnisse untersuchen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/010.md"
         },
         {
           "number": 11,
           "title": "Zwischen FJSON und FJ@nice übersetzen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/011.md"
         },
         {
           "number": 12,
           "title": "Programme speichern und laden",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/012.md"
         },
         {
           "number": 13,
           "title": "Die selbstbeschreibende Bibliothek entdecken",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/013.md"
         }
       ]
     },
@@ -123,74 +135,86 @@
         {
           "number": 14,
           "title": "Zahlen, Strings und Wahrheitswerte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/014.md"
         },
         {
           "number": 15,
           "title": "Arrays und Objekte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/015.md"
         },
         {
           "number": 16,
           "title": "Namen, Referenzen und Variablen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/016.md"
         },
         {
           "number": 17,
           "title": "Auswertung und Quoting",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/017.md"
         },
         {
           "number": 18,
           "title": "Deklarationen und lokale Bindungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/018.md"
         },
         {
           "number": 19,
           "title": "Funktionen und Parameter",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/019.md"
         },
         {
           "number": 20,
           "title": "Lexikalische Gültigkeitsbereiche und Closures",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/020.md"
         },
         {
           "number": 21,
           "title": "Bedingungen und Fallunterscheidungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/021.md"
         },
         {
           "number": 22,
           "title": "Rekursion und rekursive Bindungen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/022.md"
         },
         {
           "number": 23,
           "title": "Fehler und Fehlerbehandlung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/023.md"
         },
         {
           "number": 24,
           "title": "Präfix-, Infix- und Postfixnotation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/024.md"
         },
         {
           "number": 25,
           "title": "Pipes und Platzhalter",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/025.md"
         }
       ]
     },
@@ -207,50 +231,58 @@
         {
           "number": 26,
           "title": "Funktionen als Werte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/026.md"
         },
         {
           "number": 27,
           "title": "Funktionen höherer Ordnung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/027.md"
         },
         {
           "number": 28,
           "title": "Map, Filter und Reduce",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/028.md"
         },
         {
           "number": 29,
           "title": "Funktionskomposition",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/029.md"
         },
         {
           "number": 30,
           "title": "Deklarative Datenverarbeitung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/030.md"
         },
         {
           "number": 31,
           "title": "Funktionale Entwurfsmuster",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/031.md"
         },
         {
           "number": 32,
           "title": "Reinheit, Zustände und Seiteneffekte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/032.md"
         },
         {
           "number": 33,
           "title": "Von imperativen zu funktionalen Algorithmen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/033.md"
         }
       ]
     },

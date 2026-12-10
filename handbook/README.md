@@ -15,47 +15,47 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 ### [Teil 1 – Die Idee hinter FJ@](01-philosophy/README.md)
 
 1. [Warum noch eine Programmiersprache?](01-philosophy/001-why-fj.md)
-2. JSON als universelle Sprache
-3. Programme sind Daten, Daten sind Programme
-4. FJSON und FJ@nice – zwei Schreibweisen, eine Semantik
-5. Der minimale Sprachkern
-6. Eine gemeinsame Sprache für Menschen, Maschinen und KI
+2. [JSON als universelle Sprache](01-philosophy/002.md)
+3. [Programme sind Daten, Daten sind Programme](01-philosophy/003.md)
+4. [FJSON und FJ@nice – zwei Schreibweisen, eine Semantik](01-philosophy/004.md)
+5. [Der minimale Sprachkern](01-philosophy/005.md)
+6. [Eine gemeinsame Sprache für Menschen, Maschinen und KI](01-philosophy/006.md)
 
 ### [Teil 2 – Getting Started](02-getting-started/README.md)
 
-7. Installation und Online-Studio
-8. Das erste Programm: Hello, World!
-9. Editoren, Shells und Datenfenster
-10. Programme ausführen und Ergebnisse untersuchen
-11. Zwischen FJSON und FJ@nice übersetzen
-12. Programme speichern und laden
-13. Die selbstbeschreibende Bibliothek entdecken
+7. [Installation und Online-Studio](02-getting-started/007.md)
+8. [Das erste Programm: Hello, World!](02-getting-started/008.md)
+9. [Editoren, Shells und Datenfenster](02-getting-started/009.md)
+10. [Programme ausführen und Ergebnisse untersuchen](02-getting-started/010.md)
+11. [Zwischen FJSON und FJ@nice übersetzen](02-getting-started/011.md)
+12. [Programme speichern und laden](02-getting-started/012.md)
+13. [Die selbstbeschreibende Bibliothek entdecken](02-getting-started/013.md)
 
 ### [Teil 3 – Die Grundlagen der Sprache](03-language/README.md)
 
-14. Zahlen, Strings und Wahrheitswerte
-15. Arrays und Objekte
-16. Namen, Referenzen und Variablen
-17. Auswertung und Quoting
-18. Deklarationen und lokale Bindungen
-19. Funktionen und Parameter
-20. Lexikalische Gültigkeitsbereiche und Closures
-21. Bedingungen und Fallunterscheidungen
-22. Rekursion und rekursive Bindungen
-23. Fehler und Fehlerbehandlung
-24. Präfix-, Infix- und Postfixnotation
-25. Pipes und Platzhalter
+14. [Zahlen, Strings und Wahrheitswerte](03-language/014.md)
+15. [Arrays und Objekte](03-language/015.md)
+16. [Namen, Referenzen und Variablen](03-language/016.md)
+17. [Auswertung und Quoting](03-language/017.md)
+18. [Deklarationen und lokale Bindungen](03-language/018.md)
+19. [Funktionen und Parameter](03-language/019.md)
+20. [Lexikalische Gültigkeitsbereiche und Closures](03-language/020.md)
+21. [Bedingungen und Fallunterscheidungen](03-language/021.md)
+22. [Rekursion und rekursive Bindungen](03-language/022.md)
+23. [Fehler und Fehlerbehandlung](03-language/023.md)
+24. [Präfix-, Infix- und Postfixnotation](03-language/024.md)
+25. [Pipes und Platzhalter](03-language/025.md)
 
 ### [Teil 4 – Funktionales Programmieren](04-functional/README.md)
 
-26. Funktionen als Werte
-27. Funktionen höherer Ordnung
-28. Map, Filter und Reduce
-29. Funktionskomposition
-30. Deklarative Datenverarbeitung
-31. Funktionale Entwurfsmuster
-32. Reinheit, Zustände und Seiteneffekte
-33. Von imperativen zu funktionalen Algorithmen
+26. [Funktionen als Werte](04-functional/026.md)
+27. [Funktionen höherer Ordnung](04-functional/027.md)
+28. [Map, Filter und Reduce](04-functional/028.md)
+29. [Funktionskomposition](04-functional/029.md)
+30. [Deklarative Datenverarbeitung](04-functional/030.md)
+31. [Funktionale Entwurfsmuster](04-functional/031.md)
+32. [Reinheit, Zustände und Seiteneffekte](04-functional/032.md)
+33. [Von imperativen zu funktionalen Algorithmen](04-functional/033.md)
 
 ### [Teil 5 – Thinking in Arrays: J und APL](05-array-programming/README.md)
 
@@ -238,4 +238,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Kapitel 1 ist ein erster Entwurf; alle weiteren Kapitel werden aus den Quellen neu erarbeitet. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.
+Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Kapitel 1–33 liegen als erste Entwürfe vor; die weiteren Kapitel werden aus den Quellen neu erarbeitet. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.
