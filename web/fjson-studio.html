@@ -4310,7 +4310,7 @@ byId('format-width').addEventListener('change',()=>{
   byId('format-width').value=String(formatWidth);
 });
 byId('reset-widths').addEventListener('click',()=>{
-  paneWeights.clear();resultRatio=.28;byId('results-grid').style.setProperty('--definition-ratio','28%');applyPaneWidths();
+  paneWeights.clear();applyPaneWidths();
 });
 let initialTheme='dark';try{if(localStorage.getItem('fjson-theme')==='light')initialTheme='light';}catch{}
 setTheme(initialTheme);
