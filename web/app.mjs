@@ -142,6 +142,14 @@ const tensorBindings=[
  ['mergeheads',1,'Concatenate head-major tensors into token-major embeddings',h=>tensorArena.mergeHeads(h)],
  ['multiheadattention',3,'Attention over independent heads in rank-three or rank-four tensors',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v)],
  ['causalmultiheadattention',3,'Causal attention over independent heads',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v,true)],
+ ['gqa',3,'Grouped query attention with shared KV heads',(q,k,v)=>tensorArena.groupedAttention(q,k,v)],
+ ['causalgqa',3,'Causal grouped query attention with equal sequence lengths',(q,k,v)=>tensorArena.groupedAttention(q,k,v,true)],
+ ['kvcreate',2,'Reserve KV cache with key shape [H,C,D] or [B,H,C,D] and value dimension',(s,d)=>tensorArena.kvCreate(s,d)],
+ ['kvappend',3,'Append projected keys and values to cache; return new length',(h,k,v)=>tensorArena.kvAppend(h,k,v)],
+ ['kvinfo',1,'Return KV cache length, capacity and shapes',h=>tensorArena.kvInfo(h)],
+ ['kvattention',2,'Causal GQA over cache for latest query suffix',(q,h)=>tensorArena.kvAttention(q,h)],
+ ['kvclear',1,'Reset KV cache length without releasing capacity',h=>tensorArena.kvClear(h)],
+ ['kvfree',1,'Release KV cache and reserved memory',h=>tensorArena.kvFree(h)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -514,6 +522,7 @@ function displayValue(value, seen = new WeakSet()) {
 
 function format(value) {
   if(tensorArena.isHandle(value))return '<Tensor f64 '+tensorArena.shape(value).join('×')+'>';
+  if(tensorArena.isCache(value)){const info=tensorArena.kvInfo(value);return '<KV cache '+info.length+'/'+info.capacity+' tokens>'; }
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }
 

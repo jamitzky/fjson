@@ -302,3 +302,51 @@ const limitedModern=createTensorArena({maxBytes:65536,charge:()=>{if(modernBlock
 const lm=limitedModern.create([[1,2]]);modernBefore=limitedModern.stats();modernBlocked=true;
 for(const f of [()=>limitedModern.rmsNorm(lm,1e-5),()=>limitedModern.rope(lm,0,10000),()=>limitedModern.silu(lm),()=>limitedModern.swiGLU(lm,lm)]){assert.throws(f,/budget/);assert.deepEqual(limitedModern.stats(),modernBefore);}
 console.log('Stable RMSNorm, split-half RoPE positions and norm preservation, SiLU, fused SwiGLU and resource checks passed');
+
+const ga=createTensorArena({maxBytes:131072});
+const gQ=Array.from({length:4},(_,h)=>Array.from({length:3},(_,t)=>[h+t+1,2-h+t]));
+const gK=Array.from({length:2},(_,h)=>Array.from({length:3},(_,t)=>[h+t,1+t-h]));
+const gV=Array.from({length:2},(_,h)=>Array.from({length:3},(_,t)=>[10*h+t,20*h+2*t,30*h-t]));
+const gqh=ga.create(gQ),gkh=ga.create(gK),gvh=ga.create(gV);
+for(const causal of [false,true]){
+ const go=ga.groupedAttention(gqh,gkh,gvh,causal),actual=ga.json(go);
+ for(let h=0;h<4;h++)near(actual[h],refAttention(gQ[h],gK[Math.floor(h/2)],gV[Math.floor(h/2)],causal));
+ ga.release(go);
+}
+assert.throws(()=>ga.multiHeadAttention(gqh,gkh,gvh),/incompatible/);
+assert.throws(()=>ga.groupedAttention(ga.create(gQ.slice(0,3)),gkh,gvh),/heads/);
+const cacheBefore=ga.stats(),cache=ga.kvCreate([2,5,2],3);
+assert.equal(ga.isCache(cache),true);assert.equal(ga.isHandle(cache),false);
+assert.equal(ga.stats().usedBytes-cacheBefore.usedBytes,2*5*(2+3)*8);
+assert.deepEqual(ga.kvInfo(cache),{length:0,capacity:5,keyShape:[2,5,2],valueShape:[2,5,3]});
+assert.throws(()=>ga.kvAttention(gqh,cache),/nonempty/);
+const fullGQA=ga.json(ga.groupedAttention(gqh,gkh,gvh,true));
+const slices=(a,start,end)=>a.map(h=>h.slice(start,end));
+function stepGQA(start,end){
+ const q=ga.create(slices(gQ,start,end)),k=ga.create(slices(gK,start,end)),v=ga.create(slices(gV,start,end));
+ const before=ga.stats();assert.equal(ga.kvAppend(cache,k,v),end);assert.deepEqual(ga.stats(),before);
+ const output=ga.kvAttention(q,cache),actual=ga.json(output);
+ for(let h=0;h<4;h++)near(actual[h],fullGQA[h].slice(start,end));
+ for(const h of [q,k,v,output])ga.release(h);
+}
+stepGQA(0,2);stepGQA(2,3);
+assert.throws(()=>ga.kvAppend(cache,gkh,gvh),/capacity/);assert.equal(ga.kvInfo(cache).length,3);
+assert.throws(()=>ga.kvAppend(cache,gqh,gvh),/incompatible/);assert.equal(ga.kvInfo(cache).length,3);
+ga.kvClear(cache);assert.equal(ga.kvInfo(cache).length,0);
+stepGQA(0,1);stepGQA(1,2);stepGQA(2,3);
+const beforeFreeCache=ga.stats();ga.kvFree(cache);assert.equal(ga.stats().usedBytes,beforeFreeCache.usedBytes-2*5*(2+3)*8);
+assert.throws(()=>ga.kvInfo(cache),/released/);
+const batchedCache=ga.kvCreate([2,2,4,2],3);
+const batchQ=ga.create([gQ,gQ.map(h=>h.map(r=>r.map(x=>x+1)))]),batchK=ga.create([gK,gK]),batchV=ga.create([gV,gV.map(h=>h.map(r=>r.map(x=>x+100)))]);
+ga.kvAppend(batchedCache,batchK,batchV);
+const bgExpected=ga.json(ga.groupedAttention(batchQ,batchK,batchV,true)),bgActual=ga.json(ga.kvAttention(batchQ,batchedCache));
+for(let b=0;b<2;b++)for(let h=0;h<4;h++)near(bgActual[b][h],bgExpected[b][h]);
+ga.reset();assert.equal(ga.stats().usedBytes,0);assert.equal(ga.isCache(batchedCache),false);assert.throws(()=>ga.kvInfo(batchedCache),/released/);
+let cacheBlocked=false;
+const gLimited=createTensorArena({maxBytes:65536,charge:()=>{if(cacheBlocked)throw Error('budget');}});
+const lc=gLimited.kvCreate([1,4,2],2),lk=gLimited.create([[[1,2]]]);
+const beforeCharge=gLimited.stats();cacheBlocked=true;
+assert.throws(()=>gLimited.kvAppend(lc,lk,lk),/budget/);assert.equal(gLimited.kvInfo(lc).length,0);assert.deepEqual(gLimited.stats(),beforeCharge);
+const gHandles=createTensorArena({maxBytes:65536,maxHandles:1});
+assert.throws(()=>gHandles.kvCreate([1,1,2],2),/handle limit/);assert.equal(gHandles.stats().usedBytes,0);assert.equal(gHandles.stats().handles,0);
+console.log('GQA head sharing, cached prefill and token decode equivalence, batches, capacity, reset and resource limits passed');

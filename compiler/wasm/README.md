@@ -114,3 +114,23 @@ json@wasm(y)
 ```
 
 All four functions use JS DataView over bounded shared WASM memory, charge work before allocating, and free output on arithmetic errors. No intermediate activation tensor is needed for fused SwiGLU. No compiled SIMD/GPU kernels, trained model import or automatic handle GC yet. Core 0.3 unchanged.
+
+## Grouped query attention and persistent KV cache
+
+`gqa@wasm(Q,K,V)` and `causalgqa@wasm(Q,K,V)` accept head-major [H,T,D] or [B,H,T,D] tensors. Query heads must be a positive multiple of KV heads; K and V share head count and sequence length. Query head h uses KV head floor(h/(Hq/Hkv)). No KV replication. Equal heads give MHA, one KV head gives MQA.
+
+`kvcreate@wasm(keyShape,valueDim)` reserves two private arena tensors with key shape [Hkv,capacity,Dk] or [B,Hkv,capacity,Dk] and corresponding value shape. The cache is an opaque identity handle distinct from ordinary tensors; storage counts toward existing byte/handle limits (two internal tensor handles). `kvappend@wasm(cache,K,V)` copies only the new contiguous tokens per head into reserved slots and returns the new length. It validates dimensions, capacity and work budget before writing; no wraparound or implicit eviction. `kvinfo@wasm(cache)` returns length, capacity and the reserved shapes. `kvclear@wasm(cache)` logically empties it without reallocating; `kvfree@wasm(cache)` releases both backing allocations. Session reset invalidates all handles.
+
+`kvattention@wasm(Q,cache)` computes causal GQA for the latest appended query suffix, with positions length-queryLength ... length-1. The caller must append matching already RoPE-rotated K and unrotated V first and rotate Q with the correct position offset. No arbitrary offsets, sliding windows, per-batch lengths or automatic rollback across separate append/attention calls.
+
+```text
+cache := kvcreate@wasm([1,16,2],2)
+q := tensor@wasm([[[1,0]],[[0,1]]])
+k := tensor@wasm([[[1,0]]])
+v := tensor@wasm([[[10,20]]])
+n := kvappend@wasm(cache,k,v)
+y := kvattention@wasm(q,cache)
+json@wasm(y)
+```
+
+All cache operations and GQA use JS over shared WASM memory; the attention row scratch is reused across heads. Tests compare full causal GQA against chunked prefill and one-token decoding with unequal query/KV head counts. Core 0.3 unchanged. This is not a full model loader or production inference runtime.

@@ -4222,7 +4222,7 @@ function matrixReference(a,b){
 // SPDX-License-Identifier: GPL-3.0-only
 function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
- let memory=null,blocks=[],handles=new Map(),used=0;
+ let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
  const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
  const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
  const shapeSize=s=>{if(!Array.isArray(s)||!s.length||s.length>8||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw TypeError('positive tensor dimensions required');let n=1;for(const d of s){n*=d;if(n>maxBytes/8)throw RangeError('tensor size limit');}return n;};
@@ -4369,14 +4369,19 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
      return out;
    }catch(e){release(out);throw e;}
  }
- function attention(q,k,v,causal=false,multi=false){
-   const a=get(q),b=get(k),c=get(v);
+ function attention(q,k,v,causal=false,multi=false,grouped=false){
+   return attentionRecords(get(q),get(k),get(v),causal,multi,grouped);
+ }
+ function attentionRecords(a,b,c,causal,multi,grouped,activeKeys=null,offset=null){
    const rank=a.shape.length,prefix=a.shape.slice(0,-2);
-   if(!(multi?[3,4].includes(rank):rank===2)||[b,c].some(r=>r.shape.length!==rank||prefix.some((d,i)=>r.shape[i]!==d))||a.shape.at(-1)!==b.shape.at(-1)||b.shape.at(-2)!==c.shape.at(-2))throw TypeError('incompatible attention shapes');
-   const [nq,dk]=a.shape.slice(-2),[nk]=b.shape.slice(-2),dv=c.shape.at(-1);
-   const count=prefix.reduce((p,d)=>p*d,1),shape=[...prefix,nq,dv];
+   if(!(multi?[3,4].includes(rank):rank===2)||[b,c].some(r=>r.shape.length!==rank)||a.shape.at(-1)!==b.shape.at(-1)||b.shape.at(-2)!==c.shape.at(-2))throw TypeError('incompatible attention shapes');
+   const hq=multi?a.shape.at(-3):1,hkv=multi?b.shape.at(-3):1;
+   if((grouped? hq%hkv!==0 : hq!==hkv)|| (multi&&c.shape.at(-3)!==hkv)|| (rank===4&&(a.shape[0]!==b.shape[0]||a.shape[0]!==c.shape[0])))throw TypeError('incompatible attention heads or batches');
+   const [nq,dk]=a.shape.slice(-2),capacity=b.shape.at(-2),nk=activeKeys??capacity,dv=c.shape.at(-1);
+   const count=prefix.reduce((p,d)=>p*d,1),shape=[...prefix,nq,dv],group=hq/hkv;
    shapeSize(shape);
-   if(causal&&nq!==nk)throw TypeError('causal attention requires equal query and key lengths');
+   if(causal&&offset===null&&nq!==nk)throw TypeError('causal attention requires equal query and key lengths');
+   const start=offset??0;
    // Charge before allocation; count full rectangular work even for a causal mask.
    charge(count*(nq*nk*(2*dk+2*dv+8)+nq*dv+nk));
    let scratch,out;
@@ -4386,11 +4391,12 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
      const qv=view(a),kv=view(b),vv=view(c),row=view(get(scratch)),dst=view(get(out));
      const scale=1/Math.sqrt(dk);
      for(let h=0;h<count;h++)for(let i=0;i<nq;i++){
-       const limit=causal?i+1:nk;
+       const kh=Math.floor(h/hq)*hkv+Math.floor((h%hq)/group);
+       const limit=causal?start+i+1:nk;
        let max=-Infinity,sum=0;
        for(let j=0;j<limit;j++){
          let dot=0;
-         for(let d=0;d<dk;d++)dot=checked(dot+checked(qv.getFloat64(8*((h*nq+i)*dk+d),true)*kv.getFloat64(8*((h*nk+j)*dk+d),true)));
+         for(let d=0;d<dk;d++)dot=checked(dot+checked(qv.getFloat64(8*((h*nq+i)*dk+d),true)*kv.getFloat64(8*((kh*capacity+j)*dk+d),true)));
          const score=checked(dot*scale);
          row.setFloat64(8*j,score,true);max=Math.max(max,score);
        }
@@ -4400,7 +4406,7 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
        }
        for(let d=0;d<dv;d++){
          let acc=0;
-         for(let j=0;j<limit;j++)acc=checked(acc+checked((row.getFloat64(8*j,true)/sum)*vv.getFloat64(8*((h*nk+j)*dv+d),true)));
+         for(let j=0;j<limit;j++)acc=checked(acc+checked((row.getFloat64(8*j,true)/sum)*vv.getFloat64(8*((kh*capacity+j)*dv+d),true)));
          dst.setFloat64(8*((h*nq+i)*dv+d),acc,true);
        }
      }
@@ -4470,8 +4476,44 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
      return out;
    }catch(e){release(out);throw e;}
  }
- function reset(){handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ function cacheGet(h){const r=caches.get(h);if(!r)throw TypeError('invalid or released KV cache');return r;}
+ function kvCreate(keyShape,valueDim){
+   if(!Array.isArray(keyShape)||![3,4].includes(keyShape.length))throw TypeError('KV cache requires [H,C,D] or [B,H,C,D]');
+   const keySize=shapeSize(keyShape),valueShape=[...keyShape.slice(0,-1),valueDim],valueSize=shapeSize(valueShape);
+   charge(keySize+valueSize);
+   let k,v;
+   try{
+     k=allocate(keyShape);v=allocate(valueShape);
+     const h=Object.freeze(Object.create(null));caches.set(h,{k,v,length:0});return h;
+   }catch(e){if(v)release(v);if(k)release(k);throw e;}
+ }
+ function kvInfo(h){
+   const r=cacheGet(h),ks=get(r.k).shape,vs=get(r.v).shape;
+   return {length:r.length,capacity:ks.at(-2),keyShape:ks.slice(),valueShape:vs.slice()};
+ }
+ function kvAppend(h,k,v){
+   const r=cacheGet(h),a=get(k),b=get(v),x=get(r.k),y=get(r.v),rank=x.shape.length;
+   const seq=a.shape.at(-2),capacity=x.shape.at(-2),dk=x.shape.at(-1),dv=y.shape.at(-1);
+   if(a.shape.length!==rank||b.shape.length!==rank||a.shape.at(-1)!==dk||b.shape.at(-1)!==dv||b.shape.at(-2)!==seq||x.shape.slice(0,-2).some((d,i)=>a.shape[i]!==d||b.shape[i]!==d))throw TypeError('incompatible KV append shapes');
+   if(r.length+seq>capacity)throw RangeError('KV cache capacity exceeded');
+   charge(2*(a.n+b.n));
+   const mem=ensure().buffer,groups=x.n/(capacity*dk);
+   // No allocation or external callback during the copy. Source handles cannot alias private cache storage.
+   for(let g=0;g<groups;g++){
+     new Uint8Array(mem,x.block.offset+8*(g*capacity+r.length)*dk,8*seq*dk).set(new Uint8Array(mem,a.block.offset+8*g*seq*dk,8*seq*dk));
+     new Uint8Array(mem,y.block.offset+8*(g*capacity+r.length)*dv,8*seq*dv).set(new Uint8Array(mem,b.block.offset+8*g*seq*dv,8*seq*dv));
+   }
+   r.length+=seq;return r.length;
+ }
+ function kvClear(h){cacheGet(h).length=0;return null;}
+ function kvFree(h){const r=cacheGet(h);caches.delete(h);release(r.k);release(r.v);return null;}
+ function kvAttention(q,h){
+   const r=cacheGet(h),a=get(q),nq=a.shape.at(-2);
+   if(!r.length||!nq||nq>r.length)throw RangeError('KV cache requires a nonempty appended query suffix');
+   return attentionRecords(a,get(r.k),get(r.v),true,true,true,r.length,r.length-nq);
+ }
+ function reset(){caches.clear();handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
 
 
@@ -4607,6 +4649,14 @@ const tensorBindings=[
  ['mergeheads',1,'Concatenate head-major tensors into token-major embeddings',h=>tensorArena.mergeHeads(h)],
  ['multiheadattention',3,'Attention over independent heads in rank-three or rank-four tensors',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v)],
  ['causalmultiheadattention',3,'Causal attention over independent heads',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v,true)],
+ ['gqa',3,'Grouped query attention with shared KV heads',(q,k,v)=>tensorArena.groupedAttention(q,k,v)],
+ ['causalgqa',3,'Causal grouped query attention with equal sequence lengths',(q,k,v)=>tensorArena.groupedAttention(q,k,v,true)],
+ ['kvcreate',2,'Reserve KV cache with key shape [H,C,D] or [B,H,C,D] and value dimension',(s,d)=>tensorArena.kvCreate(s,d)],
+ ['kvappend',3,'Append projected keys and values to cache; return new length',(h,k,v)=>tensorArena.kvAppend(h,k,v)],
+ ['kvinfo',1,'Return KV cache length, capacity and shapes',h=>tensorArena.kvInfo(h)],
+ ['kvattention',2,'Causal GQA over cache for latest query suffix',(q,h)=>tensorArena.kvAttention(q,h)],
+ ['kvclear',1,'Reset KV cache length without releasing capacity',h=>tensorArena.kvClear(h)],
+ ['kvfree',1,'Release KV cache and reserved memory',h=>tensorArena.kvFree(h)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -4979,6 +5029,7 @@ function displayValue(value, seen = new WeakSet()) {
 
 function format(value) {
   if(tensorArena.isHandle(value))return '<Tensor f64 '+tensorArena.shape(value).join('×')+'>';
+  if(tensorArena.isCache(value)){const info=tensorArena.kvInfo(value);return '<KV cache '+info.length+'/'+info.capacity+' tokens>'; }
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }
 
