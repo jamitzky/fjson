@@ -426,5 +426,498 @@
       "Callable",
       "Array"
     ]
+  },
+  {
+    "id": "14-scalars",
+    "chapter": 14,
+    "nice": "[3.5,true,null,\"abc\"]",
+    "ast": [
+      3.5,
+      true,
+      null,
+      "abc"
+    ],
+    "expected": [
+      3.5,
+      true,
+      null,
+      "abc"
+    ]
+  },
+  {
+    "id": "14-literal-name",
+    "chapter": 14,
+    "nice": "\"@x\"",
+    "ast": [
+      "@quote",
+      "@x"
+    ],
+    "expected": "@x"
+  },
+  {
+    "id": "15-record",
+    "chapter": 15,
+    "nice": "{\"x\":2+3,\"items\":[1,2]}",
+    "ast": {
+      "x": [
+        "@plus",
+        2,
+        3
+      ],
+      "items": [
+        1,
+        2
+      ]
+    },
+    "expected": {
+      "x": 5,
+      "items": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "id": "15-array",
+    "chapter": 15,
+    "nice": "[1,2+3,4]",
+    "ast": [
+      1,
+      [
+        "@plus",
+        2,
+        3
+      ],
+      4
+    ],
+    "expected": [
+      1,
+      5,
+      4
+    ]
+  },
+  {
+    "id": "16-reference",
+    "chapter": 16,
+    "nice": "let({x := 7},x+1)",
+    "ast": [
+      "@let",
+      {
+        "@x": 7
+      },
+      [
+        "@plus",
+        "@x",
+        1
+      ]
+    ],
+    "expected": 8
+  },
+  {
+    "id": "16-missing",
+    "chapter": 16,
+    "nice": "unbekannt",
+    "ast": "@unbekannt",
+    "error": "ResolutionError"
+  },
+  {
+    "id": "17-quote",
+    "chapter": 17,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "17-apply",
+    "chapter": 17,
+    "nice": "apply(plus,[20,22])",
+    "ast": [
+      "@apply",
+      "@plus",
+      [
+        20,
+        22
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "18-declaration",
+    "chapter": 18,
+    "nice": "{x:=2,y:=x+3}",
+    "ast": {
+      "@x": 2,
+      "@y": [
+        "@plus",
+        "@x",
+        3
+      ]
+    },
+    "expected": 5
+  },
+  {
+    "id": "18-local",
+    "chapter": 18,
+    "nice": "let({x := 2,y := x+3},x*y)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2,
+        "@y": [
+          "@plus",
+          "@x",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@x",
+        "@y"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "19-inc",
+    "chapter": 19,
+    "nice": "let({inc := x -> x+1},inc(41))",
+    "ast": [
+      "@let",
+      {
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ]
+      },
+      [
+        "@inc",
+        41
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "19-binary",
+    "chapter": 19,
+    "nice": "let({f := (a,b) -> a+b},f(20,22))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@plus",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        "@f",
+        20,
+        22
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "20-capture",
+    "chapter": 20,
+    "nice": "let({f := let({x := 2}, y -> x+y)},f(40))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@let",
+          {
+            "@x": 2
+          },
+          [
+            "@function",
+            [
+              "@y"
+            ],
+            [
+              "@plus",
+              "@x",
+              "@y"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        40
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "20-shadow",
+    "chapter": 20,
+    "nice": "let({x := 2},let({x := x+1},x)+x)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2
+      },
+      [
+        "@plus",
+        [
+          "@let",
+          {
+            "@x": [
+              "@plus",
+              "@x",
+              1
+            ]
+          },
+          "@x"
+        ],
+        "@x"
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "21-branch",
+    "chapter": 21,
+    "nice": "if(false,1/0,42)",
+    "ast": [
+      "@if",
+      false,
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "21-short-circuit",
+    "chapter": 21,
+    "nice": "[and(1,\"x\",0,1/0),or(null,0,\"ersatz\",1/0)]",
+    "ast": [
+      [
+        "@and",
+        1,
+        "x",
+        0,
+        [
+          "@divide",
+          1,
+          0
+        ]
+      ],
+      [
+        "@or",
+        null,
+        0,
+        "ersatz",
+        [
+          "@divide",
+          1,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      "ersatz"
+    ]
+  },
+  {
+    "id": "22-factorial",
+    "chapter": 22,
+    "nice": "letrec({fac := n -> if(n <= 1,1,n*fac(n-1))},fac(5))",
+    "ast": [
+      "@letrec",
+      {
+        "@fac": [
+          "@function",
+          [
+            "@n"
+          ],
+          [
+            "@if",
+            [
+              "@le",
+              "@n",
+              1
+            ],
+            1,
+            [
+              "@times",
+              "@n",
+              [
+                "@fac",
+                [
+                  "@minus",
+                  "@n",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@fac",
+        5
+      ]
+    ],
+    "expected": 120
+  },
+  {
+    "id": "22-uninitialized",
+    "chapter": 22,
+    "nice": "letrec({x := y,y := 2},x)",
+    "ast": [
+      "@letrec",
+      {
+        "@x": "@y",
+        "@y": 2
+      },
+      "@x"
+    ],
+    "error": "ResolutionError"
+  },
+  {
+    "id": "23-recovery",
+    "chapter": 23,
+    "nice": "try(1/0,\"Ersatz\")",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      "Ersatz"
+    ],
+    "expected": "Ersatz"
+  },
+  {
+    "id": "23-resolution",
+    "chapter": 23,
+    "nice": "try(unbekannt,42)",
+    "ast": [
+      "@try",
+      "@unbekannt",
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "24-order",
+    "chapter": 24,
+    "nice": "2+3*4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "24-named",
+    "chapter": 24,
+    "nice": "3 .plus. 4",
+    "ast": [
+      "@plus",
+      3,
+      4
+    ],
+    "expected": 7
+  },
+  {
+    "id": "24-power",
+    "chapter": 24,
+    "nice": "2^3^2",
+    "ast": [
+      "@pow",
+      2,
+      [
+        "@pow",
+        3,
+        2
+      ]
+    ],
+    "expected": 512
+  },
+  {
+    "id": "25-pipe",
+    "chapter": 25,
+    "nice": "range(5)|map(x -> x*x,_)|length",
+    "ast": [
+      "@length",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          5
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "25-hygiene",
+    "chapter": 25,
+    "nice": "5|list(_,_)",
+    "ast": [
+      "@let",
+      {
+        "@__pipe_0": 5
+      },
+      [
+        "@list",
+        "@__pipe_0",
+        "@__pipe_0"
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ]
   }
 ]

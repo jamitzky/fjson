@@ -201,84 +201,145 @@
           "title": "Zahlen, Strings und Wahrheitswerte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/014.md"
+          "path": "03-language/014.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "14-scalars",
+            "14-literal-name"
+          ]
         },
         {
           "number": 15,
           "title": "Arrays und Objekte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/015.md"
+          "path": "03-language/015.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "15-record",
+            "15-array"
+          ]
         },
         {
           "number": 16,
           "title": "Namen, Referenzen und Variablen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/016.md"
+          "path": "03-language/016.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "16-reference",
+            "16-missing"
+          ]
         },
         {
           "number": 17,
           "title": "Auswertung und Quoting",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/017.md"
+          "path": "03-language/017.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "17-quote",
+            "17-apply"
+          ]
         },
         {
           "number": 18,
           "title": "Deklarationen und lokale Bindungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/018.md"
+          "path": "03-language/018.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "18-declaration",
+            "18-local"
+          ]
         },
         {
           "number": 19,
           "title": "Funktionen und Parameter",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/019.md"
+          "path": "03-language/019.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "19-inc",
+            "19-binary"
+          ]
         },
         {
           "number": 20,
           "title": "Lexikalische Gültigkeitsbereiche und Closures",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/020.md"
+          "path": "03-language/020.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "20-capture",
+            "20-shadow"
+          ]
         },
         {
           "number": 21,
           "title": "Bedingungen und Fallunterscheidungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/021.md"
+          "path": "03-language/021.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "21-branch",
+            "21-short-circuit"
+          ]
         },
         {
           "number": 22,
           "title": "Rekursion und rekursive Bindungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/022.md"
+          "path": "03-language/022.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "22-factorial",
+            "22-uninitialized"
+          ]
         },
         {
           "number": 23,
           "title": "Fehler und Fehlerbehandlung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/023.md"
+          "path": "03-language/023.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "23-recovery",
+            "23-resolution"
+          ]
         },
         {
           "number": 24,
           "title": "Präfix-, Infix- und Postfixnotation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/024.md"
+          "path": "03-language/024.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "24-order",
+            "24-named",
+            "24-power"
+          ]
         },
         {
           "number": 25,
           "title": "Pipes und Platzhalter",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "03-language/025.md"
+          "path": "03-language/025.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "25-pipe",
+            "25-hygiene"
+          ]
         }
       ]
     },
