@@ -13,7 +13,9 @@ for(let i=-30;i<=30;i++)for(let j=-10;j<=10;j++)assert.equal(fn.run(i,j),i*i+j*j
 assert.throws(()=>run('1/0'),/safe range/);
 assert.throws(()=>run('sqrt(-1)'),/safe range/);
 assert.throws(()=>run('(9007199254740991+1)-1'),/safe range/);
-assert.equal(run('map(x -> x*x,range(5))').backend,'interpreter');
+assert.equal(run('map(x -> x*x,range(5))').backend,'wasm');
+assert.deepEqual(run('map(x -> x*x,range(5))').value,[0,1,4,9,16]);
+assert.equal(run('map(x -> x*x,[1,2,3])').backend,'interpreter');
 assert.equal(run('let({plus:=min},2+3)').value,2);
 assert.equal(run('let({plus:=min},2+3)').backend,'interpreter');
 vm.eval({'@plus':'@min'});assert.equal(run('2+3').value,2);assert.equal(run('2+3').backend,'interpreter');
@@ -49,3 +51,15 @@ fusionVm.eval({'@plus':'@min'});
 assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').backend,'interpreter');
 assert.equal(fusionRun('reduce(plus,map(x -> x*x,range(5)),100)').value,0);
 console.log('WASM loop fusion: 100000 elements, signed strides, empty ranges, ordered folds, checked errors and dynamic operator fallback passed');
+
+const arrayVm=new Interpreter({maxSteps:3000000}),arrayOriginal=new Map(arrayVm.global.values);
+for(const s of ['map(x -> x*x,range(100000))','map(x -> x,range(0))','map(x -> x/3,range(10,-5,-3))','map(x -> if(x<3,x+1,x*x),range(8))','map(x -> let({y:=x+1},y*y),range(10))']){
+ const ast=translateNice(s),r=runWasmExpression(ast,arrayVm,arrayOriginal);
+ assert.equal(r.backend,'wasm',s);assert.deepEqual(r.value,arrayVm.eval(ast),s);
+ assert.ok(r.compiled.maxSteps>=arrayVm.steps);assert.ok(r.compiled.wat.includes('f64.store'));
+ assert.equal(r.compiled.arrayLength,r.value.length);assert.ok(WebAssembly.validate(r.compiled.binary));
+}
+const arrayFn=instantiateWasm(compileWasm(translateNice('a -> map(x -> x*a,range(4))')));
+const first=arrayFn.run(2);assert.deepEqual(first,[0,2,4,6]);assert.deepEqual(arrayFn.run(3),[0,3,6,9]);assert.deepEqual(first,[0,2,4,6]);
+assert.throws(()=>runWasmExpression(translateNice('map(x -> 1/x,range(3))'),arrayVm,arrayOriginal),/safe range/);
+console.log('WASM linear memory arrays: 100000 elements, signed ranges, empty arrays, conditionals, parameters and independent copies passed');
