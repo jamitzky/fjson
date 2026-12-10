@@ -2143,7 +2143,7 @@ class Interpreter {
     if (expr.length !== expected) throw new ArityError(`${expr[0]} expects ${expected - 1} operands`);
   }
   registerStudioNative(name, arity, fn) {
-    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@dom$/.test(name) || this.global.values.has(name))
+    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@(?:dom|linalg)$/.test(name) || this.global.values.has(name))
       throw new EvaluationError('invalid or duplicate Studio binding');
     this.global.values.set(name,new Native(name,arity,(...args)=>{try{return fn(...args);}catch(e){if(e instanceof EvaluationError||e instanceof ResourceLimitError)throw e;throw new EvaluationError(e.message);}}));
   }
@@ -2767,6 +2767,241 @@ Bei einem Array würde die Identität das ganze Array liefern und es nicht eleme
 
 Die J-Erweiterung übernimmt hier die Idee der taciten Komposition. Sie übernimmt noch nicht die alte Infix- oder Postfix-Syntax, implizite Trains, Broadcasting oder numerische Tensoroperationen. Diese Grenzen sind bewusst sichtbar, damit Beispiele eindeutig bleiben.`),
   ] },
+  {
+  "title": "11 · WASM und wissenschaftliche Anwendungen",
+  "steps": [
+    {
+      "id": "tour_wasm_scalar",
+      "title": "WASM: Skalare Numerik",
+      "lesson": {
+        "id": "tour_wasm_scalar_code",
+        "title": "WASM: Skalare Numerik",
+        "note": "Aktiviere Misc → Settings → Auto (experimental WASM). Lade das Beispiel und öffne Info. Dort erscheinen Backend, Binärgröße und WAT. Im Interpreter-Modus bleibt das Ergebnis gleich.",
+        "program": [
+          "@let",
+          {
+            "@x": 3,
+            "@y": 4
+          },
+          [
+            "@plus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            [
+              "@times",
+              "@y",
+              "@y"
+            ]
+          ]
+        ],
+        "expected": 25,
+        "data": null
+      },
+      "markdown": "Aktiviere Misc → Settings → Auto (experimental WASM). Lade das Beispiel und öffne Info. Dort erscheinen Backend, Binärgröße und WAT. Im Interpreter-Modus bleibt das Ergebnis gleich."
+    },
+    {
+      "id": "tour_wasm_fusion",
+      "title": "WASM: Loop Fusion",
+      "lesson": {
+        "id": "tour_wasm_fusion_code",
+        "title": "WASM: Loop Fusion",
+        "note": "Die map-reduce-range Fusion eliminiert zwei Arrays. Die linke Akkumulationsreihenfolge bleibt erhalten. Erhöhe die Range nur innerhalb des Ressourcenlimits.",
+        "program": [
+          "@reduce",
+          "@plus",
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@x"
+              ],
+              [
+                "@times",
+                "@x",
+                "@x"
+              ]
+            ],
+            [
+              "@range",
+              1000
+            ]
+          ],
+          0
+        ],
+        "expected": 332833500,
+        "data": null
+      },
+      "markdown": "Die map-reduce-range Fusion eliminiert zwei Arrays. Die linke Akkumulationsreihenfolge bleibt erhalten. Erhöhe die Range nur innerhalb des Ressourcenlimits."
+    },
+    {
+      "id": "tour_wasm_simd",
+      "title": "WASM: SIMD und Linear Memory",
+      "lesson": {
+        "id": "tour_wasm_simd_code",
+        "title": "WASM: SIMD und Linear Memory",
+        "note": "Zwei f64-Werte pro SIMD-Vektor, plus skalares Restelement. Info zeigt f64x2 SIMD, falls der Browser es unterstützt.",
+        "program": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                "@x",
+                "@x"
+              ],
+              1
+            ]
+          ],
+          [
+            "@range",
+            7
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          5,
+          10,
+          17,
+          26,
+          37
+        ],
+        "data": null
+      },
+      "markdown": "Zwei f64-Werte pro SIMD-Vektor, plus skalares Restelement. Info zeigt f64x2 SIMD, falls der Browser es unterstützt."
+    },
+    {
+      "id": "tour_wasm_input",
+      "title": "WASM: Numerische Eingabedaten",
+      "lesson": {
+        "id": "tour_wasm_input_code",
+        "title": "WASM: Numerische Eingabedaten",
+        "note": "Reine numerische Literalarrays und numerische globale Datenarrays werden im Auto-Modus spezialisiert. Eingabe und Ausgabe belegen getrennte Speicherbereiche.",
+        "program": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ],
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          4,
+          9,
+          16
+        ],
+        "data": null
+      },
+      "markdown": "Reine numerische Literalarrays und numerische globale Datenarrays werden im Auto-Modus spezialisiert. Eingabe und Ausgabe belegen getrennte Speicherbereiche."
+    },
+    {
+      "id": "tour_wasm_matrix",
+      "title": "WASM: Matrixmultiplikation",
+      "lesson": {
+        "id": "tour_wasm_matrix_code",
+        "title": "WASM: Matrixmultiplikation",
+        "note": "Die Studio-Bibliothek linalg bietet geprüfte Matrixmultiplikation. Im Auto-Modus wird ein WASM-Kernel für die Matrixform erzeugt, sonst die JavaScript-Referenz verwendet. Dies ist eine Studio-Erweiterung, kein Core-Operator.",
+        "program": [
+          "@matmul@linalg",
+          [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          [
+            [
+              5,
+              6
+            ],
+            [
+              7,
+              8
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            19,
+            22
+          ],
+          [
+            43,
+            50
+          ]
+        ],
+        "data": null
+      },
+      "markdown": "Die Studio-Bibliothek linalg bietet geprüfte Matrixmultiplikation. Im Auto-Modus wird ein WASM-Kernel für die Matrixform erzeugt, sonst die JavaScript-Referenz verwendet. Dies ist eine Studio-Erweiterung, kein Core-Operator."
+    },
+    {
+      "id": "tour_dom_plot",
+      "title": "DOM: Wissenschaftliche Plots",
+      "lesson": {
+        "id": "tour_dom_plot_code",
+        "title": "DOM: Wissenschaftliche Plots",
+        "note": "Der DOM-Adapter erzeugt einen SVG-Plot im HTML-Tab. Die Ausführung erfolgt lokal und offline. D3, Plotly und SQLite sind noch nicht integriert.",
+        "program": [
+          "@render@dom",
+          [
+            "@plot@dom",
+            [
+              "@range",
+              20
+            ],
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@times",
+                  "@x",
+                  "@x"
+                ]
+              ],
+              [
+                "@range",
+                20
+              ]
+            ]
+          ]
+        ],
+        "expected": null,
+        "data": null
+      },
+      "markdown": "Der DOM-Adapter erzeugt einen SVG-Plot im HTML-Tab. Die Ausführung erfolgt lokal und offline. D3, Plotly und SQLite sind noch nicht integriert."
+    }
+  ]
+},
 ];
 
 const tutorialSteps = tutorialGroups.flatMap(group => group.steps);
@@ -3881,14 +4116,26 @@ function runWasmExpression(ast,vm,original,{strict=false}={}){
  try{
    const start=performance.now();
    if(Array.isArray(ast)&&ast[0]==='@function')wasmReject('standalone function: use compiler API');
-   compiled=compileWasm(ast);
+   let inputArgs=[],inputOptions={};
+   let target=ast;
+   if(Array.isArray(ast)&&ast.length===3&&ast[0]==='@map'){
+     const source=ast[2];
+     const data=Array.isArray(source)?source:typeof source==='string'&&source.startsWith('@')?vm.global.values.get(source):null;
+     if(Array.isArray(data)&&data.length<=1000000&&data.every(wasmNumeric)){
+       // Fresh synthetic binder, never referenced by the user's callback.
+       let name='@__wasm_input';while(JSON.stringify(ast[1]).includes(name))name+='_';
+       target=['@function',[name],['@map',ast[1],name]];
+       inputOptions={inputLength:data.length};inputArgs=[data];
+     }
+   }
+   compiled=compileWasm(target,inputOptions);
    if(compiled.dependencies.some(n=>vm.global.values.get(n)!==original.get(n)||!original.has(n)))wasmReject('operator binding changed');
    if(compiled.maxSteps>vm.maxSteps||compiled.maxDepth>vm.maxDepth)wasmReject('reference resource limit may be exceeded');
    if(typeof WebAssembly==='undefined')wasmReject('WebAssembly unavailable');
    let executable;
-   try{executable=instantiateWasm(compiled);}catch(e){if(!compiled.simd||!(e instanceof WebAssembly.CompileError))throw e;compiled=compileWasm(ast,{simd:false});executable=instantiateWasm(compiled);}
+   try{executable=instantiateWasm(compiled);}catch(e){if(!compiled.simd||!(e instanceof WebAssembly.CompileError))throw e;compiled=compileWasm(target,{...inputOptions,simd:false});executable=instantiateWasm(compiled);}
    const compileMs=performance.now()-start;
-   const t=performance.now(),value=executable.run(),runMs=performance.now()-t;
+   const t=performance.now(),value=executable.run(...inputArgs),runMs=performance.now()-t;
    // Numeric subset has no observable bindings or logic variables.
    vm.steps=compiled.maxSteps;vm.global.scope=new Map();
    return {value,backend:'wasm',compiled,compileMs,runMs};
@@ -3897,6 +4144,57 @@ function runWasmExpression(ast,vm,original,{strict=false}={}){
    if(!(e instanceof WasmUnsupported||(typeof WebAssembly!=='undefined'&&(e instanceof WebAssembly.RuntimeError||e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError))))throw e;
    return {value:vm.eval(ast),backend:'interpreter',reason:e.message};
  }
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Fixed-shape f64 matrix multiplication, host API. Checked ordered dot products.
+function matU(n){const a=[];do{const x=n%128;n=Math.floor(n/128);a.push(x|(n?128:0));}while(n);return a;}
+function matI(n){const a=[];for(;;){let x=n&127;n>>=7;const done=(n===0&&!(x&64))||(n===-1&&(x&64));a.push(x|(done?0:128));if(done)return a;}}
+function matSection(id,a){return [id,...matU(a.length),...a];}
+function compileMatrixMultiply(m,k,n){
+ if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1&&x<=1024)||m*k*n>10000000)throw new RangeError('matrix shape/work limit');
+ const aSize=m*k,bSize=k*n,cSize=m*n,bBase=aSize*8,cBase=(aSize+bSize)*8;
+ const pages=Math.ceil((aSize+bSize+cSize)*8/65536);
+ // Reuse the checked scalar helper, extracted from the compiler's zero-parameter module.
+ const base=compileWasm(0).binary;let pos=8,helper;
+ function readU(){let x=0,s=0,b;do{b=base[pos++];x+=(b&127)*2**s;s+=7;}while(b&128);return x;}
+ while(pos<base.length){const id=base[pos++],size=readU(),end=pos+size;if(id===10){readU();const len=readU();helper=Array.from(base.slice(pos,pos+len));break;}pos=end;}
+ if(!helper)throw Error('missing checked arithmetic helper');
+ const get=i=>[0x20,i],set=i=>[0x21,i],i=x=>[0x41,...matI(x)];
+ const fzero=[0x44,0,0,0,0,0,0,0,0];
+ // locals i,j,p (i32), acc (f64); no imported functions.
+ const address=(row,width,col,offset=0)=>[...get(row),...i(width),0x6c,...get(col),0x6a,...i(8),0x6c,...i(offset),0x6a];
+ const loop=(v,bound,body)=>[...i(0),...set(v),0x02,0x40,0x03,0x40,...get(v),...i(bound),0x4e,0x0d,1,...body,...get(v),...i(1),0x6a,...set(v),0x0c,0,0x0b,0x0b];
+ const dot=[...fzero,...set(3),...loop(2,k,[...get(3),...address(0,k,2),0x2b,3,0,...address(2,n,1,bBase),0x2b,3,0,0xa2,0x10,0,0xa0,0x10,0,...set(3)]),...address(0,n,1,cBase),...get(3),0x39,3,0];
+ const body=[2,3,0x7f,1,0x7c,...loop(0,m,loop(1,n,dot)),0x0b];
+ const binary=new Uint8Array([0,97,115,109,1,0,0,0,...matSection(1,[2,0x60,1,0x7c,1,0x7c,0x60,0,0]),...matSection(3,[2,0,1]),...matSection(5,[1,1,...matU(pages),...matU(pages)]),...matSection(7,[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0]),...matSection(10,[2,...matU(helper.length),...helper,...matU(body.length),...body])]);
+ return {binary,shape:[m,k,n],instantiate(){
+   const module=new WebAssembly.Module(binary),instance=new WebAssembly.Instance(module,{});
+   function flatten(x,rows,cols){
+     if(!Array.isArray(x)||x.length!==rows)throw new TypeError('matrix row count');
+     const flat=[];for(const row of x){if(!Array.isArray(row)||row.length!==cols)throw new TypeError('matrix column count');for(const v of row){if(typeof v!=='number'||!Number.isFinite(v))throw new TypeError('finite matrix elements required');flat.push(v);}}return flat;
+   }
+   return {module,run(a,b){
+     const x=flatten(a,m,k),y=flatten(b,k,n),view=new DataView(instance.exports.memory.buffer);
+     x.forEach((v,p)=>view.setFloat64(p*8,v,true));y.forEach((v,p)=>view.setFloat64(bBase+p*8,v,true));
+     instance.exports.run();
+     return Array.from({length:m},(_,r)=>Array.from({length:n},(_,c)=>view.getFloat64(cBase+(r*n+c)*8,true)));
+   }};
+ }};
+}
+
+// Shared validation and checked reference implementation for Studio adapters.
+function matrixShape(a,b){
+ if(!Array.isArray(a)||!a.length||!Array.isArray(b)||!b.length||!Array.isArray(a[0])||!a[0].length||!Array.isArray(b[0])||!b[0].length)throw new TypeError('nonempty rectangular numeric matrices required');
+ const m=a.length,k=a[0].length,n=b[0].length;
+ if(![m,k,n].every(x=>x<=1024)||m*k*n>10000000)throw new RangeError('matrix shape/work limit');
+ if(b.length!==k||a.some(r=>!Array.isArray(r)||r.length!==k||r.some(v=>typeof v!=='number'||!Number.isFinite(v)))||b.some(r=>!Array.isArray(r)||r.length!==n||r.some(v=>typeof v!=='number'||!Number.isFinite(v))))throw new TypeError('incompatible or nonnumeric matrices');
+ return [m,k,n];
+}
+function matrixReference(a,b){
+ const [m,k,n]=matrixShape(a,b);
+ const check=v=>{if(!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw new RangeError('matrix arithmetic outside safe range');return v;};
+ return Array.from({length:m},(_,i)=>Array.from({length:n},(_,j)=>{let s=0;for(let p=0;p<k;p++)s=check(s+check(a[i][p]*b[p][j]));return s;}));
 }
 
 
@@ -3979,10 +4277,29 @@ for(const name of ['results','info','html']){
   button.addEventListener('keydown',e=>{const names=['results','info','html'];const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%3];else if(e.key==='ArrowLeft')next=names[(i+2)%3];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names[2];else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
 }
 selectLower('results');
+const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
+function studioMatrixMultiply(a,b){
+ const [m,k,n]=matrixShape(a,b);
+ // Explicit host operation charges work against the existing step budget.
+ const cost=2*m*k*n+m*k+k*n+m*n;
+ if(interpreter.steps+cost>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}
+ interpreter.steps+=cost;
+ if(executionBackend==='auto'&&typeof WebAssembly!=='undefined'){
+   const t=performance.now();
+   try{
+     const c=compileMatrixMultiply(m,k,n),fn=c.instantiate(),compileMs=performance.now()-t,start=performance.now(),value=fn.run(a,b);
+     byId('backend-info').textContent='WebAssembly matrix multiply · '+m+'×'+k+'×'+n+' · '+c.binary.length+' bytes · compile '+compileMs.toFixed(3)+' ms · execute '+(performance.now()-start).toFixed(3)+' ms';
+     return value;
+   }catch(e){if(!(e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError||e instanceof WebAssembly.RuntimeError))throw e;}
+ }
+ byId('backend-info').textContent='JavaScript matrix reference';
+ return matrixReference(a,b);
+}
 function installDomBindings(){
+  interpreter.registerStudioNative('@matmul@linalg',2,studioMatrixMultiply);
   for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
-  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']}));
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc]);
   interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
   builtinBindings=new Map(interpreter.global.values);
 }
@@ -4192,7 +4509,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -4382,12 +4699,13 @@ function evaluateStudio(source, language) {
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
+  info.textContent='Interpreter fallback';
   const r=runWasmExpression(ast,interpreter,wasmOriginal);
   if(r.backend==='wasm'){
     info.textContent='WebAssembly · '+r.compiled.binary.length+' bytes · compile '+r.compileMs.toFixed(3)+' ms · execute '+r.runMs.toFixed(3)+' ms · step upper bound '+r.compiled.maxSteps;
     if(r.compiled.optimizations?.length)info.textContent+=' · '+r.compiled.optimizations.map(o=>o.kind+' ('+o.iterations+' iterations, '+o.arraysEliminated+' arrays eliminated)').join('; ');
     wat.textContent=r.compiled.wat;
-  }else info.textContent='Interpreter fallback: '+r.reason;
+  }else if(!info.textContent.startsWith('WebAssembly matrix')&&!info.textContent.startsWith('JavaScript matrix'))info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
 }
 function renderDefinitions() {
