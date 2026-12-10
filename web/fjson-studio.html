@@ -286,6 +286,9 @@ button[hidden], [hidden] { display: none !important; }
 
 /* Layout is a nested Misc menu; top-level order stays compact. */
 #layout-menu-content { max-height: 65dvh; overflow-y: auto; }
+
+.html-preview { flex:1; min-height:0; overflow:auto; background:white; }
+.editor-pane[data-type="HTML"] { display:flex; flex-direction:column; }
 </style>
   
 </head>
@@ -294,7 +297,7 @@ button[hidden], [hidden] { display: none !important; }
     <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
       <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button></div></div>
-      <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button></div></div>
+      <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button><button id="new-html" type="button">HTML</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button></div></div>
@@ -2133,6 +2136,15 @@ class Interpreter {
   length(expr, expected) {
     if (expr.length !== expected) throw new ArityError(`${expr[0]} expects ${expected - 1} operands`);
   }
+  registerStudioNative(name, arity, fn) {
+    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@dom$/.test(name) || this.global.values.has(name))
+      throw new EvaluationError('invalid or duplicate Studio binding');
+    this.global.values.set(name,new Native(name,arity,(...args)=>{try{return fn(...args);}catch(e){if(e instanceof EvaluationError||e instanceof ResourceLimitError)throw e;throw new EvaluationError(e.message);}}));
+  }
+  extendStudioDoku(fn) {
+    const original=this.global.values.get('@doku');
+    this.global.values.set('@doku',new Native('@doku',null,(...args)=>fn(original.fn,...args)));
+  }
   accepts(fn, count) {
     if (fn instanceof Native) return fn.arity === null ||
       (Array.isArray(fn.arity) ? fn.arity.includes(count) : fn.arity === count);
@@ -3504,6 +3516,103 @@ for (const name of lookupDoku()) {
 }
 function studioDoku(args) { return lookupDoku(...args); }
 
+// SPDX-License-Identifier: GPL-3.0-only
+// Trusted Studio adapter. No raw HTML, script, URL, CSS, or host-object access.
+const domTags = new Set('div section article header footer main h1 h2 h3 h4 p span strong em small pre code ul ol li table thead tbody tr th td button label input select option output hr br details summary svg g path line polyline polygon rect circle ellipse text'.split(' '));
+const domSvgTags = new Set('svg g path line polyline polygon rect circle ellipse text'.split(' '));
+const domAttrs = new Set('id class title role aria-label aria-live type value min max step placeholder checked disabled selected open for colspan rowspan viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points fill stroke stroke-width opacity font-size text-anchor'.split(' '));
+const domEvents = new Set(['click','input','change']);
+const domCopy = x => JSON.parse(JSON.stringify(x));
+const domFail = msg => { throw new Error('DOM: '+msg); };
+function domTree(value) {
+  let count=0, size=0; const ids=new Set();
+  function visit(v,depth,svg=false) {
+    if (++count>4000 || depth>48) domFail('tree limit exceeded');
+    if (typeof v==='string'||typeof v==='number'||typeof v==='boolean') {
+      const t=String(v); size+=t.length; if(size>250000)domFail('text limit exceeded');return t;
+    }
+    if (!v||typeof v!=='object'||Array.isArray(v)||!domTags.has(v.tag))domFail('invalid or disallowed tag');
+    const inSvg=svg||v.tag==='svg';if(inSvg&&!domSvgTags.has(v.tag)||!inSvg&&domSvgTags.has(v.tag))domFail('invalid SVG nesting');
+    const attrs=v.attrs??{}, children=v.children??[];
+    if(!attrs||typeof attrs!=='object'||Array.isArray(attrs)||!Array.isArray(children))domFail('invalid attributes or children');
+    const safe={};
+    for(const [k,val] of Object.entries(attrs)){
+      if(!domAttrs.has(k)||!['string','number','boolean'].includes(typeof val))domFail('disallowed attribute '+k);
+      const t=String(val);size+=t.length;if(size>250000||t.length>50000)domFail('attribute limit exceeded');
+      if(['fill','stroke'].includes(k)&&! /^(?:none|currentColor|#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,24})$/.test(t))domFail('invalid paint');
+      if(k==='type'&&v.tag==='input'&&!['text','number','range','checkbox'].includes(t))domFail('input type not allowed');
+      if(k==='id'){if(typeof val!=='string'||!/^[A-Za-z_][\w-]{0,80}$/.test(t)||ids.has(t))domFail('invalid or duplicate id');ids.add(t);}
+      safe[k]=val;
+    }
+    return {tag:v.tag,attrs:safe,children:children.map(c=>visit(c,depth+1,inSvg))};
+  }
+  const tree=visit(value,0);if(typeof tree==='string')domFail('root must be a node');return tree;
+}
+function domNode(tag,attrs,children){return domTree({tag,attrs,children:Array.isArray(children)?children:[children]});}
+function domMatch(tree,selector){
+  if(typeof selector!=='string'||! /^(?:#[A-Za-z_][\w-]{0,80}|[a-z][a-z0-9]*)$/.test(selector))domFail('use #id or tag selector');
+  const matches=[];function visit(n){if(typeof n==='string')return;if(selector[0]==='#'?String(n.attrs.id)===selector.slice(1):n.tag===selector)matches.push(n);n.children.forEach(visit);}visit(tree);return matches;
+}
+function domMarkup(n){
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  if(typeof n==='string')return esc(n);
+  const a=Object.entries(n.attrs).map(([k,v])=>v===false?'':v===true?' '+k:' '+k+'="'+esc(v)+'"').join('');
+  return '<'+n.tag+a+'>'+(['input','hr','br'].includes(n.tag)?'':n.children.map(domMarkup).join('')+'</'+n.tag+'>');
+}
+function domPlot(xs,ys){
+  if(!Array.isArray(xs)||!Array.isArray(ys)||xs.length!==ys.length||xs.length<2||xs.length>2000||[...xs,...ys].some(x=>typeof x!=='number'||!Number.isFinite(x)))domFail('plot expects 2–2000 finite x/y pairs');
+  const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
+  if(!Number.isFinite(b-a)||!Number.isFinite(d-c))domFail('plot range overflow');
+  const sx=x=>40+520*(b===a?.5:(x-a)/(b-a)),sy=y=>220-190*(d===c?.5:(y-c)/(d-c));
+  const points=xs.map((x,i)=>sx(x).toFixed(2)+','+sy(ys[i]).toFixed(2)).join(' ');
+  return domNode('svg',{viewBox:'0 0 600 260',width:'100%',role:'img','aria-label':'Line plot'},[
+    {tag:'line',attrs:{x1:40,y1:30,x2:40,y2:220,stroke:'gray'},children:[]},
+    {tag:'line',attrs:{x1:40,y1:220,x2:560,y2:220,stroke:'gray'},children:[]},
+    {tag:'polyline',attrs:{points,fill:'none',stroke:'#2563eb','stroke-width':2},children:[]},
+    {tag:'text',attrs:{x:40,y:244,'font-size':12},children:[String(a)]},
+    {tag:'text',attrs:{x:560,y:244,'font-size':12,'text-anchor':'end'},children:[String(b)]},
+    {tag:'text',attrs:{x:5,y:30,'font-size':12},children:[String(d)]},
+    {tag:'text',attrs:{x:5,y:220,'font-size':12},children:[String(c)]}
+  ]);
+}
+function createDomAdapter({target,paint,accepts,invoke,onError}) {
+  const handlers=new Map();
+  const get=()=>target();
+  const replace=(tab,tree)=>{const checked=domTree(tree);const previous=tab.domTree;tab.domTree=checked;try{paint(tab);}catch(e){tab.domTree=previous;throw e;}return domCopy(checked);};
+  const edit=fn=>{const tab=get(),tree=domCopy(tab.domTree);fn(tree);return replace(tab,tree);};
+  const find=(tree,selector)=>{const n=domMatch(tree,selector);if(n.length!==1)domFail('selector must match exactly one node');return n[0];};
+  const functions=[
+    ['node',3,'Construct validated JSON DOM node',(tag,attrs,children)=>domNode(tag,attrs,children),true],
+    ['plot',2,'Construct offline SVG line plot from x/y arrays',domPlot,true],
+    ['html',1,'Serialize validated DOM tree as escaped HTML',tree=>domMarkup(domTree(tree)),true],
+    ['tree',0,'Read selected HTML tab tree',()=>domCopy(get().domTree),false],
+    ['render',1,'Replace selected HTML tab document',tree=>{const tab=get();return replace(tab,tree);},false],
+    ['query',1,'Read matching nodes (#id or tag)',selector=>domCopy(domMatch(get().domTree,selector)),false],
+    ['append',2,'Append node to exactly one matching parent',(selector,node)=>edit(tree=>find(tree,selector).children.push(domTree(node))),false],
+    ['set',2,'Set attributes or text on one matching node',(selector,patch)=>edit(tree=>{const n=find(tree,selector);if(!patch||typeof patch!=='object'||Array.isArray(patch))domFail('invalid patch');for(const [k,v] of Object.entries(patch)){if(k==='text'){if(!['string','number','boolean'].includes(typeof v))domFail('text must be scalar');n.children=[String(v)];}else if(domAttrs.has(k))n.attrs[k]=v;else domFail('invalid patch key '+k);}}),false],
+    ['remove',1,'Remove one matching nonroot node',selector=>edit(tree=>{const n=find(tree,selector);if(n===tree)domFail('cannot remove root');function walk(p){if(typeof p==='string')return;p.children=p.children.filter(c=>c!==n);p.children.forEach(walk);}walk(tree);}),false],
+    ['on',3,'Register closure for click/input/change on #id',(selector,event,fn)=>{const tab=get();if(typeof selector!=='string'||!selector.startsWith('#')||!domEvents.has(event)||!accepts(fn,1))domFail('expected #id, supported event, unary closure');find(tab.domTree,selector);let h=handlers.get(tab.id);if(!h)handlers.set(tab.id,h=new Map());if(h.size>=128&&!h.has(selector+':'+event))domFail('handler limit');h.set(selector+':'+event,fn);return true;},false]
+  ];
+  return {functions,clear(){handlers.clear();},close(id){handlers.delete(id);},dispatch(tab,event){try{const fn=handlers.get(tab.id)?.get('#'+event.id+':'+event.type);if(fn)invoke(tab,fn,event);}catch(e){onError(e);}}};
+}
+// Render only validated tags and attributes through browser node APIs. A
+// shadow root separates preview styles and selectors; no untrusted script runs.
+function paintDomPreview(root,tree,dispatch) {
+  const validated=domTree(tree);
+  function build(n,svg=false){
+    if(typeof n==='string')return document.createTextNode(n);
+    const inSvg=svg||n.tag==='svg';if(inSvg&&!domSvgTags.has(n.tag))domFail('non-SVG tag inside SVG');
+    const el=inSvg?document.createElementNS('http://www.w3.org/2000/svg',n.tag):document.createElement(n.tag);
+    for(const [k,v] of Object.entries(n.attrs))if(v!==false)el.setAttribute(k,v===true?'':String(v));
+    if(n.tag==='button')el.setAttribute('type','button');
+    if(n.attrs.id)for(const type of domEvents)el.addEventListener(type,e=>{e.stopPropagation();dispatch({id:n.attrs.id,type,value:typeof el.value==='string'?el.value.slice(0,10000):null,checked:typeof el.checked==='boolean'?el.checked:null});});
+    for(const c of n.children)el.append(build(c,inSvg));
+    return el;
+  }
+  const body=build(validated);root.replaceChildren(body);
+}
+
+
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -3557,6 +3666,16 @@ let splitters = [], splitKey = '';
 let resultRatio = .28;
 let pendingFileMode = null;
 let pendingFileTab = null;
+let domEventTab=null;
+const domAdapter=createDomAdapter({target:()=>{const t=domEventTab??(active?.kind==='html'?active:recency.find(t=>t.kind==='html'&&tabs.includes(t)));if(t)return t;if(tabs.filter(t=>t.kind==='html').length>=8)throw new Error('HTML tab limit');const before=active,created=addTab('html');if(before)activateTab(before);return created;},paint:tab=>{if(tab.view?.previewRoot)paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{domEventTab=tab;try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}finally{domEventTab=null;}},onError:e=>setStatus(e.message,true)});
+function installDomBindings(){
+  for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
+  // The host extends documentation locally; the portable registry is untouched.
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']}));
+  interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
+  builtinBindings=new Map(interpreter.global.values);
+}
+installDomBindings();
 
 function escapeHtml(value) {
   return value.replace(/[&<>"]/g, char => ({
@@ -3662,7 +3781,7 @@ function renderTabs() {
     select.setAttribute('aria-label', tab.label);
     const icon = document.createElement('span');
     icon.className = 'tab-icon';
-    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : '◇';
+    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : tab.kind === 'html' ? '▧' : '◇';
     select.append(icon);
     const label = document.createElement('span');
     label.textContent = tab.label;
@@ -3687,7 +3806,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'html' ? 'HTML' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
@@ -3698,7 +3817,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && active.kind !== 'docs';
+  const executable = !!active && !['docs','html'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -3770,7 +3889,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -3789,7 +3908,13 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if (tab.kind === 'docs') {
+  if (tab.kind === 'html') {
+    const host=document.createElement('div');host.className='html-preview';pane.append(host);
+    const shadow=host.attachShadow({mode:'open'});
+    const style=document.createElement('style');style.textContent=':host{display:block;color:#182230;background:#fff;overflow:auto;min-height:0;flex:1} .preview{padding:16px;overflow-wrap:anywhere;font:15px system-ui} svg{max-width:100%;height:auto} button,input,select{font:inherit} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px}';
+    const root=document.createElement('div');root.className='preview';shadow.append(style,root);view.previewRoot=root;
+    paintDomPreview(root,tab.domTree,event=>domAdapter.dispatch(tab,event));
+  } else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
     const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
     const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbuch';
@@ -3872,6 +3997,7 @@ function activateTab(tab) {
 }
 
 function addTab(kind, initial = false, language = 'json') {
+  if(kind==='html'&&tabs.filter(t=>t.kind==='html').length>=8){setStatus('HTML tab limit',true);return tabs.find(t=>t.kind==='html');}
   const type = tabType({kind,language});
   const number = (tabCounts.get(type) ?? 0) + 1;
   tabCounts.set(type,number);
@@ -3886,6 +4012,7 @@ function addTab(kind, initial = false, language = 'json') {
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null,
   };
+  if(kind==='html'){tab.content='';tab.domTree={tag:'div',attrs:{},children:[{tag:'p',attrs:{},children:['render@dom(tree)']}]};}
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -3896,6 +4023,7 @@ function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
   tabs.splice(index, 1);
+  domAdapter.close(tab.id);
   recency=recency.filter(t=>t!==tab);
   tab.view?.pane.remove();
   if (tab.binding) interpreter.global.values.delete(tab.binding);
@@ -3981,7 +4109,7 @@ function renderDefinitions() {
 
 function runActive() {
   const tab = active;
-  if (!tab || tab.kind === 'docs') return;
+  if (!tab || ['docs','html'].includes(tab.kind)) return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   try {
     let result;
@@ -4026,7 +4154,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||['docs','html'].includes(tab.kind)||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -4101,13 +4229,14 @@ byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
+byId('new-html').addEventListener('click', () => newTab('html'));
 byId('new-docs').addEventListener('click', () => newTab('docs'));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || from.kind === 'data' || from.kind === 'docs') return;
+    if (!from || ['data','docs','html'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -4122,7 +4251,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||tab.kind==='docs'||tab.language!==language)return;
+    if(!tab||['docs','html'].includes(tab.kind)||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -4144,7 +4273,7 @@ action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 action('reset',()=>{
-  interpreter=new Interpreter();builtinBindings=new Map(interpreter.global.values);
+  domAdapter.clear();for(const t of tabs.filter(t=>t.kind==='html')){t.domTree={tag:'div',attrs:{},children:[]};paintDomPreview(t.view.previewRoot,t.domTree,event=>domAdapter.dispatch(t,event));}interpreter=new Interpreter();installDomBindings();
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
