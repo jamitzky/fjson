@@ -4265,8 +4265,59 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
  function reduceCompiled(h,operator,initial){const r=get(h);checked(initial);charge(2*r.n);return compileTensorReduction(r.n,operator).instantiate(ensure())(r.block.offset,initial);}
  function transform(h,fn){const r=get(h);charge(r.n);const out=allocate(r.shape);try{for(let i=0;i<r.n;i++){const value=checked(fn(view(r).getFloat64(i*8,true)));view(get(out)).setFloat64(i*8,value,true);}return out;}catch(e){release(out);throw e;}}
  function transpose(h){const r=get(h);if(r.shape.length!==2)throw TypeError('transpose requires rank two');const [m,n]=r.shape;charge(r.n);const out=allocate([n,m]),src=view(r),dst=view(get(out));for(let i=0;i<m;i++)for(let j=0;j<n;j++)dst.setFloat64((j*m+i)*8,src.getFloat64((i*n+j)*8,true),true);return out;}
+ function binary(a,b,operator){
+   const x=get(a),y=get(b),rank=Math.max(x.shape.length,y.shape.length);
+   const sx=[...Array(rank-x.shape.length).fill(1),...x.shape],sy=[...Array(rank-y.shape.length).fill(1),...y.shape];
+   const shape=sx.map((d,i)=>{if(d!==sy[i]&&d!==1&&sy[i]!==1)throw TypeError('incompatible broadcast shapes');return Math.max(d,sy[i]);});
+   const n=shapeSize(shape);
+   const op=new Map([['add',(a,b)=>a+b],['sub',(a,b)=>a-b],['mul',(a,b)=>a*b],['div',(a,b)=>a/b]]).get(operator);
+   if(!op)throw TypeError('unsupported tensor binary operation');
+   charge(n*(rank+2));
+   const h=allocate(shape);
+   try{
+     const xv=view(x),yv=view(y),zv=view(get(h));
+     const strides=s=>{let p=1;return s.map(()=>0).map((_,i)=>{const j=s.length-1-i,v=s[j]===1?0:p;p*=s[j];return v;}).reverse();};
+     const xs=strides(sx),ys=strides(sy);
+     for(let i=0;i<n;i++){
+       let t=i,ix=0,iy=0;
+       for(let d=rank-1;d>=0;d--){const c=t%shape[d];t=Math.floor(t/shape[d]);ix+=c*xs[d];iy+=c*ys[d];}
+       zv.setFloat64(8*i,checked(op(xv.getFloat64(8*ix,true),yv.getFloat64(8*iy,true))),true);
+     }
+     return h;
+   }catch(e){release(h);throw e;}
+ }
+ function softmax(h){
+   const r=get(h),width=r.shape.at(-1);charge(5*r.n);
+   const out=allocate(r.shape);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let base=0;base<r.n;base+=width){
+       let max=-Infinity,sum=0;
+       for(let j=0;j<width;j++)max=Math.max(max,src.getFloat64(8*(base+j),true));
+       for(let j=0;j<width;j++){const v=Math.exp(src.getFloat64(8*(base+j),true)-max);dst.setFloat64(8*(base+j),v,true);sum+=v;}
+       for(let j=0;j<width;j++){const p=8*(base+j);dst.setFloat64(p,checked(dst.getFloat64(p,true)/sum),true);}
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function layerNorm(h,epsilon){
+   const r=get(h),width=r.shape.at(-1);
+   if(typeof epsilon!=='number'||!Number.isFinite(epsilon)||epsilon<=0)throw TypeError('positive finite epsilon required');
+   charge(6*r.n);const out=allocate(r.shape);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let base=0;base<r.n;base+=width){
+       // Welford population variance, avoiding cancellation of E[x²]-E[x]².
+       let mean=0,m2=0;
+       for(let j=0;j<width;j++){const x=src.getFloat64(8*(base+j),true),delta=x-mean;mean+=delta/(j+1);m2+=delta*(x-mean);}
+       const inv=1/Math.sqrt(Math.max(0,m2/width)+epsilon);
+       for(let j=0;j<width;j++)dst.setFloat64(8*(base+j),checked((src.getFloat64(8*(base+j),true)-mean)*inv),true);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
  function reset(){handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
 
 
@@ -4385,6 +4436,12 @@ const tensorBindings=[
    if(!name)throw TypeError('reduce@wasm requires an original numeric binary operator');
    return tensorArena.reduceCompiled(h,name,initial);
  }],
+ ['add',2,'Broadcasted tensor addition',(a,b)=>tensorArena.binary(a,b,'add')],
+ ['sub',2,'Broadcasted tensor subtraction',(a,b)=>tensorArena.binary(a,b,'sub')],
+ ['mul',2,'Broadcasted tensor multiplication',(a,b)=>tensorArena.binary(a,b,'mul')],
+ ['div',2,'Broadcasted tensor division',(a,b)=>tensorArena.binary(a,b,'div')],
+ ['softmax',1,'Stable softmax along last axis',h=>tensorArena.softmax(h)],
+ ['layernorm',2,'Population layer normalization along last axis',(h,eps)=>tensorArena.layerNorm(h,eps)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
