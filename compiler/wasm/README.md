@@ -93,3 +93,24 @@ json@wasm(y)
 ```
 
 All intermediate handles are explicitly releasable with free@wasm. No Core 0.3 changes.
+
+## RMSNorm, rotary embeddings and SwiGLU
+
+`rmsnorm@wasm(t,epsilon)` normalizes along the last axis without mean subtraction, using a scaled sum of squares. Epsilon must be positive and finite. Apply learned gamma separately using broadcasting: `mul@wasm(rmsnorm@wasm(x,0.00001),gamma)`.
+
+`rope@wasm(t,offset,theta)` accepts [T,D], [H,T,D] or [B,H,T,D], with an even D. Split-half pairing (j,j+D/2) matches the LLaMA-style rotate-half convention. Position is offset+t; offset is a nonnegative safe integer, theta a finite number at least one. Applies the full feature dimension, with no rope scaling or partial rotary dimension. Use separately on projected Q and K, not V. For example `rope@wasm(q,0,10000)`.
+
+`silu@wasm(t)` computes x*sigmoid(x) stably for both signs. `swiglu@wasm(gate,up)` fuses SiLU(gate)*up into one output tensor, requiring identical shapes. Learned projection matrices are external:
+
+```text
+g := batchmatmul@wasm(x,wg)
+u := batchmatmul@wasm(x,wu)
+a := swiglu@wasm(g,u)
+y := batchmatmul@wasm(a,wd)
+free@wasm(g)
+free@wasm(u)
+free@wasm(a)
+json@wasm(y)
+```
+
+All four functions use JS DataView over bounded shared WASM memory, charge work before allocating, and free output on arithmetic errors. No intermediate activation tensor is needed for fused SwiGLU. No compiled SIMD/GPU kernels, trained model import or automatic handle GC yet. Core 0.3 unchanged.

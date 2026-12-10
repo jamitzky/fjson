@@ -260,3 +260,45 @@ for(let h=0;h<2;h++){near(mo4[0][h],refAttention(mQ[h],mK[h],mV[h],true));near(m
 assert.throws(()=>ma.multiHeadAttention(mq4,mk,mv4),/incompatible/);
 assert.throws(()=>ma.attention(mq,mk,mv),/incompatible/);
 console.log('Broadcasted compiled batched matrix multiply, split/merge heads and independent causal multi-head attention passed');
+
+const modern=createTensorArena({maxBytes:131072});
+const normInput=modern.create([[3,4],[0,0],[-2,2]]);
+const normEps=1e-5;
+near(modern.json(modern.rmsNorm(normInput,normEps)),[[3,4],[0,0],[-2,2]].map(r=>r.map(x=>x/Math.sqrt(r.reduce((s,v)=>s+v*v,0)/r.length+normEps))));
+near(modern.json(modern.rmsNorm(modern.create([[1e-200,1e-200]]),1e-300)),[[1e-50,1e-50]]);
+const extremeNorm=modern.json(modern.rmsNorm(modern.create([[Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER]]),1e-5));
+near(extremeNorm,[[1,1]]);
+assert.throws(()=>modern.rmsNorm(normInput,0),/epsilon/);
+const rotInput=[[1,2,3,4],[2,3,4,5]];
+const rotHandle=modern.create(rotInput);
+function ropeRef(data,offset,theta){return data.map((r,t)=>{
+ const half=r.length/2,lo=[],hi=[];
+ for(let j=0;j<half;j++){const angle=(offset+t)*theta**(-j/half);lo.push(r[j]*Math.cos(angle)-r[j+half]*Math.sin(angle));hi.push(r[j]*Math.sin(angle)+r[j+half]*Math.cos(angle));}
+ return [...lo,...hi];
+});}
+for(const offset of [0,5,123]){
+ const rotated=modern.json(modern.rope(rotHandle,offset,10000));near(rotated,ropeRef(rotInput,offset,10000));
+ for(let i=0;i<rotated.length;i++)assert.ok(Math.abs(rotated[i].reduce((s,x)=>s+x*x,0)-rotInput[i].reduce((s,x)=>s+x*x,0))<1e-12);
+}
+const rotBatch=modern.create([[rotInput,rotInput],[rotInput,rotInput]]);
+const rb=modern.json(modern.rope(rotBatch,3,10000));
+for(const batch of rb)for(const head of batch)near(head,ropeRef(rotInput,3,10000));
+const oneToken=modern.create([rotInput[1]]);
+near(modern.json(modern.rope(oneToken,6,10000)),[ropeRef(rotInput,5,10000)[1]]);
+assert.throws(()=>modern.rope(rotHandle,-1,10000),/offset/);
+assert.throws(()=>modern.rope(rotHandle,Number.MAX_SAFE_INTEGER,10000),/offset/);
+assert.throws(()=>modern.rope(rotHandle,0,0),/theta/);
+assert.throws(()=>modern.rope(modern.create([[1,2,3]]),0,10000),/even/);
+const actInput=[[-1000,-2,0,2,1000]],act=modern.create(actInput),up=modern.create([[2,3,4,5,6]]);
+const siluRef=x=>x/(1+Math.exp(-x));
+near(modern.json(modern.silu(act)),actInput.map(r=>r.map(siluRef)));
+near(modern.json(modern.swiGLU(act,up)),[actInput[0].map((x,i)=>siluRef(x)*[2,3,4,5,6][i])]);
+assert.throws(()=>modern.swiGLU(act,rotHandle),/identical/);
+const overflowG=modern.create([100000000]),overflowU=modern.create([100000000]);
+let modernBefore=modern.stats();assert.throws(()=>modern.swiGLU(overflowG,overflowU),/safe numeric/);
+assert.equal(modern.stats().usedBytes,modernBefore.usedBytes);assert.equal(modern.stats().handles,modernBefore.handles);
+let modernBlocked=false;
+const limitedModern=createTensorArena({maxBytes:65536,charge:()=>{if(modernBlocked)throw Error('budget');}});
+const lm=limitedModern.create([[1,2]]);modernBefore=limitedModern.stats();modernBlocked=true;
+for(const f of [()=>limitedModern.rmsNorm(lm,1e-5),()=>limitedModern.rope(lm,0,10000),()=>limitedModern.silu(lm),()=>limitedModern.swiGLU(lm,lm)]){assert.throws(f,/budget/);assert.deepEqual(limitedModern.stats(),modernBefore);}
+console.log('Stable RMSNorm, split-half RoPE positions and norm preservation, SiLU, fused SwiGLU and resource checks passed');

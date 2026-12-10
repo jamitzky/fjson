@@ -189,6 +189,68 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    }catch(e){if(out)release(out);throw e;}
    finally{if(scratch)release(scratch);}
  }
+ function rmsNorm(h,epsilon){
+   const r=get(h),width=r.shape.at(-1);
+   if(typeof epsilon!=='number'||!Number.isFinite(epsilon)||epsilon<=0)throw TypeError('positive finite epsilon required');
+   charge(8*r.n);const out=allocate(r.shape);
+   try{
+     const src=view(r),dst=view(get(out)),rootEps=Math.sqrt(epsilon);
+     for(let base=0;base<r.n;base+=width){
+       let scale=rootEps,sum=0;
+       for(let j=0;j<width;j++)scale=Math.max(scale,Math.abs(src.getFloat64(8*(base+j),true)));
+       for(let j=0;j<width;j++){const v=src.getFloat64(8*(base+j),true)/scale;sum+=v*v;}
+       const e=rootEps/scale,denom=Math.sqrt(sum/width+e*e);
+       for(let j=0;j<width;j++){const p=8*(base+j);dst.setFloat64(p,checked((src.getFloat64(p,true)/scale)/denom),true);}
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function rope(h,offset,theta){
+   const r=get(h),rank=r.shape.length;
+   if(![2,3,4].includes(rank))throw TypeError('rope requires rank two, three or four');
+   const [seq,dim]=r.shape.slice(-2),half=dim/2,groups=r.n/(seq*dim);
+   if(dim%2!==0)throw TypeError('rope requires even feature dimension');
+   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(offset+(seq-1)))throw RangeError('invalid rope position offset');
+   if(typeof theta!=='number'||!Number.isFinite(theta)||theta<1)throw RangeError('rope theta must be finite and at least one');
+   charge(12*r.n);const out=allocate(r.shape);
+   try{
+     const src=view(r),dst=view(get(out));
+     // Split-half convention: dimensions j and j+D/2 form a rotation pair.
+     for(let j=0;j<half;j++){
+       const freq=Math.pow(theta,-j/half);
+       for(let t=0;t<seq;t++){
+         const angle=(offset+t)*freq,cos=Math.cos(angle),sin=Math.sin(angle);
+         for(let g=0;g<groups;g++){
+           const p=8*((g*seq+t)*dim+j),q=p+8*half;
+           const x=src.getFloat64(p,true),y=src.getFloat64(q,true);
+           dst.setFloat64(p,checked(x*cos-y*sin),true);
+           dst.setFloat64(q,checked(x*sin+y*cos),true);
+         }
+       }
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ // Stable sigmoid for either sign; never evaluate exp of a large positive input.
+ function siluValue(x){if(x>=0)return x/(1+Math.exp(-x));const e=Math.exp(x);return x*e/(1+e);}
+ function silu(h){
+   const r=get(h);charge(5*r.n);const out=allocate(r.shape);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let i=0;i<r.n;i++)dst.setFloat64(8*i,checked(siluValue(src.getFloat64(8*i,true))),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function swiGLU(gate,up){
+   const g=get(gate),u=get(up);
+   if(g.shape.length!==u.shape.length||g.shape.some((d,i)=>d!==u.shape[i]))throw TypeError('swiglu requires identical projected shapes');
+   charge(7*g.n);const out=allocate(g.shape);
+   try{
+     const gv=view(g),uv=view(u),dst=view(get(out));
+     for(let i=0;i<g.n;i++){const p=8*i;dst.setFloat64(p,checked(checked(siluValue(gv.getFloat64(p,true)))*uv.getFloat64(p,true)),true);}
+     return out;
+   }catch(e){release(out);throw e;}
+ }
  function reset(){handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
