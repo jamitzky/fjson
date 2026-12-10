@@ -125,6 +125,12 @@ const tensorBindings=[
    if(!name)throw TypeError('reduce@wasm requires an original numeric binary operator');
    return tensorArena.reduceCompiled(h,name,initial);
  }],
+ ['add',2,'Broadcasted tensor addition',(a,b)=>tensorArena.binary(a,b,'add')],
+ ['sub',2,'Broadcasted tensor subtraction',(a,b)=>tensorArena.binary(a,b,'sub')],
+ ['mul',2,'Broadcasted tensor multiplication',(a,b)=>tensorArena.binary(a,b,'mul')],
+ ['div',2,'Broadcasted tensor division',(a,b)=>tensorArena.binary(a,b,'div')],
+ ['softmax',1,'Stable softmax along last axis',h=>tensorArena.softmax(h)],
+ ['layernorm',2,'Population layer normalization along last axis',(h,eps)=>tensorArena.layerNorm(h,eps)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]

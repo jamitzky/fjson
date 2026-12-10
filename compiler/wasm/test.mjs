@@ -161,3 +161,25 @@ assert.equal(tm.stats().usedBytes,usedBefore);
 assert.throws(()=>tm.mapCompiled(h,['@function',['@x'],['@plus','@x','@outside']]),WasmUnsupported);
 assert.throws(()=>tm.mapCompiled(h,['@function',['@x'],['@plus','@x',1]],()=>{throw Error('guard');}),/guard/);
 console.log('Shared-memory tensor map and ordered reduction tests passed');
+
+const nn=createTensorArena({maxBytes:65536});
+const xnn=nn.create([[1,2,3],[4,5,6]]),bias=nn.create([10,20,30]);
+assert.deepEqual(nn.json(nn.binary(xnn,bias,'add')),[[11,22,33],[14,25,36]]);
+assert.deepEqual(nn.json(nn.binary(bias,xnn,'sub')),[[9,18,27],[6,15,24]]);
+const col=nn.create([[2],[3]]);
+assert.deepEqual(nn.json(nn.binary(xnn,col,'mul')),[[2,4,6],[12,15,18]]);
+const rank3=nn.create([[[1],[2]],[[3],[4]]]);
+assert.deepEqual(nn.json(nn.binary(rank3,bias,'add')),[[[11,21,31],[12,22,32]],[[13,23,33],[14,24,34]]]);
+assert.throws(()=>nn.binary(xnn,nn.create([1,2]),'add'),/incompatible/);
+const zero=nn.create([0]),usedNN=nn.stats().usedBytes;
+assert.throws(()=>nn.binary(xnn,zero,'div'),/safe numeric/);assert.equal(nn.stats().usedBytes,usedNN);
+const logits=nn.create([[1000,1001,1002],[-1000,-1001,-1002]]);
+const probs=nn.json(nn.softmax(logits));
+for(const row of probs)assert.ok(Math.abs(row.reduce((a,b)=>a+b,0)-1)<1e-14);
+assert.ok(Math.abs(probs[0][2]-0.6652409557748218)<1e-14);
+assert.deepEqual(nn.json(nn.softmax(nn.create([[1000],[0]]))),[[1],[1]]);
+const norm=nn.json(nn.layerNorm(xnn,1e-5));
+for(const row of norm){assert.ok(Math.abs(row.reduce((a,b)=>a+b,0))<1e-12);assert.ok(Math.abs(row.reduce((s,v)=>s+v*v,0)/3-(2/3)/(2/3+1e-5))<1e-12);}
+assert.deepEqual(nn.json(nn.layerNorm(nn.create([[7,7,7]]),1e-5)),[[0,0,0]]);
+assert.throws(()=>nn.layerNorm(xnn,0),/epsilon/);
+console.log('Tensor broadcasting, stable softmax and last-axis layer normalization passed');
