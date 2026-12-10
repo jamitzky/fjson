@@ -63,3 +63,30 @@ const arrayFn=instantiateWasm(compileWasm(translateNice('a -> map(x -> x*a,range
 const first=arrayFn.run(2);assert.deepEqual(first,[0,2,4,6]);assert.deepEqual(arrayFn.run(3),[0,3,6,9]);assert.deepEqual(first,[0,2,4,6]);
 assert.throws(()=>runWasmExpression(translateNice('map(x -> 1/x,range(3))'),arrayVm,arrayOriginal),/safe range/);
 console.log('WASM linear memory arrays: 100000 elements, signed ranges, empty arrays, conditionals, parameters and independent copies passed');
+
+const simdVm=new Interpreter({maxSteps:3000000}),simdOriginal=new Map(simdVm.global.values);
+for(const source of [
+ 'map(x -> x*x,range(100000))','map(x -> x*x+1,range(7))',
+ 'map(x -> x/3,range(10,-5,-3))','map(x -> sqrt(abs(x)),range(-9,8))',
+ 'map(x -> min(x,-x),range(-3,4))','map(x -> max(x,-x),range(-3,4))',
+ 'map(x -> (x+2)*(x-3)/(x+20),range(-5,8))',
+ 'map(x -> x,range(9007199254740985,9007199254740991,2))'
+]){
+ const ast=translateNice(source),compiled=compileWasm(ast),scalar=compileWasm(ast,{simd:false});
+ assert.ok(compiled.simd,source);assert.ok(!scalar.simd);assert.ok(WebAssembly.validate(compiled.binary),source);
+ assert.deepEqual(instantiateWasm(compiled).run(),instantiateWasm(scalar).run(),source);
+ assert.deepEqual(instantiateWasm(compiled).run(),simdVm.eval(ast),source);
+ assert.equal(runWasmExpression(ast,simdVm,simdOriginal).backend,'wasm');
+ assert.ok(compiled.wat.includes('v128.store'));
+}
+const simdFn=instantiateWasm(compileWasm(translateNice('a -> map(x -> x*a+1,range(5))')));
+assert.deepEqual(simdFn.run(2),[1,3,5,7,9]);
+for(const source of ['map(x -> if(x<3,x,x*x),range(8))','map(x -> let({y:=x+1},y*y),range(10))','map(x -> x*x,range(1))','map(x -> x*x,range(0))']){
+ const ast=translateNice(source),c=compileWasm(ast);assert.ok(!c.simd);assert.deepEqual(instantiateWasm(c).run(),simdVm.eval(ast));
+}
+for(const source of ['map(x -> 1/x,range(3))','map(x -> (9007199254740991+x)-x,range(3))']){
+ assert.throws(()=>runWasmExpression(translateNice(source),simdVm,simdOriginal),/safe range/);
+}
+const signed=compileWasm(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]);
+assert.deepEqual(instantiateWasm(signed).run(),simdVm.eval(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]));
+console.log('WASM SIMD: f64x2 operations, odd tails, signed strides, captured parameters, checked intermediates and scalar equivalence passed');

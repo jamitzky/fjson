@@ -26,3 +26,7 @@ The library signature is `reduce(fn, items, initial)`. Supported folds use plus,
 ## Linear-memory numeric arrays
 
 `map(x -> x*x, range(100000))` compiles directly to a bounded loop storing f64 values in fixed-size exported WASM memory. The host copies the result to ordinary JSON-compatible arrays using little-endian reads. No input range array is allocated. Top-level maps (including function bodies) accept literal safe-integer ranges and numeric unary closures; arbitrary arrays, nested arrays, dynamic range bounds and SIMD remain unsupported. Output memory is capped at 8 MB plus page rounding. The host must still allow the reference step cost. The output array and the WASM memory both require O(N) space; only the input range is eliminated.
+
+## SIMD
+
+Eligible map–range expressions are vectorized automatically using f64x2 instructions and v128.store. Supported vector operations: add, subtract, multiply, divide, min, max, abs, negation, sqrt. Every arithmetic intermediate is still checked per lane; no reassociation or approximate arithmetic. A scalar tail handles odd array lengths. Branches, local bindings inside callbacks and other unsupported vector forms retain the scalar WASM path. Set `compileWasm(ast,{simd:false})` to disable vectorization. Hybrid execution retries scalar WASM if SIMD module validation fails. Reduction order is unchanged and no SIMD reduction is attempted. No measured speedup is claimed.

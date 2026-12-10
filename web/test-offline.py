@@ -235,6 +235,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert json.loads(result.inner_text()) == [0,1,4,9,16]
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('map-range linear memory')
+    expect(page.locator('#backend-info')).to_contain_text('f64x2 SIMD')
     run('map(x -> x*x,[1,2,3])')
     assert json.loads(result.inner_text()) == [1,4,9]
     page.locator('#lower-info').click()
