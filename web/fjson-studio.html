@@ -2143,7 +2143,7 @@ class Interpreter {
     if (expr.length !== expected) throw new ArityError(`${expr[0]} expects ${expected - 1} operands`);
   }
   registerStudioNative(name, arity, fn) {
-    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@(?:dom|linalg)$/.test(name) || this.global.values.has(name))
+    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@(?:dom|linalg|wasm)$/.test(name) || this.global.values.has(name))
       throw new EvaluationError('invalid or duplicate Studio binding');
     this.global.values.set(name,new Native(name,arity,(...args)=>{try{return fn(...args);}catch(e){if(e instanceof EvaluationError||e instanceof ResourceLimitError)throw e;throw new EvaluationError(e.message);}}));
   }
@@ -4151,7 +4151,7 @@ function runWasmExpression(ast,vm,original,{strict=false}={}){
 function matU(n){const a=[];do{const x=n%128;n=Math.floor(n/128);a.push(x|(n?128:0));}while(n);return a;}
 function matI(n){const a=[];for(;;){let x=n&127;n>>=7;const done=(n===0&&!(x&64))||(n===-1&&(x&64));a.push(x|(done?0:128));if(done)return a;}}
 function matSection(id,a){return [id,...matU(a.length),...a];}
-function compileMatrixMultiply(m,k,n){
+function compileMatrixMultiply(m,k,n,{shared=false}={}){
  if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1&&x<=1024)||m*k*n>10000000)throw new RangeError('matrix shape/work limit');
  const aSize=m*k,bSize=k*n,cSize=m*n,bBase=aSize*8,cBase=(aSize+bSize)*8;
  const pages=Math.ceil((aSize+bSize+cSize)*8/65536);
@@ -4163,11 +4163,13 @@ function compileMatrixMultiply(m,k,n){
  const get=i=>[0x20,i],set=i=>[0x21,i],i=x=>[0x41,...matI(x)];
  const fzero=[0x44,0,0,0,0,0,0,0,0];
  // locals i,j,p (i32), acc (f64); no imported functions.
- const address=(row,width,col,offset=0)=>[...get(row),...i(width),0x6c,...get(col),0x6a,...i(8),0x6c,...i(offset),0x6a];
- const loop=(v,bound,body)=>[...i(0),...set(v),0x02,0x40,0x03,0x40,...get(v),...i(bound),0x4e,0x0d,1,...body,...get(v),...i(1),0x6a,...set(v),0x0c,0,0x0b,0x0b];
- const dot=[...fzero,...set(3),...loop(2,k,[...get(3),...address(0,k,2),0x2b,3,0,...address(2,n,1,bBase),0x2b,3,0,0xa2,0x10,0,0xa0,0x10,0,...set(3)]),...address(0,n,1,cBase),...get(3),0x39,3,0];
+ const shift=shared?3:0;
+ const address=(row,width,col,offset=0)=>[...get(row+shift),...i(width),0x6c,...get(col+shift),0x6a,...i(8),0x6c,...(shared?get(offset===bBase?1:offset===cBase?2:0):i(offset)),0x6a];
+ const loop=(v,bound,body)=>{v+=shift;return [...i(0),...set(v),0x02,0x40,0x03,0x40,...get(v),...i(bound),0x4e,0x0d,1,...body,...get(v),...i(1),0x6a,...set(v),0x0c,0,0x0b,0x0b];};
+ const dot=[...fzero,...set(3+shift),...loop(2,k,[...get(3+shift),...address(0,k,2),0x2b,3,0,...address(2,n,1,bBase),0x2b,3,0,0xa2,0x10,0,0xa0,0x10,0,...set(3+shift)]),...address(0,n,1,cBase),...get(3+shift),0x39,3,0];
  const body=[2,3,0x7f,1,0x7c,...loop(0,m,loop(1,n,dot)),0x0b];
- const binary=new Uint8Array([0,97,115,109,1,0,0,0,...matSection(1,[2,0x60,1,0x7c,1,0x7c,0x60,0,0]),...matSection(3,[2,0,1]),...matSection(5,[1,1,...matU(pages),...matU(pages)]),...matSection(7,[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0]),...matSection(10,[2,...matU(helper.length),...helper,...matU(body.length),...body])]);
+ const binary=new Uint8Array([0,97,115,109,1,0,0,0,...matSection(1,[2,0x60,1,0x7c,1,0x7c,0x60,...(shared?[3,0x7f,0x7f,0x7f]:[0]),0]),...(shared?matSection(2,[1,3,101,110,118,6,109,101,109,111,114,121,2,0,0]):[]),...matSection(3,[2,0,1]),...(shared?[]:matSection(5,[1,1,...matU(pages),...matU(pages)])),...matSection(7,shared?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0]),...matSection(10,[2,...matU(helper.length),...helper,...matU(body.length),...body])]);
+ if(shared)return {binary,shape:[m,k,n],instantiate(memory){return new WebAssembly.Instance(new WebAssembly.Module(binary),{env:{memory}}).exports.run;}};
  return {binary,shape:[m,k,n],instantiate(){
    const module=new WebAssembly.Module(binary),instance=new WebAssembly.Instance(module,{});
    function flatten(x,rows,cols){
@@ -4195,6 +4197,48 @@ function matrixReference(a,b){
  const [m,k,n]=matrixShape(a,b);
  const check=v=>{if(!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw new RangeError('matrix arithmetic outside safe range');return v;};
  return Array.from({length:m},(_,i)=>Array.from({length:n},(_,j)=>{let s=0;for(let p=0;p<k;p++)s=check(s+check(a[i][p]*b[p][j]));return s;}));
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+ let memory=null,blocks=[],handles=new Map(),used=0;
+ const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
+ const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
+ const shapeSize=s=>{if(!Array.isArray(s)||!s.length||s.length>8||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw TypeError('positive tensor dimensions required');let n=1;for(const d of s){n*=d;if(n>maxBytes/8)throw RangeError('tensor size limit');}return n;};
+ const get=h=>{const r=handles.get(h);if(!r)throw TypeError('invalid or released tensor handle');return r;};
+ function allocate(shape){
+   const n=shapeSize(shape),bytes=n*8;if(handles.size>=maxHandles)throw RangeError('tensor handle limit');
+   let offset=0;for(const b of blocks){if(b.offset-offset>=bytes)break;offset=b.offset+b.bytes;}
+   if(offset+bytes>maxBytes)throw RangeError('tensor memory limit');
+   const mem=ensure(),pages=Math.ceil((offset+bytes)/65536);if(pages>mem.buffer.byteLength/65536)mem.grow(pages-mem.buffer.byteLength/65536);
+   const block={offset,bytes,refs:1};blocks.push(block);blocks.sort((a,b)=>a.offset-b.offset);used+=bytes;
+   const h=Object.freeze(Object.create(null));handles.set(h,{block,shape:shape.slice(),n});return h;
+ }
+ function release(h){const r=get(h);handles.delete(h);if(--r.block.refs===0){blocks=blocks.filter(b=>b!==r.block);used-=r.block.bytes;}return null;}
+ const view=r=>new DataView(ensure().buffer,r.block.offset,r.block.bytes);
+ function create(data){
+   const dims=[];let count=0;
+   function inspect(x,depth){
+     if(depth>8)throw RangeError('tensor rank limit');
+     if(Array.isArray(x)){if(!x.length||depth>=8)throw TypeError('nonempty rectangular tensor required');if(dims[depth]===undefined)dims[depth]=x.length;if(dims[depth]!==x.length)throw TypeError('ragged tensor');for(const v of x)inspect(v,depth+1);}
+     else{if(dims.length!==depth)throw TypeError('ragged tensor');checked(x);if(++count>maxBytes/8)throw RangeError('tensor size limit');}
+   }
+   inspect(data,0);if(shapeSize(dims)!==count)throw TypeError('ragged tensor');charge(count);
+   const h=allocate(dims),v=view(get(h));let i=0;
+   function write(x){if(Array.isArray(x))for(const y of x)write(y);else v.setFloat64(8*i++,x,true);}
+   write(data);return h;
+ }
+ function json(h){const r=get(h);charge(r.n);const v=view(r);let i=0;const nest=d=>Array.from({length:r.shape[d]},()=>d===r.shape.length-1?v.getFloat64(8*i++,true):nest(d+1));return nest(0);}
+ function reshape(h,shape){const r=get(h);if(shapeSize(shape)!==r.n)throw TypeError('reshape size mismatch');if(handles.size>=maxHandles)throw RangeError('tensor handle limit');const out=Object.freeze(Object.create(null));r.block.refs++;handles.set(out,{block:r.block,shape:shape.slice(),n:r.n});return out;}
+ function matmul(a,b){const x=get(a),y=get(b);if(x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('incompatible matrices');const [m,k]=x.shape,n=y.shape[1];charge(2*m*k*n+m*n);
+   const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());const h=allocate([m,n]);
+   try{kernel(x.block.offset,y.block.offset,get(h).block.offset);return h;}catch(e){release(h);throw e;}
+ }
+ function transform(h,fn){const r=get(h);charge(r.n);const out=allocate(r.shape);try{for(let i=0;i<r.n;i++){const value=checked(fn(view(r).getFloat64(i*8,true)));view(get(out)).setFloat64(i*8,value,true);}return out;}catch(e){release(out);throw e;}}
+ function transpose(h){const r=get(h);if(r.shape.length!==2)throw TypeError('transpose requires rank two');const [m,n]=r.shape;charge(r.n);const out=allocate([n,m]),src=view(r),dst=view(get(out));for(let i=0;i<m;i++)for(let j=0;j<n;j++)dst.setFloat64((j*m+i)*8,src.getFloat64((i*n+j)*8,true),true);return out;}
+ function reset(){handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,transform,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
 
 
@@ -4295,11 +4339,23 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
+const tensorArena=createTensorArena({charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+const tensorBindings=[
+ ['tensor',1,'Create persistent f64 tensor',x=>tensorArena.create(x)],
+ ['json',1,'Copy tensor to JSON',h=>tensorArena.json(h)],
+ ['shape',1,'Tensor dimensions',h=>tensorArena.shape(h)],
+ ['reshape',2,'Share storage with new shape',(h,s)=>tensorArena.reshape(h,s)],
+ ['matmul',2,'Multiply tensors in shared WASM memory',(a,b)=>tensorArena.matmul(a,b)],
+ ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
+ ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
+ ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
+];
 function installDomBindings(){
+  for(const [name,arity,,fn] of tensorBindings)interpreter.registerStudioNative('@'+name+'@wasm',arity,fn);
   interpreter.registerStudioNative('@matmul@linalg',2,studioMatrixMultiply);
   for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
-  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc]);
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc],tensorBindings.map(([name,arity,desc])=>({name:'@'+name+'@wasm',module:'wasm',kind:'function',arity,desc,pure:false,effects:['studio.tensor']})));
   interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
   builtinBindings=new Map(interpreter.global.values);
 }
@@ -4509,7 +4565,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries({...niceDocs,'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(tensorBindings.map(([name,arity,desc])=>['@'+name+'@wasm',{args:String(arity)+' args',desc,returns:'Tensor / JSON',beispiel:name+'@wasm(...)'}])),'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -4661,6 +4717,7 @@ function displayValue(value, seen = new WeakSet()) {
 }
 
 function format(value) {
+  if(tensorArena.isHandle(value))return '<Tensor f64 '+tensorArena.shape(value).join('×')+'>';
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }
 
@@ -4897,7 +4954,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
