@@ -98,6 +98,7 @@ export function runWasmExpression(ast,vm,original,{strict=false}={}){
    compiled=compileWasm(ast);
    if(compiled.dependencies.some(n=>vm.global.values.get(n)!==original.get(n)||!original.has(n)))wasmReject('operator binding changed');
    if(compiled.maxSteps>vm.maxSteps||compiled.maxDepth>vm.maxDepth)wasmReject('reference resource limit may be exceeded');
+   if(typeof WebAssembly==='undefined')wasmReject('WebAssembly unavailable');
    const start=performance.now(),executable=instantiateWasm(compiled),compileMs=performance.now()-start;
    const t=performance.now(),value=executable.run(),runMs=performance.now()-t;
    // Numeric subset has no observable bindings or logic variables.
@@ -105,7 +106,7 @@ export function runWasmExpression(ast,vm,original,{strict=false}={}){
    return {value,backend:'wasm',compiled,compileMs,runMs};
  }catch(e){
    if(strict&&e instanceof WasmUnsupported)throw e;
-   if(!(e instanceof WasmUnsupported||e instanceof WebAssembly.RuntimeError||e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError))throw e;
+   if(!(e instanceof WasmUnsupported||(typeof WebAssembly!=='undefined'&&(e instanceof WebAssembly.RuntimeError||e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError))))throw e;
    return {value:vm.eval(ast),backend:'interpreter',reason:e.message};
  }
 }
