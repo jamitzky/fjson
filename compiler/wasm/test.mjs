@@ -393,3 +393,46 @@ const tblock=(x,w)=>{
 const tref=ids=>matrixReference(tnorm(tinyWeights.layers.reduce(tblock,ids.map(i=>tinyWeights.emb[i])),tinyWeights.final),tinyWeights.lm);
 near(tinyResult.full,tref([0,1,2]));near([tinyResult.decodedLast],[tref([0,1,2,tinyResult.generated[0]])[3]]);
 console.log('TinyLLM: FJ@nice two-layer decoder, independent array reference, cached decode and zero live handles passed',tinyResult.generated);
+
+import {openSafeTensors} from './tensor.mjs';
+import {parseJson as parseWeightHeader} from '../../js/fjson.mjs';
+function checkpoint(header,bytes){
+ const h=new TextEncoder().encode(typeof header==='string'?header:JSON.stringify(header));
+ const out=new ArrayBuffer(8+h.length+bytes.length),d=new DataView(out);
+ d.setBigUint64(0,BigInt(h.length),true);
+ new Uint8Array(out,8,h.length).set(h);new Uint8Array(out,8+h.length).set(bytes);return out;
+}
+const weightBytes=new Uint8Array(24),weightView=new DataView(weightBytes.buffer);
+weightView.setUint16(0,0x3c00,true);weightView.setUint16(2,0xc000,true);weightView.setUint16(4,1,true);weightView.setUint16(6,0x8000,true);
+weightView.setUint16(8,0x3fc0,true);weightView.setUint16(10,0xc020,true);
+weightView.setFloat32(12,0.25,true);weightView.setFloat64(16,-0.75,true);
+const weightHeader={__metadata__:{format:'test'},half:{dtype:'F16',shape:[2,2],data_offsets:[0,8]},bf:{dtype:'BF16',shape:[2],data_offsets:[8,12]},single:{dtype:'F32',shape:[1],data_offsets:[12,16]},double:{dtype:'F64',shape:[1],data_offsets:[16,24]}};
+const archive=openSafeTensors(checkpoint(weightHeader,weightBytes),parseWeightHeader);
+const wa=createTensorArena({maxBytes:65536});
+assert.equal(archive.info().tensors.length,4);assert.equal(archive.info().metadata.format,'test');
+assert.deepEqual(wa.json(archive.load(wa,'half')),[[1,-2],[2**-24,-0]]);
+assert.deepEqual(wa.json(archive.load(wa,'half',true)),[[1,2**-24],[-2,-0]]);
+assert.deepEqual(wa.json(archive.load(wa,'bf')),[1.5,-2.5]);
+assert.deepEqual(wa.json(archive.load(wa,'single')),[0.25]);assert.deepEqual(wa.json(archive.load(wa,'double')),[-0.75]);
+assert.throws(()=>archive.load(wa,'unknown'),/unknown/);
+assert.throws(()=>archive.load(wa,'bf',true),/rank two/);
+const ints=openSafeTensors(checkpoint({signed:{dtype:'I8',shape:[2],data_offsets:[0,2]},unsigned:{dtype:'U8',shape:[2],data_offsets:[2,4]}},[128,127,0,255]),parseWeightHeader);
+assert.deepEqual(wa.json(ints.load(wa,'signed')),[-128,127]);assert.deepEqual(wa.json(ints.load(wa,'unsigned')),[0,255]);
+const invalidFloat=openSafeTensors(checkpoint({w:{dtype:'F16',shape:[1],data_offsets:[0,2]}},[0,124]),parseWeightHeader),beforeWeightError=wa.stats();
+assert.throws(()=>invalidFloat.load(wa,'w'),/safe numeric/);assert.deepEqual(wa.stats(),beforeWeightError);
+for(const [header,bytes,err] of [
+ [{w:{dtype:'F32',shape:[2],data_offsets:[0,4]}},[0,0,0,0],/byte size/],
+ [{w:{dtype:'U8',shape:[1],data_offsets:[1,2]}},[0,0],/unindexed/],
+ [{w:{dtype:'U8',shape:[1],data_offsets:[0,1]}},[0,0],/trailing/],
+ [{w:{dtype:'U8',shape:[1],data_offsets:[0,1]},v:{dtype:'U8',shape:[1],data_offsets:[0,1]}},[0],/overlapping/],
+ [{w:{dtype:'F8',shape:[1],data_offsets:[0,1]}},[0],/unsupported/],
+ ['{"w":{"dtype":"U8","shape":[1],"data_offsets":[0,1]},"w":{"dtype":"U8","shape":[1],"data_offsets":[0,1]}}',[0],/duplicate/]
+])assert.throws(()=>openSafeTensors(checkpoint(header,bytes),parseWeightHeader),err);
+assert.throws(()=>openSafeTensors(new ArrayBuffer(9),parseWeightHeader),/size/);
+assert.throws(()=>openSafeTensors(checkpoint(weightHeader,weightBytes),parseWeightHeader,{maxHeaderBytes:8}),/header length/);
+const emptyWeight=openSafeTensors(checkpoint({empty:{dtype:'F32',shape:[0,2],data_offsets:[0,0]}},[]),parseWeightHeader);
+assert.throws(()=>emptyWeight.load(wa,'empty'),/nonempty/);
+let rejectImport=false;const limitedImport=createTensorArena({maxBytes:65536,charge:()=>{if(rejectImport)throw Error('budget');}});
+const oldWeightStats=limitedImport.stats();rejectImport=true;
+assert.throws(()=>archive.load(limitedImport,'half'),/budget/);assert.deepEqual(limitedImport.stats(),oldWeightStats);
+console.log('Restricted safetensors FP64/FP32/FP16/BF16/I8/U8 import, transpose, strict header and resource checks passed');

@@ -142,3 +142,17 @@ All cache operations and GQA use JS over shared WASM memory; the attention row s
 Open [tinyllm.fjnice](tinyllm.fjnice) and paste its complete single expression into the FJ@nice editor. The model uses two pre-norm decoder blocks, vocab 8, embedding width 4, two query heads, one KV head, head dimension 2, intermediate width 6, RoPE, residuals, SwiGLU, final RMSNorm and an untied LM head. Fixed deterministic synthetic weights, not trained. Input [0,1,2] is a sequence of token IDs, not natural language; greedy argmax produces two more IDs. There is no tokenizer or checkpoint loader.
 
 The example computes full and incremental logits, including a generated token, then frees all owned tensor and cache handles. Readback is only for verification. The tests execute the actual FJ@nice source through the interpreter, check logits against an independent plain-array reference and cached decoding (absolute tolerance 1e-12), and require zero live arena allocations on successful completion. Explicit frees cover the success path; after an execution error use a fresh Studio session to clean up partial handles/caches. No transactional exception cleanup yet. Default interpreter work limits still apply. Core 0.3 unchanged.
+
+## Local safetensors weight import
+
+The restricted reader follows the little-endian safetensors file layout (see https://github.com/safetensors/safetensors). Studio File > Load model weights opens a user-selected local file, without network requests or executable deserialization. File > Close model weights drops the source archive; already imported tensor handles remain valid. Reset session drops both. One source file at a time; failed loads preserve the previous archive.
+
+```text
+weightinfo@wasm()
+```
+
+`loadweight@wasm("model.layers.0.self_attn.q_proj.weight")` imports a named weight directly to the f64 arena without constructing nested JSON arrays. `loadweighttranspose@wasm(name)` imports a rank-two weight in transposed order, useful for PyTorch [out,in] matrices and FJSON [in,out] multiplication. No extra transpose tensor. Supported source dtypes: F64, F32, F16, BF16, I8, U8. Integer inputs are raw integers, not dequantized model weights. All computations still use f64; nonfinite or unsafe numeric values are rejected.
+
+The reader checks the strict duplicate-rejecting JSON header, bounded nesting, tensor rank/shape, sizes, contiguous nonoverlapping offsets and supported dtypes before import. Unsupported dtypes cause explicit rejection; empty and scalar tensors can be described but not loaded into the positive-rank arena. The browser file limit is 128 MiB, header limit 1 MiB. The whole source file is currently held in a separate ArrayBuffer. Selected tensor import is charged to the current step budget and bounded by arena space; no full checkpoint import, shard index, streaming, native mixed precision or quantized kernels yet.
+
+Studio arena maximum is now 64 MiB (lazy page growth); host-created arenas may explicitly request up to 256 MiB, still bounded by existing handle and step limits. Host default remains 16 MiB. Matrix shape/work limits are unchanged. Core 0.3 unchanged.

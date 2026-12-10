@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -107,7 +107,9 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-const tensorArena=createTensorArena({charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+let loadedWeights=null,weightLoadVersion=0;
+function requireWeights(){if(!loadedWeights)throw Error('load a local safetensors file first');return loadedWeights;}
+const tensorArena=createTensorArena({maxBytes:64*1024*1024,charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
 const tensorBindings=[
  ['tensor',1,'Create persistent f64 tensor',x=>tensorArena.create(x)],
  ['json',1,'Copy tensor to JSON',h=>tensorArena.json(h)],
@@ -152,6 +154,9 @@ const tensorBindings=[
  ['kvfree',1,'Release KV cache and reserved memory',h=>tensorArena.kvFree(h)],
  ['embedding',2,'Gather token embedding rows by zero-based token IDs',(h,ids)=>tensorArena.embedding(h,ids)],
  ['lastargmax',1,'Greedy token ID from final logits row; lowest ID wins ties',h=>tensorArena.lastArgmax(h)],
+ ['weightinfo',0,'List metadata of the locally loaded safetensors file',()=>requireWeights().info()],
+ ['loadweight',1,'Import a named weight into FP64 arena storage',name=>requireWeights().load(tensorArena,name)],
+ ['loadweighttranspose',1,'Import and transpose rank-two checkpoint weight into FP64',name=>requireWeights().load(tensorArena,name,true)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -756,12 +761,24 @@ function chooseFile(mode){
 action('open',()=>chooseFile('active'));
 action('save',()=>saveActive());
 action('open-data',()=>chooseFile('data'));
+action('open-weights',()=>byId('weights-input').click());
+action('close-weights',()=>{weightLoadVersion++;loadedWeights=null;setStatus('Model weights closed');});
+byId('weights-input').addEventListener('change',async()=>{
+  const input=byId('weights-input'),file=input.files?.[0],version=++weightLoadVersion;
+  input.value='';if(!file)return;
+  try{
+    if(file.size>128*1024*1024)throw RangeError('local safetensors file exceeds 128 MiB');
+    const archive=openSafeTensors(await file.arrayBuffer(),parseJson);
+    if(version!==weightLoadVersion)return;
+    loadedWeights=archive;setStatus(file.name+' loaded · '+archive.info().tensors.length+' tensors');
+  }catch(error){if(version===weightLoadVersion)setStatus(error.name+': '+error.message,true);}
+});
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  weightLoadVersion++;loadedWeights=null;tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

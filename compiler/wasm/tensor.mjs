@@ -1,8 +1,73 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {compileMatrixMultiply} from './matrix.mjs';
 import {compileWasm,compileTensorReduction} from './compiler.mjs';
+// Restricted safetensors reader. The strict JSON parser is supplied by the host.
+export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHeaderBytes=1024*1024}={}){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<10||buffer.byteLength>maxFileBytes)throw RangeError('safetensors file size limit or truncated file');
+ const data=new DataView(buffer),n=data.getBigUint64(0,true);
+ if(n<2n||n>BigInt(maxHeaderBytes)||n>BigInt(buffer.byteLength-8))throw RangeError('invalid safetensors header length');
+ const start=8+Number(n),header=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,8,Number(n)));
+ if(!header.startsWith('{'))throw TypeError('safetensors header must be a JSON object');
+ // Bound nesting before invoking the recursive strict JSON parser.
+ let depth=0,quoted=false,escaped=false;
+ for(const ch of header){
+   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;}
+   else if(ch==='"')quoted=true;
+   else if(ch==='{'||ch==='['){if(++depth>8)throw RangeError('safetensors header nesting limit');}
+   else if(ch==='}'||ch===']')depth--;
+ }
+ const root=parse(header),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ if(!record(root))throw TypeError('invalid safetensors header');
+ const sizes=new Map([['F64',8],['F32',4],['F16',2],['BF16',2],['I8',1],['U8',1]]);
+ const entries=new Map(),ranges=[],payload=buffer.byteLength-start;
+ const meta=Object.create(null);
+ for(const [name,e] of Object.entries(root)){
+   if(name==='__metadata__'){
+     if(!record(e)||Object.values(e).some(v=>typeof v!=='string'))throw TypeError('invalid safetensors metadata');
+     for(const [k,v] of Object.entries(e))meta[k]=v;
+     continue;
+   }
+   if(entries.size>=20000||!name||name.length>1024||!record(e)||!sizes.has(e.dtype))throw TypeError('unsupported safetensors dtype or tensor entry');
+   const {dtype,shape,data_offsets:offsets}=e,bytes=sizes.get(dtype);
+   if(!Array.isArray(shape)||shape.length>8||!shape.every(d=>Number.isSafeInteger(d)&&d>=0)||!Array.isArray(offsets)||offsets.length!==2||!offsets.every(x=>Number.isSafeInteger(x)&&x>=0))throw TypeError('invalid safetensors tensor shape or offsets');
+   let count=1n;for(const d of shape)count*=BigInt(d);
+   const [lo,hi]=offsets;
+   if(hi<lo||hi>payload||count*BigInt(bytes)!==BigInt(hi-lo))throw RangeError('safetensors tensor byte size mismatch');
+   entries.set(name,{dtype,shape:shape.slice(),lo,hi,bytes,count:Number(count)});ranges.push([lo,hi]);
+ }
+ ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ let end=0;for(const [lo,hi] of ranges){if(lo!==end)throw RangeError('safetensors overlapping or unindexed data');end=hi;}
+ if(end!==payload)throw RangeError('safetensors trailing unindexed data');
+ const lookup=name=>{const e=entries.get(name);if(!e)throw TypeError('unknown safetensors tensor');return e;};
+ const bf=new DataView(new ArrayBuffer(4));
+ function read(e,i){
+   const p=start+e.lo+i*e.bytes;
+   switch(e.dtype){
+     case 'F64':return data.getFloat64(p,true);
+     case 'F32':return data.getFloat32(p,true);
+     case 'I8':return data.getInt8(p);
+     case 'U8':return data.getUint8(p);
+     case 'BF16':bf.setUint32(0,data.getUint16(p,true)*65536,true);return bf.getFloat32(0,true);
+     case 'F16':{
+       const bits=data.getUint16(p,true),s=bits&32768?-1:1,exp=(bits>>>10)&31,f=bits&1023;
+       return exp===31?(f?NaN:s*Infinity):exp===0?s*f*2**-24:s*(1+f/1024)*2**(exp-15);
+     }
+   }
+ }
+ return {
+   info:()=>({fileBytes:buffer.byteLength,metadata:Object.fromEntries(Object.entries(meta)),tensors:Array.from(entries,([name,e])=>({name,dtype:e.dtype,shape:e.shape.slice(),bytes:e.hi-e.lo}))}),
+   load:(arena,name,transpose=false)=>{
+     const e=lookup(name);
+     if(!e.shape.length||e.shape.includes(0))throw TypeError('arena requires nonempty positive-rank tensors');
+     if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
+     if(!transpose)return arena.importNumeric(e.shape,i=>read(e,i));
+     const [rows,cols]=e.shape;
+     return arena.importNumeric([cols,rows],i=>read(e,(i%rows)*cols+Math.floor(i/rows)));
+   }
+ };
+}
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
- if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
  const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
  const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
@@ -312,6 +377,16 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    for(let j=0;j<width;j++){const v=checked(src.getFloat64(8*(base+j),true));if(v>max){best=j;max=v;}}
    return best;
  }
+ function importNumeric(shape,read){
+   const n=shapeSize(shape);
+   if(typeof read!=='function')throw TypeError('numeric import reader required');
+   charge(3*n);const out=allocate(shape);
+   try{
+     const dst=view(get(out));
+     for(let i=0;i<n;i++)dst.setFloat64(8*i,checked(read(i)),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
  function reset(){caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

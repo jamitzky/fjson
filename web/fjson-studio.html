@@ -296,12 +296,13 @@ button[hidden], [hidden] { display: none !important; }
   <div class="workbench">
     <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
-      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button></div></div>
+      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights</button><button id="close-weights" type="button">Close model weights</button></div></div>
       <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
+      <input id="weights-input" class="sr-only" type="file" accept=".safetensors,application/octet-stream">
     </div>
 
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
@@ -4220,8 +4221,73 @@ function matrixReference(a,b){
 }
 
 // SPDX-License-Identifier: GPL-3.0-only
+// Restricted safetensors reader. The strict JSON parser is supplied by the host.
+function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHeaderBytes=1024*1024}={}){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<10||buffer.byteLength>maxFileBytes)throw RangeError('safetensors file size limit or truncated file');
+ const data=new DataView(buffer),n=data.getBigUint64(0,true);
+ if(n<2n||n>BigInt(maxHeaderBytes)||n>BigInt(buffer.byteLength-8))throw RangeError('invalid safetensors header length');
+ const start=8+Number(n),header=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,8,Number(n)));
+ if(!header.startsWith('{'))throw TypeError('safetensors header must be a JSON object');
+ // Bound nesting before invoking the recursive strict JSON parser.
+ let depth=0,quoted=false,escaped=false;
+ for(const ch of header){
+   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;}
+   else if(ch==='"')quoted=true;
+   else if(ch==='{'||ch==='['){if(++depth>8)throw RangeError('safetensors header nesting limit');}
+   else if(ch==='}'||ch===']')depth--;
+ }
+ const root=parse(header),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ if(!record(root))throw TypeError('invalid safetensors header');
+ const sizes=new Map([['F64',8],['F32',4],['F16',2],['BF16',2],['I8',1],['U8',1]]);
+ const entries=new Map(),ranges=[],payload=buffer.byteLength-start;
+ const meta=Object.create(null);
+ for(const [name,e] of Object.entries(root)){
+   if(name==='__metadata__'){
+     if(!record(e)||Object.values(e).some(v=>typeof v!=='string'))throw TypeError('invalid safetensors metadata');
+     for(const [k,v] of Object.entries(e))meta[k]=v;
+     continue;
+   }
+   if(entries.size>=20000||!name||name.length>1024||!record(e)||!sizes.has(e.dtype))throw TypeError('unsupported safetensors dtype or tensor entry');
+   const {dtype,shape,data_offsets:offsets}=e,bytes=sizes.get(dtype);
+   if(!Array.isArray(shape)||shape.length>8||!shape.every(d=>Number.isSafeInteger(d)&&d>=0)||!Array.isArray(offsets)||offsets.length!==2||!offsets.every(x=>Number.isSafeInteger(x)&&x>=0))throw TypeError('invalid safetensors tensor shape or offsets');
+   let count=1n;for(const d of shape)count*=BigInt(d);
+   const [lo,hi]=offsets;
+   if(hi<lo||hi>payload||count*BigInt(bytes)!==BigInt(hi-lo))throw RangeError('safetensors tensor byte size mismatch');
+   entries.set(name,{dtype,shape:shape.slice(),lo,hi,bytes,count:Number(count)});ranges.push([lo,hi]);
+ }
+ ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ let end=0;for(const [lo,hi] of ranges){if(lo!==end)throw RangeError('safetensors overlapping or unindexed data');end=hi;}
+ if(end!==payload)throw RangeError('safetensors trailing unindexed data');
+ const lookup=name=>{const e=entries.get(name);if(!e)throw TypeError('unknown safetensors tensor');return e;};
+ const bf=new DataView(new ArrayBuffer(4));
+ function read(e,i){
+   const p=start+e.lo+i*e.bytes;
+   switch(e.dtype){
+     case 'F64':return data.getFloat64(p,true);
+     case 'F32':return data.getFloat32(p,true);
+     case 'I8':return data.getInt8(p);
+     case 'U8':return data.getUint8(p);
+     case 'BF16':bf.setUint32(0,data.getUint16(p,true)*65536,true);return bf.getFloat32(0,true);
+     case 'F16':{
+       const bits=data.getUint16(p,true),s=bits&32768?-1:1,exp=(bits>>>10)&31,f=bits&1023;
+       return exp===31?(f?NaN:s*Infinity):exp===0?s*f*2**-24:s*(1+f/1024)*2**(exp-15);
+     }
+   }
+ }
+ return {
+   info:()=>({fileBytes:buffer.byteLength,metadata:Object.fromEntries(Object.entries(meta)),tensors:Array.from(entries,([name,e])=>({name,dtype:e.dtype,shape:e.shape.slice(),bytes:e.hi-e.lo}))}),
+   load:(arena,name,transpose=false)=>{
+     const e=lookup(name);
+     if(!e.shape.length||e.shape.includes(0))throw TypeError('arena requires nonempty positive-rank tensors');
+     if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
+     if(!transpose)return arena.importNumeric(e.shape,i=>read(e,i));
+     const [rows,cols]=e.shape;
+     return arena.importNumeric([cols,rows],i=>read(e,(i%rows)*cols+Math.floor(i/rows)));
+   }
+ };
+}
 function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
- if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
  const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
  const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
@@ -4531,8 +4597,18 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
    for(let j=0;j<width;j++){const v=checked(src.getFloat64(8*(base+j),true));if(v>max){best=j;max=v;}}
    return best;
  }
+ function importNumeric(shape,read){
+   const n=shapeSize(shape);
+   if(typeof read!=='function')throw TypeError('numeric import reader required');
+   charge(3*n);const out=allocate(shape);
+   try{
+     const dst=view(get(out));
+     for(let i=0;i<n;i++)dst.setFloat64(8*i,checked(read(i)),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
  function reset(){caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
 
 
@@ -4633,7 +4709,9 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-const tensorArena=createTensorArena({charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+let loadedWeights=null,weightLoadVersion=0;
+function requireWeights(){if(!loadedWeights)throw Error('load a local safetensors file first');return loadedWeights;}
+const tensorArena=createTensorArena({maxBytes:64*1024*1024,charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
 const tensorBindings=[
  ['tensor',1,'Create persistent f64 tensor',x=>tensorArena.create(x)],
  ['json',1,'Copy tensor to JSON',h=>tensorArena.json(h)],
@@ -4678,6 +4756,9 @@ const tensorBindings=[
  ['kvfree',1,'Release KV cache and reserved memory',h=>tensorArena.kvFree(h)],
  ['embedding',2,'Gather token embedding rows by zero-based token IDs',(h,ids)=>tensorArena.embedding(h,ids)],
  ['lastargmax',1,'Greedy token ID from final logits row; lowest ID wins ties',h=>tensorArena.lastArgmax(h)],
+ ['weightinfo',0,'List metadata of the locally loaded safetensors file',()=>requireWeights().info()],
+ ['loadweight',1,'Import a named weight into FP64 arena storage',name=>requireWeights().load(tensorArena,name)],
+ ['loadweighttranspose',1,'Import and transpose rank-two checkpoint weight into FP64',name=>requireWeights().load(tensorArena,name,true)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -5282,12 +5363,24 @@ function chooseFile(mode){
 action('open',()=>chooseFile('active'));
 action('save',()=>saveActive());
 action('open-data',()=>chooseFile('data'));
+action('open-weights',()=>byId('weights-input').click());
+action('close-weights',()=>{weightLoadVersion++;loadedWeights=null;setStatus('Model weights closed');});
+byId('weights-input').addEventListener('change',async()=>{
+  const input=byId('weights-input'),file=input.files?.[0],version=++weightLoadVersion;
+  input.value='';if(!file)return;
+  try{
+    if(file.size>128*1024*1024)throw RangeError('local safetensors file exceeds 128 MiB');
+    const archive=openSafeTensors(await file.arrayBuffer(),parseJson);
+    if(version!==weightLoadVersion)return;
+    loadedWeights=archive;setStatus(file.name+' loaded · '+archive.info().tensors.length+' tensors');
+  }catch(error){if(version===weightLoadVersion)setStatus(error.name+': '+error.message,true);}
+});
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  weightLoadVersion++;loadedWeights=null;tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
