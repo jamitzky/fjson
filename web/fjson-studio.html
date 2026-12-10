@@ -3644,7 +3644,40 @@ const wasmCheck=[0x20,0,0x20,0,0x62, // x != x
  0x20,0,0x99,...wasmF(Number.MAX_VALUE),0x64,0x72, // abs(x)>MAX_VALUE
  0x20,0,0x20,0,0x9d,0x61,0x20,0,0x99,...wasmF(Number.MAX_SAFE_INTEGER),0x64,0x71,0x72,
  0x04,0x40,0x00,0x0b,0x20,0,0x0b];
-function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
+
+const wasmVectorOps=new Map([
+ ['@plus',[2,0xf0,'f64x2.add']],['@minus',[2,0xf1,'f64x2.sub']],
+ ['@times',[2,0xf2,'f64x2.mul']],['@divide',[2,0xf3,'f64x2.div']],
+ ['@min',[2,0xf4,'f64x2.min']],['@max',[2,0xf5,'f64x2.max']],
+ ['@abs',[1,0xec,'f64x2.abs']],['@negate',[1,0xed,'f64x2.neg']],
+ ['@sqrt',[1,0xef,'f64x2.sqrt']]
+]);
+const wasmSimd=(op,...args)=>[0xfd,...wasmU(op),...args];
+function wasmVectorExpression(expr,scope,index,stride,temp){
+ const get=i=>[0x20,...wasmU(i)],set=i=>[0x21,...wasmU(i)];
+ if(wasmNumeric(expr))return {bytes:[...wasmF(expr),...wasmSimd(20)],wat:['f64.const '+(Object.is(expr,-0)?'-0':String(expr)),'f64x2.splat']};
+ if(typeof expr==='string'&&scope.has(expr)){
+   const i=scope.get(expr);
+   // Generate the second range element by one scalar addition, exactly
+   // like the reference iterator; captures are splatted unchanged.
+   return {bytes:[...get(i),...wasmSimd(20),...(i===index?[...get(i),...wasmF(stride),0xa0,...wasmSimd(34,1)]:[])],
+     wat:['local.get '+i,'f64x2.splat',...(i===index?['local.get '+i,'f64.const '+stride,'f64.add','f64x2.replace_lane 1']:[])]};
+ }
+ if(!Array.isArray(expr)||!expr.length||scope.has(expr[0]))return null;
+ const op=wasmVectorOps.get(expr[0]);if(!op||expr.length!==op[0]+1)return null;
+ const args=expr.slice(1).map(a=>wasmVectorExpression(a,scope,index,stride,temp));if(args.some(a=>!a))return null;
+ // Each nested expression leaves its vector on the operand stack.
+ // A single scratch local is safe because it is used only after operands
+ // have been evaluated. Validate both lanes before yielding the vector.
+ return {bytes:[...args.flatMap(a=>a.bytes),...wasmSimd(op[1]),...set(temp),
+   ...get(temp),...wasmSimd(33,0),0x10,0,0x1a,
+   ...get(temp),...wasmSimd(33,1),0x10,0,0x1a,...get(temp)],
+   wat:[...args.flatMap(a=>a.wat),op[2],'local.set '+temp,
+     'local.get '+temp,'f64x2.extract_lane 0','call $check','drop',
+     'local.get '+temp,'f64x2.extract_lane 1','call $check','drop','local.get '+temp]};
+}
+
+function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
  let params=[],body=ast;
  if(Array.isArray(ast)&&ast[0]==='@function'){
    if(ast.length!==3||!Array.isArray(ast[1])||!ast[1].every(wasmName)||new Set(ast[1]).size!==ast[1].length||ast[1].length>64)wasmReject('numeric functions require distinct positional parameters (max 64)');
@@ -3652,7 +3685,7 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
  }
  let slots=params.length,nodes=0,steps=0,depthUsed=0;
  const optimizations=[];
- let arrayLength=null;
+ let arrayLength=null,vectorLocal=false;
  const dependencies=new Set(),env=new Map(params.map((n,i)=>[n,i]));
  const emit=(expr,scope,depth=0)=>{
    if(++nodes>maxNodes||depth>maxDepth)wasmReject('compiler size/depth limit');
@@ -3771,11 +3804,32 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
      'local.get '+idx,'f64.const '+stride,'f64.add','local.set '+idx,
      'local.get '+offset,'f64.const 8','f64.add','local.set '+offset,'br 0','end','end','f64.const '+arrayLength]};
    optimizations.push({kind:'map-range linear memory',iterations:arrayLength,arraysEliminated:1});
+   // Keep the scalar loop as the tail. A vector loop handles complete pairs.
+   // The vector scratch local follows all f64 locals, including callback lets.
+   const temp=slots;
+   const vector=simd&&arrayLength>=2?wasmVectorExpression(lambda[2],scope,idx,stride,temp):null;
+   if(vector){
+     vectorLocal=true;
+     const pairs=Math.floor(arrayLength/2),pairBytes=pairs*16;
+     const prefix=[0x02,0x40,0x03,0x40,...get(offset),...wasmF(pairBytes),0x66,0x0d,1,
+       ...get(offset),0xaa,...vector.bytes,...wasmSimd(11,3,0),
+       ...get(idx),...wasmF(stride),0xa0,...wasmF(stride),0xa0,...set(idx),
+       ...get(offset),...wasmF(16),0xa0,...set(offset),0x0c,0,0x0b,0x0b];
+     // Initialization is two f64.const/local.set pairs; splice before scalar loop.
+     const init=[...wasmF(start),...set(idx),...wasmF(0),...set(offset)];
+     result.bytes.splice(init.length,0,...prefix);
+     result.wat.splice(4,0,'block','loop','local.get '+offset,'f64.const '+pairBytes,'f64.ge','br_if 1',
+       'local.get '+offset,'i32.trunc_f64_s',...vector.wat,'v128.store align=8',
+       'local.get '+idx,'f64.const '+stride,'f64.add','f64.const '+stride,'f64.add','local.set '+idx,
+       'local.get '+offset,'f64.const 16','f64.add','local.set '+offset,'br 0','end','end');
+     optimizations.push({kind:'f64x2 SIMD',iterations:pairs,arraysEliminated:0,lanes:2,scalarTail:arrayLength%2});
+   }
  }else result=emit(body,env);
  const type=result.type==='bool'?0x7f:0x7c;
  const locals=slots-params.length;
  const typeSection=[2,0x60,1,0x7c,1,0x7c,0x60,...wasmU(params.length),...params.map(()=>0x7c),1,type];
- const helper=[0,...wasmCheck],fnBody=[...(locals?[1,...wasmU(locals),0x7c]:[0]),...result.bytes,0x0b];
+ const localDecl=[Number(locals>0)+Number(vectorLocal),...(locals?[...wasmU(locals),0x7c]:[]),...(vectorLocal?[1,0x7b]:[])];
+ const helper=[0,...wasmCheck],fnBody=[...localDecl,...result.bytes,0x0b];
  const pages=arrayLength===null?0:Math.max(1,Math.ceil(arrayLength*8/65536));
  const memory=arrayLength===null?[]:wasmSection(5,[1,1,...wasmU(pages),...wasmU(pages)]);
  const exports=arrayLength===null?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0];
@@ -3787,9 +3841,9 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
  '    local.get 0 f64.abs f64.const '+Number.MAX_SAFE_INTEGER+' f64.gt i32.and i32.or',
  '    if unreachable end local.get 0)',
  '  (func (export "run") '+params.map(()=>'(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
- ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),
+ ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),...(vectorLocal?['    (local v128)']:[]),
  ...result.wat.map(x=>'    '+x),'  )',')'].join('\n');
- return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength};
+ return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength,simd:vectorLocal};
 }
 function instantiateWasm(compiled){
  const module=new WebAssembly.Module(compiled.binary),instance=new WebAssembly.Instance(module,{});
@@ -3816,7 +3870,9 @@ function runWasmExpression(ast,vm,original,{strict=false}={}){
    if(compiled.dependencies.some(n=>vm.global.values.get(n)!==original.get(n)||!original.has(n)))wasmReject('operator binding changed');
    if(compiled.maxSteps>vm.maxSteps||compiled.maxDepth>vm.maxDepth)wasmReject('reference resource limit may be exceeded');
    if(typeof WebAssembly==='undefined')wasmReject('WebAssembly unavailable');
-   const executable=instantiateWasm(compiled),compileMs=performance.now()-start;
+   let executable;
+   try{executable=instantiateWasm(compiled);}catch(e){if(!compiled.simd||!(e instanceof WebAssembly.CompileError))throw e;compiled=compileWasm(ast,{simd:false});executable=instantiateWasm(compiled);}
+   const compileMs=performance.now()-start;
    const t=performance.now(),value=executable.run(),runMs=performance.now()-t;
    // Numeric subset has no observable bindings or logic variables.
    vm.steps=compiled.maxSteps;vm.global.scope=new Map();
