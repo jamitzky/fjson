@@ -61,13 +61,12 @@ let resultRatio = .28;
 let pendingFileMode = null;
 let pendingFileTab = null;
 let domEventTab=null;
-const domAdapter=createDomAdapter({target:()=>{const t=domEventTab??(active?.kind==='html'?active:recency.find(t=>t.kind==='html'&&tabs.includes(t)));return t??addTab('html');},paint:tab=>{if(tab.view?.previewRoot)paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{domEventTab=tab;try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}finally{domEventTab=null;}},onError:e=>setStatus(e.message,true)});
+const domAdapter=createDomAdapter({target:()=>{const t=domEventTab??(active?.kind==='html'?active:recency.find(t=>t.kind==='html'&&tabs.includes(t)));if(t)return t;if(tabs.filter(t=>t.kind==='html').length>=8)throw new Error('HTML tab limit');const before=active,created=addTab('html');if(before)activateTab(before);return created;},paint:tab=>{if(tab.view?.previewRoot)paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{domEventTab=tab;try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}finally{domEventTab=null;}},onError:e=>setStatus(e.message,true)});
 function installDomBindings(){
-  const original=interpreter.global.values.get('@doku');
-  for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,(...args)=>{try{return fn(...args);}catch(e){throw new Error(e.message);}});}
+  for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
-  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',arity,desc,pure,effects:pure?[]:['studio.dom']}));
-  interpreter.global.values.set('@doku',new original.constructor('@doku',null,(...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=original.fn(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;}));
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']}));
+  interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
   builtinBindings=new Map(interpreter.global.values);
 }
 installDomBindings();
@@ -284,7 +283,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries(niceDocs).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -305,7 +304,7 @@ function makeView(tab) {
   pane.addEventListener('pointerdown',()=>focusTab(tab));
   if (tab.kind === 'html') {
     const host=document.createElement('div');host.className='html-preview';pane.append(host);
-    const shadow=host.attachShadow({mode:'closed'});
+    const shadow=host.attachShadow({mode:'open'});
     const style=document.createElement('style');style.textContent=':host{display:block;color:#182230;background:#fff;overflow:auto;min-height:0;flex:1} .preview{padding:16px;overflow-wrap:anywhere;font:15px system-ui} svg{max-width:100%;height:auto} button,input,select{font:inherit} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px}';
     const root=document.createElement('div');root.className='preview';shadow.append(style,root);view.previewRoot=root;
     paintDomPreview(root,tab.domTree,event=>domAdapter.dispatch(tab,event));
@@ -392,6 +391,7 @@ function activateTab(tab) {
 }
 
 function addTab(kind, initial = false, language = 'json') {
+  if(kind==='html'&&tabs.filter(t=>t.kind==='html').length>=8){setStatus('HTML tab limit',true);return tabs.find(t=>t.kind==='html');}
   const type = tabType({kind,language});
   const number = (tabCounts.get(type) ?? 0) + 1;
   tabCounts.set(type,number);
@@ -667,7 +667,7 @@ action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 action('reset',()=>{
-  domAdapter.clear();interpreter=new Interpreter();installDomBindings();
+  domAdapter.clear();for(const t of tabs.filter(t=>t.kind==='html')){t.domTree={tag:'div',attrs:{},children:[]};paintDomPreview(t.view.previewRoot,t.domTree,event=>domAdapter.dispatch(t,event));}interpreter=new Interpreter();installDomBindings();
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

@@ -366,3 +366,7 @@ Dieses Repository steht unter der [GNU General Public License Version 3](LICENSE
 
 
 Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekten mit `@`-Schlüsseln. Sie können in `let({x := 1, y := 2}, x+y)` als lokale Bindungen verwendet werden. Normales JSON bleibt Daten; let und letrec erwarten ein Deklarationsobjekt.
+
+## Studio HTML preview
+
+The optional Studio host adapter provides local JSON DOM bindings, event callbacks and SVG plots in HTML tabs; see [web/DOM.md](web/DOM.md). Core 0.3 remains unchanged.

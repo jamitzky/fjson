@@ -831,7 +831,11 @@ export class Interpreter {
   registerStudioNative(name, arity, fn) {
     if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@dom$/.test(name) || this.global.values.has(name))
       throw new EvaluationError('invalid or duplicate Studio binding');
-    this.global.values.set(name,new Native(name,arity,fn));
+    this.global.values.set(name,new Native(name,arity,(...args)=>{try{return fn(...args);}catch(e){if(e instanceof EvaluationError||e instanceof ResourceLimitError)throw e;throw new EvaluationError(e.message);}}));
+  }
+  extendStudioDoku(fn) {
+    const original=this.global.values.get('@doku');
+    this.global.values.set('@doku',new Native('@doku',null,(...args)=>fn(original.fn,...args)));
   }
   accepts(fn, count) {
     if (fn instanceof Native) return fn.arity === null ||
