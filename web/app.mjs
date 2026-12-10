@@ -114,6 +114,17 @@ const tensorBindings=[
  ['shape',1,'Tensor dimensions',h=>tensorArena.shape(h)],
  ['reshape',2,'Share storage with new shape',(h,s)=>tensorArena.reshape(h,s)],
  ['matmul',2,'Multiply tensors in shared WASM memory',(a,b)=>tensorArena.matmul(a,b)],
+ ['map',2,'Compile a pure numeric closure over tensor elements',(fn,h)=>{
+   if(!(fn instanceof Closure)||fn.names.length!==1||fn.defaults!==null)throw TypeError('map@wasm requires a unary positional numeric closure');
+   return tensorArena.mapCompiled(h,['@function',fn.names,fn.body],deps=>{
+     for(const name of deps)if(!wasmOriginal.has(name)||fn.environment.resolve(name)!==wasmOriginal.get(name))throw TypeError('tensor map operator binding changed: '+name);
+   });
+ }],
+ ['reduce',3,'Ordered checked tensor reduction',(fn,h,initial)=>{
+   const name=['@plus','@minus','@times','@divide','@min','@max'].find(n=>wasmOriginal.get(n)===fn);
+   if(!name)throw TypeError('reduce@wasm requires an original numeric binary operator');
+   return tensorArena.reduceCompiled(h,name,initial);
+ }],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]

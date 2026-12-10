@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {compileMatrixMultiply} from './matrix.mjs';
+import {compileWasm,compileTensorReduction} from './compiler.mjs';
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),used=0;
@@ -35,8 +36,16 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());const h=allocate([m,n]);
    try{kernel(x.block.offset,y.block.offset,get(h).block.offset);return h;}catch(e){release(h);throw e;}
  }
+ function mapCompiled(h,lambda,guard=()=>{}){
+   const r=get(h);let binder='@__tensor_input';while(JSON.stringify(lambda).includes(binder))binder+='_';
+   const c=compileWasm(['@function',[binder],['@map',lambda,binder]],{inputLength:r.n,sharedInput:true,simd:false});
+   guard(c.dependencies);charge(c.maxSteps);
+   const kernel=new WebAssembly.Instance(new WebAssembly.Module(c.binary),{env:{memory:ensure()}}).exports.run;
+   const out=allocate(r.shape);try{kernel(r.block.offset,get(out).block.offset);return out;}catch(e){release(out);throw e;}
+ }
+ function reduceCompiled(h,operator,initial){const r=get(h);checked(initial);charge(2*r.n);return compileTensorReduction(r.n,operator).instantiate(ensure())(r.block.offset,initial);}
  function transform(h,fn){const r=get(h);charge(r.n);const out=allocate(r.shape);try{for(let i=0;i<r.n;i++){const value=checked(fn(view(r).getFloat64(i*8,true)));view(get(out)).setFloat64(i*8,value,true);}return out;}catch(e){release(out);throw e;}}
  function transpose(h){const r=get(h);if(r.shape.length!==2)throw TypeError('transpose requires rank two');const [m,n]=r.shape;charge(r.n);const out=allocate([n,m]),src=view(r),dst=view(get(out));for(let i=0;i<m;i++)for(let j=0;j<n;j++)dst.setFloat64((j*m+i)*8,src.getFloat64((i*n+j)*8,true),true);return out;}
  function reset(){handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,transform,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
