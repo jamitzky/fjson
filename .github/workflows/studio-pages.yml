@@ -42,6 +42,8 @@ jobs:
           cp web/site.html dist/index.html
           cp web/fjson-studio.html dist/web/fjson-studio.html
           cp web/fjson-studio.html dist/web/index.html
+          node handbook/build.mjs dist/handbook
+          node handbook/test-build.mjs dist/handbook
           cp LICENSE dist/LICENSE.txt
           git archive --format=zip --prefix=fjson/ --output=dist/source.zip HEAD
           touch dist/.nojekyll

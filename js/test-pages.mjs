@@ -242,7 +242,13 @@ async function checkIde(elements) {
   create('new-docs');assert.equal(type(),'Doku');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
   get('docs-open').click();assert.match(helpBody().innerHTML,/@map/);
   helpSearch().value='Unifikation';helpSearch().listeners.get('input')();assert.match(helpBody().innerHTML,/@unify/);
-  get('handbook-open').click();assert.match(helpBody().innerHTML,/Was ist fjnice/);
+  get('handbook-open').click();assert.match(helpBody().innerHTML,/https:\/\/jamitzky\.github\.io\/fjson\/handbook\//);
+  assert.equal(helpBody().children.at(-1).textContent,'Handbook hier lesen');
+  helpBody().children.at(-1).click();
+  const handbookFrame=helpBody().children.at(-1);
+  assert.equal(handbookFrame.tag,'iframe');
+  assert.equal(handbookFrame.src,'https://jamitzky.github.io/fjson/handbook/');
+  assert.equal(handbookFrame.attributes.get('sandbox'),'allow-popups allow-popups-to-escape-sandbox');
   choose('code','nice_Grundlagen_1');run();assert.equal(result(),'3');
   create('new-nice-shell');edit('doku("map")');run();assert.equal(JSON.parse(result()).name,'@map');
   edit('doku("render@dom")');run();assert.equal(JSON.parse(result()).name,'@render@dom');

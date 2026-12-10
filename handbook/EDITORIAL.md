@@ -28,7 +28,7 @@ Beispiele erhalten stabile IDs; zukünftige Build-Werkzeuge sollen sie in Studio
 
 ## Publikationsplan
 
-Eine Markdown-Quelldatei pro Kapitel; stabile Kapitelnummern und Pfade im contents.json. Die Teil-README-Dateien dienen als Navigationsseiten. Deutsch zuerst, Englisch nach redaktioneller Stabilisierung. Geplante Ausgaben: GitHub Pages HTML, eingebettetes Offline-Studio-Handbook, PDF, EPUB und maschinenlesbare LLM-Edition. Build, Übersetzung, Studio-Anbindung und CI-Prüfung sind eigene Folgeschritte, noch nicht implementiert.
+Eine Markdown-Quelldatei pro Kapitel; stabile Kapitelnummern und Pfade im contents.json. Die Teil-README-Dateien dienen als Navigationsseiten. Deutsch zuerst, Englisch nach redaktioneller Stabilisierung. Geplante Ausgaben: GitHub Pages HTML, online lesbares Handbook im Studio-Doku-Tab (keine Kapitel im Offline-Download), PDF, EPUB und maschinenlesbare LLM-Edition. Der HTML-Build und die Online-Studio-Anbindung werden separat gepflegt. Übersetzung, PDF, EPUB und automatische Ausführung der Beispiele bleiben Folgeschritte.
 
 ## Definition of done für ein Kapitel
 
