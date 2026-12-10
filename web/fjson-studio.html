@@ -3906,8 +3906,11 @@ function makeView(tab) {
   header.append(title,hint); pane.append(header);
   const view = {pane,title,hint};
   tab.view = view;
-  pane.addEventListener('focusin',()=>focusTab(tab));
-  pane.addEventListener('pointerdown',()=>focusTab(tab));
+  // Preview interactions must not steal the active executable editor.
+  if(tab.kind!=='html'){
+    pane.addEventListener('focusin',()=>focusTab(tab));
+    pane.addEventListener('pointerdown',()=>focusTab(tab));
+  }
   if (tab.kind === 'html') {
     const host=document.createElement('div');host.className='html-preview';pane.append(host);
     const shadow=host.attachShadow({mode:'open'});
