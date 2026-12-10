@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import {compileMatrixMultiply} from './matrix.mjs';
+export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>64*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+ let memory=null,blocks=[],handles=new Map(),used=0;
+ const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
+ const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
+ const shapeSize=s=>{if(!Array.isArray(s)||!s.length||s.length>8||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw TypeError('positive tensor dimensions required');let n=1;for(const d of s){n*=d;if(n>maxBytes/8)throw RangeError('tensor size limit');}return n;};
+ const get=h=>{const r=handles.get(h);if(!r)throw TypeError('invalid or released tensor handle');return r;};
+ function allocate(shape){
+   const n=shapeSize(shape),bytes=n*8;if(handles.size>=maxHandles)throw RangeError('tensor handle limit');
+   let offset=0;for(const b of blocks){if(b.offset-offset>=bytes)break;offset=b.offset+b.bytes;}
+   if(offset+bytes>maxBytes)throw RangeError('tensor memory limit');
+   const mem=ensure(),pages=Math.ceil((offset+bytes)/65536);if(pages>mem.buffer.byteLength/65536)mem.grow(pages-mem.buffer.byteLength/65536);
+   const block={offset,bytes,refs:1};blocks.push(block);blocks.sort((a,b)=>a.offset-b.offset);used+=bytes;
+   const h=Object.freeze(Object.create(null));handles.set(h,{block,shape:shape.slice(),n});return h;
+ }
+ function release(h){const r=get(h);handles.delete(h);if(--r.block.refs===0){blocks=blocks.filter(b=>b!==r.block);used-=r.block.bytes;}return null;}
+ const view=r=>new DataView(ensure().buffer,r.block.offset,r.block.bytes);
+ function create(data){
+   const dims=[];let count=0;
+   function inspect(x,depth){
+     if(depth>8)throw RangeError('tensor rank limit');
+     if(Array.isArray(x)){if(!x.length||depth>=8)throw TypeError('nonempty rectangular tensor required');if(dims[depth]===undefined)dims[depth]=x.length;if(dims[depth]!==x.length)throw TypeError('ragged tensor');for(const v of x)inspect(v,depth+1);}
+     else{if(dims.length!==depth)throw TypeError('ragged tensor');checked(x);if(++count>maxBytes/8)throw RangeError('tensor size limit');}
+   }
+   inspect(data,0);if(shapeSize(dims)!==count)throw TypeError('ragged tensor');charge(count);
+   const h=allocate(dims),v=view(get(h));let i=0;
+   function write(x){if(Array.isArray(x))for(const y of x)write(y);else v.setFloat64(8*i++,x,true);}
+   write(data);return h;
+ }
+ function json(h){const r=get(h);charge(r.n);const v=view(r);let i=0;const nest=d=>Array.from({length:r.shape[d]},()=>d===r.shape.length-1?v.getFloat64(8*i++,true):nest(d+1));return nest(0);}
+ function reshape(h,shape){const r=get(h);if(shapeSize(shape)!==r.n)throw TypeError('reshape size mismatch');if(handles.size>=maxHandles)throw RangeError('tensor handle limit');const out=Object.freeze(Object.create(null));r.block.refs++;handles.set(out,{block:r.block,shape:shape.slice(),n:r.n});return out;}
+ function matmul(a,b){const x=get(a),y=get(b);if(x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('incompatible matrices');const [m,k]=x.shape,n=y.shape[1];charge(2*m*k*n+m*n);
+   const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());const h=allocate([m,n]);
+   try{kernel(x.block.offset,y.block.offset,get(h).block.offset);return h;}catch(e){release(h);throw e;}
+ }
+ function transform(h,fn){const r=get(h);charge(r.n);const out=allocate(r.shape);try{for(let i=0;i<r.n;i++){const value=checked(fn(view(r).getFloat64(i*8,true)));view(get(out)).setFloat64(i*8,value,true);}return out;}catch(e){release(out);throw e;}}
+ function transpose(h){const r=get(h);if(r.shape.length!==2)throw TypeError('transpose requires rank two');const [m,n]=r.shape;charge(r.n);const out=allocate([n,m]),src=view(r),dst=view(get(out));for(let i=0;i<m;i++)for(let j=0;j<n;j++)dst.setFloat64((j*m+i)*8,src.getFloat64((i*n+j)*8,true),true);return out;}
+ function reset(){handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,transform,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+}

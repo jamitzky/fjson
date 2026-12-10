@@ -829,7 +829,7 @@ export class Interpreter {
     if (expr.length !== expected) throw new ArityError(`${expr[0]} expects ${expected - 1} operands`);
   }
   registerStudioNative(name, arity, fn) {
-    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@(?:dom|linalg)$/.test(name) || this.global.values.has(name))
+    if (typeof name !== 'string' || !/^@[A-Za-z_][A-Za-z0-9_]*@(?:dom|linalg|wasm)$/.test(name) || this.global.values.has(name))
       throw new EvaluationError('invalid or duplicate Studio binding');
     this.global.values.set(name,new Native(name,arity,(...args)=>{try{return fn(...args);}catch(e){if(e instanceof EvaluationError||e instanceof ResourceLimitError)throw e;throw new EvaluationError(e.message);}}));
   }

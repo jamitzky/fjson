@@ -10,6 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
+import { createTensorArena } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -106,11 +107,23 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
+const tensorArena=createTensorArena({charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+const tensorBindings=[
+ ['tensor',1,'Create persistent f64 tensor',x=>tensorArena.create(x)],
+ ['json',1,'Copy tensor to JSON',h=>tensorArena.json(h)],
+ ['shape',1,'Tensor dimensions',h=>tensorArena.shape(h)],
+ ['reshape',2,'Share storage with new shape',(h,s)=>tensorArena.reshape(h,s)],
+ ['matmul',2,'Multiply tensors in shared WASM memory',(a,b)=>tensorArena.matmul(a,b)],
+ ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
+ ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
+ ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
+];
 function installDomBindings(){
+  for(const [name,arity,,fn] of tensorBindings)interpreter.registerStudioNative('@'+name+'@wasm',arity,fn);
   interpreter.registerStudioNative('@matmul@linalg',2,studioMatrixMultiply);
   for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
-  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc]);
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc],tensorBindings.map(([name,arity,desc])=>({name:'@'+name+'@wasm',module:'wasm',kind:'function',arity,desc,pure:false,effects:['studio.tensor']})));
   interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
   builtinBindings=new Map(interpreter.global.values);
 }
@@ -320,7 +333,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries({...niceDocs,'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(tensorBindings.map(([name,arity,desc])=>['@'+name+'@wasm',{args:String(arity)+' args',desc,returns:'Tensor / JSON',beispiel:name+'@wasm(...)'}])),'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -472,6 +485,7 @@ function displayValue(value, seen = new WeakSet()) {
 }
 
 function format(value) {
+  if(tensorArena.isHandle(value))return '<Tensor f64 '+tensorArena.shape(value).join('×')+'>';
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }
 
@@ -708,7 +722,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
