@@ -2,21 +2,23 @@
 
 [← Inhaltsverzeichnis](../README.md)
 
+Die Kapitel sind zunächst Projektkonzepte, keine vollständigen getesteten Rezepte.
+
 ## Kapitel
 
-132. Ein programmierbarer Taschenrechner
-133. Ein statistischer Datenanalysator
-134. Eine komplexe Zahlenbibliothek
-135. Ein symbolisches Gleichungssystem *(Ausblick / zu prüfen)*
-136. Eine Genealogie-Datenbank
-137. Ein interaktiver JSON-Explorer
-138. Ein regelbasiertes Expertensystem
-139. Ein wissenschaftliches Dashboard
-140. Der Lorenz-Attraktor
-141. Die logistische Abbildung und ihr Bifurkationsdiagramm
-142. Mandelbrot und Julia-Mengen
-143. Eine numerische Simulation mit WASM
-144. Ein kleiner KI-Agent mit kontrollierten Werkzeugen *(Ausblick / zu prüfen)*
+132. [Ein programmierbarer Taschenrechner](132.md) *(Entwurf)*
+133. [Ein statistischer Datenanalysator](133.md) *(Entwurf)*
+134. [Eine komplexe Zahlenbibliothek](134.md) *(Entwurf)*
+135. [Ein symbolisches Gleichungssystem](135.md) *(Entwurf; Ausblick)*
+136. [Eine Genealogie-Datenbank](136.md) *(Entwurf)*
+137. [Ein interaktiver JSON-Explorer](137.md) *(Entwurf)*
+138. [Ein regelbasiertes Expertensystem](138.md) *(Entwurf)*
+139. [Ein wissenschaftliches Dashboard](139.md) *(Entwurf)*
+140. [Der Lorenz-Attraktor](140.md) *(Entwurf)*
+141. [Die logistische Abbildung und ihr Bifurkationsdiagramm](141.md) *(Entwurf)*
+142. [Mandelbrot und Julia-Mengen](142.md) *(Entwurf)*
+143. [Eine numerische Simulation mit WASM](143.md) *(Entwurf)*
+144. [Ein kleiner KI-Agent mit kontrollierten Werkzeugen](144.md) *(Entwurf; Ausblick)*
 
 ## Quellen
 

@@ -2,22 +2,22 @@
 
 [← Inhaltsverzeichnis](../README.md)
 
-Dieser Teil ist eine Forschungsvision, keine Liste implementierter Funktionen.
+Dieser Teil beschreibt Forschungsrichtungen, keine fertige KI-Plattform.
 
 ## Kapitel
 
-120. Warum LLMs eine ausführbare Sprache benötigen *(Ausblick / zu prüfen)*
-121. JSON als Schnittstelle zwischen Denken und Handeln *(Ausblick / zu prüfen)*
-122. Strukturierte Programmgenerierung durch LLMs *(Ausblick / zu prüfen)*
-123. Selbstbeschreibende Funktionen als Tool-Schnittstelle *(Ausblick / zu prüfen)*
-124. Symbolisches Schließen und neuronale Modelle *(Ausblick / zu prüfen)*
-125. Neuro-symbolische Programmierung *(Ausblick / zu prüfen)*
-126. Programme als Wissensrepräsentation *(Ausblick / zu prüfen)*
-127. Agentische Workflows *(Ausblick / zu prüfen)*
-128. Kontrollierte LLM-zu-LLM-Aufrufe *(Ausblick / zu prüfen)*
-129. Verifizierbare KI-generierte Programme *(Ausblick / zu prüfen)*
-130. Kleine Sprachmodelle und ausführbares Wissen *(Ausblick / zu prüfen)*
-131. FJ@ als universelle Zwischensprache für KI-Systeme *(Ausblick / zu prüfen)*
+120. [Warum LLMs eine ausführbare Sprache benötigen](120.md) *(Entwurf; Ausblick)*
+121. [JSON als Schnittstelle zwischen Denken und Handeln](121.md) *(Entwurf; Ausblick)*
+122. [Strukturierte Programmgenerierung durch LLMs](122.md) *(Entwurf; Ausblick)*
+123. [Selbstbeschreibende Funktionen als Tool-Schnittstelle](123.md) *(Entwurf; Ausblick)*
+124. [Symbolisches Schließen und neuronale Modelle](124.md) *(Entwurf; Ausblick)*
+125. [Neuro-symbolische Programmierung](125.md) *(Entwurf; Ausblick)*
+126. [Programme als Wissensrepräsentation](126.md) *(Entwurf; Ausblick)*
+127. [Agentische Workflows](127.md) *(Entwurf; Ausblick)*
+128. [Kontrollierte LLM-zu-LLM-Aufrufe](128.md) *(Entwurf; Ausblick)*
+129. [Verifizierbare KI-generierte Programme](129.md) *(Entwurf; Ausblick)*
+130. [Kleine Sprachmodelle und ausführbares Wissen](130.md) *(Entwurf; Ausblick)*
+131. [FJ@ als universelle Zwischensprache für KI-Systeme](131.md) *(Entwurf; Ausblick)*
 
 ## Quellen
 

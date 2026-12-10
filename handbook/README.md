@@ -116,106 +116,106 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ### [Teil 9 – Module und Bibliotheken](09-modules/README.md)
 
-79. Sprachkern und Bibliothek
-80. Namensräume
-81. Importieren von Modulen
-82. JSONL als Modulformat
-83. Eigene Bibliotheken entwickeln
-84. Die Function Registry
-85. Signaturen, Typinformationen und Dokumentation
-86. Introspektion und Selbstbeschreibung
-87. Wiederverwendbare Softwarekomponenten
+79. [Sprachkern und Bibliothek](09-modules/079.md)
+80. [Namensräume](09-modules/080.md)
+81. [Importieren von Modulen](09-modules/081.md)
+82. [JSONL als Modulformat](09-modules/082.md)
+83. [Eigene Bibliotheken entwickeln](09-modules/083.md)
+84. [Die Function Registry](09-modules/084.md)
+85. [Signaturen, Typinformationen und Dokumentation](09-modules/085.md)
+86. [Introspektion und Selbstbeschreibung](09-modules/086.md)
+87. [Wiederverwendbare Softwarekomponenten](09-modules/087.md)
 
 ### [Teil 10 – Web und interaktive Anwendungen](10-web/README.md)
 
-88. HTML als JSON-Baum
-89. Das DOM-Modul
-90. Dokumente dynamisch erzeugen
-91. DOM-Abfragen und Manipulation
-92. Event Handling und Callbacks
-93. SVG und wissenschaftliche Diagramme
-94. Interaktive Benutzeroberflächen
-95. Dashboards mit FJ@
-96. Externe JavaScript-Bibliotheken als Erweiterung *(Ausblick / zu prüfen)*
-97. Ausblick: D3.js, Plotly und SQLite *(Ausblick / zu prüfen)*
+88. [HTML als JSON-Baum](10-web/088.md)
+89. [Das DOM-Modul](10-web/089.md)
+90. [Dokumente dynamisch erzeugen](10-web/090.md)
+91. [DOM-Abfragen und Manipulation](10-web/091.md)
+92. [Event Handling und Callbacks](10-web/092.md)
+93. [SVG und wissenschaftliche Diagramme](10-web/093.md)
+94. [Interaktive Benutzeroberflächen](10-web/094.md)
+95. [Dashboards mit FJ@](10-web/095.md)
+96. [Externe JavaScript-Bibliotheken als Erweiterung](10-web/096.md) *(Ausblick / zu prüfen)*
+97. [Ausblick: D3.js, Plotly und SQLite](10-web/097.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 11 – Scientific Computing und Performance](11-scientific-computing/README.md)
 
-98. Numerische Programmierung
-99. Numerische Genauigkeit und Zahlentypen
-100. Der WebAssembly-Compiler
-101. Vom JSON-AST zum WASM-Binary
-102. Hybride Ausführung
-103. Loop Fusion
-104. Lineare Speicherbereiche
-105. SIMD-Vektorisierung
-106. Arrays als Eingabe und Ausgabe
-107. Matrixmultiplikation
-108. Benchmarks und Performanceanalyse
-109. Ausblick: native Backends, GPU und HPC *(Ausblick / zu prüfen)*
+98. [Numerische Programmierung](11-scientific-computing/098.md)
+99. [Numerische Genauigkeit und Zahlentypen](11-scientific-computing/099.md)
+100. [Der WebAssembly-Compiler](11-scientific-computing/100.md)
+101. [Vom JSON-AST zum WASM-Binary](11-scientific-computing/101.md)
+102. [Hybride Ausführung](11-scientific-computing/102.md)
+103. [Loop Fusion](11-scientific-computing/103.md)
+104. [Lineare Speicherbereiche](11-scientific-computing/104.md)
+105. [SIMD-Vektorisierung](11-scientific-computing/105.md)
+106. [Arrays als Eingabe und Ausgabe](11-scientific-computing/106.md)
+107. [Matrixmultiplikation](11-scientific-computing/107.md)
+108. [Benchmarks und Performanceanalyse](11-scientific-computing/108.md)
+109. [Ausblick: native Backends, GPU und HPC](11-scientific-computing/109.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 12 – Security by Design](12-security/README.md)
 
-110. Warum Sicherheit Teil des Sprachdesigns ist
-111. Reine Funktionen und externe Effekte
-112. Capabilities und Grants
-113. Datei-, Prozess- und Netzwerkzugriffe
-114. Host-Adapter
-115. Ressourcenlimits
-116. Sichere Browser-Integration
-117. Vertrauensgrenzen und Sandbox-Konzepte
-118. Analyse von KI-generierten Programmen *(Ausblick / zu prüfen)*
-119. Ausblick: formale Verifikation mit Lean *(Ausblick / zu prüfen)*
+110. [Warum Sicherheit Teil des Sprachdesigns ist](12-security/110.md)
+111. [Reine Funktionen und externe Effekte](12-security/111.md)
+112. [Capabilities und Grants](12-security/112.md)
+113. [Datei-, Prozess- und Netzwerkzugriffe](12-security/113.md)
+114. [Host-Adapter](12-security/114.md)
+115. [Ressourcenlimits](12-security/115.md)
+116. [Sichere Browser-Integration](12-security/116.md)
+117. [Vertrauensgrenzen und Sandbox-Konzepte](12-security/117.md)
+118. [Analyse von KI-generierten Programmen](12-security/118.md) *(Ausblick / zu prüfen)*
+119. [Ausblick: formale Verifikation mit Lean](12-security/119.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 13 – FJ@ und künstliche Intelligenz](13-artificial-intelligence/README.md)
 
-120. Warum LLMs eine ausführbare Sprache benötigen *(Ausblick / zu prüfen)*
-121. JSON als Schnittstelle zwischen Denken und Handeln *(Ausblick / zu prüfen)*
-122. Strukturierte Programmgenerierung durch LLMs *(Ausblick / zu prüfen)*
-123. Selbstbeschreibende Funktionen als Tool-Schnittstelle *(Ausblick / zu prüfen)*
-124. Symbolisches Schließen und neuronale Modelle *(Ausblick / zu prüfen)*
-125. Neuro-symbolische Programmierung *(Ausblick / zu prüfen)*
-126. Programme als Wissensrepräsentation *(Ausblick / zu prüfen)*
-127. Agentische Workflows *(Ausblick / zu prüfen)*
-128. Kontrollierte LLM-zu-LLM-Aufrufe *(Ausblick / zu prüfen)*
-129. Verifizierbare KI-generierte Programme *(Ausblick / zu prüfen)*
-130. Kleine Sprachmodelle und ausführbares Wissen *(Ausblick / zu prüfen)*
-131. FJ@ als universelle Zwischensprache für KI-Systeme *(Ausblick / zu prüfen)*
+120. [Warum LLMs eine ausführbare Sprache benötigen](13-artificial-intelligence/120.md) *(Ausblick / zu prüfen)*
+121. [JSON als Schnittstelle zwischen Denken und Handeln](13-artificial-intelligence/121.md) *(Ausblick / zu prüfen)*
+122. [Strukturierte Programmgenerierung durch LLMs](13-artificial-intelligence/122.md) *(Ausblick / zu prüfen)*
+123. [Selbstbeschreibende Funktionen als Tool-Schnittstelle](13-artificial-intelligence/123.md) *(Ausblick / zu prüfen)*
+124. [Symbolisches Schließen und neuronale Modelle](13-artificial-intelligence/124.md) *(Ausblick / zu prüfen)*
+125. [Neuro-symbolische Programmierung](13-artificial-intelligence/125.md) *(Ausblick / zu prüfen)*
+126. [Programme als Wissensrepräsentation](13-artificial-intelligence/126.md) *(Ausblick / zu prüfen)*
+127. [Agentische Workflows](13-artificial-intelligence/127.md) *(Ausblick / zu prüfen)*
+128. [Kontrollierte LLM-zu-LLM-Aufrufe](13-artificial-intelligence/128.md) *(Ausblick / zu prüfen)*
+129. [Verifizierbare KI-generierte Programme](13-artificial-intelligence/129.md) *(Ausblick / zu prüfen)*
+130. [Kleine Sprachmodelle und ausführbares Wissen](13-artificial-intelligence/130.md) *(Ausblick / zu prüfen)*
+131. [FJ@ als universelle Zwischensprache für KI-Systeme](13-artificial-intelligence/131.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 14 – The FJ@ Cookbook](14-cookbook/README.md)
 
-132. Ein programmierbarer Taschenrechner
-133. Ein statistischer Datenanalysator
-134. Eine komplexe Zahlenbibliothek
-135. Ein symbolisches Gleichungssystem *(Ausblick / zu prüfen)*
-136. Eine Genealogie-Datenbank
-137. Ein interaktiver JSON-Explorer
-138. Ein regelbasiertes Expertensystem
-139. Ein wissenschaftliches Dashboard
-140. Der Lorenz-Attraktor
-141. Die logistische Abbildung und ihr Bifurkationsdiagramm
-142. Mandelbrot und Julia-Mengen
-143. Eine numerische Simulation mit WASM
-144. Ein kleiner KI-Agent mit kontrollierten Werkzeugen *(Ausblick / zu prüfen)*
+132. [Ein programmierbarer Taschenrechner](14-cookbook/132.md)
+133. [Ein statistischer Datenanalysator](14-cookbook/133.md)
+134. [Eine komplexe Zahlenbibliothek](14-cookbook/134.md)
+135. [Ein symbolisches Gleichungssystem](14-cookbook/135.md) *(Ausblick / zu prüfen)*
+136. [Eine Genealogie-Datenbank](14-cookbook/136.md)
+137. [Ein interaktiver JSON-Explorer](14-cookbook/137.md)
+138. [Ein regelbasiertes Expertensystem](14-cookbook/138.md)
+139. [Ein wissenschaftliches Dashboard](14-cookbook/139.md)
+140. [Der Lorenz-Attraktor](14-cookbook/140.md)
+141. [Die logistische Abbildung und ihr Bifurkationsdiagramm](14-cookbook/141.md)
+142. [Mandelbrot und Julia-Mengen](14-cookbook/142.md)
+143. [Eine numerische Simulation mit WASM](14-cookbook/143.md)
+144. [Ein kleiner KI-Agent mit kontrollierten Werkzeugen](14-cookbook/144.md) *(Ausblick / zu prüfen)*
 
 ### [Teil 15 – Inside FJ@](15-internals/README.md)
 
-145. Die Architektur des Interpreters
-146. Die formale Grammatik
-147. Die Auswertungssemantik
-148. Der Python-Interpreter
-149. Die JavaScript-Referenzimplementierung
-150. Die TypeScript-Schnittstelle
-151. Der FJ@nice-Compiler
-152. Pretty Printing und Roundtrip-Übersetzung
-153. Der Modul-Loader
-154. Die Implementierung der Unifikation
-155. Der WebAssembly-Compiler im Detail
-156. Architektur von FJ@Studio
-157. Die Standalone-HTML-Distribution
-158. Konformitätstests
-159. Eigene Backends entwickeln *(Ausblick / zu prüfen)*
-160. Die Weiterentwicklung der Sprache
+145. [Die Architektur des Interpreters](15-internals/145.md)
+146. [Die formale Grammatik](15-internals/146.md)
+147. [Die Auswertungssemantik](15-internals/147.md)
+148. [Der Python-Interpreter](15-internals/148.md)
+149. [Die JavaScript-Referenzimplementierung](15-internals/149.md)
+150. [Die TypeScript-Schnittstelle](15-internals/150.md)
+151. [Der FJ@nice-Compiler](15-internals/151.md)
+152. [Pretty Printing und Roundtrip-Übersetzung](15-internals/152.md)
+153. [Der Modul-Loader](15-internals/153.md)
+154. [Die Implementierung der Unifikation](15-internals/154.md)
+155. [Der WebAssembly-Compiler im Detail](15-internals/155.md)
+156. [Architektur von FJ@Studio](15-internals/156.md)
+157. [Die Standalone-HTML-Distribution](15-internals/157.md)
+158. [Konformitätstests](15-internals/158.md)
+159. [Eigene Backends entwickeln](15-internals/159.md) *(Ausblick / zu prüfen)*
+160. [Die Weiterentwicklung der Sprache](15-internals/160.md)
 
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
@@ -238,4 +238,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Kapitel 1–78 liegen als erste Entwürfe vor; die weiteren Kapitel werden aus den Quellen neu erarbeitet. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.
+Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Alle 160 Kapitel liegen als kompakte Erstentwürfe vor. Ausführliche Erarbeitung, Beispiele, Übungen, Referenzanhänge und Prüfung stehen noch aus. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.

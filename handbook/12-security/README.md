@@ -4,16 +4,16 @@
 
 ## Kapitel
 
-110. Warum Sicherheit Teil des Sprachdesigns ist
-111. Reine Funktionen und externe Effekte
-112. Capabilities und Grants
-113. Datei-, Prozess- und Netzwerkzugriffe
-114. Host-Adapter
-115. Ressourcenlimits
-116. Sichere Browser-Integration
-117. Vertrauensgrenzen und Sandbox-Konzepte
-118. Analyse von KI-generierten Programmen *(Ausblick / zu prüfen)*
-119. Ausblick: formale Verifikation mit Lean *(Ausblick / zu prüfen)*
+110. [Warum Sicherheit Teil des Sprachdesigns ist](110.md) *(Entwurf)*
+111. [Reine Funktionen und externe Effekte](111.md) *(Entwurf)*
+112. [Capabilities und Grants](112.md) *(Entwurf)*
+113. [Datei-, Prozess- und Netzwerkzugriffe](113.md) *(Entwurf)*
+114. [Host-Adapter](114.md) *(Entwurf)*
+115. [Ressourcenlimits](115.md) *(Entwurf)*
+116. [Sichere Browser-Integration](116.md) *(Entwurf)*
+117. [Vertrauensgrenzen und Sandbox-Konzepte](117.md) *(Entwurf)*
+118. [Analyse von KI-generierten Programmen](118.md) *(Entwurf; Ausblick)*
+119. [Ausblick: formale Verifikation mit Lean](119.md) *(Entwurf; Ausblick)*
 
 ## Quellen
 

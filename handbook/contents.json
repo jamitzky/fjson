@@ -667,56 +667,65 @@
         {
           "number": 79,
           "title": "Sprachkern und Bibliothek",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/079.md"
         },
         {
           "number": 80,
           "title": "Namensräume",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/080.md"
         },
         {
           "number": 81,
           "title": "Importieren von Modulen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/081.md"
         },
         {
           "number": 82,
           "title": "JSONL als Modulformat",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/082.md"
         },
         {
           "number": 83,
           "title": "Eigene Bibliotheken entwickeln",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/083.md"
         },
         {
           "number": 84,
           "title": "Die Function Registry",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/084.md"
         },
         {
           "number": 85,
           "title": "Signaturen, Typinformationen und Dokumentation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/085.md"
         },
         {
           "number": 86,
           "title": "Introspektion und Selbstbeschreibung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/086.md"
         },
         {
           "number": 87,
           "title": "Wiederverwendbare Softwarekomponenten",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/087.md"
         }
       ]
     },
@@ -734,62 +743,72 @@
         {
           "number": 88,
           "title": "HTML als JSON-Baum",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/088.md"
         },
         {
           "number": 89,
           "title": "Das DOM-Modul",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/089.md"
         },
         {
           "number": 90,
           "title": "Dokumente dynamisch erzeugen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/090.md"
         },
         {
           "number": 91,
           "title": "DOM-Abfragen und Manipulation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/091.md"
         },
         {
           "number": 92,
           "title": "Event Handling und Callbacks",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/092.md"
         },
         {
           "number": 93,
           "title": "SVG und wissenschaftliche Diagramme",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/093.md"
         },
         {
           "number": 94,
           "title": "Interaktive Benutzeroberflächen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/094.md"
         },
         {
           "number": 95,
           "title": "Dashboards mit FJ@",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/095.md"
         },
         {
           "number": 96,
           "title": "Externe JavaScript-Bibliotheken als Erweiterung",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "10-web/096.md"
         },
         {
           "number": 97,
           "title": "Ausblick: D3.js, Plotly und SQLite",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "10-web/097.md"
         }
       ]
     },
@@ -806,74 +825,86 @@
         {
           "number": 98,
           "title": "Numerische Programmierung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/098.md"
         },
         {
           "number": 99,
           "title": "Numerische Genauigkeit und Zahlentypen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/099.md"
         },
         {
           "number": 100,
           "title": "Der WebAssembly-Compiler",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/100.md"
         },
         {
           "number": 101,
           "title": "Vom JSON-AST zum WASM-Binary",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/101.md"
         },
         {
           "number": 102,
           "title": "Hybride Ausführung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/102.md"
         },
         {
           "number": 103,
           "title": "Loop Fusion",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/103.md"
         },
         {
           "number": 104,
           "title": "Lineare Speicherbereiche",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/104.md"
         },
         {
           "number": 105,
           "title": "SIMD-Vektorisierung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/105.md"
         },
         {
           "number": 106,
           "title": "Arrays als Eingabe und Ausgabe",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/106.md"
         },
         {
           "number": 107,
           "title": "Matrixmultiplikation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/107.md"
         },
         {
           "number": 108,
           "title": "Benchmarks und Performanceanalyse",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/108.md"
         },
         {
           "number": 109,
           "title": "Ausblick: native Backends, GPU und HPC",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "11-scientific-computing/109.md"
         }
       ]
     },
@@ -892,62 +923,72 @@
         {
           "number": 110,
           "title": "Warum Sicherheit Teil des Sprachdesigns ist",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/110.md"
         },
         {
           "number": 111,
           "title": "Reine Funktionen und externe Effekte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/111.md"
         },
         {
           "number": 112,
           "title": "Capabilities und Grants",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/112.md"
         },
         {
           "number": 113,
           "title": "Datei-, Prozess- und Netzwerkzugriffe",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/113.md"
         },
         {
           "number": 114,
           "title": "Host-Adapter",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/114.md"
         },
         {
           "number": 115,
           "title": "Ressourcenlimits",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/115.md"
         },
         {
           "number": 116,
           "title": "Sichere Browser-Integration",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/116.md"
         },
         {
           "number": 117,
           "title": "Vertrauensgrenzen und Sandbox-Konzepte",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/117.md"
         },
         {
           "number": 118,
           "title": "Analyse von KI-generierten Programmen",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "12-security/118.md"
         },
         {
           "number": 119,
           "title": "Ausblick: formale Verifikation mit Lean",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "12-security/119.md"
         }
       ]
     },
@@ -964,74 +1005,86 @@
         {
           "number": 120,
           "title": "Warum LLMs eine ausführbare Sprache benötigen",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/120.md"
         },
         {
           "number": 121,
           "title": "JSON als Schnittstelle zwischen Denken und Handeln",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/121.md"
         },
         {
           "number": 122,
           "title": "Strukturierte Programmgenerierung durch LLMs",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/122.md"
         },
         {
           "number": 123,
           "title": "Selbstbeschreibende Funktionen als Tool-Schnittstelle",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/123.md"
         },
         {
           "number": 124,
           "title": "Symbolisches Schließen und neuronale Modelle",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/124.md"
         },
         {
           "number": 125,
           "title": "Neuro-symbolische Programmierung",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/125.md"
         },
         {
           "number": 126,
           "title": "Programme als Wissensrepräsentation",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/126.md"
         },
         {
           "number": 127,
           "title": "Agentische Workflows",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/127.md"
         },
         {
           "number": 128,
           "title": "Kontrollierte LLM-zu-LLM-Aufrufe",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/128.md"
         },
         {
           "number": 129,
           "title": "Verifizierbare KI-generierte Programme",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/129.md"
         },
         {
           "number": 130,
           "title": "Kleine Sprachmodelle und ausführbares Wissen",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/130.md"
         },
         {
           "number": 131,
           "title": "FJ@ als universelle Zwischensprache für KI-Systeme",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/131.md"
         }
       ]
     },
@@ -1051,80 +1104,93 @@
         {
           "number": 132,
           "title": "Ein programmierbarer Taschenrechner",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/132.md"
         },
         {
           "number": 133,
           "title": "Ein statistischer Datenanalysator",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/133.md"
         },
         {
           "number": 134,
           "title": "Eine komplexe Zahlenbibliothek",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/134.md"
         },
         {
           "number": 135,
           "title": "Ein symbolisches Gleichungssystem",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "14-cookbook/135.md"
         },
         {
           "number": 136,
           "title": "Eine Genealogie-Datenbank",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/136.md"
         },
         {
           "number": 137,
           "title": "Ein interaktiver JSON-Explorer",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/137.md"
         },
         {
           "number": 138,
           "title": "Ein regelbasiertes Expertensystem",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/138.md"
         },
         {
           "number": 139,
           "title": "Ein wissenschaftliches Dashboard",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/139.md"
         },
         {
           "number": 140,
           "title": "Der Lorenz-Attraktor",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/140.md"
         },
         {
           "number": 141,
           "title": "Die logistische Abbildung und ihr Bifurkationsdiagramm",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/141.md"
         },
         {
           "number": 142,
           "title": "Mandelbrot und Julia-Mengen",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/142.md"
         },
         {
           "number": 143,
           "title": "Eine numerische Simulation mit WASM",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/143.md"
         },
         {
           "number": 144,
           "title": "Ein kleiner KI-Agent mit kontrollierten Werkzeugen",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "14-cookbook/144.md"
         }
       ]
     },
@@ -1147,98 +1213,114 @@
         {
           "number": 145,
           "title": "Die Architektur des Interpreters",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/145.md"
         },
         {
           "number": 146,
           "title": "Die formale Grammatik",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/146.md"
         },
         {
           "number": 147,
           "title": "Die Auswertungssemantik",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/147.md"
         },
         {
           "number": 148,
           "title": "Der Python-Interpreter",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/148.md"
         },
         {
           "number": 149,
           "title": "Die JavaScript-Referenzimplementierung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/149.md"
         },
         {
           "number": 150,
           "title": "Die TypeScript-Schnittstelle",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/150.md"
         },
         {
           "number": 151,
           "title": "Der FJ@nice-Compiler",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/151.md"
         },
         {
           "number": 152,
           "title": "Pretty Printing und Roundtrip-Übersetzung",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/152.md"
         },
         {
           "number": 153,
           "title": "Der Modul-Loader",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/153.md"
         },
         {
           "number": 154,
           "title": "Die Implementierung der Unifikation",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/154.md"
         },
         {
           "number": 155,
           "title": "Der WebAssembly-Compiler im Detail",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/155.md"
         },
         {
           "number": 156,
           "title": "Architektur von FJ@Studio",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/156.md"
         },
         {
           "number": 157,
           "title": "Die Standalone-HTML-Distribution",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/157.md"
         },
         {
           "number": 158,
           "title": "Konformitätstests",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/158.md"
         },
         {
           "number": 159,
           "title": "Eigene Backends entwickeln",
-          "status": "planned",
-          "scope": "research-or-proposed"
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "15-internals/159.md"
         },
         {
           "number": 160,
           "title": "Die Weiterentwicklung der Sprache",
-          "status": "planned",
-          "scope": "document-or-tutorial"
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/160.md"
         }
       ]
     }
