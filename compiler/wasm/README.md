@@ -34,3 +34,11 @@ Eligible map–range expressions are vectorized automatically using f64x2 instru
 ## Fixed-length array inputs (host API)
 
 Compile `xs -> map(x -> x*x+1,xs)` with `compileWasm(ast,{inputLength:3})` and invoke the compiled function with `[1,2,3]` or `Float64Array`. Input and output have disjoint fixed-size linear-memory regions. The host checks input length and finite values and copies results into independent arrays. This first input specialization is scalar, accepts only a single fixed-size array parameter, and is not yet automatically selected by Studio. No arbitrary array references or general tensor support.
+
+## Matrix multiplication (host API)
+
+`compileMatrixMultiply(m,k,n)` from `matrix.mjs` emits a fixed-shape checked f64 WASM kernel for A(m×k) times B(k×n). The instance accepts nested arrays and returns a fresh nested array. Dot products accumulate in index order, checking every multiply and add. It is not yet a registered FJSON function or Studio backend feature; no SIMD or BLAS tiling. Shapes are capped at 1024 per dimension and 10 million multiply-add iterations.
+
+## Benchmark
+
+`node compiler/wasm/benchmark.mjs 100000 15` compares the reference interpreter, scalar WASM and SIMD with warmup and median timings. It reports compile+instantiate, kernel-only and execution+array readback separately. The reference result is checked before timing. No speedup is assumed.

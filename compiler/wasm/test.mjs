@@ -102,3 +102,19 @@ assert.throws(()=>inputFn.run([1]),/fixed-length/);assert.throws(()=>inputFn.run
 assert.throws(()=>inputFn.run([1,1e100]),WebAssembly.RuntimeError);
 assert.throws(()=>compileWasm(translateNice('xs -> xs'),{inputLength:2}),WasmUnsupported);
 console.log('WASM fixed-length numeric input array tests passed');
+
+import {compileMatrixMultiply} from './matrix.mjs';
+for(const [m,k,n] of [[1,1,1],[2,3,4],[5,7,3],[16,16,16]]){
+ const a=Array.from({length:m},(_,i)=>Array.from({length:k},(_,j)=>(i-j)/3));
+ const b=Array.from({length:k},(_,i)=>Array.from({length:n},(_,j)=>(i+j)/7));
+ const c=compileMatrixMultiply(m,k,n);assert.ok(WebAssembly.validate(c.binary));
+ const fn=c.instantiate(),expected=a.map(row=>b[0].map((_,j)=>row.reduce((s,v,p)=>s+v*b[p][j],0)));
+ assert.deepEqual(fn.run(a,b),expected);
+}
+const mat=compileMatrixMultiply(2,2,2).instantiate();
+assert.deepEqual(mat.run([[1,2],[3,4]],[[5,6],[7,8]]),[[19,22],[43,50]]);
+assert.throws(()=>mat.run([[1,2]],[[5,6],[7,8]]),/row count/);
+assert.throws(()=>mat.run([[1,NaN],[3,4]],[[5,6],[7,8]]),/finite/);
+assert.throws(()=>mat.run([[1e100,2],[3,4]],[[5,6],[7,8]]),WebAssembly.RuntimeError);
+assert.throws(()=>compileMatrixMultiply(1024,1024,1024),/limit/);
+console.log('WASM fixed-shape matrix multiplication tests passed');

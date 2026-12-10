@@ -28,6 +28,7 @@ jobs:
       - name: Interpreter, modules, examples and IDE regression tests
         run: |
           node compiler/wasm/test.mjs
+          node compiler/wasm/benchmark.mjs 100000 9
           node js/test.mjs
           node js/test-modules.mjs
           node js/test-showcase.mjs
