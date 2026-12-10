@@ -27,6 +27,7 @@ jobs:
         run: node web/build-standalone.mjs
       - name: Interpreter, modules, examples and IDE regression tests
         run: |
+          node compiler/wasm/test.mjs
           node js/test.mjs
           node js/test-modules.mjs
           node js/test-showcase.mjs
