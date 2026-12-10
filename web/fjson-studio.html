@@ -3651,6 +3651,7 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
    params=ast[1];body=ast[2];
  }
  let slots=params.length,nodes=0,steps=0,depthUsed=0;
+ const optimizations=[];
  const dependencies=new Set(),env=new Map(params.map((n,i)=>[n,i]));
  const emit=(expr,scope,depth=0)=>{
    if(++nodes>maxNodes||depth>maxDepth)wasmReject('compiler size/depth limit');
@@ -3660,6 +3661,52 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
    if(typeof expr==='string'&&scope.has(expr)){const i=scope.get(expr);return {bytes:[0x20,...wasmU(i)],wat:['local.get '+i],type:'f64'};}
    if(!Array.isArray(expr)||!expr.length)wasmReject('unsupported value or free reference');
    const [head,...args]=expr;
+   if(head==='@reduce'){
+     // Core library order is reduce(fn, items, initial), not reduce(fn, initial, items).
+     const [reducer,mapped,initial]=args;
+     if(args.length!==3||!['@plus','@times','@min','@max','@minus','@divide'].includes(reducer)||
+       !wasmNumeric(initial)||!Array.isArray(mapped)||mapped.length!==3||mapped[0]!=='@map')wasmReject('unsupported reduce pattern');
+     const [,lambda,range]=mapped;
+     if(!Array.isArray(lambda)||lambda.length!==3||lambda[0]!=='@function'||!Array.isArray(lambda[1])||
+       lambda[1].length!==1||!wasmName(lambda[1][0])||!Array.isArray(range)||range[0]!=='@range'||
+       range.length<2||range.length>4||!range.slice(1).every(Number.isSafeInteger))wasmReject('fusion requires unary lambda and literal integer range');
+     for(const name of ['@reduce','@map','@range',reducer]){
+       if(scope.has(name))wasmReject('locally shadowed fusion operation: '+name);
+       dependencies.add(name);
+     }
+     const rs=range.slice(1),[start,stop,stride]=rs.length===1?[0,rs[0],1]:rs.length===2?[rs[0],rs[1],1]:rs;
+     if(!stride)wasmReject('zero range stride');
+     // Compute exact iteration count using BigInt, including extreme endpoints.
+     const dist=stride>0?BigInt(stop)-BigInt(start):BigInt(start)-BigInt(stop),step=BigInt(Math.abs(stride));
+     const count=dist<=0n?0n:(dist+step-1n)/step;
+     if(count>1000000n)wasmReject('fusion iteration limit');
+     // A last increment outside the safe range could round differently from the reference.
+     const end=BigInt(start)+count*BigInt(stride);
+     if(end>BigInt(Number.MAX_SAFE_INTEGER)||end< -BigInt(Number.MAX_SAFE_INTEGER))wasmReject('range endpoint outside safe integer range');
+     const n=Number(count),idx=slots++,acc=slots++,scope2=new Map(scope);scope2.set(lambda[1][0],idx);
+     const beforeSteps=steps;
+     const mappedValue=emit(lambda[2],scope2,depth+1);
+     if(mappedValue.type!=='f64')wasmReject('map callback must return number');
+     const callbackSteps=steps-beforeSteps;
+     // Reference: reduce/map/range/lambda/reducer/initial syntax and native invocations,
+     // plus range tick, closure invoke/body and reduce invoke for every element.
+     // Conservative extra constant accounts for nested expression evaluation.
+     steps+=12+range.length+n*(callbackSteps+3)-callbackSteps;
+     if(!Number.isSafeInteger(steps)||steps>100000000)wasmReject('fusion reference cost limit');
+     depthUsed=Math.max(depthUsed,depth+4);
+     optimizations.push({kind:'map-reduce-range fusion',iterations:n,arraysEliminated:2});
+     const get=i=>[0x20,...wasmU(i)],set=i=>[0x21,...wasmU(i)],op=wasmOps.get(reducer);
+     const cmp=stride>0?0x66:0x65; // index >= stop / index <= stop -> exit
+     const bytes=[...wasmF(start),...set(idx),...wasmF(initial),...set(acc),
+       0x02,0x40,0x03,0x40,...get(idx),...wasmF(stop),cmp,0x0d,1,
+       ...get(acc),...mappedValue.bytes,op[1],0x10,0,...set(acc),
+       ...get(idx),...wasmF(stride),0xa0,...set(idx),0x0c,0,0x0b,0x0b,...get(acc)];
+     const wat=['f64.const '+start,'local.set '+idx,'f64.const '+initial,'local.set '+acc,
+       'block','loop','local.get '+idx,'f64.const '+stop,stride>0?'f64.ge':'f64.le','br_if 1',
+       'local.get '+acc,...mappedValue.wat,op[2],'call $check','local.set '+acc,
+       'local.get '+idx,'f64.const '+stride,'f64.add','local.set '+idx,'br 0','end','end','local.get '+acc];
+     return {bytes,wat,type:'f64'};
+   }
    if(head==='@let'){
      if(args.length!==2||!args[0]||typeof args[0]!=='object'||Array.isArray(args[0]))wasmReject('invalid let');
      const scope2=new Map(scope),bytes=[],wat=[];
@@ -3699,7 +3746,7 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
  '  (func (export "run") '+params.map(()=>'(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
  ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),
  ...result.wat.map(x=>'    '+x),'  )',')'].join('\n');
- return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed};
+ return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations};
 }
 function instantiateWasm(compiled){
  const module=new WebAssembly.Module(compiled.binary),instance=new WebAssembly.Instance(module,{});
@@ -3723,7 +3770,7 @@ function runWasmExpression(ast,vm,original,{strict=false}={}){
    const executable=instantiateWasm(compiled),compileMs=performance.now()-start;
    const t=performance.now(),value=executable.run(),runMs=performance.now()-t;
    // Numeric subset has no observable bindings or logic variables.
-   vm.steps=compiled.maxSteps;
+   vm.steps=compiled.maxSteps;vm.global.scope=new Map();
    return {value,backend:'wasm',compiled,compileMs,runMs};
  }catch(e){
    if(strict&&e instanceof WasmUnsupported)throw e;
@@ -4218,6 +4265,7 @@ function evaluateStudio(source, language) {
   const r=runWasmExpression(ast,interpreter,wasmOriginal);
   if(r.backend==='wasm'){
     info.textContent='WebAssembly · '+r.compiled.binary.length+' bytes · compile '+r.compileMs.toFixed(3)+' ms · execute '+r.runMs.toFixed(3)+' ms · step upper bound '+r.compiled.maxSteps;
+    if(r.compiled.optimizations?.length)info.textContent+=' · '+r.compiled.optimizations.map(o=>o.kind+' ('+o.iterations+' iterations, '+o.arraysEliminated+' arrays eliminated)').join('; ');
     wat.textContent=r.compiled.wat;
   }else info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
