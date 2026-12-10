@@ -183,3 +183,42 @@ for(const row of norm){assert.ok(Math.abs(row.reduce((a,b)=>a+b,0))<1e-12);asser
 assert.deepEqual(nn.json(nn.layerNorm(nn.create([[7,7,7]]),1e-5)),[[0,0,0]]);
 assert.throws(()=>nn.layerNorm(xnn,0),/epsilon/);
 console.log('Tensor broadcasting, stable softmax and last-axis layer normalization passed');
+
+const att=createTensorArena({maxBytes:65536});
+const near=(actual,expected)=>{assert.equal(actual.length,expected.length);for(let i=0;i<actual.length;i++){assert.equal(actual[i].length,expected[i].length);for(let j=0;j<actual[i].length;j++)assert.ok(Math.abs(actual[i][j]-expected[i][j])<1e-12);}};
+const aq=[[1,0],[0,1]],ak=[[1,0],[0,1]],av=[[10,20,30],[30,40,50]];
+const aqh=att.create(aq),akh=att.create(ak),avh=att.create(av);
+const refAttention=(q,k,v,causal=false)=>q.map((qr,i)=>{
+ const keys=k.slice(0,causal?i+1:k.length);
+ const scores=keys.map(kr=>qr.reduce((s,x,d)=>s+x*kr[d],0)/Math.sqrt(qr.length));
+ const max=Math.max(...scores),w=scores.map(x=>Math.exp(x-max)),z=w.reduce((a,b)=>a+b,0);
+ return v[0].map((_,d)=>w.reduce((s,x,j)=>s+x/z*v[j][d],0));
+});
+let start=att.stats();
+const ao=att.attention(aqh,akh,avh);
+near(att.json(ao),refAttention(aq,ak,av));assert.deepEqual(att.shape(ao),[2,3]);
+assert.equal(att.stats().usedBytes,start.usedBytes+48);assert.equal(att.stats().handles,start.handles+1);
+att.release(ao);assert.equal(att.stats().usedBytes,start.usedBytes);
+const ac=att.attention(aqh,akh,avh,true);
+near(att.json(ac),refAttention(aq,ak,av,true));assert.deepEqual(att.json(ac)[0],av[0]);
+const single=att.create([[1000,0]]),bigKeys=att.create([[1,0],[2,0]]);
+near(att.json(att.attention(single,bigKeys,avh)),refAttention([[1000,0]],[[1,0],[2,0]],av));
+assert.throws(()=>att.attention(single,akh,avh,true),/equal query/);
+assert.throws(()=>att.attention(aqh,avh,akh),/incompatible/);
+const invalid=att.create([[100000000,0]]),invalidKeys=att.create([[100000000,0]]);
+start=att.stats();
+assert.throws(()=>att.attention(invalid,invalidKeys,att.reshape(invalid,[1,2])),/safe numeric/);
+// Reshape created an alias, but the failed attention must not retain any storage.
+assert.equal(att.stats().usedBytes,start.usedBytes);
+const constrained=createTensorArena({maxBytes:65536,maxHandles:4});
+const cq=constrained.create([[1]]),ck=constrained.create([[1]]),cv=constrained.create([[1]]);
+start=constrained.stats();assert.throws(()=>constrained.attention(cq,ck,cv),/handle limit/);
+assert.deepEqual(constrained.stats(),start);
+let blocked=false;
+const charged=createTensorArena({maxBytes:65536,charge:()=>{if(blocked)throw Error('budget');}});
+const bq=charged.create([[1]]),bk=charged.create([[1]]),bv=charged.create([[1]]);
+start=charged.stats();blocked=true;assert.throws(()=>charged.attention(bq,bk,bv),/budget/);assert.deepEqual(charged.stats(),start);
+const growth=createTensorArena({maxBytes:131072});
+const gq=growth.create([[1]]),gk=growth.create([[1]]),gv=growth.create([Array(5000).fill(2)]);
+const go=growth.attention(gq,gk,gv);assert.deepEqual(growth.json(go),[Array(5000).fill(2)]);
+console.log('Rank-two scaled dot-product and causal attention, stable logits, shape checks, budget, memory growth and cleanup passed');

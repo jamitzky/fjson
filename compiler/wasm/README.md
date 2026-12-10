@@ -58,3 +58,17 @@ CI run 48603291682 (Linux x64, Node 24.22.3, 100000 elements, median of 9): inte
 ## Broadcasting and normalization
 
 `add@wasm`, `sub@wasm`, `mul@wasm`, `div@wasm` accept tensor handles and use right-aligned NumPy-style singleton broadcasting. `softmax@wasm(t)` subtracts the maximum along the last axis before exponentiation. `layernorm@wasm(t,epsilon)` uses Welford population variance along the last axis; learned gamma and beta can be applied separately with mul/add. All six functions access the arena with JavaScript DataView, not compiled WASM kernels yet. No JSON readback is needed. Work is charged to the current session budget; output allocations are released on error. Rank and memory limits remain in force.
+
+## Scaled dot-product attention
+
+`attention@wasm(Q,K,V)` accepts rank-two f64 tensors shaped [queryLength,keyDim], [keyLength,keyDim], [keyLength,valueDim] and returns [queryLength,valueDim]. It computes softmax(Q K^T / sqrt(keyDim)) V with maximum-subtraction softmax. `causalattention@wasm(Q,K,V)` requires equal query and key lengths and excludes all future keys (j > i). It does not evaluate masked scores; no infinity sentinel is stored. Example:
+
+```text
+q := tensor@wasm([[1,0],[0,1]])
+k := tensor@wasm([[1,0],[0,1]])
+v := tensor@wasm([[10,20],[30,40]])
+y := causalattention@wasm(q,k,v)
+json@wasm(y)
+```
+
+The implementation uses JavaScript DataView directly over WASM memory, not compiled WASM or GPU kernels. It stores one temporary score row (8 * keyLength bytes, released even on error), avoiding the full queryLength by keyLength score matrix. Work remains quadratic for equal sequence lengths; no performance claim. The arena enforces memory, handle and conservative step budgets, and checked numeric arithmetic. No batched or multi-head attention, arbitrary mask, KV cache or unequal-length causal offset yet. Core 0.3 is unchanged.
