@@ -156,3 +156,19 @@ weightinfo@wasm()
 The reader checks the strict duplicate-rejecting JSON header, bounded nesting, tensor rank/shape, sizes, contiguous nonoverlapping offsets and supported dtypes before import. Unsupported dtypes cause explicit rejection; empty and scalar tensors can be described but not loaded into the positive-rank arena. The browser file limit is 128 MiB, header limit 1 MiB. The whole source file is currently held in a separate ArrayBuffer. Selected tensor import is charged to the current step budget and bounded by arena space; no full checkpoint import, shard index, streaming, native mixed precision or quantized kernels yet.
 
 Studio arena maximum is now 64 MiB (lazy page growth); host-created arenas may explicitly request up to 256 MiB, still bounded by existing handle and step limits. Host default remains 16 MiB. Matrix shape/work limits are unchanged. Core 0.3 unchanged.
+
+## Experimental compact weights and mixed precision
+
+`loadcompact@wasm(name)` and `loadcompacttranspose@wasm(name)` preserve F32, F16 and BF16 storage (16-bit floating-point source bit patterns are copied directly). `cast@wasm(t,"F32")` converts any supported tensor to F32; cast to "F64" restores compatibility with legacy kernels. `tensorinfo@wasm(t)` reports dtype, shape and allocated block bytes, including alignment and quantization scales. JSON readback dequantizes for inspection.
+
+`quantize@wasm(w,4)` or `quantize@wasm(w,8)` requires rank-two weights in [in,out] orientation. Symmetric per-output-column scales are stored as F32; signed codes are in [-7,7] or [-127,127]. Q4 packs two two's-complement nibbles per byte. Zero columns use scale one; quantization scale underflow is rejected. This is a local format, not GGUF/GPTQ/AWQ compatibility. Q4/Q8 cannot be directly imported as existing quantized checkpoints.
+
+```text
+w := loadcompacttranspose@wasm("model.layers.0.self_attn.q_proj.weight")
+wq := quantize@wasm(w,4)
+x := cast@wasm(tensor@wasm([[1,2,3,4]]),"F32")
+y := mixedmatmul@wasm(x,wq)
+json@wasm(y)
+```
+
+The example requires a matching input dimension and explicit release of intermediate handles. `mixedmatmul@wasm(a,b)` accepts F32 activations and F32/F16/BF16/Q8/Q4 rank-two weights. A 16-column tiled JavaScript reference kernel operates directly on the arena, dequantizing individual values and rounding products and accumulations to F32, returning F32. No full-size dequantization buffer or SIMD/GPU acceleration. Work is capped at 20 million multiply-adds plus the session budget. Legacy tensor operations (other than JSON, shape, info, cast, quantize and free) reject compact tensors instead of accidentally reading them as F64. Alignment is eight bytes; Q scales are included in arena accounting. Full mixed-precision transformer, compact KV cache and larger checkpoint streaming remain future work.

@@ -157,6 +157,12 @@ const tensorBindings=[
  ['weightinfo',0,'List metadata of the locally loaded safetensors file',()=>requireWeights().info()],
  ['loadweight',1,'Import a named weight into FP64 arena storage',name=>requireWeights().load(tensorArena,name)],
  ['loadweighttranspose',1,'Import and transpose rank-two checkpoint weight into FP64',name=>requireWeights().load(tensorArena,name,true)],
+ ['loadcompact',1,'Import F32, F16 or BF16 weights in compact source precision',name=>requireWeights().loadCompact(tensorArena,name)],
+ ['loadcompacttranspose',1,'Import and transpose compact floating-point weights',name=>requireWeights().loadCompact(tensorArena,name,true)],
+ ['cast',2,'Convert tensor to F32 or F64 storage',(h,d)=>tensorArena.cast(h,d)],
+ ['quantize',2,'Symmetric per-output-column Q4 or Q8 weight quantization',(h,b)=>tensorArena.quantize(h,b)],
+ ['mixedmatmul',2,'Tiled reference F32 matrix multiply with compact weights',(a,b)=>tensorArena.mixedMatmul(a,b)],
+ ['tensorinfo',1,'Tensor dtype, dimensions and allocated bytes',h=>tensorArena.tensorInfo(h)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -528,7 +534,7 @@ function displayValue(value, seen = new WeakSet()) {
 }
 
 function format(value) {
-  if(tensorArena.isHandle(value))return '<Tensor f64 '+tensorArena.shape(value).join('×')+'>';
+  if(tensorArena.isHandle(value))return '<Tensor '+tensorArena.dtype(value).toLowerCase()+' '+tensorArena.shape(value).join('×')+'>';
   if(tensorArena.isCache(value)){const info=tensorArena.kvInfo(value);return '<KV cache '+info.length+'/'+info.capacity+' tokens>'; }
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }

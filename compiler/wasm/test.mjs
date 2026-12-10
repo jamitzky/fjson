@@ -436,3 +436,40 @@ let rejectImport=false;const limitedImport=createTensorArena({maxBytes:65536,cha
 const oldWeightStats=limitedImport.stats();rejectImport=true;
 assert.throws(()=>archive.load(limitedImport,'half'),/budget/);assert.deepEqual(limitedImport.stats(),oldWeightStats);
 console.log('Restricted safetensors FP64/FP32/FP16/BF16/I8/U8 import, transpose, strict header and resource checks passed');
+
+const mixed=createTensorArena({maxBytes:65536});
+const mx=mixed.create([[1,2,3],[-1,0,1]]),mw=mixed.create([[1,-2,0],[2,1,0],[3,4,0]]);
+const mx32=mixed.cast(mx,'F32'),mw32=mixed.cast(mw,'F32');
+assert.deepEqual(mixed.tensorInfo(mx32),{dtype:'F32',shape:[2,3],bytes:24});
+assert.deepEqual(mixed.json(mixed.mixedMatmul(mx32,mw32)),[[14,12,0],[2,6,0]]);
+assert.throws(()=>mixed.matmul(mx32,mw32),/F64/);
+assert.throws(()=>mixed.reshape(mx32,[6]),/F64/);
+assert.deepEqual(mixed.json(mixed.cast(mx32,'F64')),mixed.json(mx));
+for(const bits of [4,8]){
+ const quant=mixed.quantize(mw32,bits),deq=mixed.json(quant),result=mixed.mixedMatmul(mx32,quant);
+ assert.equal(mixed.tensorInfo(quant).dtype,'Q'+bits);
+ const qmax=2**(bits-1)-1;
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)assert.ok(Math.abs(deq[i][j]-mixed.json(mw)[i][j])<4/qmax/2+1e-6);
+ const ref=mixed.json(mx).map(r=>deq[0].map((_,j)=>r.reduce((s,x,i)=>Math.fround(s+Math.fround(x*Math.fround(deq[i][j]))),0)));
+ assert.deepEqual(mixed.json(result),ref);mixed.release(quant);mixed.release(result);
+}
+const halfNative=archive.loadCompact(mixed,'half'),halfT=archive.loadCompact(mixed,'half',true),bfNative=archive.loadCompact(mixed,'bf');
+assert.equal(mixed.dtype(halfNative),'F16');assert.equal(mixed.dtype(bfNative),'BF16');
+assert.deepEqual(mixed.json(halfNative),[[1,-2],[2**-24,-0]]);
+assert.deepEqual(mixed.json(halfT),[[1,2**-24],[-2,-0]]);
+assert.deepEqual(mixed.json(bfNative),[1.5,-2.5]);
+assert.deepEqual(mixed.json(mixed.mixedMatmul(mixed.cast(mixed.create([[1,2]]),'F32'),halfNative)),[[Math.fround(1+2**-23),-2]]);
+assert.equal(mixed.dtype(archive.loadCompact(mixed,'single')),'F32');
+assert.throws(()=>archive.loadCompact(mixed,'double'),/compact import/);
+const oldMixed=mixed.stats();assert.throws(()=>invalidFloat.loadCompact(mixed,'w'),/safe numeric/);assert.deepEqual(mixed.stats(),oldMixed);
+const largeW=mixed.cast(mixed.create([Array.from({length:35},(_,i)=>i-17),Array.from({length:35},(_,i)=>i/4)]),'F32');
+const largeX=mixed.cast(mixed.create([[2,3]]),'F32');
+assert.deepEqual(mixed.json(mixed.mixedMatmul(largeX,largeW)),[Array.from({length:35},(_,i)=>2*(i-17)+3*i/4)]);
+const odd=mixed.quantize(mixed.create([[-1,0,1]]),4);
+assert.ok(Math.abs(mixed.json(odd)[0][0]+1)<1e-6);assert.ok(Math.abs(mixed.json(odd)[0][2]-1)<1e-6);
+mixed.release(odd);
+const boundedMixed=createTensorArena({maxBytes:65536,maxHandles:2});
+const only=boundedMixed.create([[1]]),only32=boundedMixed.cast(only,'F32'),boundBefore=boundedMixed.stats();
+assert.throws(()=>boundedMixed.quantize(only32,4),/handle limit/);assert.deepEqual(boundedMixed.stats(),boundBefore);
+mixed.reset();assert.equal(mixed.stats().usedBytes,0);
+console.log('Compact F32/F16/BF16 weights, Q4/Q8 column quantization, tiled F32 matmul and legacy dtype guards passed');
