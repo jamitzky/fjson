@@ -134,3 +134,11 @@ json@wasm(y)
 ```
 
 All cache operations and GQA use JS over shared WASM memory; the attention row scratch is reused across heads. Tests compare full causal GQA against chunked prefill and one-token decoding with unequal query/KV head counts. Core 0.3 unchanged. This is not a full model loader or production inference runtime.
+
+## TinyLLM: executable FJ@nice reference decoder
+
+`embedding@wasm(table,ids)` gathers rows from a rank-two table for a nonempty array of zero-based integer token IDs. `lastargmax@wasm(logits)` returns the lowest ID among maximal logits in the last row of a rank-two tensor.
+
+Open [tinyllm.fjnice](tinyllm.fjnice) and paste its complete single expression into the FJ@nice editor. The model uses two pre-norm decoder blocks, vocab 8, embedding width 4, two query heads, one KV head, head dimension 2, intermediate width 6, RoPE, residuals, SwiGLU, final RMSNorm and an untied LM head. Fixed deterministic synthetic weights, not trained. Input [0,1,2] is a sequence of token IDs, not natural language; greedy argmax produces two more IDs. There is no tokenizer or checkpoint loader.
+
+The example computes full and incremental logits, including a generated token, then frees all owned tensor and cache handles. Readback is only for verification. The tests execute the actual FJ@nice source through the interpreter, check logits against an independent plain-array reference and cached decoding (absolute tolerance 1e-12), and require zero live arena allocations on successful completion. Explicit frees cover the success path; after an execution error use a fresh Studio session to clean up partial handles/caches. No transactional exception cleanup yet. Default interpreter work limits still apply. Core 0.3 unchanged.

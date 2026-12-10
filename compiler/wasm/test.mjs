@@ -350,3 +350,46 @@ assert.throws(()=>gLimited.kvAppend(lc,lk,lk),/budget/);assert.equal(gLimited.kv
 const gHandles=createTensorArena({maxBytes:65536,maxHandles:1});
 assert.throws(()=>gHandles.kvCreate([1,1,2],2),/handle limit/);assert.equal(gHandles.stats().usedBytes,0);assert.equal(gHandles.stats().handles,0);
 console.log('GQA head sharing, cached prefill and token decode equivalence, batches, capacity, reset and resource limits passed');
+
+import {readFileSync as tinyRead} from 'node:fs';
+const tinyArena=createTensorArena({maxBytes:65536});
+const tinyTable=tinyArena.create([[1,2],[3,4],[5,6]]);
+assert.deepEqual(tinyArena.json(tinyArena.embedding(tinyTable,[2,0,2])),[[5,6],[1,2],[5,6]]);
+assert.throws(()=>tinyArena.embedding(tinyTable,[3]),/token IDs/);
+assert.throws(()=>tinyArena.embedding(tinyTable,[]),/token IDs/);
+assert.equal(tinyArena.lastArgmax(tinyArena.create([[9,1,2],[-3,-1,-1]])),1);
+tinyArena.reset();
+const tinyVM=new Interpreter({maxSteps:1000000,maxDepth:500});
+const tinyBindings={
+ tensor:[1,'create'],json:[1,'json'],free:[1,'release'],stats:[0,'stats'],
+ rmsnorm:[2,'rmsNorm'],mul:[2,(a,b)=>tinyArena.binary(a,b,'mul')],add:[2,(a,b)=>tinyArena.binary(a,b,'add')],
+ batchmatmul:[2,'batchMatmul'],splitheads:[2,'splitHeads'],mergeheads:[1,'mergeHeads'],
+ rope:[3,'rope'],swiglu:[2,'swiGLU'],causalgqa:[3,(q,k,v)=>tinyArena.groupedAttention(q,k,v,true)],
+ kvcreate:[2,'kvCreate'],kvappend:[3,'kvAppend'],kvattention:[2,'kvAttention'],kvinfo:[1,'kvInfo'],kvfree:[1,'kvFree'],
+ embedding:[2,'embedding'],lastargmax:[1,'lastArgmax']
+};
+for(const [name,[arity,fn]] of Object.entries(tinyBindings))tinyVM.registerStudioNative('@'+name+'@wasm',arity,typeof fn==='string'?tinyArena[fn]:fn);
+const tinySource=tinyRead(new URL('./tinyllm.fjnice',import.meta.url),'utf8');
+const tinyAst=translateNice(tinySource),tinyResult=tinyVM.eval(tinyAst);
+near(tinyResult.full,tinyResult.incremental);near([tinyResult.extendedLast],[tinyResult.decodedLast]);
+assert.equal(tinyResult.expectedNext,tinyResult.generated[0]);assert.deepEqual(tinyResult.cacheLengths,[4,4]);
+assert.equal(tinyResult.stats.usedBytes,0);assert.equal(tinyResult.stats.handles,0);assert.equal(tinyArena.stats().blocks,0);
+assert.deepEqual(tinyResult.full.map(r=>r.length),[8,8,8]);
+assert(tinyResult.full[0].some((x,i)=>Math.abs(x-tinyResult.full[1][i])>1e-6));
+assert(tinyResult.generated.every(i=>Number.isInteger(i)&&i>=0&&i<8));
+// Independent plain-array decoder using reference matrix multiplication, attention and RoPE.
+const tinyWeights={"emb":[[-0.1875,-0.25,-0.3125,0.0625],[0.1875,0.1875,-0.0625,-0.25],[0.5,0.3125,0.125,-0.3125],[0.0625,-0.4375,0.0625,0.4375],[0.5,-0.0625,-0.4375,-0.1875],[0.5,0.5,-0.125,0],[-0.1875,-0.125,-0.375,-0.1875],[-0.1875,0.375,0.1875,-0.4375]],"layers":[{"g1":[1,0.875,1.125,1],"wq":[[0.5,-0.125,0.125,0],[-0.3125,0.25,0.0625,0.375],[-0.125,-0.3125,-0.5,0.4375],[-0.125,-0.0625,0.5,0.0625]],"wk":[[0.4375,0.4375],[0.5,0.25],[0.1875,-0.0625],[0.1875,-0.4375]],"wv":[[0.375,-0.4375],[0.375,-0.375],[0.4375,0.4375],[-0.3125,-0.375]],"wo":[[-0.1875,-0.25,-0.125,0.5],[0.5,0.1875,0.3125,-0.4375],[-0.375,0.4375,-0.4375,0.25],[0.4375,-0.4375,-0.25,0.125]],"g2":[0.875,1,1,1.125],"wg":[[0.0625,-0.0625,0.5,0,0,0.375],[0.3125,0.3125,-0.0625,-0.0625,-0.1875,-0.3125],[0.1875,0.25,-0.125,-0.125,-0.375,0.25],[-0.5,0.1875,0.25,-0.25,-0.25,0.4375]],"wu":[[0.1875,0.3125,-0.125,-0.4375,0.1875,-0.0625],[-0.3125,0.125,-0.5,-0.4375,-0.3125,-0.125],[-0.5,-0.5,0.4375,-0.1875,-0.1875,0.125],[0.1875,0.25,0.375,0.0625,-0.4375,-0.5]],"wd":[[0.125,0.3125,0.4375,-0.4375],[-0.1875,-0.3125,0.25,0.125],[0.375,0.3125,-0.3125,-0.125],[0.125,-0.1875,-0.3125,0.3125],[0.25,-0.0625,-0.4375,0.25],[0.3125,-0.375,0.5,-0.4375]]},{"g1":[1,0.875,1.125,1],"wq":[[0.1875,0.125,0.3125,0.4375],[0.1875,-0.0625,0.0625,0.375],[0.1875,0.3125,0.25,-0.5],[0,-0.375,0.25,0.3125]],"wk":[[-0.125,-0.1875],[-0.1875,-0.4375],[-0.3125,-0.3125],[0.125,-0.1875]],"wv":[[-0.3125,0.5],[0.4375,0.25],[-0.3125,0.4375],[0.3125,-0.0625]],"wo":[[-0.375,0.4375,0.4375,-0.375],[-0.4375,0.125,-0.5,0.4375],[0.3125,-0.3125,-0.5,-0.3125],[0.4375,0.25,0.4375,-0.125]],"g2":[0.875,1,1,1.125],"wg":[[0.125,0.3125,-0.4375,-0.5,-0.25,0.4375],[-0.25,-0.1875,-0.4375,0.25,-0.5,0.375],[0.1875,-0.1875,0.4375,0.0625,-0.25,-0.5],[0.375,0.4375,-0.0625,0.4375,-0.1875,0.375]],"wu":[[0.0625,0.375,0.0625,0.1875,-0.3125,0.25],[-0.25,0.5,0.0625,-0.4375,-0.3125,0.25],[-0.5,0.1875,-0.25,0.125,-0.25,0.25],[0.5,-0.125,0.0625,-0.3125,0.25,0]],"wd":[[-0.5,-0.5,-0.5,0.25],[-0.0625,0.1875,-0.1875,-0.3125],[0,0.125,0.4375,-0.3125],[0.375,0.0625,0.4375,-0.5],[0.3125,-0.4375,-0.25,-0.1875],[-0.4375,-0.0625,-0.4375,-0.5]]}],"final":[1,1,0.875,1.125],"lm":[[0.125,-0.0625,-0.375,-0.375,0.5,0.0625,-0.1875,-0.5],[-0.3125,0.3125,-0.25,-0.25,-0.4375,0.25,-0.0625,0],[0.0625,0.375,0.4375,-0.1875,-0.3125,-0.5,0.1875,0.375],[0.1875,-0.4375,-0.4375,0.125,0.1875,-0.125,-0.1875,0.5]]};
+const tnorm=(a,g)=>a.map(r=>{const d=Math.sqrt(r.reduce((s,x)=>s+x*x,0)/r.length+1e-5);return r.map((x,i)=>x/d*g[i]);});
+const tadd=(a,b)=>a.map((r,i)=>r.map((v,j)=>v+b[i][j]));
+const tsplit=(a,h)=>Array.from({length:h},(_,i)=>a.map(r=>r.slice(i*r.length/h,(i+1)*r.length/h)));
+const tblock=(x,w)=>{
+ const z=tnorm(x,w.g1),q=tsplit(matrixReference(z,w.wq),2).map(h=>ropeRef(h,0,10000));
+ const k=ropeRef(matrixReference(z,w.wk),0,10000),v=matrixReference(z,w.wv);
+ const heads=q.map(h=>refAttention(h,k,v,true)),merged=x.map((_,t)=>heads.flatMap(h=>h[t]));
+ const r=tadd(x,matrixReference(merged,w.wo)),n=tnorm(r,w.g2);
+ const g=matrixReference(n,w.wg),u=matrixReference(n,w.wu);
+ return tadd(r,matrixReference(g.map((row,i)=>row.map((x,j)=>siluRef(x)*u[i][j])),w.wd));
+};
+const tref=ids=>matrixReference(tnorm(tinyWeights.layers.reduce(tblock,ids.map(i=>tinyWeights.emb[i])),tinyWeights.final),tinyWeights.lm);
+near(tinyResult.full,tref([0,1,2]));near([tinyResult.decodedLast],[tref([0,1,2,tinyResult.generated[0]])[3]]);
+console.log('TinyLLM: FJ@nice two-layer decoder, independent array reference, cached decode and zero live handles passed',tinyResult.generated);

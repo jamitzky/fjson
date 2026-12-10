@@ -293,6 +293,25 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    if(!r.length||!nq||nq>r.length)throw RangeError('KV cache requires a nonempty appended query suffix');
    return attentionRecords(a,get(r.k),get(r.v),true,true,true,r.length,r.length-nq);
  }
+ function embedding(h,ids){
+   const r=get(h);
+   if(r.shape.length!==2||!Array.isArray(ids)||!ids.length||ids.length>maxBytes/8||!ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<r.shape[0]))throw TypeError('embedding requires rank-two table and valid token IDs');
+   const width=r.shape[1],shape=[ids.length,width],n=shapeSize(shape);
+   charge(n+ids.length);const out=allocate(shape);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let i=0;i<ids.length;i++)for(let j=0;j<width;j++)dst.setFloat64(8*(i*width+j),src.getFloat64(8*(ids[i]*width+j),true),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function lastArgmax(h){
+   const r=get(h);
+   if(r.shape.length!==2)throw TypeError('lastargmax requires rank-two logits');
+   const width=r.shape[1],base=r.n-width;charge(width);
+   const src=view(r);let best=0,max=-Infinity;
+   for(let j=0;j<width;j++){const v=checked(src.getFloat64(8*(base+j),true));if(v>max){best=j;max=v;}}
+   return best;
+ }
  function reset(){caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,isCache:h=>caches.has(h),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
