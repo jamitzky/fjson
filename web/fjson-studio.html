@@ -3652,6 +3652,7 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
  }
  let slots=params.length,nodes=0,steps=0,depthUsed=0;
  const optimizations=[];
+ let arrayLength=null;
  const dependencies=new Set(),env=new Map(params.map((n,i)=>[n,i]));
  const emit=(expr,scope,depth=0)=>{
    if(++nodes>maxNodes||depth>maxDepth)wasmReject('compiler size/depth limit');
@@ -3731,13 +3732,55 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
    dependencies.add(head);steps++;
    return {bytes:[...v.flatMap(x=>x.bytes),op?op[1]:cmp[0],...(op?[0x10,0]:[])],wat:[...v.flatMap(x=>x.wat),op?op[2]:cmp[1],...(op?['call $check']:[])],type:op?'f64':'bool'};
  };
- const result=emit(body,env);
+ let result;
+ if(Array.isArray(body)&&body[0]==='@map'){
+   const [,lambda,range]=body;
+   if(body.length!==3||!Array.isArray(lambda)||lambda.length!==3||lambda[0]!=='@function'||
+      !Array.isArray(lambda[1])||lambda[1].length!==1||!wasmName(lambda[1][0])||
+      !Array.isArray(range)||range[0]!=='@range'||range.length<2||range.length>4||
+      !range.slice(1).every(Number.isSafeInteger))wasmReject('array compiler requires unary lambda and literal integer range');
+   for(const name of ['@map','@range']){
+     if(env.has(name))wasmReject('locally shadowed array operation: '+name);
+     dependencies.add(name);
+   }
+   const rs=range.slice(1),[start,stop,stride]=rs.length===1?[0,rs[0],1]:rs.length===2?[rs[0],rs[1],1]:rs;
+   if(!stride)wasmReject('zero range stride');
+   const dist=stride>0?BigInt(stop)-BigInt(start):BigInt(start)-BigInt(stop),step=BigInt(Math.abs(stride));
+   const count=dist<=0n?0n:(dist+step-1n)/step;
+   if(count>1000000n)wasmReject('array length limit');
+   const end=BigInt(start)+count*BigInt(stride);
+   if(end>BigInt(Number.MAX_SAFE_INTEGER)||end< -BigInt(Number.MAX_SAFE_INTEGER))wasmReject('range endpoint outside safe integer range');
+   arrayLength=Number(count);
+   const idx=slots++,offset=slots++,scope=new Map(env);scope.set(lambda[1][0],idx);
+   const v=emit(lambda[2],scope,1);
+   if(v.type!=='f64')wasmReject('array compiler requires numeric callback result');
+   steps=12+range.length+arrayLength*(steps+2);
+   if(!Number.isSafeInteger(steps)||steps>100000000)wasmReject('array reference cost limit');
+   depthUsed=Math.max(depthUsed,3);
+   const get=i=>[0x20,...wasmU(i)],set=i=>[0x21,...wasmU(i)];
+   const cmp=stride>0?0x66:0x65;
+   // Byte offset is a bounded f64 counter, converted to i32 for memory store.
+   result={type:'f64',bytes:[...wasmF(start),...set(idx),...wasmF(0),...set(offset),
+     0x02,0x40,0x03,0x40,...get(idx),...wasmF(stop),cmp,0x0d,1,
+     ...get(offset),0xaa,...v.bytes,0x39,3,0,
+     ...get(idx),...wasmF(stride),0xa0,...set(idx),
+     ...get(offset),...wasmF(8),0xa0,...set(offset),0x0c,0,0x0b,0x0b,...wasmF(arrayLength)],
+     wat:['f64.const '+start,'local.set '+idx,'f64.const 0','local.set '+offset,
+     'block','loop','local.get '+idx,'f64.const '+stop,stride>0?'f64.ge':'f64.le','br_if 1',
+     'local.get '+offset,'i32.trunc_f64_s',...v.wat,'f64.store',
+     'local.get '+idx,'f64.const '+stride,'f64.add','local.set '+idx,
+     'local.get '+offset,'f64.const 8','f64.add','local.set '+offset,'br 0','end','end','f64.const '+arrayLength]};
+   optimizations.push({kind:'map-range linear memory',iterations:arrayLength,arraysEliminated:1});
+ }else result=emit(body,env);
  const type=result.type==='bool'?0x7f:0x7c;
  const locals=slots-params.length;
  const typeSection=[2,0x60,1,0x7c,1,0x7c,0x60,...wasmU(params.length),...params.map(()=>0x7c),1,type];
  const helper=[0,...wasmCheck],fnBody=[...(locals?[1,...wasmU(locals),0x7c]:[0]),...result.bytes,0x0b];
- const binary=new Uint8Array([0,97,115,109,1,0,0,0,...wasmSection(1,typeSection),...wasmSection(3,[2,0,1]),...wasmSection(7,[1,3,114,117,110,0,1]),...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(fnBody.length),...fnBody])]);
- const wat=['(module','  (func $check (param f64) (result f64)',
+ const pages=arrayLength===null?0:Math.max(1,Math.ceil(arrayLength*8/65536));
+ const memory=arrayLength===null?[]:wasmSection(5,[1,1,...wasmU(pages),...wasmU(pages)]);
+ const exports=arrayLength===null?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0];
+ const binary=new Uint8Array([0,97,115,109,1,0,0,0,...wasmSection(1,typeSection),...wasmSection(3,[2,0,1]),...memory,...wasmSection(7,exports),...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(fnBody.length),...fnBody])]);
+ const wat=['(module',...(arrayLength===null?[]:['  (memory (export "memory") '+pages+' '+pages+')']),'  (func $check (param f64) (result f64)',
  '    local.get 0 local.get 0 f64.ne',
  '    local.get 0 f64.abs f64.const '+Number.MAX_VALUE+' f64.gt i32.or',
  '    local.get 0 local.get 0 f64.trunc f64.eq',
@@ -3746,13 +3789,19 @@ function compileWasm(ast,{maxNodes=4096,maxDepth=128}={}){
  '  (func (export "run") '+params.map(()=>'(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
  ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),
  ...result.wat.map(x=>'    '+x),'  )',')'].join('\n');
- return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations};
+ return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength};
 }
 function instantiateWasm(compiled){
  const module=new WebAssembly.Module(compiled.binary),instance=new WebAssembly.Instance(module,{});
  return {module,run(...args){
    if(args.length!==compiled.parameters.length||!args.every(wasmNumeric))throw new TypeError('WASM requires finite numeric positional arguments');
-   const r=instance.exports.run(...args);return compiled.resultType==='bool'?!!r:r;
+   const r=instance.exports.run(...args);
+   if(compiled.arrayLength!==null&&compiled.arrayLength!==undefined){
+     if(r!==compiled.arrayLength)throw new Error('invalid array length');
+     const view=new DataView(instance.exports.memory.buffer);
+     return Array.from({length:compiled.arrayLength},(_,i)=>view.getFloat64(i*8,true));
+   }
+   return compiled.resultType==='bool'?!!r:r;
  }};
 }
 // Safe Studio execution: only closed pure expressions; compare current operator
