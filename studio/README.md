@@ -175,3 +175,5 @@ python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
 Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [120 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+
+Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.

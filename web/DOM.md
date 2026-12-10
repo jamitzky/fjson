@@ -1,10 +1,6 @@
 # Studio DOM module
 
-The HTML tab is a declarative, offline preview. It accepts a JSON tree
-`{tag, attrs, children}`, not arbitrary HTML or JavaScript. New → HTML opens
-a preview. Calls target the most recently selected HTML tab (or create one
-without moving focus away from the editor); event handlers target their own
-tab. Each tab has its own tree and handlers. Reset clears them.
+HTML is a permanent lower output tab alongside Results and Info. It accepts a JSON tree `{tag, attrs, children}`, not arbitrary HTML or JavaScript. DOM calls target this one document; rendering selects HTML without changing the active editor. Results and Info remain accessible, and switching output tabs preserves the tree and event handlers. Reset clears them.
 
 ```text
 do
@@ -45,7 +41,7 @@ in a shadow root: no innerHTML from the user, arbitrary styles, URL
 attributes, scripts, iframe, images, forms or raw browser objects.
 Shadow DOM is style/DOM encapsulation, not an isolation sandbox for
 arbitrary JavaScript; no third-party JavaScript is loaded here.
-Tree, depth, text, handler and tab limits bound preview resources.
+Tree, depth, text and handler limits bound preview resources.
 The adapter is synchronous; event callbacks use the interpreter step
 budget anew. No network is needed. This is not a formal security proof.
 

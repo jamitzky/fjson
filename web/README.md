@@ -100,3 +100,5 @@ Die Syntax ist `let({x := 1, y := 2}, x+y)`. Deklarationsobjekte sind auch eigen
 ## HTML preview
 
 New → HTML opens a constrained local JSON DOM preview. See [DOM module](DOM.md) for bindings, examples and security limits. External libraries and SQLite are not enabled.
+
+Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.
