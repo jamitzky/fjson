@@ -30,3 +30,7 @@ The library signature is `reduce(fn, items, initial)`. Supported folds use plus,
 ## SIMD
 
 Eligible map–range expressions are vectorized automatically using f64x2 instructions and v128.store. Supported vector operations: add, subtract, multiply, divide, min, max, abs, negation, sqrt. Every arithmetic intermediate is still checked per lane; no reassociation or approximate arithmetic. A scalar tail handles odd array lengths. Branches, local bindings inside callbacks and other unsupported vector forms retain the scalar WASM path. Set `compileWasm(ast,{simd:false})` to disable vectorization. Hybrid execution retries scalar WASM if SIMD module validation fails. Reduction order is unchanged and no SIMD reduction is attempted. No measured speedup is claimed.
+
+## Fixed-length array inputs (host API)
+
+Compile `xs -> map(x -> x*x+1,xs)` with `compileWasm(ast,{inputLength:3})` and invoke the compiled function with `[1,2,3]` or `Float64Array`. Input and output have disjoint fixed-size linear-memory regions. The host checks input length and finite values and copies results into independent arrays. This first input specialization is scalar, accepts only a single fixed-size array parameter, and is not yet automatically selected by Studio. No arbitrary array references or general tensor support.

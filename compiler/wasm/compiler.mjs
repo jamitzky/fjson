@@ -57,7 +57,7 @@ function wasmVectorExpression(expr,scope,index,stride,temp){
      'local.get '+temp,'f64x2.extract_lane 1','call $check','drop','local.get '+temp]};
 }
 
-export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
+export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true,inputLength=null}={}){
  let params=[],body=ast;
  if(Array.isArray(ast)&&ast[0]==='@function'){
    if(ast.length!==3||!Array.isArray(ast[1])||!ast[1].every(wasmName)||new Set(ast[1]).size!==ast[1].length||ast[1].length>64)wasmReject('numeric functions require distinct positional parameters (max 64)');
@@ -65,8 +65,13 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
  }
  let slots=params.length,nodes=0,steps=0,depthUsed=0;
  const optimizations=[];
- let arrayLength=null,vectorLocal=false;
+ let arrayLength=null,vectorLocal=false,inputBytes=0;
+ if(inputLength!==null&&(!Number.isSafeInteger(inputLength)||inputLength<0||inputLength>1000000||params.length!==1))wasmReject('fixed numeric input requires one parameter and length 0..1000000');
  const dependencies=new Set(),env=new Map(params.map((n,i)=>[n,i]));
+ const inputName=inputLength===null?null:params[0];
+ const inputMap=inputLength!==null&&Array.isArray(body)&&body[0]==='@map'&&body[2]===inputName;
+ if(inputLength!==null&&!inputMap)wasmReject('fixed array input supports map over its parameter only');
+ if(inputMap){env.delete(inputName);inputBytes=inputLength*8;}
  const emit=(expr,scope,depth=0)=>{
    if(++nodes>maxNodes||depth>maxDepth)wasmReject('compiler size/depth limit');
    depthUsed=Math.max(depthUsed,depth);steps++;
@@ -147,12 +152,13 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
  };
  let result;
  if(Array.isArray(body)&&body[0]==='@map'){
-   const [,lambda,range]=body;
+   const [,lambda,originalRange]=body;
+   const range=inputMap?['@range',inputLength]:originalRange;
    if(body.length!==3||!Array.isArray(lambda)||lambda.length!==3||lambda[0]!=='@function'||
       !Array.isArray(lambda[1])||lambda[1].length!==1||!wasmName(lambda[1][0])||
       !Array.isArray(range)||range[0]!=='@range'||range.length<2||range.length>4||
       !range.slice(1).every(Number.isSafeInteger))wasmReject('array compiler requires unary lambda and literal integer range');
-   for(const name of ['@map','@range']){
+   for(const name of (inputMap?['@map']:['@map','@range'])){
      if(env.has(name))wasmReject('locally shadowed array operation: '+name);
      dependencies.add(name);
    }
@@ -164,7 +170,7 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
    const end=BigInt(start)+count*BigInt(stride);
    if(end>BigInt(Number.MAX_SAFE_INTEGER)||end< -BigInt(Number.MAX_SAFE_INTEGER))wasmReject('range endpoint outside safe integer range');
    arrayLength=Number(count);
-   const idx=slots++,offset=slots++,scope=new Map(env);scope.set(lambda[1][0],idx);
+   const idx=slots++,offset=slots++,scope=new Map(env),valueSlot=inputMap?slots++:idx;scope.set(lambda[1][0],valueSlot);
    const v=emit(lambda[2],scope,1);
    if(v.type!=='f64')wasmReject('array compiler requires numeric callback result');
    steps=12+range.length+arrayLength*(steps+2);
@@ -172,22 +178,26 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
    depthUsed=Math.max(depthUsed,3);
    const get=i=>[0x20,...wasmU(i)],set=i=>[0x21,...wasmU(i)];
    const cmp=stride>0?0x66:0x65;
+   const load=inputMap?[...get(offset),0xaa,0x2b,3,0,...set(valueSlot)]:[];
+   const loadWat=inputMap?['local.get '+offset,'i32.trunc_f64_s','f64.load','local.set '+valueSlot]:[];
+   const dest=[...get(offset),...(inputMap?[...wasmF(inputBytes),0xa0]:[]),0xaa];
+   const destWat=['local.get '+offset,...(inputMap?['f64.const '+inputBytes,'f64.add']:[]),'i32.trunc_f64_s'];
    // Byte offset is a bounded f64 counter, converted to i32 for memory store.
    result={type:'f64',bytes:[...wasmF(start),...set(idx),...wasmF(0),...set(offset),
      0x02,0x40,0x03,0x40,...get(idx),...wasmF(stop),cmp,0x0d,1,
-     ...get(offset),0xaa,...v.bytes,0x39,3,0,
+     ...load,...dest,...v.bytes,0x39,3,0,
      ...get(idx),...wasmF(stride),0xa0,...set(idx),
      ...get(offset),...wasmF(8),0xa0,...set(offset),0x0c,0,0x0b,0x0b,...wasmF(arrayLength)],
      wat:['f64.const '+start,'local.set '+idx,'f64.const 0','local.set '+offset,
      'block','loop','local.get '+idx,'f64.const '+stop,stride>0?'f64.ge':'f64.le','br_if 1',
-     'local.get '+offset,'i32.trunc_f64_s',...v.wat,'f64.store',
+     ...loadWat,...destWat,...v.wat,'f64.store',
      'local.get '+idx,'f64.const '+stride,'f64.add','local.set '+idx,
      'local.get '+offset,'f64.const 8','f64.add','local.set '+offset,'br 0','end','end','f64.const '+arrayLength]};
-   optimizations.push({kind:'map-range linear memory',iterations:arrayLength,arraysEliminated:1});
+   optimizations.push({kind:inputMap?'map-input linear memory':'map-range linear memory',iterations:arrayLength,arraysEliminated:inputMap?0:1});
    // Keep the scalar loop as the tail. A vector loop handles complete pairs.
    // The vector scratch local follows all f64 locals, including callback lets.
    const temp=slots;
-   const vector=simd&&arrayLength>=2?wasmVectorExpression(lambda[2],scope,idx,stride,temp):null;
+   const vector=!inputMap&&simd&&arrayLength>=2?wasmVectorExpression(lambda[2],scope,idx,stride,temp):null;
    if(vector){
      vectorLocal=true;
      const pairs=Math.floor(arrayLength/2),pairBytes=pairs*16;
@@ -210,7 +220,7 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
  const typeSection=[2,0x60,1,0x7c,1,0x7c,0x60,...wasmU(params.length),...params.map(()=>0x7c),1,type];
  const localDecl=[Number(locals>0)+Number(vectorLocal),...(locals?[...wasmU(locals),0x7c]:[]),...(vectorLocal?[1,0x7b]:[])];
  const helper=[0,...wasmCheck],fnBody=[...localDecl,...result.bytes,0x0b];
- const pages=arrayLength===null?0:Math.max(1,Math.ceil(arrayLength*8/65536));
+ const pages=arrayLength===null?0:Math.max(1,Math.ceil((arrayLength*8+inputBytes)/65536));
  const memory=arrayLength===null?[]:wasmSection(5,[1,1,...wasmU(pages),...wasmU(pages)]);
  const exports=arrayLength===null?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0];
  const binary=new Uint8Array([0,97,115,109,1,0,0,0,...wasmSection(1,typeSection),...wasmSection(3,[2,0,1]),...memory,...wasmSection(7,exports),...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(fnBody.length),...fnBody])]);
@@ -223,17 +233,22 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true}={}){
  '  (func (export "run") '+params.map(()=>'(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
  ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),...(vectorLocal?['    (local v128)']:[]),
  ...result.wat.map(x=>'    '+x),'  )',')'].join('\n');
- return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength,simd:vectorLocal};
+ return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength,simd:vectorLocal,inputLength,inputBytes};
 }
 export function instantiateWasm(compiled){
  const module=new WebAssembly.Module(compiled.binary),instance=new WebAssembly.Instance(module,{});
  return {module,run(...args){
-   if(args.length!==compiled.parameters.length||!args.every(wasmNumeric))throw new TypeError('WASM requires finite numeric positional arguments');
+   if(compiled.inputLength!==null&&compiled.inputLength!==undefined){
+     if(args.length!==1||!(Array.isArray(args[0])||args[0] instanceof Float64Array)||args[0].length!==compiled.inputLength)throw new TypeError('WASM requires fixed-length numeric array');
+     const input=args[0],view=new DataView(instance.exports.memory.buffer);
+     for(let i=0;i<input.length;i++){if(!wasmNumeric(input[i]))throw new TypeError('WASM requires finite input elements');view.setFloat64(i*8,input[i],true);}
+     args=[0];
+   }else if(args.length!==compiled.parameters.length||!args.every(wasmNumeric))throw new TypeError('WASM requires finite numeric positional arguments');
    const r=instance.exports.run(...args);
    if(compiled.arrayLength!==null&&compiled.arrayLength!==undefined){
      if(r!==compiled.arrayLength)throw new Error('invalid array length');
      const view=new DataView(instance.exports.memory.buffer);
-     return Array.from({length:compiled.arrayLength},(_,i)=>view.getFloat64(i*8,true));
+     return Array.from({length:compiled.arrayLength},(_,i)=>view.getFloat64((compiled.inputBytes??0)+i*8,true));
    }
    return compiled.resultType==='bool'?!!r:r;
  }};

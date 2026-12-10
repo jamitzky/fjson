@@ -90,3 +90,15 @@ for(const source of ['map(x -> 1/x,range(3))','map(x -> (9007199254740991+x)-x,r
 const signed=compileWasm(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]);
 assert.deepEqual(instantiateWasm(signed).run(),simdVm.eval(['@map',['@function',['@x'],['@times','@x',-0]],['@range',-2,3]]));
 console.log('WASM SIMD: f64x2 operations, odd tails, signed strides, captured parameters, checked intermediates and scalar equivalence passed');
+
+const inputAst=translateNice('xs -> map(x -> x*x+1,xs)');
+for(const a of [[],[1,2,3],[-2,0.5,4],Array.from({length:10000},(_,i)=>i/10)]){
+ const c=compileWasm(inputAst,{inputLength:a.length}),fn=instantiateWasm(c);
+ assert.ok(WebAssembly.validate(c.binary));assert.deepEqual(fn.run(a),a.map(x=>x*x+1));
+ assert.deepEqual(fn.run(Float64Array.from(a)),a.map(x=>x*x+1));
+}
+const inputFn=instantiateWasm(compileWasm(inputAst,{inputLength:2}));
+assert.throws(()=>inputFn.run([1]),/fixed-length/);assert.throws(()=>inputFn.run([1,NaN]),/finite/);
+assert.throws(()=>inputFn.run([1,1e100]),WebAssembly.RuntimeError);
+assert.throws(()=>compileWasm(translateNice('xs -> xs'),{inputLength:2}),WasmUnsupported);
+console.log('WASM fixed-length numeric input array tests passed');
