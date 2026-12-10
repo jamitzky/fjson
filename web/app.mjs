@@ -318,7 +318,23 @@ function renderHelp(tab) {
   search.hidden = !!tab.handbook;
   reference.setAttribute('aria-pressed',String(!tab.handbook));
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
-  if (tab.handbook) { body.innerHTML = niceHandbook; return; }
+  if (tab.handbook) {
+    // Only an explicit reader action starts a network request; never FJ@ code.
+    body.innerHTML = '<p>Das aktuelle FJ@ Handbook wird separat veröffentlicht. Zum Lesen ist eine Internetverbindung erforderlich.</p><p><a href="https://jamitzky.github.io/fjson/handbook/" target="_blank" rel="noopener noreferrer">Handbook im Browser öffnen</a></p>';
+    const open = document.createElement('button');
+    open.type='button'; open.textContent='Handbook hier lesen'; open.className='handbook-load';
+    open.addEventListener('click',()=>{
+      if (body.dataset.loaded === 'true') return;
+      const frame=document.createElement('iframe');
+      frame.title='FJ@ Handbook'; frame.className='handbook-frame';
+      frame.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');
+      frame.setAttribute('referrerpolicy','no-referrer');
+      frame.src='https://jamitzky.github.io/fjson/handbook/';
+      body.dataset.loaded='true'; body.append(frame);
+    });
+    body.dataset.loaded='false'; body.append(open);
+    return;
+  }
   const q = search.value.trim().toLowerCase();
   body.innerHTML = Object.entries({...niceDocs,'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
@@ -342,7 +358,7 @@ function makeView(tab) {
   if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
     const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
-    const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbuch';
+    const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbook (online)';
     const search = document.createElement('input'); search.type='search'; search.className='docs-search';
     search.placeholder='Funktionen suchen'; search.setAttribute('aria-label','Funktionen suchen');
     const body = document.createElement('article'); body.className='help-body';
