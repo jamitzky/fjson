@@ -35,3 +35,17 @@ export function compileMatrixMultiply(m,k,n){
    }};
  }};
 }
+
+// Shared validation and checked reference implementation for Studio adapters.
+export function matrixShape(a,b){
+ if(!Array.isArray(a)||!a.length||!Array.isArray(b)||!b.length||!Array.isArray(a[0])||!a[0].length||!Array.isArray(b[0])||!b[0].length)throw new TypeError('nonempty rectangular numeric matrices required');
+ const m=a.length,k=a[0].length,n=b[0].length;
+ if(![m,k,n].every(x=>x<=1024)||m*k*n>10000000)throw new RangeError('matrix shape/work limit');
+ if(b.length!==k||a.some(r=>!Array.isArray(r)||r.length!==k||r.some(v=>typeof v!=='number'||!Number.isFinite(v)))||b.some(r=>!Array.isArray(r)||r.length!==n||r.some(v=>typeof v!=='number'||!Number.isFinite(v))))throw new TypeError('incompatible or nonnumeric matrices');
+ return [m,k,n];
+}
+export function matrixReference(a,b){
+ const [m,k,n]=matrixShape(a,b);
+ const check=v=>{if(!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw new RangeError('matrix arithmetic outside safe range');return v;};
+ return Array.from({length:m},(_,i)=>Array.from({length:n},(_,j)=>{let s=0;for(let p=0;p<k;p++)s=check(s+check(a[i][p]*b[p][j]));return s;}));
+}

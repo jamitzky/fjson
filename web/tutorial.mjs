@@ -214,6 +214,241 @@ Bei einem Array würde die Identität das ganze Array liefern und es nicht eleme
 
 Die J-Erweiterung übernimmt hier die Idee der taciten Komposition. Sie übernimmt noch nicht die alte Infix- oder Postfix-Syntax, implizite Trains, Broadcasting oder numerische Tensoroperationen. Diese Grenzen sind bewusst sichtbar, damit Beispiele eindeutig bleiben.`),
   ] },
+  {
+  "title": "11 · WASM und wissenschaftliche Anwendungen",
+  "steps": [
+    {
+      "id": "tour_wasm_scalar",
+      "title": "WASM: Skalare Numerik",
+      "lesson": {
+        "id": "tour_wasm_scalar_code",
+        "title": "WASM: Skalare Numerik",
+        "note": "Aktiviere Misc → Settings → Auto (experimental WASM). Lade das Beispiel und öffne Info. Dort erscheinen Backend, Binärgröße und WAT. Im Interpreter-Modus bleibt das Ergebnis gleich.",
+        "program": [
+          "@let",
+          {
+            "@x": 3,
+            "@y": 4
+          },
+          [
+            "@plus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            [
+              "@times",
+              "@y",
+              "@y"
+            ]
+          ]
+        ],
+        "expected": 25,
+        "data": null
+      },
+      "markdown": "Aktiviere Misc → Settings → Auto (experimental WASM). Lade das Beispiel und öffne Info. Dort erscheinen Backend, Binärgröße und WAT. Im Interpreter-Modus bleibt das Ergebnis gleich."
+    },
+    {
+      "id": "tour_wasm_fusion",
+      "title": "WASM: Loop Fusion",
+      "lesson": {
+        "id": "tour_wasm_fusion_code",
+        "title": "WASM: Loop Fusion",
+        "note": "Die map-reduce-range Fusion eliminiert zwei Arrays. Die linke Akkumulationsreihenfolge bleibt erhalten. Erhöhe die Range nur innerhalb des Ressourcenlimits.",
+        "program": [
+          "@reduce",
+          "@plus",
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@x"
+              ],
+              [
+                "@times",
+                "@x",
+                "@x"
+              ]
+            ],
+            [
+              "@range",
+              1000
+            ]
+          ],
+          0
+        ],
+        "expected": 332833500,
+        "data": null
+      },
+      "markdown": "Die map-reduce-range Fusion eliminiert zwei Arrays. Die linke Akkumulationsreihenfolge bleibt erhalten. Erhöhe die Range nur innerhalb des Ressourcenlimits."
+    },
+    {
+      "id": "tour_wasm_simd",
+      "title": "WASM: SIMD und Linear Memory",
+      "lesson": {
+        "id": "tour_wasm_simd_code",
+        "title": "WASM: SIMD und Linear Memory",
+        "note": "Zwei f64-Werte pro SIMD-Vektor, plus skalares Restelement. Info zeigt f64x2 SIMD, falls der Browser es unterstützt.",
+        "program": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                "@x",
+                "@x"
+              ],
+              1
+            ]
+          ],
+          [
+            "@range",
+            7
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          5,
+          10,
+          17,
+          26,
+          37
+        ],
+        "data": null
+      },
+      "markdown": "Zwei f64-Werte pro SIMD-Vektor, plus skalares Restelement. Info zeigt f64x2 SIMD, falls der Browser es unterstützt."
+    },
+    {
+      "id": "tour_wasm_input",
+      "title": "WASM: Numerische Eingabedaten",
+      "lesson": {
+        "id": "tour_wasm_input_code",
+        "title": "WASM: Numerische Eingabedaten",
+        "note": "Reine numerische Literalarrays und numerische globale Datenarrays werden im Auto-Modus spezialisiert. Eingabe und Ausgabe belegen getrennte Speicherbereiche.",
+        "program": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ],
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          4,
+          9,
+          16
+        ],
+        "data": null
+      },
+      "markdown": "Reine numerische Literalarrays und numerische globale Datenarrays werden im Auto-Modus spezialisiert. Eingabe und Ausgabe belegen getrennte Speicherbereiche."
+    },
+    {
+      "id": "tour_wasm_matrix",
+      "title": "WASM: Matrixmultiplikation",
+      "lesson": {
+        "id": "tour_wasm_matrix_code",
+        "title": "WASM: Matrixmultiplikation",
+        "note": "Die Studio-Bibliothek linalg bietet geprüfte Matrixmultiplikation. Im Auto-Modus wird ein WASM-Kernel für die Matrixform erzeugt, sonst die JavaScript-Referenz verwendet. Dies ist eine Studio-Erweiterung, kein Core-Operator.",
+        "program": [
+          "@matmul@linalg",
+          [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          [
+            [
+              5,
+              6
+            ],
+            [
+              7,
+              8
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            19,
+            22
+          ],
+          [
+            43,
+            50
+          ]
+        ],
+        "data": null
+      },
+      "markdown": "Die Studio-Bibliothek linalg bietet geprüfte Matrixmultiplikation. Im Auto-Modus wird ein WASM-Kernel für die Matrixform erzeugt, sonst die JavaScript-Referenz verwendet. Dies ist eine Studio-Erweiterung, kein Core-Operator."
+    },
+    {
+      "id": "tour_dom_plot",
+      "title": "DOM: Wissenschaftliche Plots",
+      "lesson": {
+        "id": "tour_dom_plot_code",
+        "title": "DOM: Wissenschaftliche Plots",
+        "note": "Der DOM-Adapter erzeugt einen SVG-Plot im HTML-Tab. Die Ausführung erfolgt lokal und offline. D3, Plotly und SQLite sind noch nicht integriert.",
+        "program": [
+          "@render@dom",
+          [
+            "@plot@dom",
+            [
+              "@range",
+              20
+            ],
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@times",
+                  "@x",
+                  "@x"
+                ]
+              ],
+              [
+                "@range",
+                20
+              ]
+            ]
+          ]
+        ],
+        "expected": null,
+        "data": null
+      },
+      "markdown": "Der DOM-Adapter erzeugt einen SVG-Plot im HTML-Tab. Die Ausführung erfolgt lokal und offline. D3, Plotly und SQLite sind noch nicht integriert."
+    }
+  ]
+},
 ];
 
 export const tutorialSteps = tutorialGroups.flatMap(group => group.steps);

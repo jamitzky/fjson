@@ -261,14 +261,26 @@ export function runWasmExpression(ast,vm,original,{strict=false}={}){
  try{
    const start=performance.now();
    if(Array.isArray(ast)&&ast[0]==='@function')wasmReject('standalone function: use compiler API');
-   compiled=compileWasm(ast);
+   let inputArgs=[],inputOptions={};
+   let target=ast;
+   if(Array.isArray(ast)&&ast.length===3&&ast[0]==='@map'){
+     const source=ast[2];
+     const data=Array.isArray(source)?source:typeof source==='string'&&source.startsWith('@')?vm.global.values.get(source):null;
+     if(Array.isArray(data)&&data.length<=1000000&&data.every(wasmNumeric)){
+       // Fresh synthetic binder, never referenced by the user's callback.
+       let name='@__wasm_input';while(JSON.stringify(ast[1]).includes(name))name+='_';
+       target=['@function',[name],['@map',ast[1],name]];
+       inputOptions={inputLength:data.length};inputArgs=[data];
+     }
+   }
+   compiled=compileWasm(target,inputOptions);
    if(compiled.dependencies.some(n=>vm.global.values.get(n)!==original.get(n)||!original.has(n)))wasmReject('operator binding changed');
    if(compiled.maxSteps>vm.maxSteps||compiled.maxDepth>vm.maxDepth)wasmReject('reference resource limit may be exceeded');
    if(typeof WebAssembly==='undefined')wasmReject('WebAssembly unavailable');
    let executable;
-   try{executable=instantiateWasm(compiled);}catch(e){if(!compiled.simd||!(e instanceof WebAssembly.CompileError))throw e;compiled=compileWasm(ast,{simd:false});executable=instantiateWasm(compiled);}
+   try{executable=instantiateWasm(compiled);}catch(e){if(!compiled.simd||!(e instanceof WebAssembly.CompileError))throw e;compiled=compileWasm(target,{...inputOptions,simd:false});executable=instantiateWasm(compiled);}
    const compileMs=performance.now()-start;
-   const t=performance.now(),value=executable.run(),runMs=performance.now()-t;
+   const t=performance.now(),value=executable.run(...inputArgs),runMs=performance.now()-t;
    // Numeric subset has no observable bindings or logic variables.
    vm.steps=compiled.maxSteps;vm.global.scope=new Map();
    return {value,backend:'wasm',compiled,compileMs,runMs};

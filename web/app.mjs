@@ -9,6 +9,7 @@ import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
+import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -87,10 +88,29 @@ for(const name of ['results','info','html']){
   button.addEventListener('keydown',e=>{const names=['results','info','html'];const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%3];else if(e.key==='ArrowLeft')next=names[(i+2)%3];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names[2];else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
 }
 selectLower('results');
+const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
+function studioMatrixMultiply(a,b){
+ const [m,k,n]=matrixShape(a,b);
+ // Explicit host operation charges work against the existing step budget.
+ const cost=2*m*k*n+m*k+k*n+m*n;
+ if(interpreter.steps+cost>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}
+ interpreter.steps+=cost;
+ if(executionBackend==='auto'&&typeof WebAssembly!=='undefined'){
+   const t=performance.now();
+   try{
+     const c=compileMatrixMultiply(m,k,n),fn=c.instantiate(),compileMs=performance.now()-t,start=performance.now(),value=fn.run(a,b);
+     byId('backend-info').textContent='WebAssembly matrix multiply · '+m+'×'+k+'×'+n+' · '+c.binary.length+' bytes · compile '+compileMs.toFixed(3)+' ms · execute '+(performance.now()-start).toFixed(3)+' ms';
+     return value;
+   }catch(e){if(!(e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError||e instanceof WebAssembly.RuntimeError))throw e;}
+ }
+ byId('backend-info').textContent='JavaScript matrix reference';
+ return matrixReference(a,b);
+}
 function installDomBindings(){
+  interpreter.registerStudioNative('@matmul@linalg',2,studioMatrixMultiply);
   for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
-  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']}));
+  const docs=domAdapter.functions.map(([name,arity,desc,,pure])=>({name:'@'+name+'@dom',module:'dom',kind:'function',arity,desc,pure,effects:pure?[]:['studio.dom']})).concat([studioMatrixDoc]);
   interpreter.extendStudioDoku((baseDoku,...args)=>{const q=typeof args[0]==='string'?args[0]:'';const key=q.startsWith('@')?q:'@'+q;const found=docs.find(d=>d.name===key);if(found&&args.length===1)return found;const base=baseDoku(...args);if(!args.length&&Array.isArray(base))return [...base,...docs.map(d=>d.name)];if(q==='suche'&&typeof args[1]==='string'&&Array.isArray(base))return [...base,...docs.filter(d=>(d.name+' '+d.desc).toLowerCase().includes(args[1].toLowerCase())).map(d=>d.name)];return base;});
   builtinBindings=new Map(interpreter.global.values);
 }
@@ -300,7 +320,7 @@ function renderHelp(tab) {
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
   if (tab.handbook) { body.innerHTML = niceHandbook; return; }
   const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
+  body.innerHTML = Object.entries({...niceDocs,'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
     .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
     .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
     || '<p>Keine Treffer.</p>';
@@ -490,12 +510,13 @@ function evaluateStudio(source, language) {
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
+  info.textContent='Interpreter fallback';
   const r=runWasmExpression(ast,interpreter,wasmOriginal);
   if(r.backend==='wasm'){
     info.textContent='WebAssembly · '+r.compiled.binary.length+' bytes · compile '+r.compileMs.toFixed(3)+' ms · execute '+r.runMs.toFixed(3)+' ms · step upper bound '+r.compiled.maxSteps;
     if(r.compiled.optimizations?.length)info.textContent+=' · '+r.compiled.optimizations.map(o=>o.kind+' ('+o.iterations+' iterations, '+o.arraysEliminated+' arrays eliminated)').join('; ');
     wat.textContent=r.compiled.wat;
-  }else info.textContent='Interpreter fallback: '+r.reason;
+  }else if(!info.textContent.startsWith('WebAssembly matrix')&&!info.textContent.startsWith('JavaScript matrix'))info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
 }
 function renderDefinitions() {

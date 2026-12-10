@@ -42,3 +42,9 @@ Compile `xs -> map(x -> x*x+1,xs)` with `compileWasm(ast,{inputLength:3})` and i
 ## Benchmark
 
 `node compiler/wasm/benchmark.mjs 100000 15` compares the reference interpreter, scalar WASM and SIMD with warmup and median timings. It reports compile+instantiate, kernel-only and execution+array readback separately. The reference result is checked before timing. No speedup is assumed.
+
+## Studio integration
+
+Auto mode specializes map over finite numeric literal arrays and global numeric data arrays. Computed or mixed arrays fall back to the interpreter. `matmul@linalg(A,B)` is a Studio-only checked library binding, with a JavaScript reference and optional WASM backend; it charges the existing evaluation budget. See Help → Tutorial → WASM und wissenschaftliche Anwendungen. No portable core change. D3, Plotly and SQLite are still planned.
+
+CI run 48603291682 (Linux x64, Node 24.22.3, 100000 elements, median of 9): interpreter 44.533 ms, scalar WASM 6.160 ms including readback (kernel 0.428 ms), SIMD 3.868 ms including readback (kernel 0.393 ms). These are one runner's measurements, not general speedup guarantees.

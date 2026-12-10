@@ -15,7 +15,7 @@ assert.throws(()=>run('sqrt(-1)'),/safe range/);
 assert.throws(()=>run('(9007199254740991+1)-1'),/safe range/);
 assert.equal(run('map(x -> x*x,range(5))').backend,'wasm');
 assert.deepEqual(run('map(x -> x*x,range(5))').value,[0,1,4,9,16]);
-assert.equal(run('map(x -> x*x,[1,2,3])').backend,'interpreter');
+assert.equal(run('map(x -> x*x,[1,2,3])').backend,'wasm');
 assert.equal(run('let({plus:=min},2+3)').value,2);
 assert.equal(run('let({plus:=min},2+3)').backend,'interpreter');
 vm.eval({'@plus':'@min'});assert.equal(run('2+3').value,2);assert.equal(run('2+3').backend,'interpreter');
@@ -118,3 +118,16 @@ assert.throws(()=>mat.run([[1,NaN],[3,4]],[[5,6],[7,8]]),/finite/);
 assert.throws(()=>mat.run([[1e100,2],[3,4]],[[5,6],[7,8]]),WebAssembly.RuntimeError);
 assert.throws(()=>compileMatrixMultiply(1024,1024,1024),/limit/);
 console.log('WASM fixed-shape matrix multiplication tests passed');
+
+const studioInputVm=new Interpreter(),studioInputOriginal=new Map(studioInputVm.global.values);
+studioInputVm.eval({'@data':['@quote',[1,2,3]]});
+for(const s of ['map(x -> x*x,[1,2,3])','map(x -> x*x,data)','map(x -> x+1,[])']){
+ const ast=translateNice(s),r=runWasmExpression(ast,studioInputVm,studioInputOriginal);assert.equal(r.backend,'wasm');assert.deepEqual(r.value,studioInputVm.eval(ast));
+}
+for(const s of ['map(x -> x*x,[1,2+3])','map(x -> x,[1,"a"])']){
+ const ast=translateNice(s),r=runWasmExpression(ast,studioInputVm,studioInputOriginal);assert.equal(r.backend,'interpreter');assert.deepEqual(r.value,studioInputVm.eval(ast));
+}
+import {matrixReference} from './matrix.mjs';
+assert.deepEqual(matrixReference([[1,2],[3,4]],[[5,6],[7,8]]),[[19,22],[43,50]]);
+assert.throws(()=>matrixReference([[1e100]],[[1]]),/safe range/);
+console.log('Studio array specialization and matrix reference tests passed');

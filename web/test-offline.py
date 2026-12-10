@@ -239,6 +239,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     run('map(x -> x*x,[1,2,3])')
     assert json.loads(result.inner_text()) == [1,4,9]
     page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('map-input linear memory')
+    run('matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])')
+    assert json.loads(result.inner_text()) == [[19,22],[43,50]]
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('WebAssembly matrix multiply')
+    run('map(x -> x*x,[1,2+3])')
+    assert json.loads(result.inner_text()) == [1,25]
+    page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('Interpreter fallback')
     run('1/0')
     expect(result).to_contain_text('EvaluationError')
