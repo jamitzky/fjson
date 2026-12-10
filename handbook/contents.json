@@ -1,0 +1,1410 @@
+{
+  "title": "FJ@ – The Art of Programmable JSON",
+  "subtitle": "From Functional and Relational Programming to Scientific Computing and Artificial Intelligence",
+  "language": "de",
+  "coreVersion": "0.3",
+  "edition": "first-edition-draft",
+  "parts": [
+    {
+      "part": 1,
+      "title": "Die Idee hinter FJ@",
+      "path": "01-philosophy/README.md",
+      "sources": [
+        "MANIFEST.md",
+        "README.md"
+      ],
+      "chapters": [
+        {
+          "number": 1,
+          "title": "Warum noch eine Programmiersprache?",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/001-why-fj.md"
+        },
+        {
+          "number": 2,
+          "title": "JSON als universelle Sprache",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/002.md"
+        },
+        {
+          "number": 3,
+          "title": "Programme sind Daten, Daten sind Programme",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/003.md"
+        },
+        {
+          "number": 4,
+          "title": "FJSON und FJ@nice – zwei Schreibweisen, eine Semantik",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/004.md"
+        },
+        {
+          "number": 5,
+          "title": "Der minimale Sprachkern",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/005.md"
+        },
+        {
+          "number": 6,
+          "title": "Eine gemeinsame Sprache für Menschen, Maschinen und KI",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "01-philosophy/006.md"
+        }
+      ]
+    },
+    {
+      "part": 2,
+      "title": "Getting Started",
+      "path": "02-getting-started/README.md",
+      "sources": [
+        "README.md",
+        "SHOWCASE.md",
+        "studio/README.md",
+        "web/README.md"
+      ],
+      "chapters": [
+        {
+          "number": 7,
+          "title": "Installation und Online-Studio",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/007.md"
+        },
+        {
+          "number": 8,
+          "title": "Das erste Programm: Hello, World!",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/008.md"
+        },
+        {
+          "number": 9,
+          "title": "Editoren, Shells und Datenfenster",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/009.md"
+        },
+        {
+          "number": 10,
+          "title": "Programme ausführen und Ergebnisse untersuchen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/010.md"
+        },
+        {
+          "number": 11,
+          "title": "Zwischen FJSON und FJ@nice übersetzen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/011.md"
+        },
+        {
+          "number": 12,
+          "title": "Programme speichern und laden",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/012.md"
+        },
+        {
+          "number": 13,
+          "title": "Die selbstbeschreibende Bibliothek entdecken",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "02-getting-started/013.md"
+        }
+      ]
+    },
+    {
+      "part": 3,
+      "title": "Die Grundlagen der Sprache",
+      "path": "03-language/README.md",
+      "sources": [
+        "README.md",
+        "CORE.md",
+        "SEMANTICS.md",
+        "GRAMMAR.ebnf",
+        "studio/README.md"
+      ],
+      "chapters": [
+        {
+          "number": 14,
+          "title": "Zahlen, Strings und Wahrheitswerte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/014.md"
+        },
+        {
+          "number": 15,
+          "title": "Arrays und Objekte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/015.md"
+        },
+        {
+          "number": 16,
+          "title": "Namen, Referenzen und Variablen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/016.md"
+        },
+        {
+          "number": 17,
+          "title": "Auswertung und Quoting",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/017.md"
+        },
+        {
+          "number": 18,
+          "title": "Deklarationen und lokale Bindungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/018.md"
+        },
+        {
+          "number": 19,
+          "title": "Funktionen und Parameter",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/019.md"
+        },
+        {
+          "number": 20,
+          "title": "Lexikalische Gültigkeitsbereiche und Closures",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/020.md"
+        },
+        {
+          "number": 21,
+          "title": "Bedingungen und Fallunterscheidungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/021.md"
+        },
+        {
+          "number": 22,
+          "title": "Rekursion und rekursive Bindungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/022.md"
+        },
+        {
+          "number": 23,
+          "title": "Fehler und Fehlerbehandlung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/023.md"
+        },
+        {
+          "number": 24,
+          "title": "Präfix-, Infix- und Postfixnotation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/024.md"
+        },
+        {
+          "number": 25,
+          "title": "Pipes und Platzhalter",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "03-language/025.md"
+        }
+      ]
+    },
+    {
+      "part": 4,
+      "title": "Funktionales Programmieren",
+      "path": "04-functional/README.md",
+      "sources": [
+        "README.md",
+        "SHOWCASE.md",
+        "J_PRIMER_FJSON.md"
+      ],
+      "chapters": [
+        {
+          "number": 26,
+          "title": "Funktionen als Werte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/026.md"
+        },
+        {
+          "number": 27,
+          "title": "Funktionen höherer Ordnung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/027.md"
+        },
+        {
+          "number": 28,
+          "title": "Map, Filter und Reduce",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/028.md"
+        },
+        {
+          "number": 29,
+          "title": "Funktionskomposition",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/029.md"
+        },
+        {
+          "number": 30,
+          "title": "Deklarative Datenverarbeitung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/030.md"
+        },
+        {
+          "number": 31,
+          "title": "Funktionale Entwurfsmuster",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/031.md"
+        },
+        {
+          "number": 32,
+          "title": "Reinheit, Zustände und Seiteneffekte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/032.md"
+        },
+        {
+          "number": 33,
+          "title": "Von imperativen zu funktionalen Algorithmen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "04-functional/033.md"
+        }
+      ]
+    },
+    {
+      "part": 5,
+      "title": "Thinking in Arrays: J und APL",
+      "path": "05-array-programming/README.md",
+      "sources": [
+        "J_MODULE.md",
+        "J_PRIMER_FJSON.md",
+        "modules/j.fjsonl"
+      ],
+      "chapters": [
+        {
+          "number": 34,
+          "title": "Die Philosophie von APL und J",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/034.md"
+        },
+        {
+          "number": 35,
+          "title": "Monaden und Dyaden",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/035.md"
+        },
+        {
+          "number": 36,
+          "title": "Verben, Adverben und Konjunktionen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/036.md"
+        },
+        {
+          "number": 37,
+          "title": "Tacit Programming",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/037.md"
+        },
+        {
+          "number": 38,
+          "title": "Atop – Funktionsverkettung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/038.md"
+        },
+        {
+          "number": 39,
+          "title": "Hooks – zwei Wege durch eine Funktion",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/039.md"
+        },
+        {
+          "number": 40,
+          "title": "Forks – Funktionen als Rechenbäume",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/040.md"
+        },
+        {
+          "number": 41,
+          "title": "Each, Insert und Scan",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/041.md"
+        },
+        {
+          "number": 42,
+          "title": "Vektoren und Matrizen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/042.md"
+        },
+        {
+          "number": 43,
+          "title": "Statistik ohne explizite Schleifen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/043.md"
+        },
+        {
+          "number": 44,
+          "title": "Die J-Modulbibliothek",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/044.md"
+        },
+        {
+          "number": 45,
+          "title": "Von klassischem J zu FJ@nice",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "05-array-programming/045.md"
+        }
+      ]
+    },
+    {
+      "part": 6,
+      "title": "Programmierbare Mathematik",
+      "path": "06-mathematics/README.md",
+      "sources": [
+        "studio/README.md",
+        "README.md",
+        "SECURITY.md",
+        "fjson/function_registry.json"
+      ],
+      "chapters": [
+        {
+          "number": 46,
+          "title": "Operatoren sind Funktionen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/046.md"
+        },
+        {
+          "number": 47,
+          "title": "Lokale Algebren",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/047.md"
+        },
+        {
+          "number": 48,
+          "title": "Typen und eigene Datentypen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/048.md"
+        },
+        {
+          "number": 49,
+          "title": "Multiple Dispatch",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/049.md"
+        },
+        {
+          "number": 50,
+          "title": "Überladen mathematischer Operatoren",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/050.md"
+        },
+        {
+          "number": 51,
+          "title": "Komplexe Zahlen als eigene Algebra",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/051.md"
+        },
+        {
+          "number": 52,
+          "title": "Vektor- und Matrixalgebren",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/052.md"
+        },
+        {
+          "number": 53,
+          "title": "Alternative Rechenregeln und Halbringe",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/053.md"
+        },
+        {
+          "number": 54,
+          "title": "Algebraische Eigenschaften in der Function Registry",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "06-mathematics/054.md"
+        }
+      ]
+    },
+    {
+      "part": 7,
+      "title": "Thinking in Logic: Prolog und Relationen",
+      "path": "07-logic/README.md",
+      "sources": [
+        "LOGIC.md",
+        "LOGIC_JSON.md",
+        "FJSON_PROLOG_PRIMER.md",
+        "FJSON_LOGIC_GRAPH_PRIMER.md"
+      ],
+      "chapters": [
+        {
+          "number": 55,
+          "title": "Die logische Denkweise",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/055.md"
+        },
+        {
+          "number": 56,
+          "title": "Logische Variablen: !X",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/056.md"
+        },
+        {
+          "number": 57,
+          "title": "Fakten, Regeln und Relationen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/057.md"
+        },
+        {
+          "number": 58,
+          "title": "Unifikation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/058.md"
+        },
+        {
+          "number": 59,
+          "title": "Goals und Wahrheitswerte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/059.md"
+        },
+        {
+          "number": 60,
+          "title": "Konjunktion und Disjunktion",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/060.md"
+        },
+        {
+          "number": 61,
+          "title": "Backtracking und Suchbäume",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/061.md"
+        },
+        {
+          "number": 62,
+          "title": "Finden mehrerer Lösungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/062.md"
+        },
+        {
+          "number": 63,
+          "title": "Logische Gültigkeitsbereiche",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/063.md"
+        },
+        {
+          "number": 64,
+          "title": "Verzögerte Bedingungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/064.md"
+        },
+        {
+          "number": 65,
+          "title": "Logik und numerische Berechnungen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/065.md"
+        },
+        {
+          "number": 66,
+          "title": "Prolog, miniKanren und FJSON im Vergleich",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/066.md"
+        },
+        {
+          "number": 67,
+          "title": "Grenzen der aktuellen relationalen Laufzeit",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "07-logic/067.md"
+        }
+      ]
+    },
+    {
+      "part": 8,
+      "title": "JSON als Datenbank und Graph",
+      "path": "08-graphs/README.md",
+      "sources": [
+        "GRAPH.md",
+        "LOGIC_JSON.md",
+        "FJSON_LOGIC_GRAPH_PRIMER.md",
+        "FJSON_PROLOG_PRIMER.md"
+      ],
+      "chapters": [
+        {
+          "number": 68,
+          "title": "JSON als relationales Datenmodell",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/068.md"
+        },
+        {
+          "number": 69,
+          "title": "Pattern Matching",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/069.md"
+        },
+        {
+          "number": 70,
+          "title": "Partielle Objektmuster",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/070.md"
+        },
+        {
+          "number": 71,
+          "title": "Relationale Abfragen über Arrays",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/071.md"
+        },
+        {
+          "number": 72,
+          "title": "Pfade durch verschachtelte Daten",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/072.md"
+        },
+        {
+          "number": 73,
+          "title": "JSON als Graph interpretieren",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/073.md"
+        },
+        {
+          "number": 74,
+          "title": "Knoten, Kanten und Referenzen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/074.md"
+        },
+        {
+          "number": 75,
+          "title": "Graphabfragen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/075.md"
+        },
+        {
+          "number": 76,
+          "title": "Beziehungen und Wissensgraphen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/076.md"
+        },
+        {
+          "number": 77,
+          "title": "Empfehlungssysteme",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "08-graphs/077.md"
+        },
+        {
+          "number": 78,
+          "title": "JSON-Graphen als Wissensspeicher für KI",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "08-graphs/078.md"
+        }
+      ]
+    },
+    {
+      "part": 9,
+      "title": "Module und Bibliotheken",
+      "path": "09-modules/README.md",
+      "sources": [
+        "MODULES.md",
+        "J_MODULE.md",
+        "README.md",
+        "SECURITY.md",
+        "fjson/function_registry.json"
+      ],
+      "chapters": [
+        {
+          "number": 79,
+          "title": "Sprachkern und Bibliothek",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/079.md"
+        },
+        {
+          "number": 80,
+          "title": "Namensräume",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/080.md"
+        },
+        {
+          "number": 81,
+          "title": "Importieren von Modulen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/081.md"
+        },
+        {
+          "number": 82,
+          "title": "JSONL als Modulformat",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/082.md"
+        },
+        {
+          "number": 83,
+          "title": "Eigene Bibliotheken entwickeln",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/083.md"
+        },
+        {
+          "number": 84,
+          "title": "Die Function Registry",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/084.md"
+        },
+        {
+          "number": 85,
+          "title": "Signaturen, Typinformationen und Dokumentation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/085.md"
+        },
+        {
+          "number": 86,
+          "title": "Introspektion und Selbstbeschreibung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/086.md"
+        },
+        {
+          "number": 87,
+          "title": "Wiederverwendbare Softwarekomponenten",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "09-modules/087.md"
+        }
+      ]
+    },
+    {
+      "part": 10,
+      "title": "Web und interaktive Anwendungen",
+      "path": "10-web/README.md",
+      "sources": [
+        "web/DOM.md",
+        "web/README.md",
+        "web/DESIGN-MANIFEST.md",
+        "studio/README.md"
+      ],
+      "chapters": [
+        {
+          "number": 88,
+          "title": "HTML als JSON-Baum",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/088.md"
+        },
+        {
+          "number": 89,
+          "title": "Das DOM-Modul",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/089.md"
+        },
+        {
+          "number": 90,
+          "title": "Dokumente dynamisch erzeugen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/090.md"
+        },
+        {
+          "number": 91,
+          "title": "DOM-Abfragen und Manipulation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/091.md"
+        },
+        {
+          "number": 92,
+          "title": "Event Handling und Callbacks",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/092.md"
+        },
+        {
+          "number": 93,
+          "title": "SVG und wissenschaftliche Diagramme",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/093.md"
+        },
+        {
+          "number": 94,
+          "title": "Interaktive Benutzeroberflächen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/094.md"
+        },
+        {
+          "number": 95,
+          "title": "Dashboards mit FJ@",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "10-web/095.md"
+        },
+        {
+          "number": 96,
+          "title": "Externe JavaScript-Bibliotheken als Erweiterung",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "10-web/096.md"
+        },
+        {
+          "number": 97,
+          "title": "Ausblick: D3.js, Plotly und SQLite",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "10-web/097.md"
+        }
+      ]
+    },
+    {
+      "part": 11,
+      "title": "Scientific Computing und Performance",
+      "path": "11-scientific-computing/README.md",
+      "sources": [
+        "compiler/wasm/README.md",
+        "README.md",
+        "SEMANTICS.md"
+      ],
+      "chapters": [
+        {
+          "number": 98,
+          "title": "Numerische Programmierung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/098.md"
+        },
+        {
+          "number": 99,
+          "title": "Numerische Genauigkeit und Zahlentypen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/099.md"
+        },
+        {
+          "number": 100,
+          "title": "Der WebAssembly-Compiler",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/100.md"
+        },
+        {
+          "number": 101,
+          "title": "Vom JSON-AST zum WASM-Binary",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/101.md"
+        },
+        {
+          "number": 102,
+          "title": "Hybride Ausführung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/102.md"
+        },
+        {
+          "number": 103,
+          "title": "Loop Fusion",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/103.md"
+        },
+        {
+          "number": 104,
+          "title": "Lineare Speicherbereiche",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/104.md"
+        },
+        {
+          "number": 105,
+          "title": "SIMD-Vektorisierung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/105.md"
+        },
+        {
+          "number": 106,
+          "title": "Arrays als Eingabe und Ausgabe",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/106.md"
+        },
+        {
+          "number": 107,
+          "title": "Matrixmultiplikation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/107.md"
+        },
+        {
+          "number": 108,
+          "title": "Benchmarks und Performanceanalyse",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "11-scientific-computing/108.md"
+        },
+        {
+          "number": 109,
+          "title": "Ausblick: native Backends, GPU und HPC",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "11-scientific-computing/109.md"
+        }
+      ]
+    },
+    {
+      "part": 12,
+      "title": "Security by Design",
+      "path": "12-security/README.md",
+      "sources": [
+        "SECURITY.md",
+        "CORE.md",
+        "SEMANTICS.md",
+        "web/DOM.md",
+        "web/DESIGN-MANIFEST.md"
+      ],
+      "chapters": [
+        {
+          "number": 110,
+          "title": "Warum Sicherheit Teil des Sprachdesigns ist",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/110.md"
+        },
+        {
+          "number": 111,
+          "title": "Reine Funktionen und externe Effekte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/111.md"
+        },
+        {
+          "number": 112,
+          "title": "Capabilities und Grants",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/112.md"
+        },
+        {
+          "number": 113,
+          "title": "Datei-, Prozess- und Netzwerkzugriffe",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/113.md"
+        },
+        {
+          "number": 114,
+          "title": "Host-Adapter",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/114.md"
+        },
+        {
+          "number": 115,
+          "title": "Ressourcenlimits",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/115.md"
+        },
+        {
+          "number": 116,
+          "title": "Sichere Browser-Integration",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/116.md"
+        },
+        {
+          "number": 117,
+          "title": "Vertrauensgrenzen und Sandbox-Konzepte",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "12-security/117.md"
+        },
+        {
+          "number": 118,
+          "title": "Analyse von KI-generierten Programmen",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "12-security/118.md"
+        },
+        {
+          "number": 119,
+          "title": "Ausblick: formale Verifikation mit Lean",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "12-security/119.md"
+        }
+      ]
+    },
+    {
+      "part": 13,
+      "title": "FJ@ und künstliche Intelligenz",
+      "path": "13-artificial-intelligence/README.md",
+      "sources": [
+        "MANIFEST.md",
+        "SECURITY.md",
+        "README.md"
+      ],
+      "chapters": [
+        {
+          "number": 120,
+          "title": "Warum LLMs eine ausführbare Sprache benötigen",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/120.md"
+        },
+        {
+          "number": 121,
+          "title": "JSON als Schnittstelle zwischen Denken und Handeln",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/121.md"
+        },
+        {
+          "number": 122,
+          "title": "Strukturierte Programmgenerierung durch LLMs",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/122.md"
+        },
+        {
+          "number": 123,
+          "title": "Selbstbeschreibende Funktionen als Tool-Schnittstelle",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/123.md"
+        },
+        {
+          "number": 124,
+          "title": "Symbolisches Schließen und neuronale Modelle",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/124.md"
+        },
+        {
+          "number": 125,
+          "title": "Neuro-symbolische Programmierung",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/125.md"
+        },
+        {
+          "number": 126,
+          "title": "Programme als Wissensrepräsentation",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/126.md"
+        },
+        {
+          "number": 127,
+          "title": "Agentische Workflows",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/127.md"
+        },
+        {
+          "number": 128,
+          "title": "Kontrollierte LLM-zu-LLM-Aufrufe",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/128.md"
+        },
+        {
+          "number": 129,
+          "title": "Verifizierbare KI-generierte Programme",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/129.md"
+        },
+        {
+          "number": 130,
+          "title": "Kleine Sprachmodelle und ausführbares Wissen",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/130.md"
+        },
+        {
+          "number": 131,
+          "title": "FJ@ als universelle Zwischensprache für KI-Systeme",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "13-artificial-intelligence/131.md"
+        }
+      ]
+    },
+    {
+      "part": 14,
+      "title": "The FJ@ Cookbook",
+      "path": "14-cookbook/README.md",
+      "sources": [
+        "SHOWCASE.md",
+        "J_PRIMER_FJSON.md",
+        "FJSON_PROLOG_PRIMER.md",
+        "FJSON_LOGIC_GRAPH_PRIMER.md",
+        "web/DOM.md",
+        "compiler/wasm/README.md"
+      ],
+      "chapters": [
+        {
+          "number": 132,
+          "title": "Ein programmierbarer Taschenrechner",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/132.md"
+        },
+        {
+          "number": 133,
+          "title": "Ein statistischer Datenanalysator",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/133.md"
+        },
+        {
+          "number": 134,
+          "title": "Eine komplexe Zahlenbibliothek",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/134.md"
+        },
+        {
+          "number": 135,
+          "title": "Ein symbolisches Gleichungssystem",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "14-cookbook/135.md"
+        },
+        {
+          "number": 136,
+          "title": "Eine Genealogie-Datenbank",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/136.md"
+        },
+        {
+          "number": 137,
+          "title": "Ein interaktiver JSON-Explorer",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/137.md"
+        },
+        {
+          "number": 138,
+          "title": "Ein regelbasiertes Expertensystem",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/138.md"
+        },
+        {
+          "number": 139,
+          "title": "Ein wissenschaftliches Dashboard",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/139.md"
+        },
+        {
+          "number": 140,
+          "title": "Der Lorenz-Attraktor",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/140.md"
+        },
+        {
+          "number": 141,
+          "title": "Die logistische Abbildung und ihr Bifurkationsdiagramm",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/141.md"
+        },
+        {
+          "number": 142,
+          "title": "Mandelbrot und Julia-Mengen",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/142.md"
+        },
+        {
+          "number": 143,
+          "title": "Eine numerische Simulation mit WASM",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "14-cookbook/143.md"
+        },
+        {
+          "number": 144,
+          "title": "Ein kleiner KI-Agent mit kontrollierten Werkzeugen",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "14-cookbook/144.md"
+        }
+      ]
+    },
+    {
+      "part": 15,
+      "title": "Inside FJ@",
+      "path": "15-internals/README.md",
+      "sources": [
+        "CORE.md",
+        "SEMANTICS.md",
+        "GRAMMAR.ebnf",
+        "js/README.md",
+        "studio/README.md",
+        "web/DESIGN-MANIFEST.md",
+        "compiler/wasm/README.md",
+        "MODULES.md",
+        "LOGIC.md"
+      ],
+      "chapters": [
+        {
+          "number": 145,
+          "title": "Die Architektur des Interpreters",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/145.md"
+        },
+        {
+          "number": 146,
+          "title": "Die formale Grammatik",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/146.md"
+        },
+        {
+          "number": 147,
+          "title": "Die Auswertungssemantik",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/147.md"
+        },
+        {
+          "number": 148,
+          "title": "Der Python-Interpreter",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/148.md"
+        },
+        {
+          "number": 149,
+          "title": "Die JavaScript-Referenzimplementierung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/149.md"
+        },
+        {
+          "number": 150,
+          "title": "Die TypeScript-Schnittstelle",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/150.md"
+        },
+        {
+          "number": 151,
+          "title": "Der FJ@nice-Compiler",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/151.md"
+        },
+        {
+          "number": 152,
+          "title": "Pretty Printing und Roundtrip-Übersetzung",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/152.md"
+        },
+        {
+          "number": 153,
+          "title": "Der Modul-Loader",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/153.md"
+        },
+        {
+          "number": 154,
+          "title": "Die Implementierung der Unifikation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/154.md"
+        },
+        {
+          "number": 155,
+          "title": "Der WebAssembly-Compiler im Detail",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/155.md"
+        },
+        {
+          "number": 156,
+          "title": "Architektur von FJ@Studio",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/156.md"
+        },
+        {
+          "number": 157,
+          "title": "Die Standalone-HTML-Distribution",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/157.md"
+        },
+        {
+          "number": 158,
+          "title": "Konformitätstests",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/158.md"
+        },
+        {
+          "number": 159,
+          "title": "Eigene Backends entwickeln",
+          "status": "draft",
+          "scope": "research-or-proposed",
+          "path": "15-internals/159.md"
+        },
+        {
+          "number": 160,
+          "title": "Die Weiterentwicklung der Sprache",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "15-internals/160.md"
+        }
+      ]
+    }
+  ],
+  "appendices": [
+    {
+      "letter": "A",
+      "title": "FJSON Core 0.3 – normative Spezifikation",
+      "status": "planned"
+    },
+    {
+      "letter": "B",
+      "title": "Formale Grammatik in EBNF",
+      "status": "planned"
+    },
+    {
+      "letter": "C",
+      "title": "FJ@nice-Syntaxreferenz",
+      "status": "planned"
+    },
+    {
+      "letter": "D",
+      "title": "Operatoren und Präzedenz",
+      "status": "planned"
+    },
+    {
+      "letter": "E",
+      "title": "Vollständige Funktionsreferenz",
+      "status": "planned"
+    },
+    {
+      "letter": "F",
+      "title": "J-Modulreferenz",
+      "status": "planned"
+    },
+    {
+      "letter": "G",
+      "title": "Logik- und Graphbibliothek",
+      "status": "planned"
+    },
+    {
+      "letter": "H",
+      "title": "DOM-Bibliothek",
+      "status": "planned"
+    },
+    {
+      "letter": "I",
+      "title": "Python- und JavaScript-API",
+      "status": "planned"
+    },
+    {
+      "letter": "J",
+      "title": "Fehlertypen und Sicherheitsmodell",
+      "status": "planned"
+    },
+    {
+      "letter": "K",
+      "title": "FJ@ für Python-Programmierer",
+      "status": "planned"
+    },
+    {
+      "letter": "L",
+      "title": "FJ@ für Lisp-Programmierer",
+      "status": "planned"
+    },
+    {
+      "letter": "M",
+      "title": "FJ@ für APL- und J-Programmierer",
+      "status": "planned"
+    },
+    {
+      "letter": "N",
+      "title": "FJ@ für Prolog-Programmierer",
+      "status": "planned"
+    },
+    {
+      "letter": "O",
+      "title": "Glossar",
+      "status": "planned"
+    },
+    {
+      "letter": "P",
+      "title": "Literaturverzeichnis und Index",
+      "status": "planned"
+    }
+  ]
+}
