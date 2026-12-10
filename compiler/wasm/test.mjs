@@ -222,3 +222,41 @@ const growth=createTensorArena({maxBytes:131072});
 const gq=growth.create([[1]]),gk=growth.create([[1]]),gv=growth.create([Array(5000).fill(2)]);
 const go=growth.attention(gq,gk,gv);assert.deepEqual(growth.json(go),[Array(5000).fill(2)]);
 console.log('Rank-two scaled dot-product and causal attention, stable logits, shape checks, budget, memory growth and cleanup passed');
+
+const ba=createTensorArena({maxBytes:131072});
+const aa=[[[1,2],[3,4]],[[5,6],[7,8]]],bb=[[[2,0],[0,2]],[[1,0],[0,3]]];
+const ah=ba.create(aa),bh=ba.create(bb);
+assert.deepEqual(ba.json(ba.batchMatmul(ah,bh)),aa.map((a,i)=>matrixReference(a,bb[i])));
+const shared=ba.create(bb[0]);
+assert.deepEqual(ba.json(ba.batchMatmul(ah,shared)),aa.map(a=>matrixReference(a,bb[0])));
+assert.deepEqual(ba.json(ba.batchMatmul(shared,shared)),matrixReference(bb[0],bb[0]));
+const left=ba.create([[[[1,2]]],[[[3,4]]]]),right=ba.create([[[[1],[2]],[[3],[4]],[[5],[6]]]]);
+assert.deepEqual(ba.json(ba.batchMatmul(left,right)),[[[[5]],[[11]],[[17]]],[[[11]],[[25]],[[39]]]]);
+assert.throws(()=>ba.batchMatmul(ah,ba.create([[[1,2]],[[1,2]],[[1,2]]])),/incompatible/);
+const trapA=ba.create([[[1]],[[100000000]]]),trapB=ba.create([[[1]],[[100000000]]]);
+let bmBefore=ba.stats();assert.throws(()=>ba.batchMatmul(trapA,trapB),WebAssembly.RuntimeError);
+assert.equal(ba.stats().usedBytes,bmBefore.usedBytes);assert.equal(ba.stats().handles,bmBefore.handles);
+const ma=createTensorArena({maxBytes:65536});
+const embeddings=[[1,2,3,4],[5,6,7,8]];
+const packed=ma.create(embeddings),split=ma.splitHeads(packed,2);
+assert.deepEqual(ma.json(split),[[[1,2],[5,6]],[[3,4],[7,8]]]);
+assert.deepEqual(ma.json(ma.mergeHeads(split)),embeddings);
+const packed4=ma.create([embeddings,embeddings.map(r=>r.map(x=>x+10))]);
+const split4=ma.splitHeads(packed4,2);
+assert.deepEqual(ma.shape(split4),[2,2,2,2]);assert.deepEqual(ma.json(ma.mergeHeads(split4)),ma.json(packed4));
+assert.throws(()=>ma.splitHeads(packed,3),/head count/);
+const mQ=[[[1,0],[0,1]],[[2,0],[1,1]]],mK=[[[1,0],[0,1]],[[1,1],[0,1]]],mV=[[[10,20],[30,40]],[[100,200],[300,400]]];
+const mq=ma.create(mQ),mk=ma.create(mK),mv=ma.create(mV);
+for(const causal of [false,true]){
+ const before=ma.stats(),out=ma.multiHeadAttention(mq,mk,mv,causal),actual=ma.json(out);
+ for(let h=0;h<2;h++)near(actual[h],refAttention(mQ[h],mK[h],mV[h],causal));
+ assert.equal(ma.stats().handles,before.handles+1);
+ assert.equal(ma.stats().usedBytes,before.usedBytes+64);
+ ma.release(out);
+}
+const mq4=ma.create([mQ,mK]),mk4=ma.create([mK,mQ]),mv4=ma.create([mV,mV]);
+const mo4=ma.json(ma.multiHeadAttention(mq4,mk4,mv4,true));
+for(let h=0;h<2;h++){near(mo4[0][h],refAttention(mQ[h],mK[h],mV[h],true));near(mo4[1][h],refAttention(mK[h],mQ[h],mV[h],true));}
+assert.throws(()=>ma.multiHeadAttention(mq4,mk,mv4),/incompatible/);
+assert.throws(()=>ma.attention(mq,mk,mv),/incompatible/);
+console.log('Broadcasted compiled batched matrix multiply, split/merge heads and independent causal multi-head attention passed');

@@ -72,3 +72,24 @@ json@wasm(y)
 ```
 
 The implementation uses JavaScript DataView directly over WASM memory, not compiled WASM or GPU kernels. It stores one temporary score row (8 * keyLength bytes, released even on error), avoiding the full queryLength by keyLength score matrix. Work remains quadratic for equal sequence lengths; no performance claim. The arena enforces memory, handle and conservative step budgets, and checked numeric arithmetic. No batched or multi-head attention, arbitrary mask, KV cache or unequal-length causal offset yet. Core 0.3 is unchanged.
+
+## Batched matrix multiply and multi-head attention
+
+`batchmatmul@wasm(A,B)` multiplies the last two axes; the leading axes use right-aligned singleton broadcasting. A single compiled shared-memory f64 matrix kernel is instantiated per call and reused across batches, passing offsets without input copies. The existing per-matrix shape limit and a total limit of ten million multiply-add iterations apply. No SIMD.
+
+`splitheads@wasm(t,H)` transforms [T,H*D] to [H,T,D], or [B,T,H*D] to [B,H,T,D]. `mergeheads@wasm(t)` performs the inverse permutation and concatenation. Both allocate an arena tensor and copy directly within WASM memory.
+
+`multiheadattention@wasm(Q,K,V)` consumes already projected head-major rank-three or rank-four tensors with identical leading batch/head axes, matching key dimensions and matching K/V sequence lengths. Output has the query sequence length and V feature dimension. `causalmultiheadattention@wasm` additionally requires equal Q/K sequence lengths. The shared attention routine processes one head and one query row at a time; scratch is reused across all heads. The routine and the head permutations use JS DataView, not compiled WASM kernels. Grouped query attention, arbitrary masks and KV caching are not implemented. Projection matrices are external; for example:
+
+```text
+x := tensor@wasm([[1,0,1,0],[0,1,0,1]])
+w := tensor@wasm([[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])
+p := batchmatmul@wasm(x,w)
+q := splitheads@wasm(p,2)
+a := causalmultiheadattention@wasm(q,q,q)
+merged := mergeheads@wasm(a)
+y := batchmatmul@wasm(merged,w)
+json@wasm(y)
+```
+
+All intermediate handles are explicitly releasable with free@wasm. No Core 0.3 changes.

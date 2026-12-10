@@ -4316,25 +4316,81 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
      return out;
    }catch(e){release(out);throw e;}
  }
- function attention(q,k,v,causal=false){
+ function batchMatmul(a,b){
+   const x=get(a),y=get(b);
+   if(x.shape.length<2||y.shape.length<2)throw TypeError('batchmatmul requires rank two or higher');
+   const [m,k]=x.shape.slice(-2),[ky,n]=y.shape.slice(-2);
+   if(k!==ky)throw TypeError('incompatible matrices');
+   const rank=Math.max(x.shape.length,y.shape.length)-2;
+   const sx=[...Array(rank-x.shape.length+2).fill(1),...x.shape.slice(0,-2)];
+   const sy=[...Array(rank-y.shape.length+2).fill(1),...y.shape.slice(0,-2)];
+   const prefix=sx.map((d,i)=>{if(d!==sy[i]&&d!==1&&sy[i]!==1)throw TypeError('incompatible batch dimensions');return Math.max(d,sy[i]);});
+   const shape=[...prefix,m,n],count=shapeSize(shape)/(m*n);
+   if(count*m*k*n>10000000)throw RangeError('batched matrix work limit');
+   charge(count*(2*m*k*n+m*n+rank*4+1));
+   const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());
+   const out=allocate(shape);
+   try{
+     const z=get(out);
+     for(let i=0;i<count;i++){
+       let t=i,ix=0,iy=0,px=1,py=1;
+       for(let d=rank-1;d>=0;d--){
+         const c=t%prefix[d];t=Math.floor(t/prefix[d]);
+         if(sx[d]!==1)ix+=c*px;
+         if(sy[d]!==1)iy+=c*py;
+         px*=sx[d];py*=sy[d];
+       }
+       kernel(x.block.offset+8*ix*m*k,y.block.offset+8*iy*k*n,z.block.offset+8*i*m*n);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function splitHeads(h,heads){
+   const r=get(h);
+   if(![2,3].includes(r.shape.length)||!Number.isSafeInteger(heads)||heads<1||r.shape.at(-1)%heads!==0)throw TypeError('invalid head count or tensor shape');
+   const prefix=r.shape.slice(0,-2),[seq,width]=r.shape.slice(-2),dim=width/heads,batches=prefix[0]??1;
+   charge(2*r.n);const out=allocate([...prefix,heads,seq,dim]);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let b=0;b<batches;b++)for(let t=0;t<seq;t++)for(let j=0;j<heads;j++)for(let d=0;d<dim;d++)
+       dst.setFloat64(8*(((b*heads+j)*seq+t)*dim+d),src.getFloat64(8*((b*seq+t)*width+j*dim+d),true),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function mergeHeads(h){
+   const r=get(h);
+   if(![3,4].includes(r.shape.length))throw TypeError('mergeheads requires rank three or four');
+   const prefix=r.shape.slice(0,-3),[heads,seq,dim]=r.shape.slice(-3),width=heads*dim,batches=prefix[0]??1;
+   charge(2*r.n);const out=allocate([...prefix,seq,width]);
+   try{
+     const src=view(r),dst=view(get(out));
+     for(let b=0;b<batches;b++)for(let t=0;t<seq;t++)for(let j=0;j<heads;j++)for(let d=0;d<dim;d++)
+       dst.setFloat64(8*((b*seq+t)*width+j*dim+d),src.getFloat64(8*(((b*heads+j)*seq+t)*dim+d),true),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function attention(q,k,v,causal=false,multi=false){
    const a=get(q),b=get(k),c=get(v);
-   if([a,b,c].some(r=>r.shape.length!==2)||a.shape[1]!==b.shape[1]||b.shape[0]!==c.shape[0])throw TypeError('incompatible attention shapes');
-   const [nq,dk]=a.shape,[nk]=b.shape,dv=c.shape[1];
+   const rank=a.shape.length,prefix=a.shape.slice(0,-2);
+   if(!(multi?[3,4].includes(rank):rank===2)||[b,c].some(r=>r.shape.length!==rank||prefix.some((d,i)=>r.shape[i]!==d))||a.shape.at(-1)!==b.shape.at(-1)||b.shape.at(-2)!==c.shape.at(-2))throw TypeError('incompatible attention shapes');
+   const [nq,dk]=a.shape.slice(-2),[nk]=b.shape.slice(-2),dv=c.shape.at(-1);
+   const count=prefix.reduce((p,d)=>p*d,1),shape=[...prefix,nq,dv];
+   shapeSize(shape);
    if(causal&&nq!==nk)throw TypeError('causal attention requires equal query and key lengths');
    // Charge before allocation; count full rectangular work even for a causal mask.
-   charge(nq*nk*(2*dk+2*dv+8)+nq*dv+nk);
+   charge(count*(nq*nk*(2*dk+2*dv+8)+nq*dv+nk));
    let scratch,out;
    try{
-     scratch=allocate([nk]);out=allocate([nq,dv]);
+     scratch=allocate([nk]);out=allocate(shape);
      // Acquire views after all allocations, since memory.grow detaches old views.
      const qv=view(a),kv=view(b),vv=view(c),row=view(get(scratch)),dst=view(get(out));
      const scale=1/Math.sqrt(dk);
-     for(let i=0;i<nq;i++){
+     for(let h=0;h<count;h++)for(let i=0;i<nq;i++){
        const limit=causal?i+1:nk;
        let max=-Infinity,sum=0;
        for(let j=0;j<limit;j++){
          let dot=0;
-         for(let d=0;d<dk;d++)dot=checked(dot+checked(qv.getFloat64(8*(i*dk+d),true)*kv.getFloat64(8*(j*dk+d),true)));
+         for(let d=0;d<dk;d++)dot=checked(dot+checked(qv.getFloat64(8*((h*nq+i)*dk+d),true)*kv.getFloat64(8*((h*nk+j)*dk+d),true)));
          const score=checked(dot*scale);
          row.setFloat64(8*j,score,true);max=Math.max(max,score);
        }
@@ -4344,8 +4400,8 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
        }
        for(let d=0;d<dv;d++){
          let acc=0;
-         for(let j=0;j<limit;j++)acc=checked(acc+checked((row.getFloat64(8*j,true)/sum)*vv.getFloat64(8*(j*dv+d),true)));
-         dst.setFloat64(8*(i*dv+d),acc,true);
+         for(let j=0;j<limit;j++)acc=checked(acc+checked((row.getFloat64(8*j,true)/sum)*vv.getFloat64(8*((h*nk+j)*dv+d),true)));
+         dst.setFloat64(8*((h*nq+i)*dv+d),acc,true);
        }
      }
      return out;
@@ -4353,7 +4409,7 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}=
    finally{if(scratch)release(scratch);}
  }
  function reset(){handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,attention,transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),transpose,release,reset,shape:h=>get(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }
 
 
@@ -4480,6 +4536,11 @@ const tensorBindings=[
  ['layernorm',2,'Population layer normalization along last axis',(h,eps)=>tensorArena.layerNorm(h,eps)],
  ['attention',3,'Scaled dot-product attention for rank-two Q, K, V',(q,k,v)=>tensorArena.attention(q,k,v)],
  ['causalattention',3,'Causal scaled dot-product attention with equal query and key lengths',(q,k,v)=>tensorArena.attention(q,k,v,true)],
+ ['batchmatmul',2,'Broadcasted batched matrix multiply in shared WASM memory',(a,b)=>tensorArena.batchMatmul(a,b)],
+ ['splitheads',2,'Split token-major projected embeddings into head-major tensors',(h,n)=>tensorArena.splitHeads(h,n)],
+ ['mergeheads',1,'Concatenate head-major tensors into token-major embeddings',h=>tensorArena.mergeHeads(h)],
+ ['multiheadattention',3,'Attention over independent heads in rank-three or rank-four tensors',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v)],
+ ['causalmultiheadattention',3,'Causal attention over independent heads',(q,k,v)=>tensorArena.multiHeadAttention(q,k,v,true)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
