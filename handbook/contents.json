@@ -105,49 +105,82 @@
           "title": "Installation und Online-Studio",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/007.md"
+          "path": "02-getting-started/007.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "07-first-run"
+          ]
         },
         {
           "number": 8,
           "title": "Das erste Programm: Hello, World!",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/008.md"
+          "path": "02-getting-started/008.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "08-hello",
+            "08-computed-record"
+          ]
         },
         {
           "number": 9,
           "title": "Editoren, Shells und Datenfenster",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/009.md"
+          "path": "02-getting-started/009.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "09-local-binding",
+            "09-data-access"
+          ]
         },
         {
           "number": 10,
           "title": "Programme ausführen und Ergebnisse untersuchen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/010.md"
+          "path": "02-getting-started/010.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "10-square-roots",
+            "10-recover"
+          ]
         },
         {
           "number": 11,
           "title": "Zwischen FJSON und FJ@nice übersetzen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/011.md"
+          "path": "02-getting-started/011.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "11-map",
+            "11-pipe"
+          ]
         },
         {
           "number": 12,
           "title": "Programme speichern und laden",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/012.md"
+          "path": "02-getting-started/012.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "12-save-expression"
+          ]
         },
         {
           "number": 13,
           "title": "Die selbstbeschreibende Bibliothek entdecken",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "02-getting-started/013.md"
+          "path": "02-getting-started/013.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "13-registry-name",
+            "13-registry-parameters"
+          ]
         }
       ]
     },

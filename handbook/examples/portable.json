@@ -231,5 +231,200 @@
       1
     ],
     "error": "ResolutionError"
+  },
+  {
+    "id": "07-first-run",
+    "chapter": 7,
+    "nice": "40+2",
+    "ast": [
+      "@plus",
+      40,
+      2
+    ],
+    "expected": 42
+  },
+  {
+    "id": "08-hello",
+    "chapter": 8,
+    "nice": "\"Hello, World!\"",
+    "ast": "Hello, World!",
+    "expected": "Hello, World!"
+  },
+  {
+    "id": "08-computed-record",
+    "chapter": 8,
+    "nice": "{\"message\":\"Hello, World!\",\"answer\":40+2}",
+    "ast": {
+      "message": "Hello, World!",
+      "answer": [
+        "@plus",
+        40,
+        2
+      ]
+    },
+    "expected": {
+      "message": "Hello, World!",
+      "answer": 42
+    }
+  },
+  {
+    "id": "09-local-binding",
+    "chapter": 9,
+    "nice": "let({n := 41}, n+1)",
+    "ast": [
+      "@let",
+      {
+        "@n": 41
+      },
+      [
+        "@plus",
+        "@n",
+        1
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "09-data-access",
+    "chapter": 9,
+    "nice": "{\"answer\":40+2}[\"answer\"]",
+    "ast": [
+      "@get",
+      {
+        "answer": [
+          "@plus",
+          40,
+          2
+        ]
+      },
+      "answer"
+    ],
+    "expected": 42
+  },
+  {
+    "id": "10-square-roots",
+    "chapter": 10,
+    "nice": "map(sqrt,[1,4,9,16])",
+    "ast": [
+      "@map",
+      "@sqrt",
+      [
+        1,
+        4,
+        9,
+        16
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "10-recover",
+    "chapter": 10,
+    "nice": "try(1/0,\"Ersatz\")",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      "Ersatz"
+    ],
+    "expected": "Ersatz"
+  },
+  {
+    "id": "11-map",
+    "chapter": 11,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "11-pipe",
+    "chapter": 11,
+    "nice": "range(5)|length",
+    "ast": [
+      "@length",
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "12-save-expression",
+    "chapter": 12,
+    "nice": "reduce(plus,[10,20,12],0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        10,
+        20,
+        12
+      ],
+      0
+    ],
+    "expected": 42
+  },
+  {
+    "id": "13-registry-name",
+    "chapter": 13,
+    "nice": "doku(\"map\")[\"name\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "name"
+    ],
+    "expected": "@map"
+  },
+  {
+    "id": "13-registry-parameters",
+    "chapter": 13,
+    "nice": "doku(\"map\")[\"parameters\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "parameters"
+    ],
+    "expected": [
+      "Callable",
+      "Array"
+    ]
   }
 ]
