@@ -57,11 +57,33 @@ let requestedLayout = 'auto';
 let formatWidth = 88;
 const paneWeights = new Map();
 let splitters = [], splitKey = '';
-let resultRatio = .28;
 let pendingFileMode = null;
 let pendingFileTab = null;
-let domEventTab=null;
-const domAdapter=createDomAdapter({target:()=>{const t=domEventTab??(active?.kind==='html'?active:recency.find(t=>t.kind==='html'&&tabs.includes(t)));if(t)return t;if(tabs.filter(t=>t.kind==='html').length>=8)throw new Error('HTML tab limit');const before=active,created=addTab('html');if(before)activateTab(before);return created;},paint:tab=>{if(tab.view?.previewRoot)paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{domEventTab=tab;try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}finally{domEventTab=null;}},onError:e=>setStatus(e.message,true)});
+const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
+let lowerSelection='results';
+function selectLower(name){
+  lowerSelection=name;
+  for(const [key,pane] of [['results','output-pane'],['info','definitions-pane'],['html','html-pane']]){
+    byId(pane).hidden=key!==name;
+    const button=byId('lower-'+key);
+    button.setAttribute('aria-selected',String(key===name));
+    button.tabIndex=key===name?0:-1;
+  }
+}
+function initPreview(){
+  if(previewTab.view)return;
+  const host=byId('html-preview');
+  const shadow=host.attachShadow({mode:'open'});
+  const style=document.createElement('style');style.textContent=':host{display:block;color:#182230;background:#fff;overflow:auto;min-height:0;flex:1} .preview{padding:16px;overflow-wrap:anywhere;font:15px system-ui} svg{max-width:100%;height:auto} button,input,select{font:inherit} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px}';
+  const root=document.createElement('div');root.className='preview';shadow.append(style,root);previewTab.view={previewRoot:root};
+}
+const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview();paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));selectLower('html');},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}catch(e){appendOutput(tab,e.name+': '+e.message,true);setStatus(e.message,true);selectLower('results');}},onError:e=>setStatus(e.message,true)});
+for(const name of ['results','info','html']){
+  const button=byId('lower-'+name);
+  button.addEventListener('click',()=>selectLower(name));
+  button.addEventListener('keydown',e=>{const names=['results','info','html'];const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%3];else if(e.key==='ArrowLeft')next=names[(i+2)%3];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names[2];else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
+}
+selectLower('results');
 function installDomBindings(){
   for(const [name,arity,desc,fn,pure] of domAdapter.functions){interpreter.registerStudioNative('@'+name+'@dom',arity,fn);}
   // The host extends documentation locally; the portable registry is untouched.
@@ -175,7 +197,7 @@ function renderTabs() {
     select.setAttribute('aria-label', tab.label);
     const icon = document.createElement('span');
     icon.className = 'tab-icon';
-    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : tab.kind === 'html' ? '▧' : '◇';
+    icon.textContent = tab.kind === 'data' ? '{}' : tab.kind === 'shell' ? '›_' : tab.kind === 'docs' ? '?' : '◇';
     select.append(icon);
     const label = document.createElement('span');
     label.textContent = tab.label;
@@ -200,7 +222,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'html' ? 'HTML' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
@@ -211,7 +233,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && !['docs','html'].includes(active.kind);
+  const executable = !!active && active.kind !== 'docs';
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -268,14 +290,6 @@ function refreshVerticalSplitters() {
   }
   applyPaneWidths();
 }
-function resizeResults(delta,initial) {
-  const grid=byId('results-grid'), width=grid.getBoundingClientRect().width-7;
-  if(width<480)return;
-  resultRatio=Math.max(200/width,Math.min(1-240/width,initial-delta/width));
-  grid.style.setProperty('--definition-ratio',String(resultRatio*100)+'%');
-}
-wireVertical(byId('results-splitter'),()=>resultRatio,resizeResults);
-
 function renderHelp(tab) {
   const {search,body,reference,handbook} = tab.view;
   search.hidden = !!tab.handbook;
@@ -300,18 +314,9 @@ function makeView(tab) {
   header.append(title,hint); pane.append(header);
   const view = {pane,title,hint};
   tab.view = view;
-  // Preview interactions must not steal the active executable editor.
-  if(tab.kind!=='html'){
-    pane.addEventListener('focusin',()=>focusTab(tab));
-    pane.addEventListener('pointerdown',()=>focusTab(tab));
-  }
-  if (tab.kind === 'html') {
-    const host=document.createElement('div');host.className='html-preview';pane.append(host);
-    const shadow=host.attachShadow({mode:'open'});
-    const style=document.createElement('style');style.textContent=':host{display:block;color:#182230;background:#fff;overflow:auto;min-height:0;flex:1} .preview{padding:16px;overflow-wrap:anywhere;font:15px system-ui} svg{max-width:100%;height:auto} button,input,select{font:inherit} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px}';
-    const root=document.createElement('div');root.className='preview';shadow.append(style,root);view.previewRoot=root;
-    paintDomPreview(root,tab.domTree,event=>domAdapter.dispatch(tab,event));
-  } else if (tab.kind === 'docs') {
+  pane.addEventListener('focusin',()=>focusTab(tab));
+  pane.addEventListener('pointerdown',()=>focusTab(tab));
+  if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
     const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
     const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbuch';
@@ -394,7 +399,6 @@ function activateTab(tab) {
 }
 
 function addTab(kind, initial = false, language = 'json') {
-  if(kind==='html'&&tabs.filter(t=>t.kind==='html').length>=8){setStatus('HTML tab limit',true);return tabs.find(t=>t.kind==='html');}
   const type = tabType({kind,language});
   const number = (tabCounts.get(type) ?? 0) + 1;
   tabCounts.set(type,number);
@@ -409,7 +413,6 @@ function addTab(kind, initial = false, language = 'json') {
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null,
   };
-  if(kind==='html'){tab.content='';tab.domTree={tag:'div',attrs:{},children:[{tag:'p',attrs:{},children:['render@dom(tree)']}]};}
   tabs.push(tab);
   activateTab(tab);
   setStatus(tab.label + ' geöffnet');
@@ -420,7 +423,6 @@ function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
   tabs.splice(index, 1);
-  domAdapter.close(tab.id);
   recency=recency.filter(t=>t!==tab);
   tab.view?.pane.remove();
   if (tab.binding) interpreter.global.values.delete(tab.binding);
@@ -506,8 +508,9 @@ function renderDefinitions() {
 
 function runActive() {
   const tab = active;
-  if (!tab || ['docs','html'].includes(tab.kind)) return;
+  if (!tab || tab.kind==='docs') return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
+  selectLower('results');
   try {
     let result;
     if (tab.kind === 'data') {
@@ -524,6 +527,7 @@ function runActive() {
     }
     appendOutput(tab, format(result), false);
   } catch (error) {
+    selectLower('results');
     appendOutput(tab, error.name + ': ' + error.message, true);
     setStatus(error.name + ': ' + error.message, true);
   } finally { renderDefinitions(); }
@@ -551,7 +555,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||['docs','html'].includes(tab.kind)||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -626,14 +630,13 @@ byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
-byId('new-html').addEventListener('click', () => newTab('html'));
 byId('new-docs').addEventListener('click', () => newTab('docs'));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || ['data','docs','html'].includes(from.kind)) return;
+    if (!from || ['data','docs'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -648,7 +651,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||['docs','html'].includes(tab.kind)||tab.language!==language)return;
+    if(!tab||tab.kind==='docs'||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -670,7 +673,7 @@ action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 action('reset',()=>{
-  domAdapter.clear();for(const t of tabs.filter(t=>t.kind==='html')){t.domTree={tag:'div',attrs:{},children:[]};paintDomPreview(t.view.previewRoot,t.domTree,event=>domAdapter.dispatch(t,event));}interpreter=new Interpreter();installDomBindings();
+  domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();installDomBindings();
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
@@ -698,7 +701,7 @@ byId('format-width').addEventListener('change',()=>{
   byId('format-width').value=String(formatWidth);
 });
 byId('reset-widths').addEventListener('click',()=>{
-  paneWeights.clear();resultRatio=.28;byId('results-grid').style.setProperty('--definition-ratio','28%');applyPaneWidths();
+  paneWeights.clear();applyPaneWidths();
 });
 let initialTheme='dark';try{if(localStorage.getItem('fjson-theme')==='light')initialTheme='light';}catch{}
 setTheme(initialTheme);

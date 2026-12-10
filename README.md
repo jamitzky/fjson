@@ -370,3 +370,5 @@ Deklarationsobjekte wie `{x := 1, y := 2}` entsprechen unmittelbar FJSON-Objekte
 ## Studio HTML preview
 
 The optional Studio host adapter provides local JSON DOM bindings, event callbacks and SVG plots in HTML tabs; see [web/DOM.md](web/DOM.md). Core 0.3 remains unchanged.
+
+Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.

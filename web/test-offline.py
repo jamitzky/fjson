@@ -88,12 +88,13 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert all(a['x']+a['width'] <= b['x']+1 for a,b in zip(boxes,boxes[1:]))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         expect(page.locator('#output-pane')).to_have_count(1)
-        if width >= 1100:
-            expect(page.locator('#definitions-pane')).to_be_visible()
-        else:
-            expect(page.locator('#definitions-pane')).to_be_hidden()
+        expect(page.locator('#definitions-pane')).to_be_hidden()
+        page.locator('#lower-info').click()
+        expect(page.locator('#definitions-pane')).to_be_visible()
+        expect(editor).to_be_visible()
+        page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(7)
+        expect(page.locator('#new-menu-content button')).to_have_count(6)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
@@ -111,11 +112,6 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.mouse.move(b['x']+65,b['y']+30)
     page.mouse.up()
     assert left.bounding_box()['width'] > before+24
-    lower = page.locator('#results-splitter')
-    out_before = page.locator('#output-pane').bounding_box()['width']
-    lower.focus()
-    page.keyboard.press('ArrowRight')
-    assert page.locator('#output-pane').bounding_box()['width'] > out_before
     menu_action('layout','layout-1')
     expect(page.locator('.editor-pane:visible')).to_have_count(1)
     menu_action('layout','layout-auto')
@@ -132,7 +128,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('#settings-close').click()
     select(0)
     run('{"@n":41}')
+    page.locator('#lower-info').click()
     expect(page.locator('#definitions [data-name="@n"]')).to_contain_text('41')
+    page.locator('#lower-results').click()
     # Directly edit a non-active pane without rearranging visible panes.
     side = page.locator('.editor-pane[data-type="fjson-shell"]:visible textarea')
     side.fill('["@plus","@n",1]')
@@ -193,21 +191,28 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('.tab-slot.active .tab-close').click()
 
     # DOM preview is declarative, local and free of script/network capabilities.
-    create('new-html')
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','HTML')
-    expect(page.locator('#run')).to_be_disabled()
     create('new-nice')
+    count_before=tabs.count()
+    page.locator('#lower-html').click()
+    expect(page.locator('#html-pane')).to_be_visible()
+    expect(page.locator('#run')).to_be_enabled()
     run('do render@dom(node@dom("div",{},[node@dom("button",{"id":"calc"},["Calculate"]),node@dom("p",{"id":"result"},["Ready"])])), on@dom("#calc","click",e -> set@dom("#result",{"text":"42"})) end')
-    preview=page.locator('.html-preview:visible')
+    expect(page.locator('#lower-html')).to_have_attribute('aria-selected','true')
+    expect(tabs).to_have_count(count_before)
+    preview=page.locator('#html-preview')
     expect(preview.locator('#result')).to_have_text('Ready')
     preview.locator('#calc').click()
     expect(preview.locator('#result')).to_have_text('42')
     run('query@dom("#result")')
+    expect(page.locator('#lower-results')).to_have_attribute('aria-selected','true')
     assert json.loads(result.inner_text())[0]["children"] == ["42"]
+    page.locator('#lower-html').click()
+    expect(preview.locator('#result')).to_have_text('42')
     run('render@dom(plot@dom([0,1,2],[0,1,4]))')
     expect(preview.locator('svg polyline')).to_have_count(1)
     run('render@dom({"tag":"script","children":["alert(1)"]})')
     expect(result).to_contain_text('EvaluationError')
+    page.locator('#lower-html').click()
     expect(preview.locator('svg polyline')).to_have_count(1)
     run('node@dom("div",{"onclick":"alert(1)"},[])')
     expect(result).to_contain_text('EvaluationError')
