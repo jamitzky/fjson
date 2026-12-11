@@ -94,7 +94,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(6)
+        expect(page.locator('#new-menu-content button')).to_have_count(7)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
@@ -180,6 +180,16 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.set_viewport_size({'width':1280,'height':800})
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
+    # Dedicated local LLM workspace, without downloading a model.
+    create('new-llm')
+    llm = page.locator('.editor-pane.active[data-type="LLM"]')
+    expect(llm).to_be_visible()
+    expect(llm.locator('[data-llm="generate"]')).to_be_disabled()
+    llm.locator('[data-llm="load"]').click()
+    expect(llm.locator('[data-llm="status"]')).to_contain_text('Select exactly')
+    create('new-llm')
+    expect(page.locator('.tab-slot[data-type="LLM"]')).to_have_count(1)
+    page.locator('.tab-slot.active .tab-close').click()
     # Dedicated data actions also work when Doku is active.
     # Load pure JSON into a new data tab while Doku is selected.
     with page.expect_file_chooser() as picker:

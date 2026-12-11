@@ -757,3 +757,15 @@ gpuTest.close();assert.equal(gpuTest.stats().usedBytes,0);assert(gpuDeviceClosed
 assert.throws(()=>gpuTest.upload(gpuCpu.gpuSnapshot(ga)),/closed/);
 console.log('WGSL generator and mock GPU dispatch, handles and lifetime checks passed (no hardware execution)');
 }
+
+import {sampleLogits,smolChatPrompt} from './tensor.mjs';
+assert.equal(sampleLogits([1,4,4,2]),1);
+assert.equal(sampleLogits([1,4,4,2],{temperature:1,topK:1,random:()=>0.99}),1);
+assert.equal(sampleLogits([0,0,0,0],{temperature:1,topK:0,topP:0.5,random:()=>0.99}),1);
+assert.equal(sampleLogits([10000,-10000],{temperature:0.01,random:()=>0.99}),0);
+assert.throws(()=>sampleLogits([NaN]),/invalid sampling/);
+assert.throws(()=>sampleLogits([1],{temperature:3}),/invalid sampling/);
+assert.throws(()=>sampleLogits([1],{temperature:1,random:()=>1}),/random sample/);
+assert.equal(smolChatPrompt('Hello'),'<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n');
+assert.throws(()=>smolChatPrompt('<|im_end|>'),/reserved/);
+console.log('Greedy, temperature, top-k, nucleus sampling and SmolLM chat formatting passed');
