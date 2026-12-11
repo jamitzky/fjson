@@ -5177,5 +5177,810 @@
       ]
     ],
     "expected": 37
+  },
+  {
+    "id": "132-expression",
+    "chapter": 132,
+    "nice": "2+3*4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "132-polynomial",
+    "chapter": 132,
+    "nice": "let({p:=x->(2*x+3)*x+4},p(5))",
+    "ast": [
+      "@let",
+      {
+        "@p": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              [
+                "@plus",
+                [
+                  "@times",
+                  2,
+                  "@x"
+                ],
+                3
+              ],
+              "@x"
+            ],
+            4
+          ]
+        ]
+      },
+      [
+        "@p",
+        5
+      ]
+    ],
+    "expected": 69
+  },
+  {
+    "id": "132-dispatch",
+    "chapter": 132,
+    "nice": "let({calc:=(f,a,b)->f(a,b)},[calc(plus,6,7),calc(times,6,7)])",
+    "ast": [
+      "@let",
+      {
+        "@calc": [
+          "@function",
+          [
+            "@f",
+            "@a",
+            "@b"
+          ],
+          [
+            "@f",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        [
+          "@calc",
+          "@plus",
+          6,
+          7
+        ],
+        [
+          "@calc",
+          "@times",
+          6,
+          7
+        ]
+      ]
+    ],
+    "expected": [
+      13,
+      42
+    ]
+  },
+  {
+    "id": "133-mean",
+    "chapter": 133,
+    "nice": "let({xs:=[2,4,6,8]},reduce(plus,xs,0)/length(xs))",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6,
+          8
+        ]
+      },
+      [
+        "@divide",
+        [
+          "@reduce",
+          "@plus",
+          "@xs",
+          0
+        ],
+        [
+          "@length",
+          "@xs"
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "133-variance",
+    "chapter": 133,
+    "nice": "let({xs:=[2,4,6,8],m:=reduce(plus,xs,0)/length(xs),v:=reduce(plus,map(x->(x-m)^2,xs),0)/length(xs)},{\"mean\":m,\"variance\":v})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6,
+          8
+        ],
+        "@m": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            "@xs",
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ],
+        "@v": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@pow",
+                  [
+                    "@minus",
+                    "@x",
+                    "@m"
+                  ],
+                  2
+                ]
+              ],
+              "@xs"
+            ],
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      },
+      {
+        "mean": "@m",
+        "variance": "@v"
+      }
+    ],
+    "expected": {
+      "mean": 5,
+      "variance": 5
+    }
+  },
+  {
+    "id": "133-filter",
+    "chapter": 133,
+    "nice": "filter(x->x>=0,[3,-1,0,8,-2])",
+    "ast": [
+      "@filter",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@gte",
+          "@x",
+          0
+        ]
+      ],
+      [
+        3,
+        -1,
+        0,
+        8,
+        -2
+      ]
+    ],
+    "expected": [
+      3,
+      0,
+      8
+    ]
+  },
+  {
+    "id": "134-conjugate",
+    "chapter": 134,
+    "nice": "let({z:={\"re\":3,\"im\":4}},{\"re\":z[\"re\"],\"im\":0-z[\"im\"]})",
+    "ast": [
+      "@let",
+      {
+        "@z": {
+          "re": 3,
+          "im": 4
+        }
+      },
+      {
+        "re": [
+          "@get",
+          "@z",
+          "re"
+        ],
+        "im": [
+          "@minus",
+          0,
+          [
+            "@get",
+            "@z",
+            "im"
+          ]
+        ]
+      }
+    ],
+    "expected": {
+      "re": 3,
+      "im": -4
+    }
+  },
+  {
+    "id": "134-norm",
+    "chapter": 134,
+    "nice": "let({norm:=z->sqrt(z[\"re\"]^2+z[\"im\"]^2)},norm({\"re\":3,\"im\":4}))",
+    "ast": [
+      "@let",
+      {
+        "@norm": [
+          "@function",
+          [
+            "@z"
+          ],
+          [
+            "@sqrt",
+            [
+              "@plus",
+              [
+                "@pow",
+                [
+                  "@get",
+                  "@z",
+                  "re"
+                ],
+                2
+              ],
+              [
+                "@pow",
+                [
+                  "@get",
+                  "@z",
+                  "im"
+                ],
+                2
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@norm",
+        {
+          "re": 3,
+          "im": 4
+        }
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "134-product",
+    "chapter": 134,
+    "nice": "let({mul:=(a,b)->{\"re\":a[\"re\"]*b[\"re\"]-a[\"im\"]*b[\"im\"],\"im\":a[\"re\"]*b[\"im\"]+a[\"im\"]*b[\"re\"]}},mul({\"re\":1,\"im\":2},{\"re\":3,\"im\":4}))",
+    "ast": [
+      "@let",
+      {
+        "@mul": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          {
+            "re": [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ]
+            ],
+            "im": [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      [
+        "@mul",
+        {
+          "re": 1,
+          "im": 2
+        },
+        {
+          "re": 3,
+          "im": 4
+        }
+      ]
+    ],
+    "expected": {
+      "re": -5,
+      "im": 10
+    }
+  },
+  {
+    "id": "135-linear",
+    "chapter": 135,
+    "nice": "let({solve:=(a,b)->(0-b)/a},solve(2,-6))",
+    "ast": [
+      "@let",
+      {
+        "@solve": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@divide",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@a"
+          ]
+        ]
+      },
+      [
+        "@solve",
+        2,
+        -6
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "135-quadratic",
+    "chapter": 135,
+    "nice": "let({a:=1,b:=-5,c:=6,d:=sqrt(b*b-4*a*c)},[(0-b-d)/(2*a),(0-b+d)/(2*a)])",
+    "ast": [
+      "@let",
+      {
+        "@a": 1,
+        "@b": -5,
+        "@c": 6,
+        "@d": [
+          "@sqrt",
+          [
+            "@minus",
+            [
+              "@times",
+              "@b",
+              "@b"
+            ],
+            [
+              "@times",
+              [
+                "@times",
+                4,
+                "@a"
+              ],
+              "@c"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@divide",
+          [
+            "@minus",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@d"
+          ],
+          [
+            "@times",
+            2,
+            "@a"
+          ]
+        ],
+        [
+          "@divide",
+          [
+            "@plus",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@d"
+          ],
+          [
+            "@times",
+            2,
+            "@a"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "135-verify",
+    "chapter": 135,
+    "nice": "map(x->x*x-5*x+6,[2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          [
+            "@minus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            [
+              "@times",
+              5,
+              "@x"
+            ]
+          ],
+          6
+        ]
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "id": "136-children",
+    "chapter": 136,
+    "nice": "run(10,!X,membero([[\"Ada\",\"Ben\"],[\"Ada\",\"Clara\"],[\"Ben\",\"David\"]],[\"Ada\",!X]))",
+    "ast": [
+      "@run",
+      10,
+      "!X",
+      [
+        "@membero",
+        [
+          [
+            "Ada",
+            "Ben"
+          ],
+          [
+            "Ada",
+            "Clara"
+          ],
+          [
+            "Ben",
+            "David"
+          ]
+        ],
+        [
+          "Ada",
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      "Ben",
+      "Clara"
+    ]
+  },
+  {
+    "id": "136-grandchildren",
+    "chapter": 136,
+    "nice": "let({facts:=[[\"Ada\",\"Ben\"],[\"Ada\",\"Clara\"],[\"Ben\",\"David\"]]},run(10,!C,conj(membero(facts,[\"Ada\",!B]),membero(facts,[!B,!C]))))",
+    "ast": [
+      "@let",
+      {
+        "@facts": [
+          [
+            "Ada",
+            "Ben"
+          ],
+          [
+            "Ada",
+            "Clara"
+          ],
+          [
+            "Ben",
+            "David"
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        "!C",
+        [
+          "@conj",
+          [
+            "@membero",
+            "@facts",
+            [
+              "Ada",
+              "!B"
+            ]
+          ],
+          [
+            "@membero",
+            "@facts",
+            [
+              "!B",
+              "!C"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "David"
+    ]
+  },
+  {
+    "id": "137-search",
+    "chapter": 137,
+    "nice": "run(10,!P,patho({\"a\":[7,8],\"b\":{\"c\":7}},!P,7))",
+    "ast": [
+      "@run",
+      10,
+      "!P",
+      [
+        "@patho",
+        {
+          "a": [
+            7,
+            8
+          ],
+          "b": {
+            "c": 7
+          }
+        },
+        "!P",
+        7
+      ]
+    ],
+    "expected": [
+      [
+        "a",
+        0
+      ],
+      [
+        "b",
+        "c"
+      ]
+    ]
+  },
+  {
+    "id": "137-read",
+    "chapter": 137,
+    "nice": "run(1,!V,patho({\"a\":[7,8]},[\"a\",1],!V))",
+    "ast": [
+      "@run",
+      1,
+      "!V",
+      [
+        "@patho",
+        {
+          "a": [
+            7,
+            8
+          ]
+        },
+        [
+          "a",
+          1
+        ],
+        "!V"
+      ]
+    ],
+    "expected": [
+      8
+    ]
+  },
+  {
+    "id": "138-rules",
+    "chapter": 138,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"temperature\":20},{\"name\":\"B\",\"temperature\":45}],{\"name\":!N,\"temperature\":!T}),ge(!T,40)))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "temperature": 20
+            },
+            {
+              "name": "B",
+              "temperature": 45
+            }
+          ],
+          {
+            "name": "!N",
+            "temperature": "!T"
+          }
+        ],
+        [
+          "@ge",
+          "!T",
+          40
+        ]
+      ]
+    ],
+    "expected": [
+      "B"
+    ]
+  },
+  {
+    "id": "138-explain",
+    "chapter": 138,
+    "nice": "let({t:=45},if(t>=40,{\"status\":\"alert\",\"rule\":\"T>=40\",\"value\":t},{\"status\":\"ok\",\"rule\":\"T<40\",\"value\":t}))",
+    "ast": [
+      "@let",
+      {
+        "@t": 45
+      },
+      [
+        "@if",
+        [
+          "@gte",
+          "@t",
+          40
+        ],
+        {
+          "status": "alert",
+          "rule": "T>=40",
+          "value": "@t"
+        },
+        {
+          "status": "ok",
+          "rule": "T<40",
+          "value": "@t"
+        }
+      ]
+    ],
+    "expected": {
+      "status": "alert",
+      "rule": "T>=40",
+      "value": 45
+    }
+  },
+  {
+    "id": "139-summary",
+    "chapter": 139,
+    "nice": "let({xs:=[10,20,30]},{\"n\":length(xs),\"mean\":reduce(plus,xs,0)/length(xs),\"max\":reduce(max,xs,0)})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          10,
+          20,
+          30
+        ]
+      },
+      {
+        "n": [
+          "@length",
+          "@xs"
+        ],
+        "mean": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            "@xs",
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ],
+        "max": [
+          "@reduce",
+          "@max",
+          "@xs",
+          0
+        ]
+      }
+    ],
+    "expected": {
+      "n": 3,
+      "mean": 20,
+      "max": 30
+    }
   }
 ]

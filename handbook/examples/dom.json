@@ -170,5 +170,11 @@
     "chapter": 96,
     "nice": "node@dom(\"div\",{\"src\":\"https://example.org\"},[])",
     "errorContains": "disallowed attribute"
+  },
+  {
+    "id": "139-plot",
+    "chapter": 139,
+    "nice": "plot@dom([0,1,2],[10,20,30])[\"tag\"]",
+    "expected": "svg"
   }
 ]

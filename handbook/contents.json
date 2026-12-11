@@ -1762,56 +1762,102 @@
           "title": "Ein programmierbarer Taschenrechner",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/132.md"
+          "path": "14-cookbook/132.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "132-expression",
+            "132-polynomial",
+            "132-dispatch"
+          ]
         },
         {
           "number": 133,
           "title": "Ein statistischer Datenanalysator",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/133.md"
+          "path": "14-cookbook/133.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "133-mean",
+            "133-variance",
+            "133-filter"
+          ]
         },
         {
           "number": 134,
           "title": "Eine komplexe Zahlenbibliothek",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/134.md"
+          "path": "14-cookbook/134.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "134-conjugate",
+            "134-norm",
+            "134-product"
+          ]
         },
         {
           "number": 135,
           "title": "Ein symbolisches Gleichungssystem",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "14-cookbook/135.md"
+          "path": "14-cookbook/135.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "135-linear",
+            "135-quadratic",
+            "135-verify"
+          ]
         },
         {
           "number": 136,
           "title": "Eine Genealogie-Datenbank",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/136.md"
+          "path": "14-cookbook/136.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "136-children",
+            "136-grandchildren"
+          ]
         },
         {
           "number": 137,
           "title": "Ein interaktiver JSON-Explorer",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/137.md"
+          "path": "14-cookbook/137.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "137-search",
+            "137-read"
+          ]
         },
         {
           "number": 138,
           "title": "Ein regelbasiertes Expertensystem",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/138.md"
+          "path": "14-cookbook/138.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "138-rules",
+            "138-explain"
+          ]
         },
         {
           "number": 139,
           "title": "Ein wissenschaftliches Dashboard",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/139.md"
+          "path": "14-cookbook/139.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "139-summary"
+          ],
+          "hostExamples": [
+            "139-plot"
+          ]
         },
         {
           "number": 140,
