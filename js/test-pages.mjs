@@ -148,7 +148,7 @@ const ideIds = [
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
-  '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open',
+  '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#about-open','#about-panel','#about-close',
   '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
@@ -157,6 +157,9 @@ const ideIds = [
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
 assert.match(pageSource,/id="editor-grid"/);
+assert.match(pageSource,/id="studio-version">0\.4\.0</);
+assert.match(pageSource,/id="core-version">0\.3</);
+assert.match(pageSource,/id="release-notes"[\s\S]*SmolLM2-135M[\s\S]*WebGPU/);
 assert.match(pageSource,/id="editor-grid"[\s\S]*id="splitter"[\s\S]*id="output-pane"[\s\S]*id="definitions-pane"/);
 assert.doesNotMatch(pageSource,/id="(?:run-shell|shell-pane|data-pane|column-splitter|editor-splitter)"/);
 assert.match(styleSource,/\.workarea\s*\{[^}]*grid-template-rows:/);
@@ -195,6 +198,8 @@ async function checkIde(elements) {
   get('layout-1').click();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
   get('layout-auto').click();
   get('settings-open').click();assert.equal(get('settings-panel').hidden,false);get('settings-close').click();
+  get('about-open').click();assert.equal(get('about-panel').hidden,false);
+  get('about-close').click();assert.equal(get('about-panel').hidden,true);
   select(1);edit('{"answer":73,"literal":["@plus",1,2]}');run();
   assert.deepEqual(JSON.parse(result()),{answer:73,literal:['@plus',1,2]});
   assert.equal(get('to-nice').disabled,true);

@@ -1119,6 +1119,18 @@ function showHelp(handbook = false) {
 }
 action('docs-open',()=>showHelp(false));
 action('handbook-open',()=>showHelp(true));
+function closeAbout(restoreFocus=true){
+  if(byId('about-panel').hidden)return;
+  byId('about-panel').hidden=true;
+  byId('about-open').setAttribute('aria-expanded','false');
+  if(restoreFocus)byId('help-menu-button').focus?.();
+}
+action('about-open',()=>{
+  byId('about-panel').hidden=false;
+  byId('about-open').setAttribute('aria-expanded','true');
+  byId('about-close').focus?.();
+});
+byId('about-close').addEventListener('click',()=>closeAbout());
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 byId('layout-menu-button').addEventListener('click',()=>toggleMenu(byId('layout-menu-content'),byId('layout-menu-button')));
@@ -1137,7 +1149,7 @@ document.addEventListener?.('click',event=>{
   if(!event.target.closest?.('.showcase-menu'))closeAllMenus();
 });
 document.addEventListener?.('keydown',event=>{
-  if(event.key==='Escape'){closeAllMenus();tutorialPanel.hidden=true;byId('settings-panel').hidden=true;}
+  if(event.key==='Escape'){closeAllMenus();tutorialPanel.hidden=true;byId('settings-panel').hidden=true;closeAbout();}
 });
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
 else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
