@@ -11,11 +11,7 @@ function decodeHalf(bits,dtype){
  const exp=(bits>>>10)&31,f=bits&1023;
  return exp===31?(f?NaN:sign*Infinity):exp===0?sign*f*2**-24:sign*(1+f/1024)*2**(exp-15);
 }
-export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHeaderBytes=1024*1024}={}){
- if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<10||buffer.byteLength>maxFileBytes)throw RangeError('safetensors file size limit or truncated file');
- const data=new DataView(buffer),n=data.getBigUint64(0,true);
- if(n<2n||n>BigInt(maxHeaderBytes)||n>BigInt(buffer.byteLength-8))throw RangeError('invalid safetensors header length');
- const start=8+Number(n),header=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,8,Number(n)));
+function safeTensorIndex(header,start,fileBytes,parse){
  if(!header.startsWith('{'))throw TypeError('safetensors header must be a JSON object');
  // Bound nesting before invoking the recursive strict JSON parser.
  let depth=0,quoted=false,escaped=false;
@@ -28,7 +24,7 @@ export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHead
  const root=parse(header),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  if(!record(root))throw TypeError('invalid safetensors header');
  const sizes=new Map([['F64',8],['F32',4],['F16',2],['BF16',2],['I8',1],['U8',1]]);
- const entries=new Map(),ranges=[],payload=buffer.byteLength-start;
+ const entries=new Map(),ranges=[],payload=fileBytes-start;
  const meta=Object.create(null);
  for(const [name,e] of Object.entries(root)){
    if(name==='__metadata__'){
@@ -48,40 +44,85 @@ export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHead
  let end=0;for(const [lo,hi] of ranges){if(lo!==end)throw RangeError('safetensors overlapping or unindexed data');end=hi;}
  if(end!==payload)throw RangeError('safetensors trailing unindexed data');
  const lookup=name=>{const e=entries.get(name);if(!e)throw TypeError('unknown safetensors tensor');return e;};
- const bf=new DataView(new ArrayBuffer(4));
- function read(e,i){
-   const p=start+e.lo+i*e.bytes;
+ return {lookup,info:()=>({fileBytes,metadata:Object.fromEntries(Object.entries(meta)),tensors:Array.from(entries,([name,e])=>({name,dtype:e.dtype,shape:e.shape.slice(),bytes:e.hi-e.lo}))})};
+}
+function safeTensorHeaderLength(data,fileBytes,maxHeaderBytes){
+ const n=data.getBigUint64(0,true);
+ if(n<2n||n>BigInt(maxHeaderBytes)||n>BigInt(fileBytes-8))throw RangeError('invalid safetensors header length');
+ return Number(n);
+}
+function safeTensorLoad(arena,e,data,base,mode,transpose){
+ if(!e.shape.length||e.shape.includes(0))throw TypeError('arena requires nonempty positive-rank tensors');
+ if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
+ const shape=transpose?[e.shape[1],e.shape[0]]:e.shape;
+ const index=i=>transpose?(i%e.shape[0])*e.shape[1]+Math.floor(i/e.shape[0]):i;
+ const position=i=>base+index(i)*e.bytes;
+ const read=i=>{
+   const p=position(i);
    switch(e.dtype){
      case 'F64':return data.getFloat64(p,true);
      case 'F32':return data.getFloat32(p,true);
      case 'I8':return data.getInt8(p);
      case 'U8':return data.getUint8(p);
-     case 'BF16':bf.setUint32(0,data.getUint16(p,true)*65536,true);return bf.getFloat32(0,true);
-     case 'F16':{
-       const bits=data.getUint16(p,true),s=bits&32768?-1:1,exp=(bits>>>10)&31,f=bits&1023;
-       return exp===31?(f?NaN:s*Infinity):exp===0?s*f*2**-24:s*(1+f/1024)*2**(exp-15);
-     }
-   }
- }
- return {
-   info:()=>({fileBytes:buffer.byteLength,metadata:Object.fromEntries(Object.entries(meta)),tensors:Array.from(entries,([name,e])=>({name,dtype:e.dtype,shape:e.shape.slice(),bytes:e.hi-e.lo}))}),
-   loadCompact:(arena,name,transpose=false)=>{
-     const e=lookup(name);
-     if(!['F32','F16','BF16'].includes(e.dtype)||!e.shape.length||e.shape.includes(0))throw TypeError('compact import requires nonempty F32, F16 or BF16 tensor');
-     if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
-     const shape=transpose?[e.shape[1],e.shape[0]]:e.shape;
-     const index=i=>transpose?(i%e.shape[0])*e.shape[1]+Math.floor(i/e.shape[0]):i;
-     return arena.importCompact(shape,e.dtype,i=>e.dtype==='F32'?read(e,index(i)):data.getUint16(start+e.lo+index(i)*2,true));
-   },
-   load:(arena,name,transpose=false)=>{
-     const e=lookup(name);
-     if(!e.shape.length||e.shape.includes(0))throw TypeError('arena requires nonempty positive-rank tensors');
-     if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
-     if(!transpose)return arena.importNumeric(e.shape,i=>read(e,i));
-     const [rows,cols]=e.shape;
-     return arena.importNumeric([cols,rows],i=>read(e,(i%rows)*cols+Math.floor(i/rows)));
+     case 'F16':case 'BF16':return decodeHalf(data.getUint16(p,true),e.dtype);
    }
  };
+ if(mode==='F64')return arena.importNumeric(shape,read);
+ if(mode==='F32')return arena.importCompact(shape,'F32',read);
+ if(mode==='Q4'||mode==='Q8')return arena.importQuantized(shape,mode==='Q4'?4:8,read);
+ if(mode==='native'){
+   if(!['F32','F16','BF16'].includes(e.dtype))throw TypeError('compact import requires nonempty F32, F16 or BF16 tensor');
+   return arena.importCompact(shape,e.dtype,i=>e.dtype==='F32'?read(i):data.getUint16(position(i),true));
+ }
+ throw TypeError('unsupported weight import mode');
+}
+export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHeaderBytes=1024*1024}={}){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<10||buffer.byteLength>maxFileBytes)throw RangeError('safetensors file size limit or truncated file');
+ const data=new DataView(buffer),n=safeTensorHeaderLength(data,buffer.byteLength,maxHeaderBytes),start=8+n;
+ const header=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,8,n)),index=safeTensorIndex(header,start,buffer.byteLength,parse);
+ return {info:index.info,load:(arena,name,transpose=false)=>{const e=index.lookup(name);return safeTensorLoad(arena,e,data,start+e.lo,'F64',transpose);},loadCompact:(arena,name,transpose=false)=>{const e=index.lookup(name);return safeTensorLoad(arena,e,data,start+e.lo,'native',transpose);}};
+}
+export function openSafeTensorBlob(blob,parse,{maxFileBytes=2*1024*1024*1024,maxHeaderBytes=1024*1024,maxTensorBytes=128*1024*1024}={}){
+ return (async()=>{
+   if(!blob||!Number.isSafeInteger(blob.size)||blob.size<10||blob.size>maxFileBytes||typeof blob.slice!=='function')throw RangeError('safetensors stream file size limit');
+   async function readRange(lo,hi){
+     const data=await blob.slice(lo,hi).arrayBuffer();
+     if(Object.prototype.toString.call(data)!=='[object ArrayBuffer]'||data.byteLength!==hi-lo)throw RangeError('truncated safetensors range');
+     return data;
+   }
+   const prefix=await readRange(0,8),n=safeTensorHeaderLength(new DataView(prefix),blob.size,maxHeaderBytes),start=8+n;
+   const header=new TextDecoder('utf-8',{fatal:true}).decode(await readRange(8,start)),index=safeTensorIndex(header,start,blob.size,parse);
+   return {
+     info:index.info,
+     async prepare(name,mode='native',transpose=false){
+       const e=index.lookup(name);
+       if(!['native','F32','F64','Q4','Q8'].includes(mode)||typeof transpose!=='boolean')throw TypeError('invalid weight preparation mode');
+       if(!e.shape.length||e.shape.includes(0)||(transpose&&e.shape.length!==2)||((mode==='Q4'||mode==='Q8')&&e.shape.length!==2))throw TypeError('invalid weight preparation shape');
+       if(mode==='native'&&!['F32','F16','BF16'].includes(e.dtype))throw TypeError('compact import requires nonempty F32, F16 or BF16 tensor');
+       if(e.hi-e.lo>maxTensorBytes)throw RangeError('safetensors per-tensor slice limit');
+       const data=new DataView(await readRange(start+e.lo,start+e.hi));
+       return {importInto:arena=>safeTensorLoad(arena,e,data,0,mode,transpose)};
+     }
+   };
+ })();
+}
+export async function stageSafeTensorWeights(source,manifest,arena,{isCurrent=()=>true,importOne=fn=>fn(),onProgress=()=>{}}={}){
+ if(!Array.isArray(manifest)||!manifest.length||manifest.length>512)throw TypeError('weight manifest must contain 1 to 512 entries');
+ const names=new Set(),available=new Map(source.info().tensors.map(e=>[e.name,e]));
+ const items=manifest.map(item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.name!=='string'||!available.has(item.name)||names.has(item.name)||!['native','F32','F64','Q4','Q8'].includes(item.mode)||typeof item.transpose!=='boolean')throw TypeError('invalid or duplicate weight manifest entry');
+   names.add(item.name);return {name:item.name,mode:item.mode,transpose:item.transpose};
+ });
+ const prepared=new Map(),check=()=>{if(!isCurrent())throw Error('weight preparation cancelled');};
+ try{
+   for(let i=0;i<items.length;i++){
+     check();const {name,mode,transpose}=items[i];
+     const item=await source.prepare(name,mode,transpose);check();
+     const h=importOne(()=>item.importInto(arena));prepared.set(name,h);
+     onProgress(i+1,items.length,name);
+   }
+   check();return prepared;
+ }catch(e){for(const h of prepared.values())if(arena.isHandle(h))arena.release(h);throw e;}
 }
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
@@ -448,6 +489,26 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
      return out;
    }catch(e){release(out);throw e;}
  }
+ function importQuantized(shape,bits,read){
+   if(!Array.isArray(shape)||shape.length!==2||![4,8].includes(bits)||typeof read!=='function')throw TypeError('quantized import requires rank-two weights');
+   const count=shapeSize(shape,maxBytes/(bits/8)),[k,n]=shape,qmax=bits===4?7:127;
+   charge(8*count+n);const out=allocate(shape,bits===4?'Q4':'Q8');
+   try{
+     const o=raw(out),dst=view(o);
+     for(let j=0;j<n;j++){
+       let max=0;for(let p=0;p<k;p++)max=Math.max(max,Math.abs(checked(read(p*n+j))));
+       const scale=max===0?1:float32(max/qmax);
+       if(scale===0)throw RangeError('quantization scale underflow');
+       dst.setFloat32(o.scaleOffset+4*j,scale,true);
+       for(let p=0;p<k;p++){
+         const i=p*n+j,q=Math.max(-qmax,Math.min(qmax,Math.round(checked(read(i))/scale)));
+         if(bits===8)dst.setInt8(i,q);
+         else{const shift=(i%2)*4,at=Math.floor(i/2);dst.setUint8(at,(dst.getUint8(at)&~(15<<shift))|((q&15)<<shift));}
+       }
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
  function cast(h,dtype){
    const r=raw(h);
    if(!['F32','F64'].includes(dtype))throw TypeError('cast supports F32 or F64');
@@ -516,5 +577,5 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    }catch(e){release(out);throw e;}
  }
  function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,quantize,cast,mixedMatmul,compiledMixedMatmul,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

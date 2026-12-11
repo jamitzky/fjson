@@ -186,3 +186,24 @@ Studio `mixedmatmul@wasm(a,b)` now selects a generated WASM kernel for F32 activ
 The existing binary broadcast, layernorm, rmsnorm, softmax, rope, silu, swiglu, splitheads, mergeheads, attention/GQA, embedding and lastargmax operations now accept F32 as well as F64 activations. Multi-input activation operations require matching dtypes. Nonlinear arithmetic and attention reductions use JS numbers internally, with F32 rounding on output; attention scratch remains F64. This is not a completely F32 arithmetic implementation or a compiled attention kernel. Existing F64-only matmul, batchmatmul, reshape, transpose and compiled map/reduce are unchanged. `kvcreate32@wasm(shape,valueDim)` allocates an F32 cache, with the same append/info/attention/free interface and strict matching dtype. The logical cache info schema is unchanged.
 
 Tests run all three modes via the FJ@nice interpreter, compare logits to the FP64 reference, check full vs cached decoding and require zero live allocations. A cold end-to-end example duration is printed for each mode as diagnostic only, including allocation, quantization and interpreter overhead; it is not a steady-state token-throughput benchmark. Core 0.3 unchanged.
+
+## Streaming local safetensors weights
+
+The original File > Load model weights (eager) path and synchronous loadweight/loadcompact functions remain available for files up to 128 MiB. File > Open streamed weights instead reads only the 8-byte length and bounded JSON header from a user-selected Blob, validating the complete tensor index against file size. No network request, no whole-file ArrayBuffer. File limit 2 GiB, header 1 MiB, individual tensor slice 128 MiB. A single file is supported; no sharded checkpoint index yet.
+
+In a JSON-data tab create a manifest (adapt names and orientations to the checkpoint):
+```json
+[
+  {"name":"model.embed_tokens.weight","mode":"F32","transpose":false},
+  {"name":"model.layers.0.self_attn.q_proj.weight","mode":"Q4","transpose":true}
+]
+```
+Select that tab, then File > Prepare weights (JSON manifest). The host reads only each selected tensor range, sequentially. Supported modes: native (F32/F16/BF16), F32, F64, Q8, Q4. Quantized imports compute column scales and packed codes directly from the source slice; no temporary full F32 or F64 tensor. Source slice is eligible for garbage collection after that import. This is tensor-level streaming, not chunked streaming within a tensor.
+
+```text
+preparedweights@wasm()
+```
+```text
+wq := takeweight@wasm("model.layers.0.self_attn.q_proj.weight")
+```
+takeweight transfers ownership exactly once; free@wasm releases it. Untaken handles are released on discard, close, successful replacement or reset. A failed or cancelled preparation releases newly staged handles and does not replace the previous prepared set. Previously taken tensors are not affected by file closure. Preparation uses a user-triggered bounded host budget (1.5 billion charged units total, at most 512 manifest items), separate from the synchronous FJSON interpreter budget; no FJSON code can initiate filesystem reads. Studio arena grows lazily up to 256 MiB with 1024 handles. No model-specific loader, tokenizer, larger matrix work limits or real model inference yet. Core 0.3 unchanged.

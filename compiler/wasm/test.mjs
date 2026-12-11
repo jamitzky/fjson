@@ -553,3 +553,37 @@ for(const bits of [0,8,4]){
  tinyMixedReport.push({mode:bits===0?'FP32':'Q'+bits,maxLogitError:error,generated:res.generated,exampleWeightBytes:res.weightBytes,coldExampleMs:ms});
 }
 console.log('Mixed TinyLLM full/cache equivalence and FP64 reference comparison',JSON.stringify(tinyMixedReport));
+
+import {openSafeTensorBlob,stageSafeTensorWeights} from './tensor.mjs';
+const streamBuffer=checkpoint(weightHeader,weightBytes),rangesRead=[];
+const sourceBlob={size:streamBuffer.byteLength,slice(lo,hi){rangesRead.push([lo,hi]);return {arrayBuffer:async()=>streamBuffer.slice(lo,hi)};}};
+const stream=await openSafeTensorBlob(sourceBlob,parseWeightHeader);
+const payloadStart=8+Number(new DataView(streamBuffer).getBigUint64(0,true));
+assert.deepEqual(rangesRead,[[0,8],[8,payloadStart]]);
+assert.deepEqual(stream.info(),archive.info());
+const sa=createTensorArena({maxBytes:65536});
+const staged=await stageSafeTensorWeights(stream,[{name:'half',mode:'Q4',transpose:true},{name:'bf',mode:'F32',transpose:false}],sa);
+assert.deepEqual(rangesRead.slice(2),[[payloadStart,payloadStart+8],[payloadStart+8,payloadStart+12]]);
+const originalHalf=archive.load(sa,'half',true),qReference=sa.quantize(originalHalf,4);
+assert.deepEqual(sa.json(staged.get('half')),sa.json(qReference));
+assert.deepEqual(sa.json(staged.get('bf')),[1.5,-2.5]);
+assert.equal(sa.dtype(staged.get('half')),'Q4');
+for(const h of [...staged.values(),originalHalf,qReference])sa.release(h);
+assert.equal(sa.stats().usedBytes,0);
+let countReads=rangesRead.length;
+await assert.rejects(stageSafeTensorWeights(stream,[{name:'half',mode:'Q4',transpose:true},{name:'half',mode:'F32',transpose:false}],sa),/duplicate/);
+assert.equal(rangesRead.length,countReads);
+let current=true;
+await assert.rejects(stageSafeTensorWeights(stream,[{name:'half',mode:'Q8',transpose:false},{name:'bf',mode:'F32',transpose:false}],sa,{isCurrent:()=>current,onProgress:()=>{current=false;}}),/cancelled/);
+assert.equal(sa.stats().usedBytes,0);
+await assert.rejects(stageSafeTensorWeights(stream,[{name:'half',mode:'F32',transpose:false},{name:'bf',mode:'Q4',transpose:false}],sa),/shape/);
+assert.equal(sa.stats().usedBytes,0);
+const shortSource=await openSafeTensorBlob(sourceBlob,parseWeightHeader,{maxTensorBytes:3});
+countReads=rangesRead.length;await assert.rejects(shortSource.prepare('half'),/slice limit/);assert.equal(rangesRead.length,countReads);
+const nativePrepared=await stream.prepare('half','native',true),nativeH=nativePrepared.importInto(sa);
+assert.equal(sa.dtype(nativeH),'F16');assert.deepEqual(sa.json(nativeH),[[1,2**-24],[-2,-0]]);
+sa.release(nativeH);
+const badStream=await openSafeTensorBlob(new Blob([checkpoint({w:{dtype:'F16',shape:[1,1],data_offsets:[0,2]}},[0,124])]),parseWeightHeader);
+await assert.rejects(stageSafeTensorWeights(badStream,[{name:'w',mode:'Q4',transpose:false}],sa),/safe numeric/);
+assert.equal(sa.stats().usedBytes,0);
+console.log('Header-only safetensors open, selective range reads, direct quantization, staged import and cancellation passed');
