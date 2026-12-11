@@ -687,6 +687,32 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
      return out;
    }catch(e){release(out);throw e;}
  }
+ function tiedLogits(h,table){
+   const x=raw(h),w=raw(table);
+   if(x.dtype!=='F32'||w.dtype!=='F32'||x.shape.length!==2||w.shape.length!==2||x.shape[1]!==w.shape[1])throw TypeError('tiedlogits requires F32 [tokens,hidden] and [vocab,hidden]');
+   const [n,k]=w.shape,work=n*k;
+   if(!Number.isSafeInteger(work)||work>32000000)throw RangeError('tied logits work limit');
+   charge(6*work+n);
+   const key='tied:'+k+':'+n;let run=mixedKernels.get(key);
+   if(!run){
+     let code=compileMixedMatrix(1,k,n,'F32',{transposed:true});
+     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(1,k,n,'F32',{transposed:true,simd:false});
+     run=code.instantiate(ensure());
+     if(mixedKernels.size>=32)mixedKernels.delete(mixedKernels.keys().next().value);
+     mixedKernels.set(key,run);
+   }
+   const out=allocate([1,n],'F32');
+   try{run(x.block.offset+4*(x.n-k),w.block.offset,raw(out).block.offset,0);return out;}
+   catch(e){release(out);throw e;}
+ }
+ function cachePosition(list){
+   if(!Array.isArray(list)||!list.length||list.length>128)throw TypeError('cache list required');
+   const unique=new Set(list);if(unique.size!==list.length)throw TypeError('duplicate layer cache');
+   const info=list.map(kvInfo),pos=info[0].length;
+   if(info.some(x=>x.length!==pos))throw RangeError('layer cache positions differ; reset decoder');
+   if(info.some(x=>x.capacity<=pos))throw RangeError('decoder context capacity exceeded');
+   return pos;
+ }
  function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

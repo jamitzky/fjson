@@ -109,11 +109,12 @@ function studioMatrixMultiply(a,b){
 }
 let localTokenizer=null,tokenizerVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
-let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,preparingWeights=false;
+let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
 function discardPrepared(){for(const h of preparedWeights.values())if(tensorArena.isHandle(h))tensorArena.release(h);preparedWeights.clear();}
+function takePreparedMany(names){if(!Array.isArray(names)||!names.length||names.length>512||new Set(names).size!==names.length||names.some(n=>typeof n!=='string'||!preparedWeights.has(n)||!tensorArena.isHandle(preparedWeights.get(n))))throw Error('missing or duplicate prepared weights');return names.map(takePrepared);}
 function takePrepared(name){const h=preparedWeights.get(name);if(!h||!tensorArena.isHandle(h))throw Error('weight not prepared or already taken');preparedWeights.delete(name);return h;}
 function requireWeights(){if(!loadedWeights)throw Error('load a local safetensors file first');return loadedWeights;}
-const tensorArena=createTensorArena({maxBytes:256*1024*1024,maxHandles:1024,charge:n=>{if(weightImportBudget!==null){if(n>weightImportBudget)throw RangeError('weight preparation work limit');weightImportBudget-=n;return;}if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+const tensorArena=createTensorArena({maxBytes:256*1024*1024,maxHandles:1024,charge:n=>{if(weightImportBudget!==null){if(n>weightImportBudget)throw RangeError('weight preparation work limit');weightImportBudget-=n;return;}if(llmRunBudget!==null){if(n>llmRunBudget)throw RangeError('LLM step work limit');llmRunBudget-=n;return;}if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
 const tensorBindings=[
  ['tensor',1,'Create persistent f64 tensor',x=>tensorArena.create(x)],
  ['json',1,'Copy tensor to JSON',h=>tensorArena.json(h)],
@@ -172,6 +173,9 @@ const tensorBindings=[
  ['tensorinfo',1,'Tensor dtype, dimensions and allocated bytes',h=>tensorArena.tensorInfo(h)],
  ['preparedweights',0,'List prepared weight names, dtypes and shapes',()=>Array.from(preparedWeights,([name,h])=>({name,...tensorArena.tensorInfo(h)}))],
  ['takeweight',1,'Transfer a prepared tensor handle to the program once',name=>takePrepared(name)],
+ ['takeweights',1,'Atomically transfer a list of prepared weights in requested order',names=>takePreparedMany(names)],
+ ['tiedlogits',2,'Compute last-token logits using shared F32 embedding table',(h,w)=>tensorArena.tiedLogits(h,w)],
+ ['kvposition',1,'Check all layer cache positions and available capacity',c=>tensorArena.cachePosition(c)],
  ['tokenizerinfo',0,'Inspect local ByteLevel BPE tokenizer',()=>requireTokenizer().info()],
  ['encode',1,'Encode text using local BPE tokenizer',text=>requireTokenizer().encode(text)],
  ['decode',2,'Decode token IDs, optionally skip special tokens',(ids,skip)=>requireTokenizer().decode(ids,skip)],
@@ -773,6 +777,7 @@ action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
 byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
+action('run-llm-step',()=>{if(preparingWeights){setStatus('Finish weight preparation first',true);return;}llmRunBudget=1500000000;try{runActive();}finally{llmRunBudget=null;}});
 function chooseFile(mode){
   pendingFileMode=mode;pendingFileTab=mode==='data'?(active?.kind==='data'?active:null):active;
   fileInput.click();

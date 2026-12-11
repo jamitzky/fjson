@@ -53,15 +53,15 @@ export function matrixReference(a,b){
 }
 
 // FP32 products and accumulation in original K order, SIMD across output columns.
-export function compileMixedMatrix(m,k,n,dtype,{simd=true}={}){
- if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1)||!Number.isSafeInteger(m*k*n)||m*k*n>20000000||!['F32','BF16','Q8','Q4'].includes(dtype))throw RangeError('mixed matrix shape/work or dtype limit');
+export function compileMixedMatrix(m,k,n,dtype,{simd=true,transposed=false}={}){
+ if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1)||!Number.isSafeInteger(m*k*n)||m*k*n>(transposed?32000000:20000000)||!['F32','BF16','Q8','Q4'].includes(dtype)||(transposed&&(dtype!=='F32'||m!==1)))throw RangeError('mixed matrix shape/work or dtype limit');
  const g=x=>[0x20,x],s=x=>[0x21,x],i=x=>[0x41,...matI(x)],fd=(op,...args)=>[0xfd,...matU(op),...args];
  const zero=[0x43,0,0,0,0],limit=[0x43,0,0,0,0x5a];
  const check=[0,...g(0),0x8b,...limit,0x5d,0x45,0x04,0x40,0x00,0x0b,...g(0),0x0b];
  const check4=[0,...g(0),...fd(224),...limit,...fd(19),...fd(67),...fd(163),0x45,0x04,0x40,0x00,0x0b,...g(0),0x0b];
  const vector=simd&&n>=4,runIndex=vector?2:1,callCheck=[0x10,0],callCheck4=[0x10,1];
  const col=l=>[...g(5),...(l?[...i(l),0x6a]:[])];
- const idx=l=>[...g(6),...i(n),0x6c,...col(l),0x6a];
+ const idx=l=>transposed?[...col(l),...i(k),0x6c,...g(6),0x6a]:[...g(6),...i(n),0x6c,...col(l),0x6a];
  const ptr=(base,index,width)=>[...g(base),...index,...(width===1?[]:[...i(width),0x6c]),0x6a];
  const a=()=>[...ptr(0,[...g(4),...i(k),0x6c,...g(6),0x6a],4),0x2a,2,0];
  const dst=()=>ptr(2,[...g(4),...i(n),0x6c,...g(5),0x6a],4);
@@ -72,7 +72,7 @@ export function compileMixedMatrix(m,k,n,dtype,{simd=true}={}){
    const q=dtype==='Q8'?[...ptr(1,idx(l),1),0x2c,0,0]:[...ptr(1,[...idx(l),...i(1),0x76],1),0x2d,0,0,...idx(l),...i(1),0x71,...i(2),0x74,0x76,...i(15),0x71,...i(28),0x74,...i(28),0x75];
    return [...q,0xb2,...scale(l),0x94,...callCheck];
  };
- const weights4=()=>dtype==='F32'?[...ptr(1,idx(0),4),...fd(0,2,0)]:[...weight(0),...fd(19),...weight(1),...fd(32,1),...weight(2),...fd(32,2),...weight(3),...fd(32,3)];
+ const weights4=()=>dtype==='F32'&&!transposed?[...ptr(1,idx(0),4),...fd(0,2,0)]:[...weight(0),...fd(19),...weight(1),...fd(32,1),...weight(2),...fd(32,2),...weight(3),...fd(32,3)];
  const loop=(v,start,bound,step,body)=>[...i(start),...s(v),0x02,0x40,0x03,0x40,...g(v),...i(bound),0x4e,0x0d,1,...body,...g(v),...i(step),0x6a,...s(v),0x0c,0,0x0b,0x0b];
  const scalar=[...zero,...s(7),...loop(6,0,k,1,[...g(7),...a(),...weight(0),0x94,...callCheck,0x92,...callCheck,...s(7)]),...dst(),...g(7),0x38,2,0];
  const vec=[...zero,...fd(19),...s(8),...loop(6,0,k,1,[...g(8),...a(),...fd(19),...weights4(),...fd(230),...callCheck4,...fd(228),...callCheck4,...s(8)]),...dst(),...g(8),...fd(11,2,0)];
