@@ -15,11 +15,35 @@
       <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button><button id="new-llm" type="button">LLM</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="webgpu-check" type="button">WebGPU compute test</button><button id="gpu-init" type="button">Initialize WebGPU arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close WebGPU arena</button><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
-      <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button></div></div>
+      <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
       <input id="weights-input" class="sr-only" type="file" accept=".safetensors,application/octet-stream">
       <input id="tokenizer-input" class="sr-only" type="file" accept=".json,application/json">
     </div>
+
+    <aside id="about-panel" class="tutorial-panel" role="dialog" aria-labelledby="about-title" hidden>
+      <div class="tutorial-header">
+        <h2 id="about-title">About FJSON Studio</h2>
+        <button id="about-close" type="button" aria-label="Close About">×</button>
+      </div>
+      <article class="tutorial-body">
+        <h3>FJSON Studio <span id="studio-version">0.4.0</span></h3>
+        <p>FJSON Core <strong id="core-version">0.3</strong> · GNU GPL v3.0</p>
+        <p>Studio release 0.4.0 · 2026-12-11</p>
+        <h3>Latest release notes</h3>
+        <ul id="release-notes">
+          <li>WASM compiler, persistent tensor arena, broadcasting and SIMD matrix kernels.</li>
+          <li>FP32, FP64, BF16 and quantized Q8/Q4 weights; compact tied BF16 embeddings.</li>
+          <li>Transformer operations, RoPE, RMSNorm, SwiGLU, grouped-query attention and persistent KV caches.</li>
+          <li>Streaming local Safetensors import and ByteLevel BPE tokenizer.</li>
+          <li>SmolLM2-135M decoder in FJ@nice, tested with original trained weights against PyTorch.</li>
+          <li>Automatic greedy text generation and cancellation between token steps.</li>
+          <li>Experimental WebGPU tensor arena, generated WGSL mixed-precision matrix kernels and device diagnostics. Full GPU LLM inference is not yet available.</li>
+          <li>About dialog with an independent Studio version; FJSON Core 0.3 remains unchanged.</li>
+        </ul>
+        <p><a href="https://github.com/jamitzky/fjson/pull/15" target="_blank" rel="noopener noreferrer">Development milestone (PR #15)</a> · <a href="https://github.com/jamitzky/fjson" target="_blank" rel="noopener noreferrer">Source code</a></p>
+      </article>
+    </aside>
 
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
