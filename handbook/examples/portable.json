@@ -2930,5 +2930,695 @@
       true,
       null
     ]
+  },
+  {
+    "id": "55-relation",
+    "chapter": 55,
+    "nice": "run(1,!X,unify([\"parent\",\"alice\",!X],[\"parent\",\"alice\",\"bob\"]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "parent",
+          "alice",
+          "!X"
+        ],
+        [
+          "parent",
+          "alice",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "bob"
+    ]
+  },
+  {
+    "id": "56-repeat",
+    "chapter": 56,
+    "nice": "run(1,!X,unify([!X,!X],[2,2]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "!X",
+          "!X"
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "56-conflict",
+    "chapter": 56,
+    "nice": "run(1,!X,unify([!X,!X],[2,3]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "!X",
+          "!X"
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "57-facts",
+    "chapter": 57,
+    "nice": "run(10,!Y,membero([[\"alice\",\"bob\"],[\"alice\",\"carol\"],[\"bob\",\"dave\"]],[\"alice\",!Y]))",
+    "ast": [
+      "@run",
+      10,
+      "!Y",
+      [
+        "@membero",
+        [
+          [
+            "alice",
+            "bob"
+          ],
+          [
+            "alice",
+            "carol"
+          ],
+          [
+            "bob",
+            "dave"
+          ]
+        ],
+        [
+          "alice",
+          "!Y"
+        ]
+      ]
+    ],
+    "expected": [
+      "bob",
+      "carol"
+    ]
+  },
+  {
+    "id": "57-rule",
+    "chapter": 57,
+    "nice": "let({parent := (a,b)->membero([[\"alice\",\"bob\"],[\"bob\",\"carol\"]],[a,b]),grandparent := (a,c)->conj(parent(a,!B),parent(!B,c))},run(10,!C,grandparent(\"alice\",!C)))",
+    "ast": [
+      "@let",
+      {
+        "@parent": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@membero",
+            [
+              [
+                "alice",
+                "bob"
+              ],
+              [
+                "bob",
+                "carol"
+              ]
+            ],
+            [
+              "@a",
+              "@b"
+            ]
+          ]
+        ],
+        "@grandparent": [
+          "@function",
+          [
+            "@a",
+            "@c"
+          ],
+          [
+            "@conj",
+            [
+              "@parent",
+              "@a",
+              "!B"
+            ],
+            [
+              "@parent",
+              "!B",
+              "@c"
+            ]
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        "!C",
+        [
+          "@grandparent",
+          "alice",
+          "!C"
+        ]
+      ]
+    ],
+    "expected": [
+      "carol"
+    ]
+  },
+  {
+    "id": "58-structure",
+    "chapter": 58,
+    "nice": "run(1,!X,unify({\"a\":!X,\"b\":[1,2]},{\"b\":[1,2],\"a\":7}))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        {
+          "a": "!X",
+          "b": [
+            1,
+            2
+          ]
+        },
+        {
+          "b": [
+            1,
+            2
+          ],
+          "a": 7
+        }
+      ]
+    ],
+    "expected": [
+      7
+    ]
+  },
+  {
+    "id": "58-occurs",
+    "chapter": 58,
+    "nice": "run(1,!X,unify(!X,[\"node\",!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        [
+          "node",
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "59-success",
+    "chapter": 59,
+    "nice": "run(1,42,unify(1,1))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@unify",
+        1,
+        1
+      ]
+    ],
+    "expected": [
+      42
+    ]
+  },
+  {
+    "id": "59-failure",
+    "chapter": 59,
+    "nice": "run(1,42,unify(1,2))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@unify",
+        1,
+        2
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "60-choice",
+    "chapter": 60,
+    "nice": "run(2,!X,choice(unify(!X,\"alice\"),unify(!X,\"bob\")))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@choice",
+        [
+          "@unify",
+          "!X",
+          "alice"
+        ],
+        [
+          "@unify",
+          "!X",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "alice",
+      "bob"
+    ]
+  },
+  {
+    "id": "60-conj",
+    "chapter": 60,
+    "nice": "run(2,!X,conj(unify(!X,!Y),unify(!Y,42)))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@conj",
+        [
+          "@unify",
+          "!X",
+          "!Y"
+        ],
+        [
+          "@unify",
+          "!Y",
+          42
+        ]
+      ]
+    ],
+    "expected": [
+      42
+    ]
+  },
+  {
+    "id": "61-backtrack",
+    "chapter": 61,
+    "nice": "run(2,!X,conj(choice(unify(!X,1),unify(!X,2)),unify(!X,2)))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@conj",
+        [
+          "@choice",
+          [
+            "@unify",
+            "!X",
+            1
+          ],
+          [
+            "@unify",
+            "!X",
+            2
+          ]
+        ],
+        [
+          "@unify",
+          "!X",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "62-limit",
+    "chapter": 62,
+    "nice": "run(2,!X,membero([4,5,6],!X))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@membero",
+        [
+          4,
+          5,
+          6
+        ],
+        "!X"
+      ]
+    ],
+    "expected": [
+      4,
+      5
+    ]
+  },
+  {
+    "id": "62-zero",
+    "chapter": 62,
+    "nice": "run(0,!X,unify(!X,42))",
+    "ast": [
+      "@run",
+      0,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        42
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "62-duplicates",
+    "chapter": 62,
+    "nice": "run(3,!X,membero([4,4,5],!X))",
+    "ast": [
+      "@run",
+      3,
+      "!X",
+      [
+        "@membero",
+        [
+          4,
+          4,
+          5
+        ],
+        "!X"
+      ]
+    ],
+    "expected": [
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "63-fresh",
+    "chapter": 63,
+    "nice": "let({r := x->unify(x,!Y)},run(1,[!A,!B],conj(conj(r(!A),r(!B)),conj(unify(!A,1),unify(!B,2)))))",
+    "ast": [
+      "@let",
+      {
+        "@r": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@unify",
+            "@x",
+            "!Y"
+          ]
+        ]
+      },
+      [
+        "@run",
+        1,
+        [
+          "!A",
+          "!B"
+        ],
+        [
+          "@conj",
+          [
+            "@conj",
+            [
+              "@r",
+              "!A"
+            ],
+            [
+              "@r",
+              "!B"
+            ]
+          ],
+          [
+            "@conj",
+            [
+              "@unify",
+              "!A",
+              1
+            ],
+            [
+              "@unify",
+              "!B",
+              2
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "63-open",
+    "chapter": 63,
+    "nice": "run(1,!X,unify(1,1))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        1,
+        1
+      ]
+    ],
+    "expected": [
+      {
+        "var": "X",
+        "index": 0
+      }
+    ]
+  },
+  {
+    "id": "64-neq",
+    "chapter": 64,
+    "nice": "run(3,!X,conj(neqo(!X,1),membero([1,2,3],!X)))",
+    "ast": [
+      "@run",
+      3,
+      "!X",
+      [
+        "@conj",
+        [
+          "@neqo",
+          "!X",
+          1
+        ],
+        [
+          "@membero",
+          [
+            1,
+            2,
+            3
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "64-open",
+    "chapter": 64,
+    "nice": "run(1,!X,neqo(!X,1))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@neqo",
+        "!X",
+        1
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "64-ge",
+    "chapter": 64,
+    "nice": "run(5,!X,conj(ge(!X,18),membero([15,18,28],!X)))",
+    "ast": [
+      "@run",
+      5,
+      "!X",
+      [
+        "@conj",
+        [
+          "@ge",
+          "!X",
+          18
+        ],
+        [
+          "@membero",
+          [
+            15,
+            18,
+            28
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      18,
+      28
+    ]
+  },
+  {
+    "id": "65-project",
+    "chapter": 65,
+    "nice": "run(3,!Y,conj(project(plus,[!X,1],!Y),membero([2,4,6],!X)))",
+    "ast": [
+      "@run",
+      3,
+      "!Y",
+      [
+        "@conj",
+        [
+          "@project",
+          "@plus",
+          [
+            "!X",
+            1
+          ],
+          "!Y"
+        ],
+        [
+          "@membero",
+          [
+            2,
+            4,
+            6
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      3,
+      5,
+      7
+    ]
+  },
+  {
+    "id": "65-inverse",
+    "chapter": 65,
+    "nice": "run(1,!X,project(plus,[!X,1],3))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@project",
+        "@plus",
+        [
+          "!X",
+          1
+        ],
+        3
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "66-direction",
+    "chapter": 66,
+    "nice": "run(5,!X,membero([[\"alice\",\"bob\"],[\"carol\",\"bob\"]],[!X,\"bob\"]))",
+    "ast": [
+      "@run",
+      5,
+      "!X",
+      [
+        "@membero",
+        [
+          [
+            "alice",
+            "bob"
+          ],
+          [
+            "carol",
+            "bob"
+          ]
+        ],
+        [
+          "!X",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "alice",
+      "carol"
+    ]
+  },
+  {
+    "id": "67-unbound",
+    "chapter": 67,
+    "nice": "run(1,!A,membero(!A,42))",
+    "ast": [
+      "@run",
+      1,
+      "!A",
+      [
+        "@membero",
+        "!A",
+        42
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "67-quote",
+    "chapter": 67,
+    "nice": "run(1,!X,unify(\"!X\",42))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "@quote",
+          "!X"
+        ],
+        42
+      ]
+    ],
+    "expected": []
   }
 ]

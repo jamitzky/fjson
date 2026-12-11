@@ -742,91 +742,155 @@
           "title": "Die logische Denkweise",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/055.md"
+          "path": "07-logic/055.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "55-relation"
+          ]
         },
         {
           "number": 56,
           "title": "Logische Variablen: !X",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/056.md"
+          "path": "07-logic/056.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "56-repeat",
+            "56-conflict"
+          ]
         },
         {
           "number": 57,
           "title": "Fakten, Regeln und Relationen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/057.md"
+          "path": "07-logic/057.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "57-facts",
+            "57-rule"
+          ]
         },
         {
           "number": 58,
           "title": "Unifikation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/058.md"
+          "path": "07-logic/058.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "58-structure",
+            "58-occurs"
+          ]
         },
         {
           "number": 59,
           "title": "Goals und Wahrheitswerte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/059.md"
+          "path": "07-logic/059.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "59-success",
+            "59-failure"
+          ]
         },
         {
           "number": 60,
           "title": "Konjunktion und Disjunktion",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/060.md"
+          "path": "07-logic/060.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "60-choice",
+            "60-conj"
+          ]
         },
         {
           "number": 61,
           "title": "Backtracking und Suchbäume",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/061.md"
+          "path": "07-logic/061.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "61-backtrack"
+          ]
         },
         {
           "number": 62,
           "title": "Finden mehrerer Lösungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/062.md"
+          "path": "07-logic/062.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "62-limit",
+            "62-zero",
+            "62-duplicates"
+          ]
         },
         {
           "number": 63,
           "title": "Logische Gültigkeitsbereiche",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/063.md"
+          "path": "07-logic/063.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "63-fresh",
+            "63-open"
+          ]
         },
         {
           "number": 64,
           "title": "Verzögerte Bedingungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/064.md"
+          "path": "07-logic/064.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "64-neq",
+            "64-open",
+            "64-ge"
+          ]
         },
         {
           "number": 65,
           "title": "Logik und numerische Berechnungen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/065.md"
+          "path": "07-logic/065.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "65-project",
+            "65-inverse"
+          ]
         },
         {
           "number": 66,
           "title": "Prolog, miniKanren und FJSON im Vergleich",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/066.md"
+          "path": "07-logic/066.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "66-direction"
+          ]
         },
         {
           "number": 67,
           "title": "Grenzen der aktuellen relationalen Laufzeit",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "07-logic/067.md"
+          "path": "07-logic/067.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "67-unbound",
+            "67-quote"
+          ]
         }
       ]
     },
