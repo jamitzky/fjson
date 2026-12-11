@@ -437,6 +437,35 @@ export function compileGpuAttention(qheads,kvheads,dim,length){
  ].join('\n');
 }
 
+// GPU-resident tied embedding table, layout [vocabulary,hidden], BF16 or F32.
+export function compileGpuEmbedding(vocab,dim,id,dtype){
+ if(![vocab,dim].every(x=>Number.isSafeInteger(x)&&x>0)||vocab>100000||dim>8192||!Number.isSafeInteger(id)||id<0||id>=vocab||!['F32','BF16'].includes(dtype))throw RangeError('GPU embedding parameters');
+ const load=dtype==='F32'?'bitcast<f32>(w[p])':'bitcast<f32>(((w[p/2u] >> ((p%2u)*16u)) & 65535u) << 16u)';
+ return [
+ '@group(0) @binding(0) var<storage,read> w: array<u32>;',
+ '@group(0) @binding(1) var<storage,read_write> y: array<f32>;',
+ '@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>){',
+ ' let j=id.x;if(j>='+dim+'u){return;}let p='+id+'u*'+dim+'u+j;',
+ ' y[j]='+load+';','}'
+ ].join('\n');
+}
+export function compileGpuTiedLogits(vocab,dim,dtype){
+ if(![vocab,dim].every(x=>Number.isSafeInteger(x)&&x>0)||vocab>65535||dim>8192||vocab*dim>32000000||!['F32','BF16'].includes(dtype))throw RangeError('GPU tied logits dimensions');
+ const load=dtype==='F32'?'bitcast<f32>(w[p])':'bitcast<f32>(((w[p/2u] >> ((p%2u)*16u)) & 65535u) << 16u)';
+ return [
+ '@group(0) @binding(0) var<storage,read> x: array<f32>;',
+ '@group(0) @binding(1) var<storage,read> w: array<u32>;',
+ '@group(0) @binding(2) var<storage,read_write> y: array<f32>;',
+ 'var<workgroup> partial: array<f32,64>;',
+ '@compute @workgroup_size(64) fn main(@builtin(workgroup_id) wg:vec3<u32>, @builtin(local_invocation_id) lid:vec3<u32>){',
+ ' let lane=lid.x;let base=wg.x*'+dim+'u;var acc:f32=0.0;',
+ ' for(var j=lane;j<'+dim+'u;j=j+64u){let p=base+j;acc=acc+x[j]*('+load+');}',
+ ' partial[lane]=acc;workgroupBarrier();',
+ ' for(var stride=32u;stride>0u;stride=stride/2u){if(lane<stride){partial[lane]=partial[lane]+partial[lane+stride];}workgroupBarrier();}',
+ ' if(lane==0u){y[wg.x]=partial[0];}','}'
+ ].join('\n');
+}
+
 export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode,maxBytes=128*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!device||!usage||!mapMode||!Number.isSafeInteger(maxBytes)||maxBytes<4096||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>1024)throw TypeError('invalid GPU arena options');
  const handles=new Map(),pipelines=new Map(),retired=new Set(),gpuCaches=new Map();
@@ -511,6 +540,15 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
    const source=compileGpuActivation(op,m,n,options);
    return dispatch([m,n],records,source,'act:'+op+':'+m+':'+n+':'+JSON.stringify(options),op==='rmsnorm'?m:Math.ceil(m*n/64),12*m*n);
  }
+ function embedding(h,id){
+   const w=get(h),[vocab,dim]=w.shape;
+   return dispatch([1,dim],[w],compileGpuEmbedding(vocab,dim,id,w.dtype),'emb:'+vocab+':'+dim+':'+id+':'+w.dtype,Math.ceil(dim/64),dim);
+ }
+ function tiedLogits(a,b){
+   const x=get(a),w=get(b),[vocab,dim]=w.shape;
+   if(x.dtype!=='F32'||x.shape[0]!==1||x.shape[1]!==dim)throw TypeError('GPU tied logits requires a single matching FP32 activation row');
+   return dispatch([1,vocab],[x,w],compileGpuTiedLogits(vocab,dim,w.dtype),'tied:'+vocab+':'+dim+':'+w.dtype,vocab,6*vocab*dim+vocab);
+ }
  function cacheGet(h){live();const c=gpuCaches.get(h);if(!c)throw TypeError('invalid GPU KV cache');return c;}
  function kvCreate(heads,capacity,dim){
    live();if(![heads,capacity,dim].every(x=>Number.isSafeInteger(x)&&x>0)||heads>32||capacity>512||dim>256||gpuCaches.size>=128)throw RangeError('GPU KV cache dimensions or limit');
@@ -563,7 +601,7 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
    for(const r of retired){r.buffer.destroy();used-=r.bytes;}
    handles.clear();retired.clear();gpuCaches.clear();pipelines.clear();device.destroy();
  }
- return {upload,matmul,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),kvCreate,kvInfo,kvAppend,kvAttention,kvClear,kvFree,flush,isCache:h=>gpuCaches.has(h),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,caches:gpuCaches.size,pending,reading,pipelines:pipelines.size,failure,closed})};
+ return {upload,matmul,embedding,tiedLogits,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),kvCreate,kvInfo,kvAppend,kvAttention,kvClear,kvFree,flush,isCache:h=>gpuCaches.has(h),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,caches:gpuCaches.size,pending,reading,pipelines:pipelines.size,failure,closed})};
 }
 
 // Explicitly run the generated shaders; CPU references are independent of WGSL.
@@ -596,6 +634,11 @@ export async function verifyGpuTransformer(device){
      const q=bits?cpu.quantize(w,bits):w;
      await compare(bits?'Q'+bits+' matmul':'FP32 matmul',gpu.matmul(ga,upload(q)),cpu.json(cpu.compiledMixedMatmul(a,q)));
    }
+   const table=f32([[1,2,-1,0],[0,2,3,1],[-1,0,2,3]]);
+   const state=f32([[1,0,-2,3]]);
+   const gt=upload(table),gs=upload(state);
+   await compare('FP32 embedding',gpu.embedding(gt,1),cpu.json(cpu.embedding(table,[1])));
+   await compare('FP32 tied logits',gpu.tiedLogits(gs,gt),cpu.json(cpu.tiedLogits(state,table)));
    const gc=gpu.kvCreate(1,3,2),cc=cpu.kvCreate([1,3,2],2,'F32');
    const keys=[[1,0],[0,1],[1,-1]],values=[[2,-1],[0,3],[-2,4]],queries=[[1,2,-1,0.5],[0,1,1,1],[2,1,-2,2]];
    for(let t=0;t<3;t++){

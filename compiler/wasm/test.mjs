@@ -839,3 +839,10 @@ assert.match(compileGpuAttention(9,3,64,128),/scores: array<f32,512>/);
 assert.throws(()=>compileGpuAttention(9,2,64,128),/dimensions/);
 assert.throws(()=>compileGpuAttention(9,3,64,513),/dimensions/);
 console.log('GPU persistent KV cache protocol and GQA shader generation passed (mock device)');
+
+import {compileGpuEmbedding,compileGpuTiedLogits} from './tensor.mjs';
+assert.match(compileGpuEmbedding(49152,576,7,'BF16'),/7u\*576u/);
+assert.match(compileGpuTiedLogits(49152,576,'BF16'),/workgroupBarrier/);
+assert.throws(()=>compileGpuEmbedding(10,4,10,'F32'),/parameters/);
+assert.throws(()=>compileGpuTiedLogits(65536,576,'F32'),/dimensions/);
+console.log('GPU tied BF16/FP32 embedding and logits shader generation passed');
