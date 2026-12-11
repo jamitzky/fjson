@@ -880,3 +880,12 @@ console.log('Multi-turn ChatML, whole-turn context trimming and bounded longer p
  assert.equal(stopped.reason,'cancelled');assert.deepEqual(stopped.generated,[]);
 }
 console.log('Asynchronous next-token callback and cancellation passed');
+
+import {compileGpuGemv} from './tensor.mjs';
+for(const lanes of [4,8,16,32])for(const dtype of ['F32','BF16','Q8','Q4']){
+ const offset=dtype==='Q8'?Math.ceil(67*13/4)*4:dtype==='Q4'?Math.ceil(Math.ceil(67*13/2)/4)*4:0;
+ const source=compileGpuGemv(67,13,dtype,offset,lanes);
+ assert(source.includes('@workgroup_size(8,'+lanes+')'));assert(source.includes('workgroupBarrier()'));assert(source.includes('j<13u'));
+}
+assert.throws(()=>compileGpuGemv(67,13,'F32',0,3),/lanes/);
+console.log('Parallel GEMV shader generation and limits passed');

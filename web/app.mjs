@@ -557,7 +557,7 @@ function disposeLlm(tab){
 }
 function syncLlmControls(tab){
   const s=tab.llm,v=tab.view.llm;
-  v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;v.backend.disabled=!!s.busy||!!s.vm;
+  v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;v.backend.disabled=!!s.busy||!!s.vm;v.kernel.disabled=!!s.busy||!!s.vm||v.backend.value==='cpu';
   v.files.disabled=!!s.busy||!!s.vm;v.model.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
   v.clearHistory.disabled=!!s.busy||!s.history.length;v.prompt.disabled=!!s.busy;v.inspectEnabled.disabled=!!s.busy;v.layersEnabled.disabled=!!s.busy||s.activeBackend==='gpu';v.lensEnabled.disabled=!!s.busy||s.activeBackend==='gpu';v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
   v.benchRun.disabled=!!s.busy||!s.vm;v.benchStop.disabled=s.busy!=='benchmark';v.benchExport.disabled=!!s.busy||!s.benchReports.length;v.benchClear.disabled=!!s.busy||!s.benchReports.length;v.benchPrompt.disabled=!!s.busy;v.benchCount.disabled=!!s.busy;v.benchRepeats.disabled=!!s.busy;
@@ -615,6 +615,9 @@ function makeLlmView(tab,pane){
   const backend=el('select',null,'backend');
   for(const [key,label] of [['cpu','CPU / WASM'],['gpu','WebGPU (experimental)'],['auto','Auto (hardware benchmark)']]){const opt=el('option',label);opt.value=key;backend.append(opt);}
   backend.value='cpu';field('Compute backend',backend,config);
+  const kernel=el('select',null,'gpu-kernel');
+  for(const [key,label] of [['reference','Reference (default)'],... [4,8,16,32].map(n=>['parallel-'+n,'Parallel GEMV · '+(8*n)+' threads · '+n+' reduction lanes'])]){const opt=el('option',label);opt.value=key;kernel.append(opt);}
+  field('GPU projection kernel',kernel,config);backend.addEventListener('change',()=>syncLlmControls(tab));
   config.append(el('p','GPU supports token probabilities; layer microscope and Logit Lens require CPU. Auto ignores software adapters and compares a short warmed decode.'));
   const status=el('p','Select the model files and load the model.','status');status.setAttribute('role','status');
   const controls=el('div');controls.className='docs-controls';
@@ -657,7 +660,7 @@ function makeLlmView(tab,pane){
   const benchRun=button('Run benchmark','bench-run',()=>benchmarkLlm(tab)),benchStop=button('Stop','bench-stop',()=>{if(tab.llm.busy==='benchmark')tab.llm.version++;}),benchExport=button('Export JSON','bench-export',()=>exportLlmBenchmark(tab)),benchClear=button('Clear results','bench-clear',()=>{tab.llm.benchReports=[];renderLlmBenchmark(tab);syncLlmControls(tab);});
   benchControls.append(benchRun,benchStop,benchExport,benchClear);bench.append(benchControls);
   const benchStatus=el('p','Load a model to begin.','bench-status');benchStatus.setAttribute('role','status');const benchResults=el('div',null,'bench-results');bench.append(benchStatus,benchResults);body.append(bench);
-  pane.append(body);tab.view.llm={benchRun,benchStop,benchExport,benchClear,benchPrompt,benchCount,benchRepeats,benchStatus,benchResults,model,files,precision,backend,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,layersEnabled,lensEnabled,inspectStep,inspectExport,inspectBody,config,parameters,history,clearHistory,contextInfo,modeInfo};
+  pane.append(body);tab.view.llm={benchRun,benchStop,benchExport,benchClear,benchPrompt,benchCount,benchRepeats,benchStatus,benchResults,model,files,precision,backend,kernel,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,layersEnabled,lensEnabled,inspectStep,inspectExport,inspectBody,config,parameters,history,clearHistory,contextInfo,modeInfo};
   renderLlmHistory(tab);
   syncLlmControls(tab);
 }
@@ -705,7 +708,7 @@ async function loadLlm(tab){
     vm.eval(translateNice(llmDecoderSource));
     vm.eval(translateNice('decoder := makeDecoder(fixture@wasm(),'+JSON.stringify(cfg)+',512)'));
     let chosen='cpu',backendNote='';
-    const requested=v.backend.value;
+    const requested=v.backend.value,kernelChoice=v.kernel.value,kernelOptions=kernelChoice==='reference'?{strategy:'reference',lanes:8}:{strategy:'parallel',lanes:Number(kernelChoice.split('-')[1])};
     if(requested!=='cpu'){
       try{
         v.status.textContent='Checking WebGPU adapter…';
@@ -726,7 +729,7 @@ async function loadLlm(tab){
         }
         if(!current())return;
         gpuUploadMs=performance.now()-uploadStart;
-        gpuDecoder=makeGpuDecoder(gpuArena,gpuWeights,cfg,512);
+        gpuDecoder=makeGpuDecoder(gpuArena,gpuWeights,cfg,512,kernelOptions);
         if(requested==='auto'){
           v.status.textContent='Comparing warmed CPU and GPU decode…';
           const ids=tokenizer.encode('Once upon a time').slice(0,4);
@@ -756,7 +759,7 @@ async function loadLlm(tab){
       v.layersEnabled.checked=false;v.lensEnabled.checked=false;
     }
     s.activeBackend=chosen;s.vm=vm;s.tokenizer=tokenizer;s.cfg=cfg;v.config.open=false;
-    s.loadReport={model:entry.repo,revision:entry.revision,quantization:'Q'+bits,requested,backend:chosen,weightBytes,prepareMs,gpuUploadMs,autoMs,loadMs:performance.now()-started,adapter:adapterInfo,sourceBytes:byName.get('model.safetensors').size};
+    s.loadReport={model:entry.repo,revision:entry.revision,quantization:'Q'+bits,requested,backend:chosen,gpuKernel:chosen==='gpu'?kernelChoice:null,weightBytes,prepareMs,gpuUploadMs,autoMs,loadMs:performance.now()-started,adapter:adapterInfo,sourceBytes:byName.get('model.safetensors').size};
     v.benchStatus.textContent='Ready · '+chosen.toUpperCase();
     v.status.textContent='Ready · '+(chosen==='gpu'?'WebGPU':'CPU / WASM')+' · Q'+bits+' · '+(weightBytes/1048576).toFixed(1)+' MiB weights · '+((performance.now()-started)/1000).toFixed(1)+' s load'+backendNote;
   }catch(error){if(current()){arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;v.status.textContent='Load failed: '+error.message;}}
@@ -769,7 +772,7 @@ function renderLlmBenchmark(tab){
   for(const name of ['Backend / model','Prompt / output','Prefill tok/s','TTFT ms','Decode tok/s','Load s','Arena MiB']){const th=document.createElement('th');th.textContent=name;head.append(th);}table.append(head);
   for(const r of s.benchReports){
     const tr=document.createElement('tr'),f=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'—';
-    for(const text of [r.backend+' · '+r.quantization+' · '+r.model+(r.adapter?.software&&r.backend==='gpu'?' (software)':''),r.promptIds.length+' / '+r.newTokens,f(r.summary.prefillTokensPerSecond),f(r.summary.ttftMs,0),f(r.summary.decodeTokensPerSecond),f(r.loadMs/1000),f(r.arenaBytes/1048576,1)]){const td=document.createElement('td');td.textContent=text;tr.append(td);}
+    for(const text of [r.backend+(r.gpuKernel?' / '+r.gpuKernel:'')+' · '+r.quantization+' · '+r.model+(r.adapter?.software&&r.backend==='gpu'?' (software)':''),r.promptIds.length+' / '+r.newTokens,f(r.summary.prefillTokensPerSecond),f(r.summary.ttftMs,0),f(r.summary.decodeTokensPerSecond),f(r.loadMs/1000),f(r.arenaBytes/1048576,1)]){const td=document.createElement('td');td.textContent=text;tr.append(td);}
     table.append(tr);
   }v.benchResults.append(table);
 }

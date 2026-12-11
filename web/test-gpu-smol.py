@@ -76,6 +76,7 @@ with sync_playwright() as pw:
         return llm.locator('[data-llm="'+name+'"]')
     from playwright.sync_api import expect
     item('backend').select_option('gpu')
+    item('gpu-kernel').select_option('parallel-8')
     item('files').set_input_files([str(ROOT/'checkpoint'/f) for f in ['config.json','tokenizer.json','model.safetensors']])
     item('load').click()
     expect(item('generate')).to_be_enabled(timeout=180000)
@@ -107,6 +108,7 @@ with sync_playwright() as pw:
     assert report['schema'] == 'fjson-llm-benchmark-1'
     row = report['reports'][0]
     assert row['backend'] == 'gpu'
+    assert row['gpuKernel'] == 'parallel-8'
     assert row['repeats'] == 2 and row['newTokens'] == 3
     assert len(row['runs']) == 2 and row['arenaBytes'] > 0
     assert row['prepareMs'] > 0 and row['loadMs'] >= row['prepareMs']
