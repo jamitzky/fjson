@@ -57,6 +57,8 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           python web/test-offline.py
+      - name: Test WebGPU shaders when an adapter is available
+        run: python web/test-gpu.py
       - name: Upload standalone IDE
         uses: actions/upload-artifact@v4
         with:
