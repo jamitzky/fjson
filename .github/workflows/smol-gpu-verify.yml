@@ -1,0 +1,43 @@
+name: Real SmolLM2 GPU verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [studio/webgpu-transformer]
+    paths:
+      - 'web/test-gpu-smol.py'
+      - 'compiler/wasm/tensor.mjs'
+      - '.github/workflows/smol-gpu-verify.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build standalone Studio
+        run: node web/build-standalone.mjs
+      - name: Download pinned public base model
+        run: |
+          python -m pip install huggingface-hub==0.30.2 playwright==1.56.0
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download("HuggingFaceTB/SmolLM2-135M", revision="4e53f736cbb20a9a0f56b4c4bf378d9f306ff915", local_dir="checkpoint", allow_patterns=["config.json","tokenizer.json","model.safetensors"])
+          PY
+      - name: Compare GPU decoder and CPU FJ@nice decoder in Chromium
+        run: |
+          python -m playwright install --with-deps chromium
+          python web/test-gpu-smol.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smollm2-gpu-comparison
+          path: gpu-comparison.json
