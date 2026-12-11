@@ -5583,17 +5583,26 @@ function disposeLlm(tab){
 function syncLlmControls(tab){
   const s=tab.llm,v=tab.view.llm;
   v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;
-  v.files.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
+  v.files.disabled=!!s.busy||!!s.vm;v.model.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
   v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
 }
+const llmCatalog=Object.freeze({
+  base:{label:'SmolLM2-135M · text completion',repo:'SmolLM2-135M',revision:'4e53f736cbb20a9a0f56b4c4bf378d9f306ff915',eos:0},
+  instruct:{label:'SmolLM2-135M-Instruct · single-turn chat (experimental)',repo:'SmolLM2-135M-Instruct',revision:'main',eos:2}
+});
 function makeLlmView(tab,pane){
   tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0};
   const body=document.createElement('article');body.className='help-body llm-body';
   const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.llm=role;return n;};
   const field=(label,control)=>{const l=el('label',label);l.append(control);body.append(l);};
   const button=(label,role,fn)=>{const b=el('button',label,role);b.type='button';b.addEventListener('click',fn);return b;};
-  body.append(el('h3','SmolLM2-135M'),el('p','Local base model · CPU / WASM · no server'));
-  const link=el('a','Download model files from Hugging Face');link.href='https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/4e53f736cbb20a9a0f56b4c4bf378d9f306ff915';link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+  body.append(el('h3','Local LLM'),el('p','CPU / WASM · local files · no server'));
+  const model=el('select',null,'model');
+  for(const [key,entry] of Object.entries(llmCatalog)){const opt=el('option',entry.label);opt.value=key;model.append(opt);}
+  model.value='base';field('Model',model);
+  const link=el('a','Download model files from Hugging Face');link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+  const updateModel=()=>{const entry=llmCatalog[model.value];link.href='https://huggingface.co/HuggingFaceTB/'+entry.repo+'/tree/'+entry.revision;};
+  updateModel();model.addEventListener('change',()=>{updateModel();files.value='';prompt.value=model.value==='instruct'?'What is a black hole?':'Once upon a time';status.textContent='Select the files for the chosen model.';});
   const files=el('input',null,'files');files.type='file';files.multiple=true;files.accept='.json,.safetensors';
   files.setAttribute('aria-label','Select config.json, tokenizer.json and model.safetensors');
   field('Select all three local files: config.json, tokenizer.json, model.safetensors',files);
@@ -5606,19 +5615,23 @@ function makeLlmView(tab,pane){
   controls.append(load,unload);body.append(controls,status);
   const prompt=el('textarea',null,'prompt');prompt.rows=4;prompt.value='Once upon a time';prompt.maxLength=8192;field('Prompt',prompt);
   const count=el('input',null,'count');count.type='number';count.min='1';count.max='32';count.step='1';count.value='16';field('Max new tokens (1–32)',count);
+  const numeric=(role,label,min,max,step,value)=>{const a=el('input',null,role);a.type='number';a.min=String(min);a.max=String(max);a.step=String(step);a.value=String(value);field(label,a);return a;};
+  const temp=numeric('temperature','Temperature (0 = greedy)',0,2,0.1,0);
+  const topK=numeric('top-k','Top-k (0 = all)',0,100000,1,40);
+  const topP=numeric('top-p','Top-p (nucleus)',0.01,1,0.01,0.95);
   const generation=el('div');generation.className='docs-controls';
   const generate=button('Generate','generate',()=>generateLlm(tab)),stop=button('Stop','stop',()=>{if(tab.llm.busy==='generate')tab.llm.version++;});
   generation.append(generate,stop);body.append(generation,el('h3','Continuation'));
   const output=el('pre','','output');output.setAttribute('aria-live','polite');body.append(output);
   const metrics=el('p','','metrics');body.append(metrics);
-  pane.append(body);tab.view.llm={files,precision,load,unload,status,prompt,count,generate,stop,output,metrics};
+  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics};
   syncLlmControls(tab);
 }
 async function loadLlm(tab){
   const s=tab.llm,v=tab.view.llm;if(s.busy||s.vm)return;
   const files=Array.from(v.files.files??[]),required=['config.json','tokenizer.json','model.safetensors'];
   if(files.length!==3||required.some(name=>files.filter(f=>f.name===name).length!==1)){v.status.textContent='Select exactly config.json, tokenizer.json and model.safetensors.';return;}
-  const byName=new Map(files.map(f=>[f.name,f])),bits=Number(v.precision.value);
+  const byName=new Map(files.map(f=>[f.name,f])),bits=Number(v.precision.value),entry=llmCatalog[v.model.value];
   if(![4,8].includes(bits)){v.status.textContent='Choose Q4 or Q8.';return;}
   const version=++s.version,current=()=>s.version===version;
   s.busy='load';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
@@ -5628,7 +5641,8 @@ async function loadLlm(tab){
     v.status.textContent='Reading model configuration and tokenizer…';
     const cfg=parseJson(await byName.get('config.json').text()),tokenizer=createByteBPE(parseJson(await byName.get('tokenizer.json').text()));
     if(!current())return;
-    if(tokenizer.info().vocabSize!==cfg.vocab_size||!Number.isSafeInteger(cfg.eos_token_id)||cfg.eos_token_id<0||cfg.eos_token_id>=cfg.vocab_size)throw TypeError('Tokenizer vocabulary or EOS does not match model configuration');
+    if(!entry||tokenizer.info().vocabSize!==cfg.vocab_size||cfg.eos_token_id!==entry.eos)throw TypeError('Tokenizer vocabulary or EOS does not match selected model');
+    if(v.model.value==='instruct'&&(tokenizer.encode('<|im_start|>').join(',')!=='1'||tokenizer.encode('<|im_end|>').join(',')!=='2'))throw TypeError('Instruct tokenizer chat markers mismatch');
     const archive=await openSafeTensorBlob(byName.get('model.safetensors'),parseJson);
     if(!current())return;
     const manifest=smol135Plan(cfg,archive.info(),bits);
@@ -5643,7 +5657,7 @@ async function loadLlm(tab){
       embedding:[2,arena.embedding],rmsnorm:[2,arena.rmsNorm],mul:[2,(a,b)=>arena.binary(a,b,'mul')],add:[2,(a,b)=>arena.binary(a,b,'add')],
       mixedmatmul:[2,arena.compiledMixedMatmul],splitheads:[2,arena.splitHeads],mergeheads:[1,arena.mergeHeads],rope:[3,arena.rope],swiglu:[2,arena.swiGLU],
       kvcreate32:[2,(shape,dim)=>arena.kvCreate(shape,dim,'F32')],kvappend:[3,arena.kvAppend],kvattention:[2,arena.kvAttention],kvposition:[1,arena.cachePosition],kvclear:[1,arena.kvClear],kvfree:[1,arena.kvFree],
-      tiedlogits:[2,arena.tiedLogits],lastargmax:[1,arena.lastArgmax],free:[1,arena.release]
+      tiedlogits:[2,arena.tiedLogits],lastargmax:[1,arena.lastArgmax],free:[1,arena.release],json:[1,arena.json]
     };
     for(const [name,[arity,fn]] of Object.entries(bindings))vm.registerStudioNative('@'+name+'@wasm',arity,fn);
     vm.registerStudioNative('@fixture@wasm',0,()=>weights);
@@ -5659,13 +5673,20 @@ async function generateLlm(tab){
   const s=tab.llm,v=tab.view.llm;if(s.busy||!s.vm)return;
   const n=Number(v.count.value),prompt=v.prompt.value;
   if(!Number.isSafeInteger(n)||n<1||n>32){v.status.textContent='Choose 1–32 new tokens.';return;}
-  let ids;try{ids=s.tokenizer.encode(prompt);if(!ids.length||ids.length>128)throw RangeError('Prompt must contain 1–128 tokens');}catch(error){v.status.textContent=error.message;return;}
+  const sampling={temperature:Number(v.temp.value),topK:Number(v.topK.value),topP:Number(v.topP.value)};
+  try{sampleLogits([0],{...sampling,random:()=>0});}catch(error){v.status.textContent=error.message;return;}
+  let ids;try{ids=s.tokenizer.encode(s.cfg.eos_token_id===2?smolChatPrompt(prompt):prompt);if(!ids.length||ids.length>128)throw RangeError('Prompt must contain 1–128 tokens');}catch(error){v.status.textContent=error.message;return;}
   const version=++s.version,vm=s.vm,tokenizer=s.tokenizer,current=()=>version===s.version&&s.vm===vm;
   const started=performance.now();s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
   try{
     s.budget=1500000000;vm.eval(translateNice('apply(decoder["clear"],[null])'));
     const result=await generateTokenSequence(ids,n,s.cfg.eos_token_id,{
-      next:id=>{s.budget=1500000000;return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));},
+      next:id=>{
+        s.budget=1500000000;
+        if(sampling.temperature===0)return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));
+        const row=vm.eval(translateNice('let({h:=apply(decoder["step"],['+id+']),v:=json@wasm(h),f:=free@wasm(h)},v)'))[0];
+        return sampleLogits(row,sampling);
+      },
       isCurrent:current,
       onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);},
       yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
