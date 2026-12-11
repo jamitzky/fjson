@@ -240,18 +240,57 @@ export function smol135Plan(config,info,bits=4){
 
 // Host-side orchestration. A step is synchronous, yielding is a host decision.
 // Bounded sampling over last-token logits. Greedy is deterministic, including ties.
-export function sampleLogits(logits,{temperature=0,topK=40,topP=0.95,random=Math.random}={}){
+// One decision path for the sampler and optional scientific inspection.
+function logitDecision(logits,{temperature=0,topK=40,topP=0.95,random=Math.random}={},inspect=false){
  if(!Array.isArray(logits)||!logits.length||logits.length>100000||!logits.every(Number.isFinite)||!Number.isFinite(temperature)||temperature<0||temperature>2||!Number.isSafeInteger(topK)||topK<0||topK>100000||!Number.isFinite(topP)||topP<=0||topP>1)throw TypeError('invalid sampling parameters or logits');
  let best=0;for(let i=1;i<logits.length;i++)if(logits[i]>logits[best])best=i;
- if(temperature===0)return best;
- const candidates=logits.map((v,id)=>({v,id})).sort((a,b)=>b.v-a.v||a.id-b.id).slice(0,topK||logits.length);
- let total=0;for(const c of candidates){c.p=Math.exp((c.v-logits[best])/temperature);total+=c.p;}
+ if(temperature===0&&!inspect)return best;
+ const ranked=logits.map((v,id)=>({v,id})).sort((a,b)=>b.v-a.v||a.id-b.id);
+ const candidates=temperature===0?ranked.slice(0,1):ranked.slice(0,topK||logits.length);
+ let total=0;for(const c of candidates){c.p=temperature===0?1:Math.exp((c.v-logits[best])/temperature);total+=c.p;}
  let retained=0,end=0;do{retained+=candidates[end++].p;}while(end<candidates.length&&retained<topP*total);
- const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('invalid random sample');
- let target=r*retained;
- for(let i=0;i<end;i++){target-=candidates[i].p;if(target<0)return candidates[i].id;}
- return candidates[end-1].id;
+ let selected=best;
+ if(temperature!==0){
+   const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('invalid random sample');
+   let target=r*retained;selected=candidates[end-1].id;
+   for(let i=0;i<end;i++){target-=candidates[i].p;if(target<0){selected=candidates[i].id;break;}}
+ }
+ if(!inspect)return selected;
+ const log2=Math.LN2,delta=v=>v-logits[best];
+ const distribution=t=>{
+   if(t===0)return {entropyBits:0,logZ:0};
+   let z=0,moment=0;for(const v of logits){const d=delta(v)/t,p=Math.exp(d);z+=p;if(p>0)moment+=p*d;}
+   return {entropyBits:Math.max(0,(Math.log(z)-moment/z)/log2),logZ:Math.log(z)};
+ };
+ const raw=distribution(1),tempered=temperature===1?raw:distribution(temperature);
+ const retainedMap=new Map();let samplingEntropyBits=0;
+ for(let i=0;i<end;i++){const c=candidates[i],p=c.p/retained;retainedMap.set(c.id,p);if(p>0)samplingEntropyBits-=p*Math.log2(p);}
+ const row=c=>({id:c.id,logit:c.v,modelProbability:Math.exp(delta(c.v)-raw.logZ),samplingProbability:retainedMap.get(c.id)??0});
+ const top=ranked.slice(0,10).map(row),chosen=row({id:selected,v:logits[selected]});
+ if(!top.some(c=>c.id===selected))top.push(chosen);
+ return {selected,chosen,top,vocabSize:logits.length,modelEntropyBits:raw.entropyBits,temperatureEntropyBits:tempered.entropyBits,samplingEntropyBits:Math.max(0,samplingEntropyBits),effectiveVocab:2**raw.entropyBits,samplingSupport:end,modelSurprisalBits:(raw.logZ-delta(logits[selected]))/log2,temperature,topK,topP};
 }
+export function sampleLogits(logits,options={}){return logitDecision(logits,options);}
+export function inspectLogits(logits,options={}){return logitDecision(logits,options,true);}
+// Read-only residual probe; lens projection uses the same final norm and shared head.
+export function makeLayerObservation(arena,layer,input,output,gamma,emb,eps,attention,lens=false){
+ const a=arena.json(input),b=arena.json(output);
+ if(a.length!==1||b.length!==1||!a[0].length||a[0].length!==b[0].length)throw TypeError('layer probe requires one-token residuals');
+ const x=a[0],y=b[0],n=x.length;
+ let sx=0,sy=0,sd=0,dot=0,max=0;
+ for(let j=0;j<n;j++){sx+=x[j]*x[j];sy+=y[j]*y[j];sd+=(y[j]-x[j])**2;dot+=x[j]*y[j];max=Math.max(max,Math.abs(y[j]));}
+ const result={layer:layer+1,inputRms:Math.sqrt(sx/n),outputRms:Math.sqrt(sy/n),updateRms:Math.sqrt(sd/n),cosine:sx>0&&sy>0?Math.max(-1,Math.min(1,dot/Math.sqrt(sx*sy))):null,maxAbs:max,attention};
+ if(lens){
+   let norm,scaled,logits;
+   try{
+     norm=arena.rmsNorm(output,eps);scaled=arena.binary(norm,gamma,'mul');logits=arena.tiedLogits(scaled,emb);
+     const row=arena.json(logits)[0],d=inspectLogits(row,{temperature:0});
+     result.lens={top:d.top.slice(0,5),entropyBits:d.modelEntropyBits,topId:d.selected};
+   }finally{for(const h of [logits,scaled,norm])if(h&&arena.isHandle(h))arena.release(h);}
+ }
+ return result;
+}
+
 export function smolChatPrompt(prompt){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>8000||/<\|im_(?:start|end)\|>|<\|endoftext\|>/.test(prompt))throw TypeError('invalid chat prompt or reserved chat marker');
  return '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n';
@@ -567,7 +606,7 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
  function attention(q,k,v,causal=false,multi=false,grouped=false){
    return attentionRecords(activation(q),activation(k),activation(v),causal,multi,grouped);
  }
- function attentionRecords(a,b,c,causal,multi,grouped,activeKeys=null,offset=null){
+ function attentionRecords(a,b,c,causal,multi,grouped,activeKeys=null,offset=null,trace=null){
    const dtype=sameActivation(a,b,c),rank=a.shape.length,prefix=a.shape.slice(0,-2);
    if(!(multi?[3,4].includes(rank):rank===2)||[b,c].some(r=>r.shape.length!==rank)||a.shape.at(-1)!==b.shape.at(-1)||b.shape.at(-2)!==c.shape.at(-2))throw TypeError('incompatible attention shapes');
    const hq=multi?a.shape.at(-3):1,hkv=multi?b.shape.at(-3):1;
@@ -598,6 +637,11 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
        for(let j=0;j<limit;j++){
          const w=Math.exp(row.getFloat64(8*j,true)-max);
          row.setFloat64(8*j,w,true);sum+=w;
+       }
+       if(trace){
+         const probabilities=Array.from({length:limit},(_,j)=>row.getFloat64(8*j,true)/sum);
+         let entropyBits=0,peak=0;for(let j=0;j<limit;j++){const p=probabilities[j];if(p>0)entropyBits-=p*Math.log2(p);if(p>probabilities[peak])peak=j;}
+         trace.push({head:h,query:i,keyCount:limit,entropyBits,peakKey:peak,peakProbability:probabilities[peak],probabilities});
        }
        for(let d=0;d<dv;d++){
          let acc=0;
@@ -704,10 +748,14 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
  }
  function kvClear(h){cacheGet(h).length=0;return null;}
  function kvFree(h){const r=cacheGet(h);caches.delete(h);release(r.k);release(r.v);return null;}
+ let traceAttention=false,lastAttention=null;
+ function setAttentionTrace(enabled){traceAttention=!!enabled;lastAttention=null;}
+ function takeAttentionTrace(){const trace=lastAttention;lastAttention=null;return trace;}
  function kvAttention(q,h){
    const r=cacheGet(h),a=activation(q),nq=a.shape.at(-2);
    if(!r.length||!nq||nq>r.length)throw RangeError('KV cache requires a nonempty appended query suffix');
-   return attentionRecords(a,activation(r.k),activation(r.v),true,true,true,r.length,r.length-nq);
+   const trace=traceAttention&&a.shape.length===3&&nq===1&&r.length<=512&&a.shape[0]<=32?[]:null;
+   const out=attentionRecords(a,activation(r.k),activation(r.v),true,true,true,r.length,r.length-nq,trace);lastAttention=trace;return out;
  }
  function embedding(h,ids){
    const r=raw(h);
@@ -886,6 +934,6 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    if(r.scaleOffset)data.set(bytes.subarray(r.scaleOffset,r.scaleOffset+4*r.shape[1]),r.scaleOffset);
    return {shape:r.shape.slice(),dtype:r.dtype,scaleOffset:r.scaleOffset,data};
  }
- function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,gpuSnapshot,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ function reset(){setAttentionTrace(false);mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,setAttentionTrace,takeAttentionTrace,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,gpuSnapshot,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

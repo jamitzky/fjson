@@ -53,11 +53,12 @@ makeDecoder := (weights,cfg,capacity) -> let({
         out := add@wasm(r,down),
         f18 := free@wasm(r), f19 := free@wasm(down)
     },out),
-    step := id -> let({
+    stepProbe := (id,probe) -> let({
         pos := kvposition@wasm(caches),
         x := embedding@wasm(emb,[id]),
         z := reduce((a,i) -> let({
             b := block(a,ws[i],caches[i],pos),
+            observed := probe(i,a,b,gamma,emb,eps),
             f := free@wasm(a)
         },b),indices,x),
         zn := rmsnorm@wasm(z,eps),
@@ -67,6 +68,7 @@ makeDecoder := (weights,cfg,capacity) -> let({
         logits := tiedlogits@wasm(scaled,emb),
         f2 := free@wasm(scaled)
     },logits),
+    step := id -> stepProbe(id,(i,a,b,gamma,emb,eps) -> null),
     next := id -> let({
         logits := step(id),
         token := lastargmax@wasm(logits),
@@ -77,4 +79,4 @@ makeDecoder := (weights,cfg,capacity) -> let({
         c := map(h -> kvfree@wasm(h),caches),
         w := map(h -> free@wasm(h),weights)
     },null)
-},{"step":step,"next":next,"clear":clear,"close":close})
+},{"step":step,"stepProbe":stepProbe,"next":next,"clear":clear,"close":close})

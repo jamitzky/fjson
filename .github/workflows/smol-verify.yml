@@ -2,7 +2,7 @@ name: SmolLM2 real checkpoint verification
 on:
   workflow_dispatch:
   push:
-    branches: [studio/wasm-tensors]
+    branches: [studio/wasm-tensors, studio/llm-inspector]
     paths:
       - 'compiler/wasm/tensor.mjs'
       - 'compiler/wasm/matrix.mjs'
