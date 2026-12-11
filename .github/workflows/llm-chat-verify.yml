@@ -2,7 +2,7 @@ name: Real Instruct conversation in browser
 on:
   workflow_dispatch:
   push:
-    branches: [studio/llm-console]
+    branches: [studio/llm-console, studio/llm-benchmark]
     paths:
       - 'web/app.mjs'
       - 'web/fjson-studio.html'
