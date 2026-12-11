@@ -266,3 +266,7 @@ The official BF16 SmolLM2 checkpoint now retains its original BF16 embedding tab
 ## Vectorized weight decode
 
 The generated SIMD kernel now loads four contiguous Q8 codes, sign-extends them to i32x4, converts them to f32x4 and multiplies by a vector of column scales. For byte-aligned Q4 groups (even output width), two packed bytes are shuffled into four signed nibble lanes and expanded without materializing a weight matrix. Odd-width Q4 and transposed tied weights retain the existing safe scalar lane assembly. Non-transposed BF16 weights use a widening SIMD load and bit shift. The previous FP32 rounding order and numerical checks are preserved; tests compare the packed path to the scalar WASM and JS reference exactly across even and odd dimensions. Real checkpoint verification reruns automatically. Speedup is not assumed until measured.
+
+## WebGPU capability and compute diagnostic
+
+Misc > WebGPU compute test requests the browser's high-performance adapter, reports adapter info, shader-f16 and timestamp-query support and relevant storage/workgroup limits. It executes a fixed FP32 matrix-vector WGSL compute shader, reads the four outputs back and verifies [14,-4,8,0]. All temporary buffers and the diagnostic device are destroyed. No model weights, user text or network request are involved. Use HTTPS or localhost and hardware acceleration. This is a device capability check, not a GPU LLM backend or performance benchmark; FJSON model inference still uses CPU WASM. The actual Radeon device must be tested in a browser on the target machine.

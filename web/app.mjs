@@ -778,6 +778,48 @@ action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
 byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
+async function checkWebGPU(){
+  const tab={label:'WebGPU diagnostics'},buffers=[];let device=null,scope=false;
+  selectLower('results');
+  try{
+    const gpu=globalThis.navigator?.gpu;
+    if(!gpu)throw Error('WebGPU unavailable. Use a current hardware-accelerated browser in a secure context (HTTPS or localhost).');
+    const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available; check browser GPU diagnostics and driver.');
+    const info=adapter.info,limits=adapter.limits;
+    device=await adapter.requestDevice();
+    device.pushErrorScope('validation');scope=true;
+    const usage=globalThis.GPUBufferUsage,mode=globalThis.GPUMapMode;
+    const make=(size,flags)=>{const b=device.createBuffer({size,usage:flags});buffers.push(b);return b;};
+    const x=make(12,usage.STORAGE|usage.COPY_DST),w=make(48,usage.STORAGE|usage.COPY_DST);
+    const y=make(16,usage.STORAGE|usage.COPY_SRC),read=make(16,usage.COPY_DST|usage.MAP_READ);
+    device.queue.writeBuffer(x,0,new Float32Array([1,2,3]));
+    device.queue.writeBuffer(w,0,new Float32Array([1,2,3,-1,0,-1,2,0,2,0,0,0]));
+    const module=device.createShaderModule({code:
+      '@group(0) @binding(0) var<storage,read> x: array<f32>;\n'+
+      '@group(0) @binding(1) var<storage,read> w: array<f32>;\n'+
+      '@group(0) @binding(2) var<storage,read_write> y: array<f32>;\n'+
+      '@compute @workgroup_size(4) fn main(@builtin(global_invocation_id) id: vec3<u32>) {\n'+
+      '  let j = id.x; if (j >= 4u) { return; }\n'+
+      '  var sum = 0.0; for (var k = 0u; k < 3u; k = k + 1u) { sum = sum + w[j*3u+k]*x[k]; }\n'+
+      '  y[j] = sum;\n}'
+    });
+    const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[x,w,y].map((buffer,binding)=>({binding,resource:{buffer}}))});
+    const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end();
+    encoder.copyBufferToBuffer(y,0,read,0,16);device.queue.submit([encoder.finish()]);
+    const validation=await device.popErrorScope();scope=false;if(validation)throw Error(validation.message);
+    await read.mapAsync(mode.READ);
+    const actual=Array.from(new Float32Array(read.getMappedRange()));read.unmap();
+    const expected=[14,-4,8,0];
+    if(!actual.every((v,i)=>v===expected[i]))throw Error('WebGPU matrix-vector smoke test mismatch: '+actual.join(','));
+    const report={computeTest:'passed',adapter:{vendor:info?.vendor??'',architecture:info?.architecture??'',device:info?.device??'',description:info?.description??'',isFallbackAdapter:info?.isFallbackAdapter??adapter.isFallbackAdapter??null},features:{shaderF16:adapter.features.has('shader-f16'),timestampQuery:adapter.features.has('timestamp-query')},limits:{maxBufferSize:limits.maxBufferSize,maxStorageBufferBindingSize:limits.maxStorageBufferBindingSize,maxComputeInvocationsPerWorkgroup:limits.maxComputeInvocationsPerWorkgroup,maxComputeWorkgroupStorageSize:limits.maxComputeWorkgroupStorageSize,maxStorageBuffersPerShaderStage:limits.maxStorageBuffersPerShaderStage},result:actual,expected};
+    selectLower('results');appendOutput(tab,JSON.stringify(report,null,2),false);setStatus('WebGPU compute test passed');
+  }catch(error){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
+}
+action('webgpu-check',()=>checkWebGPU());
 action('run-llm-step',()=>{if(preparingWeights){setStatus('Finish weight preparation first',true);return;}llmRunBudget=1500000000;try{runActive();}finally{llmRunBudget=null;}});
 async function generateText(){
   if(generationActive||preparingWeights){setStatus('Another model operation is active',true);return;}

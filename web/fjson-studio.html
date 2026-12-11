@@ -299,7 +299,7 @@ button[hidden], [hidden] { display: none !important; }
       <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights (eager)</button><button id="open-stream-weights" type="button">Open streamed weights</button><button id="open-tokenizer" type="button">Load tokenizer</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button><button id="close-weights" type="button">Close model weights</button></div></div>
       <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
-      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
+      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="webgpu-check" type="button">WebGPU compute test</button><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
       <input id="weights-input" class="sr-only" type="file" accept=".safetensors,application/octet-stream">
@@ -5783,6 +5783,48 @@ action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
 byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
+async function checkWebGPU(){
+  const tab={label:'WebGPU diagnostics'},buffers=[];let device=null,scope=false;
+  selectLower('results');
+  try{
+    const gpu=globalThis.navigator?.gpu;
+    if(!gpu)throw Error('WebGPU unavailable. Use a current hardware-accelerated browser in a secure context (HTTPS or localhost).');
+    const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available; check browser GPU diagnostics and driver.');
+    const info=adapter.info,limits=adapter.limits;
+    device=await adapter.requestDevice();
+    device.pushErrorScope('validation');scope=true;
+    const usage=globalThis.GPUBufferUsage,mode=globalThis.GPUMapMode;
+    const make=(size,flags)=>{const b=device.createBuffer({size,usage:flags});buffers.push(b);return b;};
+    const x=make(12,usage.STORAGE|usage.COPY_DST),w=make(48,usage.STORAGE|usage.COPY_DST);
+    const y=make(16,usage.STORAGE|usage.COPY_SRC),read=make(16,usage.COPY_DST|usage.MAP_READ);
+    device.queue.writeBuffer(x,0,new Float32Array([1,2,3]));
+    device.queue.writeBuffer(w,0,new Float32Array([1,2,3,-1,0,-1,2,0,2,0,0,0]));
+    const module=device.createShaderModule({code:
+      '@group(0) @binding(0) var<storage,read> x: array<f32>;\n'+
+      '@group(0) @binding(1) var<storage,read> w: array<f32>;\n'+
+      '@group(0) @binding(2) var<storage,read_write> y: array<f32>;\n'+
+      '@compute @workgroup_size(4) fn main(@builtin(global_invocation_id) id: vec3<u32>) {\n'+
+      '  let j = id.x; if (j >= 4u) { return; }\n'+
+      '  var sum = 0.0; for (var k = 0u; k < 3u; k = k + 1u) { sum = sum + w[j*3u+k]*x[k]; }\n'+
+      '  y[j] = sum;\n}'
+    });
+    const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[x,w,y].map((buffer,binding)=>({binding,resource:{buffer}}))});
+    const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end();
+    encoder.copyBufferToBuffer(y,0,read,0,16);device.queue.submit([encoder.finish()]);
+    const validation=await device.popErrorScope();scope=false;if(validation)throw Error(validation.message);
+    await read.mapAsync(mode.READ);
+    const actual=Array.from(new Float32Array(read.getMappedRange()));read.unmap();
+    const expected=[14,-4,8,0];
+    if(!actual.every((v,i)=>v===expected[i]))throw Error('WebGPU matrix-vector smoke test mismatch: '+actual.join(','));
+    const report={computeTest:'passed',adapter:{vendor:info?.vendor??'',architecture:info?.architecture??'',device:info?.device??'',description:info?.description??'',isFallbackAdapter:info?.isFallbackAdapter??adapter.isFallbackAdapter??null},features:{shaderF16:adapter.features.has('shader-f16'),timestampQuery:adapter.features.has('timestamp-query')},limits:{maxBufferSize:limits.maxBufferSize,maxStorageBufferBindingSize:limits.maxStorageBufferBindingSize,maxComputeInvocationsPerWorkgroup:limits.maxComputeInvocationsPerWorkgroup,maxComputeWorkgroupStorageSize:limits.maxComputeWorkgroupStorageSize,maxStorageBuffersPerShaderStage:limits.maxStorageBuffersPerShaderStage},result:actual,expected};
+    selectLower('results');appendOutput(tab,JSON.stringify(report,null,2),false);setStatus('WebGPU compute test passed');
+  }catch(error){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
+}
+action('webgpu-check',()=>checkWebGPU());
 action('run-llm-step',()=>{if(preparingWeights){setStatus('Finish weight preparation first',true);return;}llmRunBudget=1500000000;try{runActive();}finally{llmRunBudget=null;}});
 async function generateText(){
   if(generationActive||preparingWeights){setStatus('Another model operation is active',true);return;}
