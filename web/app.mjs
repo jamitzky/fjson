@@ -332,7 +332,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
 }
 
@@ -343,7 +343,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && active.kind !== 'docs';
+  const executable = !!active && !['docs','llm'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -351,7 +351,7 @@ function syncToolbar() {
   byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
-  else lineCount.textContent = active ? 'Dokumentation' : 'Kein Tab';
+  else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Dokumentation' : 'Kein Tab';
 }
 
 function applyPaneWidths() {
@@ -429,6 +429,112 @@ function renderHelp(tab) {
     || '<p>Keine Treffer.</p>';
 }
 
+// Canonical decoder source, checked against compiler/wasm/llama-decoder.fjnice by test-pages.
+const llmDecoderSource="makeDecoder := (weights,cfg,capacity) -> let({\n    layers := cfg[\"num_hidden_layers\"],\n    qheads := cfg[\"num_attention_heads\"],\n    kvheads := cfg[\"num_key_value_heads\"],\n    dim := cfg[\"hidden_size\"] / qheads,\n    eps := cfg[\"rms_norm_eps\"],\n    theta := cfg[\"rope_theta\"],\n    indices := range(layers),\n    emb := weights[0],\n    gamma := weights[1+9*layers],\n    layer := i -> let({p:=1+9*i},{\n        \"g1\":weights[p], \"g2\":weights[p+1],\n        \"wq\":weights[p+2], \"wk\":weights[p+3],\n        \"wv\":weights[p+4], \"wo\":weights[p+5],\n        \"wg\":weights[p+6], \"wu\":weights[p+7], \"wd\":weights[p+8]\n    }),\n    ws := map(layer,indices),\n    caches := map(i -> kvcreate32@wasm([kvheads,capacity,dim],dim),indices),\n    block := (x,w,c,pos) -> let({\n        n := rmsnorm@wasm(x,eps),\n        z := mul@wasm(n,w[\"g1\"]),\n        f0 := free@wasm(n),\n        qp := mixedmatmul@wasm(z,w[\"wq\"]),\n        kp := mixedmatmul@wasm(z,w[\"wk\"]),\n        vp := mixedmatmul@wasm(z,w[\"wv\"]),\n        f1 := free@wasm(z),\n        q := splitheads@wasm(qp,qheads),\n        k := splitheads@wasm(kp,kvheads),\n        v := splitheads@wasm(vp,kvheads),\n        f2 := free@wasm(qp), f3 := free@wasm(kp), f4 := free@wasm(vp),\n        qr := rope@wasm(q,pos,theta),\n        kr := rope@wasm(k,pos,theta),\n        f5 := free@wasm(q), f6 := free@wasm(k),\n        appended := kvappend@wasm(c,kr,v),\n        a := kvattention@wasm(qr,c),\n        f7 := free@wasm(qr), f8 := free@wasm(kr), f9 := free@wasm(v),\n        m := mergeheads@wasm(a),\n        f10 := free@wasm(a),\n        p := mixedmatmul@wasm(m,w[\"wo\"]),\n        f11 := free@wasm(m),\n        r := add@wasm(x,p),\n        f12 := free@wasm(p),\n        rn := rmsnorm@wasm(r,eps),\n        rz := mul@wasm(rn,w[\"g2\"]),\n        f13 := free@wasm(rn),\n        g := mixedmatmul@wasm(rz,w[\"wg\"]),\n        u := mixedmatmul@wasm(rz,w[\"wu\"]),\n        f14 := free@wasm(rz),\n        act := swiglu@wasm(g,u),\n        f15 := free@wasm(g), f16 := free@wasm(u),\n        down := mixedmatmul@wasm(act,w[\"wd\"]),\n        f17 := free@wasm(act),\n        out := add@wasm(r,down),\n        f18 := free@wasm(r), f19 := free@wasm(down)\n    },out),\n    step := id -> let({\n        pos := kvposition@wasm(caches),\n        x := embedding@wasm(emb,[id]),\n        z := reduce((a,i) -> let({\n            b := block(a,ws[i],caches[i],pos),\n            f := free@wasm(a)\n        },b),indices,x),\n        zn := rmsnorm@wasm(z,eps),\n        f0 := free@wasm(z),\n        scaled := mul@wasm(zn,gamma),\n        f1 := free@wasm(zn),\n        logits := tiedlogits@wasm(scaled,emb),\n        f2 := free@wasm(scaled)\n    },logits),\n    next := id -> let({\n        logits := step(id),\n        token := lastargmax@wasm(logits),\n        f := free@wasm(logits)\n    },token),\n    clear := unused -> map(c -> kvclear@wasm(c),caches),\n    close := unused -> let({\n        c := map(h -> kvfree@wasm(h),caches),\n        w := map(h -> free@wasm(h),weights)\n    },null)\n},{\"step\":step,\"next\":next,\"clear\":clear,\"close\":close})\n";
+function disposeLlm(tab){
+  const s=tab.llm;if(!s)return;
+  s.version++;s.arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;s.busy=null;
+  if(tab.view?.llm){tab.view.llm.status.textContent='Model unloaded';syncLlmControls(tab);}
+}
+function syncLlmControls(tab){
+  const s=tab.llm,v=tab.view.llm;
+  v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;
+  v.files.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
+  v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
+}
+function makeLlmView(tab,pane){
+  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0};
+  const body=document.createElement('article');body.className='help-body llm-body';
+  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.llm=role;return n;};
+  const field=(label,control)=>{const l=el('label',label);l.append(control);body.append(l);};
+  const button=(label,role,fn)=>{const b=el('button',label,role);b.type='button';b.addEventListener('click',fn);return b;};
+  body.append(el('h3','SmolLM2-135M'),el('p','Local base model · CPU / WASM · no server'));
+  const link=el('a','Download model files from Hugging Face');link.href='https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/4e53f736cbb20a9a0f56b4c4bf378d9f306ff915';link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+  const files=el('input',null,'files');files.type='file';files.multiple=true;files.accept='.json,.safetensors';
+  files.setAttribute('aria-label','Select config.json, tokenizer.json and model.safetensors');
+  field('Select all three local files: config.json, tokenizer.json, model.safetensors',files);
+  const precision=el('select',null,'precision');
+  for(const [value,label] of [['8','Q8 · recommended · 156 MiB weights'],['4','Q4 · 105 MiB weights']]){const opt=el('option',label);opt.value=value;precision.append(opt);}
+  precision.value='8';field('Precision',precision);
+  const status=el('p','Select the model files and load the model.','status');status.setAttribute('role','status');
+  const controls=el('div');controls.className='docs-controls';
+  const load=button('Load model','load',()=>loadLlm(tab)),unload=button('Unload / cancel load','unload',()=>disposeLlm(tab));
+  controls.append(load,unload);body.append(controls,status);
+  const prompt=el('textarea',null,'prompt');prompt.rows=4;prompt.value='Once upon a time';prompt.maxLength=8192;field('Prompt',prompt);
+  const count=el('input',null,'count');count.type='number';count.min='1';count.max='32';count.step='1';count.value='16';field('Max new tokens (1–32)',count);
+  const generation=el('div');generation.className='docs-controls';
+  const generate=button('Generate','generate',()=>generateLlm(tab)),stop=button('Stop','stop',()=>{if(tab.llm.busy==='generate')tab.llm.version++;});
+  generation.append(generate,stop);body.append(generation,el('h3','Continuation'));
+  const output=el('pre','','output');output.setAttribute('aria-live','polite');body.append(output);
+  const metrics=el('p','','metrics');body.append(metrics);
+  pane.append(body);tab.view.llm={files,precision,load,unload,status,prompt,count,generate,stop,output,metrics};
+  syncLlmControls(tab);
+}
+async function loadLlm(tab){
+  const s=tab.llm,v=tab.view.llm;if(s.busy||s.vm)return;
+  const files=Array.from(v.files.files??[]),required=['config.json','tokenizer.json','model.safetensors'];
+  if(files.length!==3||required.some(name=>files.filter(f=>f.name===name).length!==1)){v.status.textContent='Select exactly config.json, tokenizer.json and model.safetensors.';return;}
+  const byName=new Map(files.map(f=>[f.name,f])),bits=Number(v.precision.value);
+  if(![4,8].includes(bits)){v.status.textContent='Choose Q4 or Q8.';return;}
+  const version=++s.version,current=()=>s.version===version;
+  s.busy='load';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
+  const started=performance.now();let arena=null;
+  try{
+    if(byName.get('config.json').size>65536||byName.get('tokenizer.json').size>4*1024*1024)throw RangeError('Configuration or tokenizer file too large');
+    v.status.textContent='Reading model configuration and tokenizer…';
+    const cfg=parseJson(await byName.get('config.json').text()),tokenizer=createByteBPE(parseJson(await byName.get('tokenizer.json').text()));
+    if(!current())return;
+    if(tokenizer.info().vocabSize!==cfg.vocab_size||!Number.isSafeInteger(cfg.eos_token_id)||cfg.eos_token_id<0||cfg.eos_token_id>=cfg.vocab_size)throw TypeError('Tokenizer vocabulary or EOS does not match model configuration');
+    const archive=await openSafeTensorBlob(byName.get('model.safetensors'),parseJson);
+    if(!current())return;
+    const manifest=smol135Plan(cfg,archive.info(),bits);
+    s.budget=1500000000;
+    arena=createTensorArena({maxBytes:256*1024*1024,maxHandles:1024,charge:n=>{if(n>s.budget)throw RangeError('LLM operation budget');s.budget-=n;}});
+    s.arena=arena;
+    const staged=await stageSafeTensorWeights(archive,manifest,arena,{isCurrent:current,onProgress:(i,n)=>{v.status.textContent='Preparing weights '+i+'/'+n;}});
+    if(!current())return;
+    const weights=manifest.map(e=>staged.get(e.name)),weightBytes=arena.stats().usedBytes;
+    const vm=new Interpreter({maxSteps:1000000,maxDepth:500});
+    const bindings={
+      embedding:[2,arena.embedding],rmsnorm:[2,arena.rmsNorm],mul:[2,(a,b)=>arena.binary(a,b,'mul')],add:[2,(a,b)=>arena.binary(a,b,'add')],
+      mixedmatmul:[2,arena.compiledMixedMatmul],splitheads:[2,arena.splitHeads],mergeheads:[1,arena.mergeHeads],rope:[3,arena.rope],swiglu:[2,arena.swiGLU],
+      kvcreate32:[2,(shape,dim)=>arena.kvCreate(shape,dim,'F32')],kvappend:[3,arena.kvAppend],kvattention:[2,arena.kvAttention],kvposition:[1,arena.cachePosition],kvclear:[1,arena.kvClear],kvfree:[1,arena.kvFree],
+      tiedlogits:[2,arena.tiedLogits],lastargmax:[1,arena.lastArgmax],free:[1,arena.release]
+    };
+    for(const [name,[arity,fn]] of Object.entries(bindings))vm.registerStudioNative('@'+name+'@wasm',arity,fn);
+    vm.registerStudioNative('@fixture@wasm',0,()=>weights);
+    s.budget=1500000000;
+    vm.eval(translateNice(llmDecoderSource));
+    vm.eval(translateNice('decoder := makeDecoder(fixture@wasm(),'+JSON.stringify(cfg)+',512)'));
+    s.vm=vm;s.tokenizer=tokenizer;s.cfg=cfg;
+    v.status.textContent='Ready · Q'+bits+' · '+(weightBytes/1048576).toFixed(1)+' MiB weights · '+((performance.now()-started)/1000).toFixed(1)+' s load';
+  }catch(error){if(current()){arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;v.status.textContent='Load failed: '+error.message;}}
+  finally{if(current()){s.busy=null;syncLlmControls(tab);}}
+}
+async function generateLlm(tab){
+  const s=tab.llm,v=tab.view.llm;if(s.busy||!s.vm)return;
+  const n=Number(v.count.value),prompt=v.prompt.value;
+  if(!Number.isSafeInteger(n)||n<1||n>32){v.status.textContent='Choose 1–32 new tokens.';return;}
+  let ids;try{ids=s.tokenizer.encode(prompt);if(!ids.length||ids.length>128)throw RangeError('Prompt must contain 1–128 tokens');}catch(error){v.status.textContent=error.message;return;}
+  const version=++s.version,vm=s.vm,tokenizer=s.tokenizer,current=()=>version===s.version&&s.vm===vm;
+  const started=performance.now();s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
+  try{
+    s.budget=1500000000;vm.eval(translateNice('apply(decoder["clear"],[null])'));
+    const result=await generateTokenSequence(ids,n,s.cfg.eos_token_id,{
+      next:id=>{s.budget=1500000000;return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));},
+      isCurrent:current,
+      onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);},
+      yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
+    });
+    if(s.vm!==vm)return;
+    const seconds=(performance.now()-started)/1000;
+    v.output.textContent=tokenizer.decode(result.generated,true);
+    v.metrics.textContent=result.generated.length+' tokens · '+seconds.toFixed(2)+' s total (including prompt)';
+    v.status.textContent='Generation '+result.reason;
+  }catch(error){if(s.vm===vm){disposeLlm(tab);v.status.textContent='Generation failed; reload model: '+error.message;}}
+  finally{if(s.vm===vm){s.busy=null;syncLlmControls(tab);}}
+}
+
 function makeView(tab) {
   const pane = document.createElement('section');
   pane.className = 'editor-pane';
@@ -442,7 +548,8 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if (tab.kind === 'docs') {
+  if(tab.kind==='llm'){makeLlmView(tab,pane);}
+  else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
     const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
     const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbook (online)';
@@ -533,7 +640,7 @@ function addTab(kind, initial = false, language = 'json') {
     id: nextId++, kind, language: kind === 'data' ? 'json' : language,
     label: type + (number === 1 ? '' : ' ' + number),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
-    content: kind === 'docs' ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+    content: ['docs','llm'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
@@ -548,6 +655,7 @@ function addTab(kind, initial = false, language = 'json') {
 function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
+  if(tab.kind==='llm')disposeLlm(tab);
   tabs.splice(index, 1);
   recency=recency.filter(t=>t!==tab);
   tab.view?.pane.remove();
@@ -649,7 +757,7 @@ function renderDefinitions() {
 function runActive() {
   if(generationActive){setStatus('Stop text generation before running code',true);return;}
   const tab = active;
-  if (!tab || tab.kind==='docs') return;
+  if (!tab || ['docs','llm'].includes(tab.kind)) return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   selectLower('results');
   try {
@@ -675,7 +783,7 @@ function runActive() {
 }
 
 function saveActive(tab = active) {
-  if (!tab || tab.kind === 'docs') return;
+  if (!tab || ['docs','llm'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
       tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
@@ -696,7 +804,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||tab.kind==='docs'||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||['docs','llm'].includes(tab.kind)||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -772,12 +880,13 @@ byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-shell').addEventListener('click', () => newTab('shell'));
 byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
 byId('new-docs').addEventListener('click', () => newTab('docs'));
+byId('new-llm').addEventListener('click',()=>{closeMenu(newMenuContent,newMenuButton);const existing=tabs.find(t=>t.kind==='llm');if(existing)activateTab(existing);else addTab('llm');});
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || ['data','docs'].includes(from.kind)) return;
+    if (!from || ['data','docs','llm'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -792,7 +901,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||tab.kind==='docs'||tab.language!==language)return;
+    if(!tab||['docs','llm'].includes(tab.kind)||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -965,6 +1074,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
+  for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });

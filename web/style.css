@@ -286,3 +286,12 @@ button[hidden], [hidden] { display: none !important; }
 .handbook-frame { display:block; width:100%; height:calc(100% - 7rem); min-height:240px; border:1px solid #46505d; background:white; margin-top:.5rem; }
 .handbook-load { padding:.4rem .7rem; }
 .help-body a { color:inherit; text-decoration:underline; }
+
+.llm-body { display:flex; flex-direction:column; gap:.65rem; }
+.llm-body h3,.llm-body p { margin:0; }
+.llm-body label { display:grid; gap:.35rem; min-width:0; }
+.llm-body :is(input,select,textarea,button) { font:inherit; color:inherit; background:#303744; border:1px solid #46505d; border-radius:4px; padding:.45rem; min-width:0; max-width:100%; }
+.llm-body textarea { resize:vertical; width:100%; box-sizing:border-box; }
+.llm-body pre { min-height:3em; margin:0; }
+.llm-body button:disabled { opacity:.5; }
+[data-theme="light"] .llm-body :is(input,select,textarea,button) { background:#e6edf5; color:#263344; border-color:#9cacc1; }
