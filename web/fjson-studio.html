@@ -4703,10 +4703,21 @@ function compileGpuActivation(op,m,n,{epsilon=0.00001,broadcast=false,heads=1,of
    if(op==='rope'){
      if(!Number.isSafeInteger(heads)||heads<1||n%heads||n/heads%2||!Number.isSafeInteger(offset)||offset<0||offset+m>65536||!Number.isFinite(theta)||theta<1||!Number.isFinite(Math.fround(theta)))throw RangeError('GPU RoPE dimensions or parameters');
      const dim=n/heads,half=dim/2;
+     // Host computes the positional constants in double precision; no activation readback.
+     // This avoids backend-dependent approximate GPU trigonometry and pow.
+     if(m*half>8192)throw RangeError('GPU RoPE coefficient table limit');
+     const cs=[],ss=[];
+     for(let t=0;t<m;t++)for(let j=0;j<half;j++){
+       const angle=(offset+t)*Math.pow(theta,-j/half);
+       cs.push(literal(Math.cos(angle)));ss.push(literal(Math.sin(angle)));
+     }
      lines.push(' let c=i%'+u(dim)+'; let j=c%'+u(half)+'; let base=i-c;',
-      ' let angle=f32(i/'+u(n)+'+'+u(offset)+')*pow('+literal(theta)+',-f32(j)/'+literal(half)+');',
+      ' let at=(i/'+u(n)+')*'+u(half)+'+j;',
+      ' var ct=array<f32,'+(m*half)+'>('+cs.join(',')+');',
+      ' var st=array<f32,'+(m*half)+'>('+ss.join(',')+');',
+      ' let co=ct[at]; let si=st[at];',
       ' let a=x[base+j]; let b=x[base+j+'+u(half)+'];',
-      ' if(c<'+u(half)+'){y[i]=a*cos(angle)-b*sin(angle);}else{y[i]=a*sin(angle)+b*cos(angle);}');
+      ' if(c<'+u(half)+'){y[i]=a*co-b*si;}else{y[i]=a*si+b*co;}');
    }else{
      const index=broadcast?'i%'+u(n):'i';
      if(op==='swiglu')lines.push(' let a=x[i]; let e=exp(-abs(a)); var sig:f32=0.0; if(a>=0.0){sig=1.0/(1.0+e);}else{sig=e/(1.0+e);} y[i]=a*sig*z['+index+'];');

@@ -827,6 +827,8 @@ assert.match(compileGpuActivation('rmsnorm',2,576),/workgroupBarrier/);
 assert.match(compileGpuActivation('swiglu',2,1536),/exp\(-abs\(a\)\)/);
 assert.match(compileGpuActivation('mul',2,576,{broadcast:true}),/z\[i%576u\]/);
 assert.match(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/i%64u/);
+assert.match(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/array<f32,64>/);
+assert.doesNotMatch(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/pow\(|cos\(|sin\(/);
 assert.throws(()=>compileGpuActivation('rmsnorm',1,5,{epsilon:0}),/epsilon/);
 assert.throws(()=>compileGpuActivation('rope',1,5,{heads:2}),/RoPE/);
 console.log('GPU activation shader generation and dispatch protocol passed (mock device)');
