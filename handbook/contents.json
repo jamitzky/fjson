@@ -470,84 +470,138 @@
           "title": "Die Philosophie von APL und J",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/034.md"
+          "path": "05-array-programming/034.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "34-array"
+          ]
         },
         {
           "number": 35,
           "title": "Monaden und Dyaden",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/035.md"
+          "path": "05-array-programming/035.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "35-valence"
+          ]
         },
         {
           "number": 36,
           "title": "Verben, Adverben und Konjunktionen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/036.md"
+          "path": "05-array-programming/036.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "36-modifier"
+          ]
         },
         {
           "number": 37,
           "title": "Tacit Programming",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/037.md"
+          "path": "05-array-programming/037.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "37-tacit"
+          ]
         },
         {
           "number": 38,
           "title": "Atop – Funktionsverkettung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/038.md"
+          "path": "05-array-programming/038.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "38-atop"
+          ]
         },
         {
           "number": 39,
           "title": "Hooks – zwei Wege durch eine Funktion",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/039.md"
+          "path": "05-array-programming/039.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "39-hook"
+          ]
         },
         {
           "number": 40,
           "title": "Forks – Funktionen als Rechenbäume",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/040.md"
+          "path": "05-array-programming/040.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "40-fork",
+            "40-fork2"
+          ]
         },
         {
           "number": 41,
           "title": "Each, Insert und Scan",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/041.md"
+          "path": "05-array-programming/041.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "41-each",
+            "41-insert",
+            "41-prefix"
+          ]
         },
         {
           "number": 42,
           "title": "Vektoren und Matrizen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/042.md"
+          "path": "05-array-programming/042.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "42-vector",
+            "42-matrix"
+          ]
         },
         {
           "number": 43,
           "title": "Statistik ohne explizite Schleifen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/043.md"
+          "path": "05-array-programming/043.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "43-mean",
+            "43-variance"
+          ]
         },
         {
           "number": 44,
           "title": "Die J-Modulbibliothek",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/044.md"
+          "path": "05-array-programming/044.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "44-identity",
+            "44-curry"
+          ]
         },
         {
           "number": 45,
           "title": "Von klassischem J zu FJ@nice",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "05-array-programming/045.md"
+          "path": "05-array-programming/045.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "45-sum"
+          ]
         }
       ]
     },

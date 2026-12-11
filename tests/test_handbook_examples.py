@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import unittest
-from fjson import Interpreter, FjsonError
+from fjson import Interpreter, FjsonError, ModuleLoader
 from fjson.fjnice import translate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +16,10 @@ class HandbookExamples(unittest.TestCase):
                 self.assertEqual(ast, case["ast"])
                 for source in (ast, case["ast"]):
                     vm = Interpreter()
+                    if case.get('modules'):
+                        self.assertEqual(case['modules'], ['j'])
+                        source_text = (ROOT / 'modules/j.fjsonl').read_text(encoding='utf-8')
+                        ModuleLoader(vm, {'j': source_text}).load('["@import","j"]')
                     if "error" in case:
                         with self.assertRaises(FjsonError) as err:
                             vm.eval(source)

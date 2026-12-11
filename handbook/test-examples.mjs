@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Interpreter, FjsonError } from '../js/fjson.mjs';
+import { ModuleLoader } from '../js/modules.mjs';
 import { translateNice } from '../studio/fjnice.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const cases=JSON.parse(read('./examples/portable.json'));
@@ -23,6 +24,10 @@ for(const c of cases){
   assert.deepEqual(portable(translateNice(c.nice)),c.ast,c.id);
   for(const ast of [c.ast,translateNice(c.nice)]){
     const vm=new Interpreter();
+    if(c.modules?.length){
+      assert.deepEqual(c.modules,['j'],c.id);
+      new ModuleLoader(vm,{j:read('../modules/j.fjsonl')}).load('["@import","j"]');
+    }
     if(c.error)assert.throws(()=>vm.eval(ast),e=>e instanceof FjsonError&&e.name===c.error,c.id);
     else assert.deepEqual(portable(vm.eval(ast)),c.expected,c.id);
   }
