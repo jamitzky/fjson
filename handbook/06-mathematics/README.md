@@ -4,15 +4,15 @@
 
 ## Kapitel
 
-46. [Operatoren sind Funktionen](046.md) *(Entwurf)*
-47. [Lokale Algebren](047.md) *(Entwurf)*
-48. [Typen und eigene Datentypen](048.md) *(Entwurf)*
-49. [Multiple Dispatch](049.md) *(Entwurf)*
-50. [Überladen mathematischer Operatoren](050.md) *(Entwurf)*
-51. [Komplexe Zahlen als eigene Algebra](051.md) *(Entwurf)*
-52. [Vektor- und Matrixalgebren](052.md) *(Entwurf)*
-53. [Alternative Rechenregeln und Halbringe](053.md) *(Entwurf)*
-54. [Algebraische Eigenschaften in der Function Registry](054.md) *(Entwurf)*
+46. [Operatoren sind Funktionen](046.md) *(Erweiterter Lehrtext)*
+47. [Lokale Algebren](047.md) *(Erweiterter Lehrtext)*
+48. [Typen und eigene Datentypen](048.md) *(Erweiterter Lehrtext)*
+49. [Multiple Dispatch](049.md) *(Erweiterter Lehrtext)*
+50. [Überladen mathematischer Operatoren](050.md) *(Erweiterter Lehrtext)*
+51. [Komplexe Zahlen als eigene Algebra](051.md) *(Erweiterter Lehrtext)*
+52. [Vektor- und Matrixalgebren](052.md) *(Erweiterter Lehrtext)*
+53. [Alternative Rechenregeln und Halbringe](053.md) *(Erweiterter Lehrtext)*
+54. [Algebraische Eigenschaften in der Function Registry](054.md) *(Erweiterter Lehrtext)*
 
 ## Quellen
 

@@ -1,0 +1,184 @@
+[
+  {
+    "id": "112-deny",
+    "chapter": 112,
+    "source": [
+      "@fetch",
+      "fixture"
+    ],
+    "effects": [],
+    "grants": [],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "112-missing-effect",
+    "chapter": 112,
+    "source": [
+      "@fetch",
+      "fixture"
+    ],
+    "effects": [
+      "READ"
+    ],
+    "grants": [
+      "demo.fetch"
+    ],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "112-missing-grant",
+    "chapter": 112,
+    "source": [
+      "@fetch",
+      "fixture"
+    ],
+    "effects": [
+      "READ",
+      "NETWORK"
+    ],
+    "grants": [
+      "demo.other"
+    ],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "112-allow",
+    "chapter": 112,
+    "source": [
+      "@fetch",
+      "fixture"
+    ],
+    "effects": [
+      "READ",
+      "NETWORK"
+    ],
+    "grants": [
+      "demo.fetch"
+    ],
+    "expected": "fixture",
+    "calls": [
+      "fixture"
+    ]
+  },
+  {
+    "id": "114-apply",
+    "chapter": 114,
+    "source": [
+      "@apply",
+      "@fetch",
+      [
+        "fixture"
+      ]
+    ],
+    "effects": [],
+    "grants": [],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "114-closure",
+    "chapter": 114,
+    "source": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@fetch",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@f",
+        "fixture"
+      ]
+    ],
+    "effects": [],
+    "grants": [],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "114-project",
+    "chapter": 114,
+    "source": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@project",
+        "@fetch",
+        [
+          "fixture"
+        ],
+        "!X"
+      ]
+    ],
+    "effects": [],
+    "grants": [],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "114-try",
+    "chapter": 114,
+    "source": [
+      "@try",
+      [
+        "@fetch",
+        "fixture"
+      ],
+      "fallback"
+    ],
+    "effects": [],
+    "grants": [],
+    "error": "SecurityError",
+    "calls": []
+  },
+  {
+    "id": "115-budget",
+    "chapter": 115,
+    "source": [
+      "@try",
+      [
+        "@reduce",
+        "@plus",
+        [
+          "@range",
+          100
+        ],
+        0
+      ],
+      0
+    ],
+    "effects": [],
+    "grants": [],
+    "maxSteps": 2,
+    "error": "ResourceLimitError",
+    "calls": []
+  },
+  {
+    "id": "118-runtime-check",
+    "chapter": 118,
+    "source": [
+      "@if",
+      false,
+      [
+        "@fetch",
+        "fixture"
+      ],
+      42
+    ],
+    "effects": [],
+    "grants": [],
+    "expected": 42,
+    "calls": []
+  }
+]

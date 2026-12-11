@@ -1,0 +1,7680 @@
+[
+  {
+    "id": "01-square-sum",
+    "chapter": 1,
+    "nice": "reduce(plus, map(x -> x*x, range(5)), 0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          5
+        ]
+      ],
+      0
+    ],
+    "expected": 30
+  },
+  {
+    "id": "01-square-sum-next",
+    "chapter": 1,
+    "nice": "reduce(plus, map(x -> x*x, range(6)), 0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          6
+        ]
+      ],
+      0
+    ],
+    "expected": 55
+  },
+  {
+    "id": "02-data",
+    "chapter": 2,
+    "nice": "[1,2,3]",
+    "ast": [
+      1,
+      2,
+      3
+    ],
+    "expected": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "02-record",
+    "chapter": 2,
+    "nice": "{\"value\": 2+3, \"unit\":\"m\"}",
+    "ast": {
+      "value": [
+        "@plus",
+        2,
+        3
+      ],
+      "unit": "m"
+    },
+    "expected": {
+      "value": 5,
+      "unit": "m"
+    }
+  },
+  {
+    "id": "03-execute",
+    "chapter": 3,
+    "nice": "2+3",
+    "ast": [
+      "@plus",
+      2,
+      3
+    ],
+    "expected": 5
+  },
+  {
+    "id": "03-quote",
+    "chapter": 3,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "03-apply",
+    "chapter": 3,
+    "nice": "apply(plus,[2,3])",
+    "ast": [
+      "@apply",
+      "@plus",
+      [
+        2,
+        3
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "04-precedence",
+    "chapter": 4,
+    "nice": "2 + 3 * 4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "04-parentheses",
+    "chapter": 4,
+    "nice": "(2+3)*4",
+    "ast": [
+      "@times",
+      [
+        "@plus",
+        2,
+        3
+      ],
+      4
+    ],
+    "expected": 20
+  },
+  {
+    "id": "05-branch",
+    "chapter": 5,
+    "nice": "if(true,42,1/0)",
+    "ast": [
+      "@if",
+      true,
+      42,
+      [
+        "@divide",
+        1,
+        0
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "05-error",
+    "chapter": 5,
+    "nice": "try(1/0,42)",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "06-report",
+    "chapter": 6,
+    "nice": "{\"sum\":reduce(plus,[2,3,4],0),\"count\":length([2,3,4])}",
+    "ast": {
+      "sum": [
+        "@reduce",
+        "@plus",
+        [
+          2,
+          3,
+          4
+        ],
+        0
+      ],
+      "count": [
+        "@length",
+        [
+          2,
+          3,
+          4
+        ]
+      ]
+    },
+    "expected": {
+      "sum": 9,
+      "count": 3
+    }
+  },
+  {
+    "id": "06-unknown",
+    "chapter": 6,
+    "nice": "unbekannt(1)",
+    "ast": [
+      "@unbekannt",
+      1
+    ],
+    "error": "ResolutionError"
+  },
+  {
+    "id": "07-first-run",
+    "chapter": 7,
+    "nice": "40+2",
+    "ast": [
+      "@plus",
+      40,
+      2
+    ],
+    "expected": 42
+  },
+  {
+    "id": "08-hello",
+    "chapter": 8,
+    "nice": "\"Hello, World!\"",
+    "ast": "Hello, World!",
+    "expected": "Hello, World!"
+  },
+  {
+    "id": "08-computed-record",
+    "chapter": 8,
+    "nice": "{\"message\":\"Hello, World!\",\"answer\":40+2}",
+    "ast": {
+      "message": "Hello, World!",
+      "answer": [
+        "@plus",
+        40,
+        2
+      ]
+    },
+    "expected": {
+      "message": "Hello, World!",
+      "answer": 42
+    }
+  },
+  {
+    "id": "09-local-binding",
+    "chapter": 9,
+    "nice": "let({n := 41}, n+1)",
+    "ast": [
+      "@let",
+      {
+        "@n": 41
+      },
+      [
+        "@plus",
+        "@n",
+        1
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "09-data-access",
+    "chapter": 9,
+    "nice": "{\"answer\":40+2}[\"answer\"]",
+    "ast": [
+      "@get",
+      {
+        "answer": [
+          "@plus",
+          40,
+          2
+        ]
+      },
+      "answer"
+    ],
+    "expected": 42
+  },
+  {
+    "id": "10-square-roots",
+    "chapter": 10,
+    "nice": "map(sqrt,[1,4,9,16])",
+    "ast": [
+      "@map",
+      "@sqrt",
+      [
+        1,
+        4,
+        9,
+        16
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "10-recover",
+    "chapter": 10,
+    "nice": "try(1/0,\"Ersatz\")",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      "Ersatz"
+    ],
+    "expected": "Ersatz"
+  },
+  {
+    "id": "11-map",
+    "chapter": 11,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "11-pipe",
+    "chapter": 11,
+    "nice": "range(5)|length",
+    "ast": [
+      "@length",
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "12-save-expression",
+    "chapter": 12,
+    "nice": "reduce(plus,[10,20,12],0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        10,
+        20,
+        12
+      ],
+      0
+    ],
+    "expected": 42
+  },
+  {
+    "id": "13-registry-name",
+    "chapter": 13,
+    "nice": "doku(\"map\")[\"name\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "name"
+    ],
+    "expected": "@map"
+  },
+  {
+    "id": "13-registry-parameters",
+    "chapter": 13,
+    "nice": "doku(\"map\")[\"parameters\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "parameters"
+    ],
+    "expected": [
+      "Callable",
+      "Array"
+    ]
+  },
+  {
+    "id": "14-scalars",
+    "chapter": 14,
+    "nice": "[3.5,true,null,\"abc\"]",
+    "ast": [
+      3.5,
+      true,
+      null,
+      "abc"
+    ],
+    "expected": [
+      3.5,
+      true,
+      null,
+      "abc"
+    ]
+  },
+  {
+    "id": "14-literal-name",
+    "chapter": 14,
+    "nice": "\"@x\"",
+    "ast": [
+      "@quote",
+      "@x"
+    ],
+    "expected": "@x"
+  },
+  {
+    "id": "15-record",
+    "chapter": 15,
+    "nice": "{\"x\":2+3,\"items\":[1,2]}",
+    "ast": {
+      "x": [
+        "@plus",
+        2,
+        3
+      ],
+      "items": [
+        1,
+        2
+      ]
+    },
+    "expected": {
+      "x": 5,
+      "items": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "id": "15-array",
+    "chapter": 15,
+    "nice": "[1,2+3,4]",
+    "ast": [
+      1,
+      [
+        "@plus",
+        2,
+        3
+      ],
+      4
+    ],
+    "expected": [
+      1,
+      5,
+      4
+    ]
+  },
+  {
+    "id": "16-reference",
+    "chapter": 16,
+    "nice": "let({x := 7},x+1)",
+    "ast": [
+      "@let",
+      {
+        "@x": 7
+      },
+      [
+        "@plus",
+        "@x",
+        1
+      ]
+    ],
+    "expected": 8
+  },
+  {
+    "id": "16-missing",
+    "chapter": 16,
+    "nice": "unbekannt",
+    "ast": "@unbekannt",
+    "error": "ResolutionError"
+  },
+  {
+    "id": "17-quote",
+    "chapter": 17,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "17-apply",
+    "chapter": 17,
+    "nice": "apply(plus,[20,22])",
+    "ast": [
+      "@apply",
+      "@plus",
+      [
+        20,
+        22
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "18-declaration",
+    "chapter": 18,
+    "nice": "{x:=2,y:=x+3}",
+    "ast": {
+      "@x": 2,
+      "@y": [
+        "@plus",
+        "@x",
+        3
+      ]
+    },
+    "expected": 5
+  },
+  {
+    "id": "18-local",
+    "chapter": 18,
+    "nice": "let({x := 2,y := x+3},x*y)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2,
+        "@y": [
+          "@plus",
+          "@x",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@x",
+        "@y"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "19-inc",
+    "chapter": 19,
+    "nice": "let({inc := x -> x+1},inc(41))",
+    "ast": [
+      "@let",
+      {
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ]
+      },
+      [
+        "@inc",
+        41
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "19-binary",
+    "chapter": 19,
+    "nice": "let({f := (a,b) -> a+b},f(20,22))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@plus",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        "@f",
+        20,
+        22
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "20-capture",
+    "chapter": 20,
+    "nice": "let({f := let({x := 2}, y -> x+y)},f(40))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@let",
+          {
+            "@x": 2
+          },
+          [
+            "@function",
+            [
+              "@y"
+            ],
+            [
+              "@plus",
+              "@x",
+              "@y"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        40
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "20-shadow",
+    "chapter": 20,
+    "nice": "let({x := 2},let({x := x+1},x)+x)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2
+      },
+      [
+        "@plus",
+        [
+          "@let",
+          {
+            "@x": [
+              "@plus",
+              "@x",
+              1
+            ]
+          },
+          "@x"
+        ],
+        "@x"
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "21-branch",
+    "chapter": 21,
+    "nice": "if(false,1/0,42)",
+    "ast": [
+      "@if",
+      false,
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "21-short-circuit",
+    "chapter": 21,
+    "nice": "[and(1,\"x\",0,1/0),or(null,0,\"ersatz\",1/0)]",
+    "ast": [
+      [
+        "@and",
+        1,
+        "x",
+        0,
+        [
+          "@divide",
+          1,
+          0
+        ]
+      ],
+      [
+        "@or",
+        null,
+        0,
+        "ersatz",
+        [
+          "@divide",
+          1,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      "ersatz"
+    ]
+  },
+  {
+    "id": "22-factorial",
+    "chapter": 22,
+    "nice": "letrec({fac := n -> if(n <= 1,1,n*fac(n-1))},fac(5))",
+    "ast": [
+      "@letrec",
+      {
+        "@fac": [
+          "@function",
+          [
+            "@n"
+          ],
+          [
+            "@if",
+            [
+              "@le",
+              "@n",
+              1
+            ],
+            1,
+            [
+              "@times",
+              "@n",
+              [
+                "@fac",
+                [
+                  "@minus",
+                  "@n",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@fac",
+        5
+      ]
+    ],
+    "expected": 120
+  },
+  {
+    "id": "22-uninitialized",
+    "chapter": 22,
+    "nice": "letrec({x := y,y := 2},x)",
+    "ast": [
+      "@letrec",
+      {
+        "@x": "@y",
+        "@y": 2
+      },
+      "@x"
+    ],
+    "error": "ResolutionError"
+  },
+  {
+    "id": "23-recovery",
+    "chapter": 23,
+    "nice": "try(1/0,\"Ersatz\")",
+    "ast": [
+      "@try",
+      [
+        "@divide",
+        1,
+        0
+      ],
+      "Ersatz"
+    ],
+    "expected": "Ersatz"
+  },
+  {
+    "id": "23-resolution",
+    "chapter": 23,
+    "nice": "try(unbekannt,42)",
+    "ast": [
+      "@try",
+      "@unbekannt",
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "24-order",
+    "chapter": 24,
+    "nice": "2+3*4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "24-named",
+    "chapter": 24,
+    "nice": "3 .plus. 4",
+    "ast": [
+      "@plus",
+      3,
+      4
+    ],
+    "expected": 7
+  },
+  {
+    "id": "24-power",
+    "chapter": 24,
+    "nice": "2^3^2",
+    "ast": [
+      "@pow",
+      2,
+      [
+        "@pow",
+        3,
+        2
+      ]
+    ],
+    "expected": 512
+  },
+  {
+    "id": "25-pipe",
+    "chapter": 25,
+    "nice": "range(5)|map(x -> x*x,_)|length",
+    "ast": [
+      "@length",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          5
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "25-hygiene",
+    "chapter": 25,
+    "nice": "5|list(_,_)",
+    "ast": [
+      "@let",
+      {
+        "@__pipe_0": 5
+      },
+      [
+        "@list",
+        "@__pipe_0",
+        "@__pipe_0"
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ]
+  },
+  {
+    "id": "26-select-function",
+    "chapter": 26,
+    "nice": "apply(if(true,plus,times),[6,7])",
+    "ast": [
+      "@apply",
+      [
+        "@if",
+        true,
+        "@plus",
+        "@times"
+      ],
+      [
+        6,
+        7
+      ]
+    ],
+    "expected": 13
+  },
+  {
+    "id": "26-return-function",
+    "chapter": 26,
+    "nice": "let({make := n -> (x -> x+n),add5 := make(5)},add5(10))",
+    "ast": [
+      "@let",
+      {
+        "@make": [
+          "@function",
+          [
+            "@n"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@plus",
+              "@x",
+              "@n"
+            ]
+          ]
+        ],
+        "@add5": [
+          "@make",
+          5
+        ]
+      },
+      [
+        "@add5",
+        10
+      ]
+    ],
+    "expected": 15
+  },
+  {
+    "id": "27-twice",
+    "chapter": 27,
+    "nice": "let({twice := (f,x) -> f(f(x))},twice(y -> y*3,2))",
+    "ast": [
+      "@let",
+      {
+        "@twice": [
+          "@function",
+          [
+            "@f",
+            "@x"
+          ],
+          [
+            "@f",
+            [
+              "@f",
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@twice",
+        [
+          "@function",
+          [
+            "@y"
+          ],
+          [
+            "@times",
+            "@y",
+            3
+          ]
+        ],
+        2
+      ]
+    ],
+    "expected": 18
+  },
+  {
+    "id": "27-map-native",
+    "chapter": 27,
+    "nice": "map(sqrt,[1,4,9,16])",
+    "ast": [
+      "@map",
+      "@sqrt",
+      [
+        1,
+        4,
+        9,
+        16
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "28-map",
+    "chapter": 28,
+    "nice": "map(x -> x*x,range(1,6))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        1,
+        6
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9,
+      16,
+      25
+    ]
+  },
+  {
+    "id": "28-filter",
+    "chapter": 28,
+    "nice": "filter(x -> mod(x,2)==0,range(1,7))",
+    "ast": [
+      "@filter",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@eq",
+          [
+            "@mod",
+            "@x",
+            2
+          ],
+          0
+        ]
+      ],
+      [
+        "@range",
+        1,
+        7
+      ]
+    ],
+    "expected": [
+      2,
+      4,
+      6
+    ]
+  },
+  {
+    "id": "28-left-fold",
+    "chapter": 28,
+    "nice": "reduce(minus,[10,3,2],0)",
+    "ast": [
+      "@reduce",
+      "@minus",
+      [
+        10,
+        3,
+        2
+      ],
+      0
+    ],
+    "expected": -15
+  },
+  {
+    "id": "28-fold1",
+    "chapter": 28,
+    "nice": "fold1(minus,[10,3,2])",
+    "ast": [
+      "@fold1",
+      "@minus",
+      [
+        10,
+        3,
+        2
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "28-empty",
+    "chapter": 28,
+    "nice": "reduce(times,[],1)",
+    "ast": [
+      "@reduce",
+      "@times",
+      [],
+      1
+    ],
+    "expected": 1
+  },
+  {
+    "id": "29-compose",
+    "chapter": 29,
+    "nice": "let({compose := (f,g) -> (x -> f(g(x))),inc := x -> x+1,sq := x -> x*x,h := compose(inc,sq)},h(3))",
+    "ast": [
+      "@let",
+      {
+        "@compose": [
+          "@function",
+          [
+            "@f",
+            "@g"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@f",
+              [
+                "@g",
+                "@x"
+              ]
+            ]
+          ]
+        ],
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ],
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@h": [
+          "@compose",
+          "@inc",
+          "@sq"
+        ]
+      },
+      [
+        "@h",
+        3
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "29-reverse",
+    "chapter": 29,
+    "nice": "let({inc := x -> x+1,sq := x -> x*x},sq(inc(3)))",
+    "ast": [
+      "@let",
+      {
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ],
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@sq",
+        [
+          "@inc",
+          3
+        ]
+      ]
+    ],
+    "expected": 16
+  },
+  {
+    "id": "30-records",
+    "chapter": 30,
+    "nice": "map(x -> {\"value\":x,\"square\":x*x},[2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        {
+          "value": "@x",
+          "square": [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        }
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      {
+        "value": 2,
+        "square": 4
+      },
+      {
+        "value": 3,
+        "square": 9
+      }
+    ]
+  },
+  {
+    "id": "30-pipeline",
+    "chapter": 30,
+    "nice": "range(1,7)|filter(x -> mod(x,2)==0,_)|map(x -> x*x,_)|reduce(plus,_,0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@filter",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@eq",
+              [
+                "@mod",
+                "@x",
+                2
+              ],
+              0
+            ]
+          ],
+          [
+            "@range",
+            1,
+            7
+          ]
+        ]
+      ],
+      0
+    ],
+    "expected": 56
+  },
+  {
+    "id": "31-curry",
+    "chapter": 31,
+    "nice": "let({bindLeft := (f,a) -> (b -> f(a,b)),sub10 := bindLeft(minus,10)},sub10(3))",
+    "ast": [
+      "@let",
+      {
+        "@bindLeft": [
+          "@function",
+          [
+            "@f",
+            "@a"
+          ],
+          [
+            "@function",
+            [
+              "@b"
+            ],
+            [
+              "@f",
+              "@a",
+              "@b"
+            ]
+          ]
+        ],
+        "@sub10": [
+          "@bindLeft",
+          "@minus",
+          10
+        ]
+      },
+      [
+        "@sub10",
+        3
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "id": "31-statistics",
+    "chapter": 31,
+    "nice": "let({xs := [2,4,6],total := reduce(plus,xs,0)},{\"sum\":total,\"mean\":total/length(xs)})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6
+        ],
+        "@total": [
+          "@reduce",
+          "@plus",
+          "@xs",
+          0
+        ]
+      },
+      {
+        "sum": "@total",
+        "mean": [
+          "@divide",
+          "@total",
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      }
+    ],
+    "expected": {
+      "sum": 12,
+      "mean": 4
+    }
+  },
+  {
+    "id": "32-pure",
+    "chapter": 32,
+    "nice": "let({sq := x -> x*x},[sq(4),sq(4)])",
+    "ast": [
+      "@let",
+      {
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        [
+          "@sq",
+          4
+        ],
+        [
+          "@sq",
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      16,
+      16
+    ]
+  },
+  {
+    "id": "32-local",
+    "chapter": 32,
+    "nice": "let({x := 2},let({x := 3},x)+x)",
+    "ast": [
+      "@let",
+      {
+        "@x": 2
+      },
+      [
+        "@plus",
+        [
+          "@let",
+          {
+            "@x": 3
+          },
+          "@x"
+        ],
+        "@x"
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "33-factorial-fold",
+    "chapter": 33,
+    "nice": "reduce(times,range(1,6),1)",
+    "ast": [
+      "@reduce",
+      "@times",
+      [
+        "@range",
+        1,
+        6
+      ],
+      1
+    ],
+    "expected": 120
+  },
+  {
+    "id": "33-squares-fold",
+    "chapter": 33,
+    "nice": "reduce((acc,x) -> acc+x*x,range(5),0)",
+    "ast": [
+      "@reduce",
+      [
+        "@function",
+        [
+          "@acc",
+          "@x"
+        ],
+        [
+          "@plus",
+          "@acc",
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      ],
+      [
+        "@range",
+        5
+      ],
+      0
+    ],
+    "expected": 30
+  },
+  {
+    "id": "33-horner",
+    "chapter": 33,
+    "nice": "reduce((acc,a) -> acc*2+a,[3,4,5],0)",
+    "ast": [
+      "@reduce",
+      [
+        "@function",
+        [
+          "@acc",
+          "@a"
+        ],
+        [
+          "@plus",
+          [
+            "@times",
+            "@acc",
+            2
+          ],
+          "@a"
+        ]
+      ],
+      [
+        3,
+        4,
+        5
+      ],
+      0
+    ],
+    "expected": 25
+  },
+  {
+    "id": "34-array",
+    "chapter": 34,
+    "nice": "map(x -> x*x,range(1,5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        1,
+        5
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "35-valence",
+    "chapter": 35,
+    "nice": "[sqrt(49),plus(3,4)]",
+    "ast": [
+      [
+        "@sqrt",
+        49
+      ],
+      [
+        "@plus",
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      7,
+      7
+    ]
+  },
+  {
+    "id": "36-modifier",
+    "chapter": 36,
+    "nice": "let({f := each@j(sqrt)},f([1,4,9]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@each@j",
+          "@sqrt"
+        ]
+      },
+      [
+        "@f",
+        [
+          1,
+          4,
+          9
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3
+    ],
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "37-tacit",
+    "chapter": 37,
+    "nice": "let({f := atop@j(abs,negate)},f(7))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@atop@j",
+          "@abs",
+          "@negate"
+        ]
+      },
+      [
+        "@f",
+        7
+      ]
+    ],
+    "expected": 7,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "38-atop",
+    "chapter": 38,
+    "nice": "let({sq := x -> x*x,inc := x -> x+1,f := atop@j(sq,inc)},f(3))",
+    "ast": [
+      "@let",
+      {
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ],
+        "@f": [
+          "@atop@j",
+          "@sq",
+          "@inc"
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": 16,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "39-hook",
+    "chapter": 39,
+    "nice": "let({sq := x -> x*x,f := hook@j(minus,sq)},f(3))",
+    "ast": [
+      "@let",
+      {
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@f": [
+          "@hook@j",
+          "@minus",
+          "@sq"
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": -6,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "40-fork",
+    "chapter": 40,
+    "nice": "let({sq := x -> x*x,dbl := x -> 2*x,f := fork@j(sq,plus,dbl)},f(5))",
+    "ast": [
+      "@let",
+      {
+        "@sq": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@dbl": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            2,
+            "@x"
+          ]
+        ],
+        "@f": [
+          "@fork@j",
+          "@sq",
+          "@plus",
+          "@dbl"
+        ]
+      },
+      [
+        "@f",
+        5
+      ]
+    ],
+    "expected": 35,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "40-fork2",
+    "chapter": 40,
+    "nice": "let({f := fork2@j(plus,minus,times)},f(5,3))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@fork2@j",
+          "@plus",
+          "@minus",
+          "@times"
+        ]
+      },
+      [
+        "@f",
+        5,
+        3
+      ]
+    ],
+    "expected": -7,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "41-each",
+    "chapter": 41,
+    "nice": "let({f := each@j(x -> x*x)},f([1,2,3]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@each@j",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9
+    ],
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "41-insert",
+    "chapter": 41,
+    "nice": "let({f := insert@j(minus)},f([10,3,2]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@insert@j",
+          "@minus"
+        ]
+      },
+      [
+        "@f",
+        [
+          10,
+          3,
+          2
+        ]
+      ]
+    ],
+    "expected": 5,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "41-prefix",
+    "chapter": 41,
+    "nice": "map(n -> reduce(plus,range(1,n+1),0),range(1,5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@n"
+        ],
+        [
+          "@reduce",
+          "@plus",
+          [
+            "@range",
+            1,
+            [
+              "@plus",
+              "@n",
+              1
+            ]
+          ],
+          0
+        ]
+      ],
+      [
+        "@range",
+        1,
+        5
+      ]
+    ],
+    "expected": [
+      1,
+      3,
+      6,
+      10
+    ]
+  },
+  {
+    "id": "42-vector",
+    "chapter": 42,
+    "nice": "let({a := [1,2,3],b := [4,5,6]},map(i -> a[i]+b[i],range(length(a))))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          1,
+          2,
+          3
+        ],
+        "@b": [
+          4,
+          5,
+          6
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@i"
+          ],
+          [
+            "@plus",
+            [
+              "@get",
+              "@a",
+              "@i"
+            ],
+            [
+              "@get",
+              "@b",
+              "@i"
+            ]
+          ]
+        ],
+        [
+          "@range",
+          [
+            "@length",
+            "@a"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "42-matrix",
+    "chapter": 42,
+    "nice": "map(row -> map(x -> 2*x,row),[[1,2],[3,4]])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@row"
+        ],
+        [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              2,
+              "@x"
+            ]
+          ],
+          "@row"
+        ]
+      ],
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        2,
+        4
+      ],
+      [
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "43-mean",
+    "chapter": 43,
+    "nice": "let({s := insert@j(plus),mean := fork@j(s,divide,length)},mean([2,4,6]))",
+    "ast": [
+      "@let",
+      {
+        "@s": [
+          "@insert@j",
+          "@plus"
+        ],
+        "@mean": [
+          "@fork@j",
+          "@s",
+          "@divide",
+          "@length"
+        ]
+      },
+      [
+        "@mean",
+        [
+          2,
+          4,
+          6
+        ]
+      ]
+    ],
+    "expected": 4,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "43-variance",
+    "chapter": 43,
+    "nice": "let({xs := [2,4,6],m := reduce(plus,xs,0)/length(xs)},reduce(plus,map(x -> (x-m)^2,xs),0)/length(xs))",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6
+        ],
+        "@m": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            "@xs",
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      },
+      [
+        "@divide",
+        [
+          "@reduce",
+          "@plus",
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@x"
+              ],
+              [
+                "@pow",
+                [
+                  "@minus",
+                  "@x",
+                  "@m"
+                ],
+                2
+              ]
+            ],
+            "@xs"
+          ],
+          0
+        ],
+        [
+          "@length",
+          "@xs"
+        ]
+      ]
+    ],
+    "expected": 2.6666666666666665
+  },
+  {
+    "id": "44-identity",
+    "chapter": 44,
+    "nice": "identity@j(42)",
+    "ast": [
+      "@identity@j",
+      42
+    ],
+    "expected": 42,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "44-curry",
+    "chapter": 44,
+    "nice": "let({f := curry@j(minus,\"right\",10)},f(3))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@curry@j",
+          "@minus",
+          "right",
+          10
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": -7,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "45-sum",
+    "chapter": 45,
+    "nice": "let({s := insert@j(plus)},s([1,2,3,4]))",
+    "ast": [
+      "@let",
+      {
+        "@s": [
+          "@insert@j",
+          "@plus"
+        ]
+      },
+      [
+        "@s",
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": 10,
+    "modules": [
+      "j"
+    ]
+  },
+  {
+    "id": "46-alias",
+    "chapter": 46,
+    "nice": "[2+3,plus(2,3),2 .plus. 3]",
+    "ast": [
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      5,
+      5,
+      5
+    ]
+  },
+  {
+    "id": "46-local-plus",
+    "chapter": 46,
+    "nice": "let({plus := (a,b) -> a*b},2+3)",
+    "ast": [
+      "@let",
+      {
+        "@plus": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@times",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "47-tropical",
+    "chapter": 47,
+    "nice": "let({add := plus,plus := min,times := add},(2+3)*4)",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": "@min",
+        "@times": "@add"
+      },
+      [
+        "@times",
+        [
+          "@plus",
+          2,
+          3
+        ],
+        4
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "47-scope",
+    "chapter": 47,
+    "nice": "[let({plus := max},2+3),2+3]",
+    "ast": [
+      [
+        "@let",
+        {
+          "@plus": "@max"
+        },
+        [
+          "@plus",
+          2,
+          3
+        ]
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      3,
+      5
+    ]
+  },
+  {
+    "id": "48-type",
+    "chapter": 48,
+    "nice": "[type(42),type([1,2]),type({\"type\":\"complex\",\"re\":2,\"im\":3})]",
+    "ast": [
+      [
+        "@type",
+        42
+      ],
+      [
+        "@type",
+        [
+          1,
+          2
+        ]
+      ],
+      [
+        "@type",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        }
+      ]
+    ],
+    "expected": [
+      "number",
+      "array",
+      "complex"
+    ]
+  },
+  {
+    "id": "48-tag",
+    "chapter": 48,
+    "nice": "type({\"type\":\"complex\"})",
+    "ast": [
+      "@type",
+      {
+        "type": "complex"
+      }
+    ],
+    "expected": "complex"
+  },
+  {
+    "id": "49-specific",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"*\",\"*\",(a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]])},[f(2,3),f(2,\"x\"),f(\"x\",2)])",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "*",
+              "*",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                0
+              ]
+            ],
+            [
+              "number",
+              "*",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                1
+              ]
+            ],
+            [
+              "number",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@f",
+          2,
+          3
+        ],
+        [
+          "@f",
+          2,
+          "x"
+        ],
+        [
+          "@f",
+          "x",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "49-ambiguous",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"number\",\"*\",plus],[\"*\",\"number\",plus]])},f(1,2))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "*",
+              "@plus"
+            ],
+            [
+              "*",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        1,
+        2
+      ]
+    ],
+    "error": "EvaluationError"
+  },
+  {
+    "id": "49-missing",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"number\",\"number\",plus]])},f([],[]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        [],
+        []
+      ]
+    ],
+    "error": "EvaluationError"
+  },
+  {
+    "id": "50-overload",
+    "chapter": 50,
+    "nice": "let({add := plus,plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]])},[2+3,[1,2]+[3,4]])",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "number",
+              "@add"
+            ],
+            [
+              "array",
+              "array",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                [
+                  "@map",
+                  [
+                    "@function",
+                    [
+                      "@i"
+                    ],
+                    [
+                      "@add",
+                      [
+                        "@get",
+                        "@a",
+                        "@i"
+                      ],
+                      [
+                        "@get",
+                        "@b",
+                        "@i"
+                      ]
+                    ]
+                  ],
+                  [
+                    "@range",
+                    [
+                      "@length",
+                      "@a"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@plus",
+          2,
+          3
+        ],
+        [
+          "@plus",
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "id": "51-add",
+    "chapter": 51,
+    "nice": "let({f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]])},f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "complex",
+              "complex",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                {
+                  "type": "complex",
+                  "re": [
+                    "@plus",
+                    [
+                      "@get",
+                      "@a",
+                      "re"
+                    ],
+                    [
+                      "@get",
+                      "@b",
+                      "re"
+                    ]
+                  ],
+                  "im": [
+                    "@plus",
+                    [
+                      "@get",
+                      "@a",
+                      "im"
+                    ],
+                    [
+                      "@get",
+                      "@b",
+                      "im"
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        },
+        {
+          "type": "complex",
+          "re": 4,
+          "im": 5
+        }
+      ]
+    ],
+    "expected": {
+      "type": "complex",
+      "re": 6,
+      "im": 8
+    }
+  },
+  {
+    "id": "51-multiply",
+    "chapter": 51,
+    "nice": "let({f := (a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]*b[\"re\"]-a[\"im\"]*b[\"im\"],\"im\":a[\"re\"]*b[\"im\"]+a[\"im\"]*b[\"re\"]}},f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          {
+            "type": "complex",
+            "re": [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ]
+            ],
+            "im": [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      [
+        "@f",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        },
+        {
+          "type": "complex",
+          "re": 4,
+          "im": 5
+        }
+      ]
+    ],
+    "expected": {
+      "type": "complex",
+      "re": -7,
+      "im": 22
+    }
+  },
+  {
+    "id": "52-dot",
+    "chapter": 52,
+    "nice": "let({a := [1,2,3],b := [4,5,6]},reduce(plus,map(i->a[i]*b[i],range(length(a))),0))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          1,
+          2,
+          3
+        ],
+        "@b": [
+          4,
+          5,
+          6
+        ]
+      },
+      [
+        "@reduce",
+        "@plus",
+        [
+          "@map",
+          [
+            "@function",
+            [
+              "@i"
+            ],
+            [
+              "@times",
+              [
+                "@get",
+                "@a",
+                "@i"
+              ],
+              [
+                "@get",
+                "@b",
+                "@i"
+              ]
+            ]
+          ],
+          [
+            "@range",
+            [
+              "@length",
+              "@a"
+            ]
+          ]
+        ],
+        0
+      ]
+    ],
+    "expected": 32
+  },
+  {
+    "id": "52-matvec",
+    "chapter": 52,
+    "nice": "let({a := [[1,2],[3,4]],v := [5,6]},map(row->reduce(plus,map(i->row[i]*v[i],range(length(v))),0),a))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "@v": [
+          5,
+          6
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@row"
+          ],
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@i"
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@row",
+                    "@i"
+                  ],
+                  [
+                    "@get",
+                    "@v",
+                    "@i"
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                [
+                  "@length",
+                  "@v"
+                ]
+              ]
+            ],
+            0
+          ]
+        ],
+        "@a"
+      ]
+    ],
+    "expected": [
+      17,
+      39
+    ]
+  },
+  {
+    "id": "53-path",
+    "chapter": 53,
+    "nice": "let({add := plus,plus := min,times := add},(2*5)+(4*1))",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": "@min",
+        "@times": "@add"
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          2,
+          5
+        ],
+        [
+          "@times",
+          4,
+          1
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "53-bool",
+    "chapter": 53,
+    "nice": "let({join := (a,b)->or(a,b),meet := (a,b)->and(a,b),plus := join,times := meet},(true*false)+(true*true))",
+    "ast": [
+      "@let",
+      {
+        "@join": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@or",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@meet": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@and",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@plus": "@join",
+        "@times": "@meet"
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          true,
+          false
+        ],
+        [
+          "@times",
+          true,
+          true
+        ]
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "54-algebra",
+    "chapter": 54,
+    "nice": "doku(\"plus\")[\"algebra\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "plus"
+      ],
+      "algebra"
+    ],
+    "expected": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 0
+    }
+  },
+  {
+    "id": "54-effects",
+    "chapter": 54,
+    "nice": "[doku(\"plus\")[\"pure\"],doku(\"map\")[\"pure\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "pure"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "map"
+        ],
+        "pure"
+      ]
+    ],
+    "expected": [
+      true,
+      null
+    ]
+  },
+  {
+    "id": "55-relation",
+    "chapter": 55,
+    "nice": "run(1,!X,unify([\"parent\",\"alice\",!X],[\"parent\",\"alice\",\"bob\"]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "parent",
+          "alice",
+          "!X"
+        ],
+        [
+          "parent",
+          "alice",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "bob"
+    ]
+  },
+  {
+    "id": "56-repeat",
+    "chapter": 56,
+    "nice": "run(1,!X,unify([!X,!X],[2,2]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "!X",
+          "!X"
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "56-conflict",
+    "chapter": 56,
+    "nice": "run(1,!X,unify([!X,!X],[2,3]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "!X",
+          "!X"
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "57-facts",
+    "chapter": 57,
+    "nice": "run(10,!Y,membero([[\"alice\",\"bob\"],[\"alice\",\"carol\"],[\"bob\",\"dave\"]],[\"alice\",!Y]))",
+    "ast": [
+      "@run",
+      10,
+      "!Y",
+      [
+        "@membero",
+        [
+          [
+            "alice",
+            "bob"
+          ],
+          [
+            "alice",
+            "carol"
+          ],
+          [
+            "bob",
+            "dave"
+          ]
+        ],
+        [
+          "alice",
+          "!Y"
+        ]
+      ]
+    ],
+    "expected": [
+      "bob",
+      "carol"
+    ]
+  },
+  {
+    "id": "57-rule",
+    "chapter": 57,
+    "nice": "let({parent := (a,b)->membero([[\"alice\",\"bob\"],[\"bob\",\"carol\"]],[a,b]),grandparent := (a,c)->conj(parent(a,!B),parent(!B,c))},run(10,!C,grandparent(\"alice\",!C)))",
+    "ast": [
+      "@let",
+      {
+        "@parent": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@membero",
+            [
+              [
+                "alice",
+                "bob"
+              ],
+              [
+                "bob",
+                "carol"
+              ]
+            ],
+            [
+              "@list",
+              "@a",
+              "@b"
+            ]
+          ]
+        ],
+        "@grandparent": [
+          "@function",
+          [
+            "@a",
+            "@c"
+          ],
+          [
+            "@conj",
+            [
+              "@parent",
+              "@a",
+              "!B"
+            ],
+            [
+              "@parent",
+              "!B",
+              "@c"
+            ]
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        "!C",
+        [
+          "@grandparent",
+          "alice",
+          "!C"
+        ]
+      ]
+    ],
+    "expected": [
+      "carol"
+    ]
+  },
+  {
+    "id": "58-structure",
+    "chapter": 58,
+    "nice": "run(1,!X,unify({\"a\":!X,\"b\":[1,2]},{\"b\":[1,2],\"a\":7}))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        {
+          "a": "!X",
+          "b": [
+            1,
+            2
+          ]
+        },
+        {
+          "b": [
+            1,
+            2
+          ],
+          "a": 7
+        }
+      ]
+    ],
+    "expected": [
+      7
+    ]
+  },
+  {
+    "id": "58-occurs",
+    "chapter": 58,
+    "nice": "run(1,!X,unify(!X,[\"node\",!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        [
+          "node",
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "59-success",
+    "chapter": 59,
+    "nice": "run(1,42,unify(1,1))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@unify",
+        1,
+        1
+      ]
+    ],
+    "expected": [
+      42
+    ]
+  },
+  {
+    "id": "59-failure",
+    "chapter": 59,
+    "nice": "run(1,42,unify(1,2))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@unify",
+        1,
+        2
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "60-choice",
+    "chapter": 60,
+    "nice": "run(2,!X,choice(unify(!X,\"alice\"),unify(!X,\"bob\")))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@choice",
+        [
+          "@unify",
+          "!X",
+          "alice"
+        ],
+        [
+          "@unify",
+          "!X",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "alice",
+      "bob"
+    ]
+  },
+  {
+    "id": "60-conj",
+    "chapter": 60,
+    "nice": "run(2,!X,conj(unify(!X,!Y),unify(!Y,42)))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@conj",
+        [
+          "@unify",
+          "!X",
+          "!Y"
+        ],
+        [
+          "@unify",
+          "!Y",
+          42
+        ]
+      ]
+    ],
+    "expected": [
+      42
+    ]
+  },
+  {
+    "id": "61-backtrack",
+    "chapter": 61,
+    "nice": "run(2,!X,conj(choice(unify(!X,1),unify(!X,2)),unify(!X,2)))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@conj",
+        [
+          "@choice",
+          [
+            "@unify",
+            "!X",
+            1
+          ],
+          [
+            "@unify",
+            "!X",
+            2
+          ]
+        ],
+        [
+          "@unify",
+          "!X",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "62-limit",
+    "chapter": 62,
+    "nice": "run(2,!X,membero([4,5,6],!X))",
+    "ast": [
+      "@run",
+      2,
+      "!X",
+      [
+        "@membero",
+        [
+          4,
+          5,
+          6
+        ],
+        "!X"
+      ]
+    ],
+    "expected": [
+      4,
+      5
+    ]
+  },
+  {
+    "id": "62-zero",
+    "chapter": 62,
+    "nice": "run(0,!X,unify(!X,42))",
+    "ast": [
+      "@run",
+      0,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        42
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "62-duplicates",
+    "chapter": 62,
+    "nice": "run(3,!X,membero([4,4,5],!X))",
+    "ast": [
+      "@run",
+      3,
+      "!X",
+      [
+        "@membero",
+        [
+          4,
+          4,
+          5
+        ],
+        "!X"
+      ]
+    ],
+    "expected": [
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "63-fresh",
+    "chapter": 63,
+    "nice": "let({r := x->unify(x,!Y)},run(1,[!A,!B],conj(conj(r(!A),r(!B)),conj(unify(!A,1),unify(!B,2)))))",
+    "ast": [
+      "@let",
+      {
+        "@r": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@unify",
+            "@x",
+            "!Y"
+          ]
+        ]
+      },
+      [
+        "@run",
+        1,
+        [
+          "!A",
+          "!B"
+        ],
+        [
+          "@conj",
+          [
+            "@conj",
+            [
+              "@r",
+              "!A"
+            ],
+            [
+              "@r",
+              "!B"
+            ]
+          ],
+          [
+            "@conj",
+            [
+              "@unify",
+              "!A",
+              1
+            ],
+            [
+              "@unify",
+              "!B",
+              2
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "63-open",
+    "chapter": 63,
+    "nice": "run(1,!X,unify(1,1))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        1,
+        1
+      ]
+    ],
+    "expected": [
+      {
+        "var": "X",
+        "index": 0
+      }
+    ]
+  },
+  {
+    "id": "64-neq",
+    "chapter": 64,
+    "nice": "run(3,!X,conj(neqo(!X,1),membero([1,2,3],!X)))",
+    "ast": [
+      "@run",
+      3,
+      "!X",
+      [
+        "@conj",
+        [
+          "@neqo",
+          "!X",
+          1
+        ],
+        [
+          "@membero",
+          [
+            1,
+            2,
+            3
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "64-open",
+    "chapter": 64,
+    "nice": "run(1,!X,neqo(!X,1))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@neqo",
+        "!X",
+        1
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "64-ge",
+    "chapter": 64,
+    "nice": "run(5,!X,conj(ge(!X,18),membero([15,18,28],!X)))",
+    "ast": [
+      "@run",
+      5,
+      "!X",
+      [
+        "@conj",
+        [
+          "@ge",
+          "!X",
+          18
+        ],
+        [
+          "@membero",
+          [
+            15,
+            18,
+            28
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      18,
+      28
+    ]
+  },
+  {
+    "id": "65-project",
+    "chapter": 65,
+    "nice": "run(3,!Y,conj(project(plus,[!X,1],!Y),membero([2,4,6],!X)))",
+    "ast": [
+      "@run",
+      3,
+      "!Y",
+      [
+        "@conj",
+        [
+          "@project",
+          "@plus",
+          [
+            "!X",
+            1
+          ],
+          "!Y"
+        ],
+        [
+          "@membero",
+          [
+            2,
+            4,
+            6
+          ],
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      3,
+      5,
+      7
+    ]
+  },
+  {
+    "id": "65-inverse",
+    "chapter": 65,
+    "nice": "run(1,!X,project(plus,[!X,1],3))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@project",
+        "@plus",
+        [
+          "!X",
+          1
+        ],
+        3
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "66-direction",
+    "chapter": 66,
+    "nice": "run(5,!X,membero([[\"alice\",\"bob\"],[\"carol\",\"bob\"]],[!X,\"bob\"]))",
+    "ast": [
+      "@run",
+      5,
+      "!X",
+      [
+        "@membero",
+        [
+          [
+            "alice",
+            "bob"
+          ],
+          [
+            "carol",
+            "bob"
+          ]
+        ],
+        [
+          "!X",
+          "bob"
+        ]
+      ]
+    ],
+    "expected": [
+      "alice",
+      "carol"
+    ]
+  },
+  {
+    "id": "67-unbound",
+    "chapter": 67,
+    "nice": "run(1,!A,membero(!A,42))",
+    "ast": [
+      "@run",
+      1,
+      "!A",
+      [
+        "@membero",
+        "!A",
+        42
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "67-quote",
+    "chapter": 67,
+    "nice": "run(1,!X,unify(\"!X\",42))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        [
+          "@quote",
+          "!X"
+        ],
+        42
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "68-rows",
+    "chapter": 68,
+    "nice": "run(10,!N,membero([{\"name\":\"Ada\",\"age\":36},{\"name\":\"Alan\",\"age\":41}],{\"name\":!N,\"age\":36}))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@membero",
+        [
+          {
+            "name": "Ada",
+            "age": 36
+          },
+          {
+            "name": "Alan",
+            "age": 41
+          }
+        ],
+        {
+          "name": "!N",
+          "age": 36
+        }
+      ]
+    ],
+    "expected": [
+      "Ada"
+    ]
+  },
+  {
+    "id": "69-pattern",
+    "chapter": 69,
+    "nice": "run(1,!X,matcho({\"a\":[1,2],\"b\":3},{\"a\":[1,!X]}))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@matcho",
+        {
+          "a": [
+            1,
+            2
+          ],
+          "b": 3
+        },
+        {
+          "a": [
+            1,
+            "!X"
+          ]
+        }
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "69-exact-array",
+    "chapter": 69,
+    "nice": "run(1,!X,matcho([1,2,3],[1,!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@matcho",
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "70-partial",
+    "chapter": 70,
+    "nice": "run(1,!N,matcho({\"name\":\"Ada\",\"age\":36},{\"name\":!N}))",
+    "ast": [
+      "@run",
+      1,
+      "!N",
+      [
+        "@matcho",
+        {
+          "name": "Ada",
+          "age": 36
+        },
+        {
+          "name": "!N"
+        }
+      ]
+    ],
+    "expected": [
+      "Ada"
+    ]
+  },
+  {
+    "id": "70-null",
+    "chapter": 70,
+    "nice": "run(1,42,matcho({},{\"x\":null}))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@matcho",
+        {},
+        {
+          "x": null
+        }
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "71-some",
+    "chapter": 71,
+    "nice": "run(10,!N,matcho({\"phones\":[{\"type\":\"office\",\"number\":\"123\",\"ext\":4},{\"type\":\"home\",\"number\":\"456\"},{\"type\":\"office\",\"number\":\"789\"}]},record({\"phones\":some(record({\"type\":\"office\",\"number\":!N}))})))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@matcho",
+        {
+          "phones": [
+            {
+              "type": "office",
+              "number": "123",
+              "ext": 4
+            },
+            {
+              "type": "home",
+              "number": "456"
+            },
+            {
+              "type": "office",
+              "number": "789"
+            }
+          ]
+        },
+        [
+          "@record",
+          {
+            "phones": [
+              "@some",
+              [
+                "@record",
+                {
+                  "type": "office",
+                  "number": "!N"
+                }
+              ]
+            ]
+          }
+        ]
+      ]
+    ],
+    "expected": [
+      "123",
+      "789"
+    ]
+  },
+  {
+    "id": "72-forward",
+    "chapter": 72,
+    "nice": "run(1,!V,patho({\"address\":{\"city\":\"Munich\"}},[\"address\",\"city\"],!V))",
+    "ast": [
+      "@run",
+      1,
+      "!V",
+      [
+        "@patho",
+        {
+          "address": {
+            "city": "Munich"
+          }
+        },
+        [
+          "address",
+          "city"
+        ],
+        "!V"
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "72-reverse",
+    "chapter": 72,
+    "nice": "run(10,!P,patho({\"a\":7,\"b\":[7,8]},!P,7))",
+    "ast": [
+      "@run",
+      10,
+      "!P",
+      [
+        "@patho",
+        {
+          "a": 7,
+          "b": [
+            7,
+            8
+          ]
+        },
+        "!P",
+        7
+      ]
+    ],
+    "expected": [
+      [
+        "a"
+      ],
+      [
+        "b",
+        0
+      ]
+    ]
+  },
+  {
+    "id": "73-graph",
+    "chapter": 73,
+    "nice": "let({g := graph({\"address\":{\"city\":\"Munich\"}})},run(1,!C,patho(g,[\"address\",\"city\"],!C)))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "address": {
+              "city": "Munich"
+            }
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!C",
+        [
+          "@patho",
+          "@g",
+          [
+            "address",
+            "city"
+          ],
+          "!C"
+        ]
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "74-node",
+    "chapter": 74,
+    "nice": "let({g := graph({\"a\":{\"id\":\"a1\"}})},run(1,!N,nodeo(g,\"a1\",!N)))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "a": {
+              "id": "a1"
+            }
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!N",
+        [
+          "@nodeo",
+          "@g",
+          "a1",
+          "!N"
+        ]
+      ]
+    ],
+    "expected": [
+      {
+        "node": [
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "74-edge",
+    "chapter": 74,
+    "nice": "run(2,[!K,!V],edgeo({\"a\":1,\"b\":2},!K,!V))",
+    "ast": [
+      "@run",
+      2,
+      [
+        "!K",
+        "!V"
+      ],
+      [
+        "@edgeo",
+        {
+          "a": 1,
+          "b": 2
+        },
+        "!K",
+        "!V"
+      ]
+    ],
+    "expected": [
+      [
+        "a",
+        1
+      ],
+      [
+        "b",
+        2
+      ]
+    ]
+  },
+  {
+    "id": "75-reference",
+    "chapter": 75,
+    "nice": "let({g := graph({\"people\":[{\"id\":\"p1\",\"name\":\"Ada\",\"employer\":{\"$ref\":\"c1\"}}],\"companies\":[{\"id\":\"c1\",\"name\":\"Lab\",\"city\":\"Munich\"}]},{\"refs\":true})},run(1,!C,conj(nodeo(g,\"p1\",!P),patho(!P,[\"employer\",\"city\"],!C))))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "people": [
+              {
+                "id": "p1",
+                "name": "Ada",
+                "employer": {
+                  "$ref": "c1"
+                }
+              }
+            ],
+            "companies": [
+              {
+                "id": "c1",
+                "name": "Lab",
+                "city": "Munich"
+              }
+            ]
+          },
+          {
+            "refs": true
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!C",
+        [
+          "@conj",
+          [
+            "@nodeo",
+            "@g",
+            "p1",
+            "!P"
+          ],
+          [
+            "@patho",
+            "!P",
+            [
+              "employer",
+              "city"
+            ],
+            "!C"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "76-relation",
+    "chapter": 76,
+    "nice": "let({g := graph({\"people\":[{\"id\":\"p1\",\"name\":\"Ada\",\"employer\":{\"$ref\":\"c1\"}}],\"companies\":[{\"id\":\"c1\",\"name\":\"Lab\",\"city\":\"Munich\"}]},{\"refs\":true})},run(1,!N,conj(nodeo(g,\"p1\",!P),patho(!P,[\"employer\",\"name\"],!N))))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "people": [
+              {
+                "id": "p1",
+                "name": "Ada",
+                "employer": {
+                  "$ref": "c1"
+                }
+              }
+            ],
+            "companies": [
+              {
+                "id": "c1",
+                "name": "Lab",
+                "city": "Munich"
+              }
+            ]
+          },
+          {
+            "refs": true
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!N",
+        [
+          "@conj",
+          [
+            "@nodeo",
+            "@g",
+            "p1",
+            "!P"
+          ],
+          [
+            "@patho",
+            "!P",
+            [
+              "employer",
+              "name"
+            ],
+            "!N"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "Lab"
+    ]
+  },
+  {
+    "id": "77-filter",
+    "chapter": 77,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"topic\":\"physics\"},{\"name\":\"B\",\"topic\":\"music\"},{\"name\":\"C\",\"topic\":\"physics\"}],{\"name\":!N,\"topic\":\"physics\"}),neqo(!N,\"A\")))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "topic": "physics"
+            },
+            {
+              "name": "B",
+              "topic": "music"
+            },
+            {
+              "name": "C",
+              "topic": "physics"
+            }
+          ],
+          {
+            "name": "!N",
+            "topic": "physics"
+          }
+        ],
+        [
+          "@neqo",
+          "!N",
+          "A"
+        ]
+      ]
+    ],
+    "expected": [
+      "C"
+    ]
+  },
+  {
+    "id": "78-evidence",
+    "chapter": 78,
+    "nice": "run(10,{\"path\":!P,\"value\":\"Munich\"},patho({\"office\":{\"city\":\"Munich\"}},!P,\"Munich\"))",
+    "ast": [
+      "@run",
+      10,
+      {
+        "path": "!P",
+        "value": "Munich"
+      },
+      [
+        "@patho",
+        {
+          "office": {
+            "city": "Munich"
+          }
+        },
+        "!P",
+        "Munich"
+      ]
+    ],
+    "expected": [
+      {
+        "path": [
+          "office",
+          "city"
+        ],
+        "value": "Munich"
+      }
+    ]
+  },
+  {
+    "id": "79-core-kind",
+    "chapter": 79,
+    "nice": "[doku(\"if\")[\"kind\"],doku(\"plus\")[\"kind\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "if"
+        ],
+        "kind"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "kind"
+      ]
+    ],
+    "expected": [
+      "form",
+      "function"
+    ]
+  },
+  {
+    "id": "80-qualified",
+    "chapter": 80,
+    "nice": "plus@math(20,22)",
+    "ast": [
+      "@plus@math",
+      20,
+      22
+    ],
+    "expected": 42,
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "80-unqualified",
+    "chapter": 80,
+    "nice": "[plus(2,3),plus@math(2,3)]",
+    "ast": [
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus@math",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ],
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "81-logic",
+    "chapter": 81,
+    "nice": "run@logic(1,!X,unify@logic(!X,42))",
+    "ast": [
+      "@run@logic",
+      1,
+      "!X",
+      [
+        "@unify@logic",
+        "!X",
+        42
+      ]
+    ],
+    "expected": [
+      42
+    ],
+    "modules": [
+      "logic"
+    ]
+  },
+  {
+    "id": "81-missing",
+    "chapter": 81,
+    "nice": "plus@math(1,2)",
+    "ast": [
+      "@plus@math",
+      1,
+      2
+    ],
+    "error": "ResolutionError"
+  },
+  {
+    "id": "82-jsonl",
+    "chapter": 82,
+    "nice": "inc@demo(41)",
+    "ast": [
+      "@inc@demo",
+      41
+    ],
+    "expected": 42,
+    "modules": [
+      "demo"
+    ],
+    "moduleSources": {
+      "demo": "[\"@import\",\"math\"]\n[\"@namespace\",\"demo\",{\"inc\":[\"@function\",[\"@x\"],[\"@plus@math\",\"@x\",1]]}]"
+    }
+  },
+  {
+    "id": "83-library",
+    "chapter": 83,
+    "nice": "twice@util(10)",
+    "ast": [
+      "@twice@util",
+      10
+    ],
+    "expected": 12,
+    "modules": [
+      "util"
+    ],
+    "moduleSources": {
+      "util": "[\"@namespace\",\"util\",{\"twice\":[\"@function\",[\"@x\"],[\"@inc@util\",[\"@inc@util\",\"@x\"]]],\"inc\":[\"@function\",[\"@x\"],[\"@plus\",\"@x\",1]]}]"
+    }
+  },
+  {
+    "id": "84-metadata",
+    "chapter": 84,
+    "nice": "doku(\"map\")[\"parameters\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "parameters"
+    ],
+    "expected": [
+      "Callable",
+      "Array"
+    ]
+  },
+  {
+    "id": "85-signature",
+    "chapter": 85,
+    "nice": "{\"arity\":doku(\"range\")[\"arity\"],\"returns\":doku(\"range\")[\"returns\"]}",
+    "ast": {
+      "arity": [
+        "@get",
+        [
+          "@doku",
+          "range"
+        ],
+        "arity"
+      ],
+      "returns": [
+        "@get",
+        [
+          "@doku",
+          "range"
+        ],
+        "returns"
+      ]
+    },
+    "expected": {
+      "arity": [
+        1,
+        2,
+        3
+      ],
+      "returns": "Array"
+    }
+  },
+  {
+    "id": "86-introspection",
+    "chapter": 86,
+    "nice": "[doku(\"sqrt\")[\"name\"],doku(\"sqrt\")[\"pure\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "sqrt"
+        ],
+        "name"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "sqrt"
+        ],
+        "pure"
+      ]
+    ],
+    "expected": [
+      "@sqrt",
+      true
+    ]
+  },
+  {
+    "id": "87-component",
+    "chapter": 87,
+    "nice": "mean@stats([2,4,6])",
+    "ast": [
+      "@mean@stats",
+      [
+        2,
+        4,
+        6
+      ]
+    ],
+    "expected": 4,
+    "modules": [
+      "stats"
+    ],
+    "moduleSources": {
+      "stats": "[\"@namespace\",\"stats\",{\"mean\":[\"@function\",[\"@xs\"],[\"@divide\",[\"@reduce\",\"@plus\",\"@xs\",0],[\"@length\",\"@xs\"]]]}]"
+    }
+  },
+  {
+    "id": "88-tree",
+    "chapter": 88,
+    "nice": "{\"tag\":\"h1\",\"attrs\":{},\"children\":[\"Hello\"]}",
+    "ast": {
+      "tag": "h1",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    },
+    "expected": {
+      "tag": "h1",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    }
+  },
+  {
+    "id": "90-rows",
+    "chapter": 90,
+    "nice": "map(x -> {\"tag\":\"li\",\"attrs\":{},\"children\":[x*x]},[1,2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ]
+        }
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          1
+        ]
+      },
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          4
+        ]
+      },
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          9
+        ]
+      }
+    ]
+  },
+  {
+    "id": "93-samples",
+    "chapter": 93,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "95-report",
+    "chapter": 95,
+    "nice": "let({xs := [2,4,6],s := reduce(plus,xs,0)},{\"count\":length(xs),\"mean\":s/length(xs)})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6
+        ],
+        "@s": [
+          "@reduce",
+          "@plus",
+          "@xs",
+          0
+        ]
+      },
+      {
+        "count": [
+          "@length",
+          "@xs"
+        ],
+        "mean": [
+          "@divide",
+          "@s",
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      }
+    ],
+    "expected": {
+      "count": 3,
+      "mean": 4
+    }
+  },
+  {
+    "id": "98-energy",
+    "chapter": 98,
+    "nice": "reduce(plus,map(x -> x*x,[3,4]),0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      0
+    ],
+    "expected": 25
+  },
+  {
+    "id": "98-grid",
+    "chapter": 98,
+    "nice": "map(i -> i/4,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@i"
+        ],
+        [
+          "@divide",
+          "@i",
+          4
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ]
+  },
+  {
+    "id": "99-rounding",
+    "chapter": 99,
+    "nice": "0.1+0.2",
+    "ast": [
+      "@plus",
+      0.1,
+      0.2
+    ],
+    "expected": 0.30000000000000004
+  },
+  {
+    "id": "99-association",
+    "chapter": 99,
+    "nice": "[(1+0.00000000000000001)-1,(1-1)+0.00000000000000001]",
+    "ast": [
+      [
+        "@minus",
+        [
+          "@plus",
+          1,
+          1e-17
+        ],
+        1
+      ],
+      [
+        "@plus",
+        [
+          "@minus",
+          1,
+          1
+        ],
+        1e-17
+      ]
+    ],
+    "expected": [
+      0,
+      1e-17
+    ]
+  },
+  {
+    "id": "110-pure",
+    "chapter": 110,
+    "nice": "let({x:=6},x*x+6)",
+    "ast": [
+      "@let",
+      {
+        "@x": 6
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          "@x",
+          "@x"
+        ],
+        6
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "111-effects",
+    "chapter": 111,
+    "nice": "[doku(\"plus\")[\"effects\"],doku(\"map\")[\"effects\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "effects"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "map"
+        ],
+        "effects"
+      ]
+    ],
+    "expected": [
+      [],
+      null
+    ]
+  },
+  {
+    "id": "118-quoted",
+    "chapter": 118,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "119-square",
+    "chapter": 119,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "120-verify",
+    "chapter": 120,
+    "nice": "reduce(plus,map(x->x*x,range(1,6)),0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          1,
+          6
+        ]
+      ],
+      0
+    ],
+    "expected": 55
+  },
+  {
+    "id": "121-code-data",
+    "chapter": 121,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "121-construct",
+    "chapter": 121,
+    "nice": "list(\"@plus\",20,22)",
+    "ast": [
+      "@list",
+      [
+        "@quote",
+        "@plus"
+      ],
+      20,
+      22
+    ],
+    "expected": [
+      "@plus",
+      20,
+      22
+    ]
+  },
+  {
+    "id": "122-candidate",
+    "chapter": 122,
+    "nice": "let({f:=x->x*x},map(f,[0,1,2,3]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@f",
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9
+    ]
+  },
+  {
+    "id": "122-check",
+    "chapter": 122,
+    "nice": "eq(map(x->x*x,[0,1,2,3]),[0,1,4,9])",
+    "ast": [
+      "@eq",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      [
+        0,
+        1,
+        4,
+        9
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "123-signature",
+    "chapter": 123,
+    "nice": "{\"name\":doku(\"plus\")[\"name\"],\"parameters\":doku(\"plus\")[\"parameters\"],\"effects\":doku(\"plus\")[\"effects\"]}",
+    "ast": {
+      "name": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "name"
+      ],
+      "parameters": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "parameters"
+      ],
+      "effects": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "effects"
+      ]
+    },
+    "expected": {
+      "name": "@plus",
+      "parameters": [
+        "Number",
+        "Number"
+      ],
+      "effects": []
+    }
+  },
+  {
+    "id": "124-reason",
+    "chapter": 124,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"age\":17},{\"name\":\"B\",\"age\":21}],{\"name\":!N,\"age\":!A}),ge(!A,18)))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "age": 17
+            },
+            {
+              "name": "B",
+              "age": 21
+            }
+          ],
+          {
+            "name": "!N",
+            "age": "!A"
+          }
+        ],
+        [
+          "@ge",
+          "!A",
+          18
+        ]
+      ]
+    ],
+    "expected": [
+      "B"
+    ]
+  },
+  {
+    "id": "125-neural-score",
+    "chapter": 125,
+    "nice": "let({rows:=[{\"id\":\"a\",\"score\":0.9,\"valid\":false},{\"id\":\"b\",\"score\":0.8,\"valid\":true}]},map(r->r[\"id\"],filter(r->r[\"valid\"],rows)))",
+    "ast": [
+      "@let",
+      {
+        "@rows": [
+          {
+            "id": "a",
+            "score": 0.9,
+            "valid": false
+          },
+          {
+            "id": "b",
+            "score": 0.8,
+            "valid": true
+          }
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@r"
+          ],
+          [
+            "@get",
+            "@r",
+            "id"
+          ]
+        ],
+        [
+          "@filter",
+          [
+            "@function",
+            [
+              "@r"
+            ],
+            [
+              "@get",
+              "@r",
+              "valid"
+            ]
+          ],
+          "@rows"
+        ]
+      ]
+    ],
+    "expected": [
+      "b"
+    ]
+  },
+  {
+    "id": "126-evidence",
+    "chapter": 126,
+    "nice": "run(10,{\"path\":!P,\"value\":\"physics\"},patho({\"topics\":[\"physics\",\"music\"],\"main\":\"physics\"},!P,\"physics\"))",
+    "ast": [
+      "@run",
+      10,
+      {
+        "path": "!P",
+        "value": "physics"
+      },
+      [
+        "@patho",
+        {
+          "topics": [
+            "physics",
+            "music"
+          ],
+          "main": "physics"
+        },
+        "!P",
+        "physics"
+      ]
+    ],
+    "expected": [
+      {
+        "path": [
+          "topics",
+          0
+        ],
+        "value": "physics"
+      },
+      {
+        "path": [
+          "main"
+        ],
+        "value": "physics"
+      }
+    ]
+  },
+  {
+    "id": "127-message",
+    "chapter": 127,
+    "nice": "{\"task\":\"sum\",\"status\":\"done\",\"result\":reduce(plus,[10,20,12],0)}",
+    "ast": {
+      "task": "sum",
+      "status": "done",
+      "result": [
+        "@reduce",
+        "@plus",
+        [
+          10,
+          20,
+          12
+        ],
+        0
+      ]
+    },
+    "expected": {
+      "task": "sum",
+      "status": "done",
+      "result": 42
+    }
+  },
+  {
+    "id": "128-proposal",
+    "chapter": 128,
+    "nice": "{\"operation\":\"invoke\",\"model\":\"local\",\"input\":{\"task\":\"square\",\"x\":5}}",
+    "ast": {
+      "operation": "invoke",
+      "model": "local",
+      "input": {
+        "task": "square",
+        "x": 5
+      }
+    },
+    "expected": {
+      "operation": "invoke",
+      "model": "local",
+      "input": {
+        "task": "square",
+        "x": 5
+      }
+    }
+  },
+  {
+    "id": "129-invariant",
+    "chapter": 129,
+    "nice": "let({xs:=[1,2,3],ys:=map(x->x*x,xs)},eq(length(xs),length(ys)))",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          1,
+          2,
+          3
+        ],
+        "@ys": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ],
+          "@xs"
+        ]
+      },
+      [
+        "@eq",
+        [
+          "@length",
+          "@xs"
+        ],
+        [
+          "@length",
+          "@ys"
+        ]
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "130-executable",
+    "chapter": 130,
+    "nice": "let({predict:=x->2*x+1},map(predict,[0,1,2,3,4]))",
+    "ast": [
+      "@let",
+      {
+        "@predict": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              2,
+              "@x"
+            ],
+            1
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@predict",
+        [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      3,
+      5,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "131-ir",
+    "chapter": 131,
+    "nice": "let({f:=x->x*x+1},f(6))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            1
+          ]
+        ]
+      },
+      [
+        "@f",
+        6
+      ]
+    ],
+    "expected": 37
+  },
+  {
+    "id": "132-expression",
+    "chapter": 132,
+    "nice": "2+3*4",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        4
+      ]
+    ],
+    "expected": 14
+  },
+  {
+    "id": "132-polynomial",
+    "chapter": 132,
+    "nice": "let({p:=x->(2*x+3)*x+4},p(5))",
+    "ast": [
+      "@let",
+      {
+        "@p": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              [
+                "@plus",
+                [
+                  "@times",
+                  2,
+                  "@x"
+                ],
+                3
+              ],
+              "@x"
+            ],
+            4
+          ]
+        ]
+      },
+      [
+        "@p",
+        5
+      ]
+    ],
+    "expected": 69
+  },
+  {
+    "id": "132-dispatch",
+    "chapter": 132,
+    "nice": "let({calc:=(f,a,b)->f(a,b)},[calc(plus,6,7),calc(times,6,7)])",
+    "ast": [
+      "@let",
+      {
+        "@calc": [
+          "@function",
+          [
+            "@f",
+            "@a",
+            "@b"
+          ],
+          [
+            "@f",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        [
+          "@calc",
+          "@plus",
+          6,
+          7
+        ],
+        [
+          "@calc",
+          "@times",
+          6,
+          7
+        ]
+      ]
+    ],
+    "expected": [
+      13,
+      42
+    ]
+  },
+  {
+    "id": "133-mean",
+    "chapter": 133,
+    "nice": "let({xs:=[2,4,6,8]},reduce(plus,xs,0)/length(xs))",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6,
+          8
+        ]
+      },
+      [
+        "@divide",
+        [
+          "@reduce",
+          "@plus",
+          "@xs",
+          0
+        ],
+        [
+          "@length",
+          "@xs"
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "133-variance",
+    "chapter": 133,
+    "nice": "let({xs:=[2,4,6,8],m:=reduce(plus,xs,0)/length(xs),v:=reduce(plus,map(x->(x-m)^2,xs),0)/length(xs)},{\"mean\":m,\"variance\":v})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6,
+          8
+        ],
+        "@m": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            "@xs",
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ],
+        "@v": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@pow",
+                  [
+                    "@minus",
+                    "@x",
+                    "@m"
+                  ],
+                  2
+                ]
+              ],
+              "@xs"
+            ],
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      },
+      {
+        "mean": "@m",
+        "variance": "@v"
+      }
+    ],
+    "expected": {
+      "mean": 5,
+      "variance": 5
+    }
+  },
+  {
+    "id": "133-filter",
+    "chapter": 133,
+    "nice": "filter(x->x>=0,[3,-1,0,8,-2])",
+    "ast": [
+      "@filter",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@gte",
+          "@x",
+          0
+        ]
+      ],
+      [
+        3,
+        -1,
+        0,
+        8,
+        -2
+      ]
+    ],
+    "expected": [
+      3,
+      0,
+      8
+    ]
+  },
+  {
+    "id": "134-conjugate",
+    "chapter": 134,
+    "nice": "let({z:={\"re\":3,\"im\":4}},{\"re\":z[\"re\"],\"im\":0-z[\"im\"]})",
+    "ast": [
+      "@let",
+      {
+        "@z": {
+          "re": 3,
+          "im": 4
+        }
+      },
+      {
+        "re": [
+          "@get",
+          "@z",
+          "re"
+        ],
+        "im": [
+          "@minus",
+          0,
+          [
+            "@get",
+            "@z",
+            "im"
+          ]
+        ]
+      }
+    ],
+    "expected": {
+      "re": 3,
+      "im": -4
+    }
+  },
+  {
+    "id": "134-norm",
+    "chapter": 134,
+    "nice": "let({norm:=z->sqrt(z[\"re\"]^2+z[\"im\"]^2)},norm({\"re\":3,\"im\":4}))",
+    "ast": [
+      "@let",
+      {
+        "@norm": [
+          "@function",
+          [
+            "@z"
+          ],
+          [
+            "@sqrt",
+            [
+              "@plus",
+              [
+                "@pow",
+                [
+                  "@get",
+                  "@z",
+                  "re"
+                ],
+                2
+              ],
+              [
+                "@pow",
+                [
+                  "@get",
+                  "@z",
+                  "im"
+                ],
+                2
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@norm",
+        {
+          "re": 3,
+          "im": 4
+        }
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "134-product",
+    "chapter": 134,
+    "nice": "let({mul:=(a,b)->{\"re\":a[\"re\"]*b[\"re\"]-a[\"im\"]*b[\"im\"],\"im\":a[\"re\"]*b[\"im\"]+a[\"im\"]*b[\"re\"]}},mul({\"re\":1,\"im\":2},{\"re\":3,\"im\":4}))",
+    "ast": [
+      "@let",
+      {
+        "@mul": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          {
+            "re": [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ]
+            ],
+            "im": [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      [
+        "@mul",
+        {
+          "re": 1,
+          "im": 2
+        },
+        {
+          "re": 3,
+          "im": 4
+        }
+      ]
+    ],
+    "expected": {
+      "re": -5,
+      "im": 10
+    }
+  },
+  {
+    "id": "135-linear",
+    "chapter": 135,
+    "nice": "let({solve:=(a,b)->(0-b)/a},solve(2,-6))",
+    "ast": [
+      "@let",
+      {
+        "@solve": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@divide",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@a"
+          ]
+        ]
+      },
+      [
+        "@solve",
+        2,
+        -6
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "135-quadratic",
+    "chapter": 135,
+    "nice": "let({a:=1,b:=-5,c:=6,d:=sqrt(b*b-4*a*c)},[(0-b-d)/(2*a),(0-b+d)/(2*a)])",
+    "ast": [
+      "@let",
+      {
+        "@a": 1,
+        "@b": -5,
+        "@c": 6,
+        "@d": [
+          "@sqrt",
+          [
+            "@minus",
+            [
+              "@times",
+              "@b",
+              "@b"
+            ],
+            [
+              "@times",
+              [
+                "@times",
+                4,
+                "@a"
+              ],
+              "@c"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@divide",
+          [
+            "@minus",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@d"
+          ],
+          [
+            "@times",
+            2,
+            "@a"
+          ]
+        ],
+        [
+          "@divide",
+          [
+            "@plus",
+            [
+              "@minus",
+              0,
+              "@b"
+            ],
+            "@d"
+          ],
+          [
+            "@times",
+            2,
+            "@a"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "135-verify",
+    "chapter": 135,
+    "nice": "map(x->x*x-5*x+6,[2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          [
+            "@minus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            [
+              "@times",
+              5,
+              "@x"
+            ]
+          ],
+          6
+        ]
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "id": "136-children",
+    "chapter": 136,
+    "nice": "run(10,!X,membero([[\"Ada\",\"Ben\"],[\"Ada\",\"Clara\"],[\"Ben\",\"David\"]],[\"Ada\",!X]))",
+    "ast": [
+      "@run",
+      10,
+      "!X",
+      [
+        "@membero",
+        [
+          [
+            "Ada",
+            "Ben"
+          ],
+          [
+            "Ada",
+            "Clara"
+          ],
+          [
+            "Ben",
+            "David"
+          ]
+        ],
+        [
+          "Ada",
+          "!X"
+        ]
+      ]
+    ],
+    "expected": [
+      "Ben",
+      "Clara"
+    ]
+  },
+  {
+    "id": "136-grandchildren",
+    "chapter": 136,
+    "nice": "let({facts:=[[\"Ada\",\"Ben\"],[\"Ada\",\"Clara\"],[\"Ben\",\"David\"]]},run(10,!C,conj(membero(facts,[\"Ada\",!B]),membero(facts,[!B,!C]))))",
+    "ast": [
+      "@let",
+      {
+        "@facts": [
+          [
+            "Ada",
+            "Ben"
+          ],
+          [
+            "Ada",
+            "Clara"
+          ],
+          [
+            "Ben",
+            "David"
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        "!C",
+        [
+          "@conj",
+          [
+            "@membero",
+            "@facts",
+            [
+              "Ada",
+              "!B"
+            ]
+          ],
+          [
+            "@membero",
+            "@facts",
+            [
+              "!B",
+              "!C"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "David"
+    ]
+  },
+  {
+    "id": "137-search",
+    "chapter": 137,
+    "nice": "run(10,!P,patho({\"a\":[7,8],\"b\":{\"c\":7}},!P,7))",
+    "ast": [
+      "@run",
+      10,
+      "!P",
+      [
+        "@patho",
+        {
+          "a": [
+            7,
+            8
+          ],
+          "b": {
+            "c": 7
+          }
+        },
+        "!P",
+        7
+      ]
+    ],
+    "expected": [
+      [
+        "a",
+        0
+      ],
+      [
+        "b",
+        "c"
+      ]
+    ]
+  },
+  {
+    "id": "137-read",
+    "chapter": 137,
+    "nice": "run(1,!V,patho({\"a\":[7,8]},[\"a\",1],!V))",
+    "ast": [
+      "@run",
+      1,
+      "!V",
+      [
+        "@patho",
+        {
+          "a": [
+            7,
+            8
+          ]
+        },
+        [
+          "a",
+          1
+        ],
+        "!V"
+      ]
+    ],
+    "expected": [
+      8
+    ]
+  },
+  {
+    "id": "138-rules",
+    "chapter": 138,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"temperature\":20},{\"name\":\"B\",\"temperature\":45}],{\"name\":!N,\"temperature\":!T}),ge(!T,40)))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "temperature": 20
+            },
+            {
+              "name": "B",
+              "temperature": 45
+            }
+          ],
+          {
+            "name": "!N",
+            "temperature": "!T"
+          }
+        ],
+        [
+          "@ge",
+          "!T",
+          40
+        ]
+      ]
+    ],
+    "expected": [
+      "B"
+    ]
+  },
+  {
+    "id": "138-explain",
+    "chapter": 138,
+    "nice": "let({t:=45},if(t>=40,{\"status\":\"alert\",\"rule\":\"T>=40\",\"value\":t},{\"status\":\"ok\",\"rule\":\"T<40\",\"value\":t}))",
+    "ast": [
+      "@let",
+      {
+        "@t": 45
+      },
+      [
+        "@if",
+        [
+          "@gte",
+          "@t",
+          40
+        ],
+        {
+          "status": "alert",
+          "rule": "T>=40",
+          "value": "@t"
+        },
+        {
+          "status": "ok",
+          "rule": "T<40",
+          "value": "@t"
+        }
+      ]
+    ],
+    "expected": {
+      "status": "alert",
+      "rule": "T>=40",
+      "value": 45
+    }
+  },
+  {
+    "id": "139-summary",
+    "chapter": 139,
+    "nice": "let({xs:=[10,20,30]},{\"n\":length(xs),\"mean\":reduce(plus,xs,0)/length(xs),\"max\":reduce(max,xs,0)})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          10,
+          20,
+          30
+        ]
+      },
+      {
+        "n": [
+          "@length",
+          "@xs"
+        ],
+        "mean": [
+          "@divide",
+          [
+            "@reduce",
+            "@plus",
+            "@xs",
+            0
+          ],
+          [
+            "@length",
+            "@xs"
+          ]
+        ],
+        "max": [
+          "@reduce",
+          "@max",
+          "@xs",
+          0
+        ]
+      }
+    ],
+    "expected": {
+      "n": 3,
+      "mean": 20,
+      "max": 30
+    }
+  },
+  {
+    "id": "140-rhs",
+    "chapter": 140,
+    "nice": "let({rhs:=s -> [10*(s[1]-s[0]),s[0]*(28-s[2])-s[1],s[0]*s[1]-(8/3)*s[2]]},rhs([1,1,1]))",
+    "ast": [
+      "@let",
+      {
+        "@rhs": [
+          "@function",
+          [
+            "@s"
+          ],
+          [
+            [
+              "@times",
+              10,
+              [
+                "@minus",
+                [
+                  "@get",
+                  "@s",
+                  1
+                ],
+                [
+                  "@get",
+                  "@s",
+                  0
+                ]
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@minus",
+                  28,
+                  [
+                    "@get",
+                    "@s",
+                    2
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@s",
+                1
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@get",
+                  "@s",
+                  1
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@divide",
+                  8,
+                  3
+                ],
+                [
+                  "@get",
+                  "@s",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@rhs",
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      26,
+      -1.6666666666666665
+    ]
+  },
+  {
+    "id": "140-euler",
+    "chapter": 140,
+    "nice": "let({rhs:=s -> [10*(s[1]-s[0]),s[0]*(28-s[2])-s[1],s[0]*s[1]-(8/3)*s[2]],step:=s -> let({d:=rhs(s)},map(i->s[i]+0.01*d[i],range(3)))},step([1,1,1]))",
+    "ast": [
+      "@let",
+      {
+        "@rhs": [
+          "@function",
+          [
+            "@s"
+          ],
+          [
+            [
+              "@times",
+              10,
+              [
+                "@minus",
+                [
+                  "@get",
+                  "@s",
+                  1
+                ],
+                [
+                  "@get",
+                  "@s",
+                  0
+                ]
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@minus",
+                  28,
+                  [
+                    "@get",
+                    "@s",
+                    2
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@s",
+                1
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@get",
+                  "@s",
+                  1
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@divide",
+                  8,
+                  3
+                ],
+                [
+                  "@get",
+                  "@s",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ],
+        "@step": [
+          "@function",
+          [
+            "@s"
+          ],
+          [
+            "@let",
+            {
+              "@d": [
+                "@rhs",
+                "@s"
+              ]
+            },
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@i"
+                ],
+                [
+                  "@plus",
+                  [
+                    "@get",
+                    "@s",
+                    "@i"
+                  ],
+                  [
+                    "@times",
+                    0.01,
+                    [
+                      "@get",
+                      "@d",
+                      "@i"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                3
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@step",
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      1.26,
+      0.9833333333333333
+    ]
+  },
+  {
+    "id": "140-equilibrium",
+    "chapter": 140,
+    "nice": "let({rhs:=s -> [10*(s[1]-s[0]),s[0]*(28-s[2])-s[1],s[0]*s[1]-(8/3)*s[2]],step:=s -> let({d:=rhs(s)},map(i->s[i]+0.01*d[i],range(3)))},reduce((s,i)->step(s),range(10),[0,0,0]))",
+    "ast": [
+      "@let",
+      {
+        "@rhs": [
+          "@function",
+          [
+            "@s"
+          ],
+          [
+            [
+              "@times",
+              10,
+              [
+                "@minus",
+                [
+                  "@get",
+                  "@s",
+                  1
+                ],
+                [
+                  "@get",
+                  "@s",
+                  0
+                ]
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@minus",
+                  28,
+                  [
+                    "@get",
+                    "@s",
+                    2
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@s",
+                1
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@s",
+                  0
+                ],
+                [
+                  "@get",
+                  "@s",
+                  1
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@divide",
+                  8,
+                  3
+                ],
+                [
+                  "@get",
+                  "@s",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ],
+        "@step": [
+          "@function",
+          [
+            "@s"
+          ],
+          [
+            "@let",
+            {
+              "@d": [
+                "@rhs",
+                "@s"
+              ]
+            },
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@i"
+                ],
+                [
+                  "@plus",
+                  [
+                    "@get",
+                    "@s",
+                    "@i"
+                  ],
+                  [
+                    "@times",
+                    0.01,
+                    [
+                      "@get",
+                      "@d",
+                      "@i"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                3
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@reduce",
+        [
+          "@function",
+          [
+            "@s",
+            "@i"
+          ],
+          [
+            "@step",
+            "@s"
+          ]
+        ],
+        [
+          "@range",
+          10
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "141-map",
+    "chapter": 141,
+    "nice": "let({f:=x->4*x*(1-x)},f(0.5))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              4,
+              "@x"
+            ],
+            [
+              "@minus",
+              1,
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        0.5
+      ]
+    ],
+    "expected": 1
+  },
+  {
+    "id": "141-orbit",
+    "chapter": 141,
+    "nice": "let({f:=x->4*x*(1-x)},reduce((x,i)->f(x),range(4),0.5))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              4,
+              "@x"
+            ],
+            [
+              "@minus",
+              1,
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@reduce",
+        [
+          "@function",
+          [
+            "@x",
+            "@i"
+          ],
+          [
+            "@f",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          4
+        ],
+        0.5
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "141-fixed",
+    "chapter": 141,
+    "nice": "let({f:=(r,x)->r*x*(1-x)},[f(2,0.5),f(4,0.75)])",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@r",
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              "@r",
+              "@x"
+            ],
+            [
+              "@minus",
+              1,
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@f",
+          2,
+          0.5
+        ],
+        [
+          "@f",
+          4,
+          0.75
+        ]
+      ]
+    ],
+    "expected": [
+      0.5,
+      0.75
+    ]
+  },
+  {
+    "id": "141-parameter",
+    "chapter": 141,
+    "nice": "map(r->reduce((x,i)->r*x*(1-x),range(3),0.5),[0,2,4])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@r"
+        ],
+        [
+          "@reduce",
+          [
+            "@function",
+            [
+              "@x",
+              "@i"
+            ],
+            [
+              "@times",
+              [
+                "@times",
+                "@r",
+                "@x"
+              ],
+              [
+                "@minus",
+                1,
+                "@x"
+              ]
+            ]
+          ],
+          [
+            "@range",
+            3
+          ],
+          0.5
+        ]
+      ],
+      [
+        0,
+        2,
+        4
+      ]
+    ],
+    "expected": [
+      0,
+      0.5,
+      0
+    ]
+  },
+  {
+    "id": "142-step",
+    "chapter": 142,
+    "nice": "let({step:=(z,c)->[z[0]*z[0]-z[1]*z[1]+c[0],2*z[0]*z[1]+c[1]]},step([1,2],[0.5,0]))",
+    "ast": [
+      "@let",
+      {
+        "@step": [
+          "@function",
+          [
+            "@z",
+            "@c"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@minus",
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                0
+              ]
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@times",
+                  2,
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@get",
+                  "@z",
+                  1
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                1
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@step",
+        [
+          1,
+          2
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      -2.5,
+      4
+    ]
+  },
+  {
+    "id": "142-mandelbrot",
+    "chapter": 142,
+    "nice": "letrec({step:=(z,c)->[z[0]*z[0]-z[1]*z[1]+c[0],2*z[0]*z[1]+c[1]],esc:=(z,c,n)->if(z[0]*z[0]+z[1]*z[1]>4,0,if(n==0,0,1+esc(step(z,c),c,n-1)))},[esc([0,0],[0,0],8),esc([0,0],[2,0],8)])",
+    "ast": [
+      "@letrec",
+      {
+        "@step": [
+          "@function",
+          [
+            "@z",
+            "@c"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@minus",
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                0
+              ]
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@times",
+                  2,
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@get",
+                  "@z",
+                  1
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                1
+              ]
+            ]
+          ]
+        ],
+        "@esc": [
+          "@function",
+          [
+            "@z",
+            "@c",
+            "@n"
+          ],
+          [
+            "@if",
+            [
+              "@gt",
+              [
+                "@plus",
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ]
+                ]
+              ],
+              4
+            ],
+            0,
+            [
+              "@if",
+              [
+                "@eq",
+                "@n",
+                0
+              ],
+              0,
+              [
+                "@plus",
+                1,
+                [
+                  "@esc",
+                  [
+                    "@step",
+                    "@z",
+                    "@c"
+                  ],
+                  "@c",
+                  [
+                    "@minus",
+                    "@n",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@esc",
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          8
+        ],
+        [
+          "@esc",
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          8
+        ]
+      ]
+    ],
+    "expected": [
+      8,
+      2
+    ]
+  },
+  {
+    "id": "142-julia",
+    "chapter": 142,
+    "nice": "letrec({step:=(z,c)->[z[0]*z[0]-z[1]*z[1]+c[0],2*z[0]*z[1]+c[1]],esc:=(z,c,n)->if(z[0]*z[0]+z[1]*z[1]>4,0,if(n==0,0,1+esc(step(z,c),c,n-1)))},[esc([0,0],[0,0],8),esc([2,0],[0,0],8)])",
+    "ast": [
+      "@letrec",
+      {
+        "@step": [
+          "@function",
+          [
+            "@z",
+            "@c"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@minus",
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                0
+              ]
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@times",
+                  2,
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@get",
+                  "@z",
+                  1
+                ]
+              ],
+              [
+                "@get",
+                "@c",
+                1
+              ]
+            ]
+          ]
+        ],
+        "@esc": [
+          "@function",
+          [
+            "@z",
+            "@c",
+            "@n"
+          ],
+          [
+            "@if",
+            [
+              "@gt",
+              [
+                "@plus",
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    0
+                  ]
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ],
+                  [
+                    "@get",
+                    "@z",
+                    1
+                  ]
+                ]
+              ],
+              4
+            ],
+            0,
+            [
+              "@if",
+              [
+                "@eq",
+                "@n",
+                0
+              ],
+              0,
+              [
+                "@plus",
+                1,
+                [
+                  "@esc",
+                  [
+                    "@step",
+                    "@z",
+                    "@c"
+                  ],
+                  "@c",
+                  [
+                    "@minus",
+                    "@n",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@esc",
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          8
+        ],
+        [
+          "@esc",
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          8
+        ]
+      ]
+    ],
+    "expected": [
+      8,
+      1
+    ]
+  },
+  {
+    "id": "143-grid",
+    "chapter": 143,
+    "nice": "map(i->i/8,range(9))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@i"
+        ],
+        [
+          "@divide",
+          "@i",
+          8
+        ]
+      ],
+      [
+        "@range",
+        9
+      ]
+    ],
+    "expected": [
+      0,
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1
+    ]
+  },
+  {
+    "id": "143-quadrature",
+    "chapter": 143,
+    "nice": "reduce(plus,map(i->(i/8)*(i/8)/8,range(8)),0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@i"
+          ],
+          [
+            "@divide",
+            [
+              "@times",
+              [
+                "@divide",
+                "@i",
+                8
+              ],
+              [
+                "@divide",
+                "@i",
+                8
+              ]
+            ],
+            8
+          ]
+        ],
+        [
+          "@range",
+          8
+        ]
+      ],
+      0
+    ],
+    "expected": 0.2734375
+  },
+  {
+    "id": "144-plan",
+    "chapter": 144,
+    "nice": "{\"action\":\"sum\",\"args\":[10,20,12]}",
+    "ast": {
+      "action": "sum",
+      "args": [
+        10,
+        20,
+        12
+      ]
+    },
+    "expected": {
+      "action": "sum",
+      "args": [
+        10,
+        20,
+        12
+      ]
+    }
+  },
+  {
+    "id": "144-allow",
+    "chapter": 144,
+    "nice": "let({p:={\"action\":\"sum\",\"args\":[10,20,12]}},if(eq(p[\"action\"],\"sum\"),{\"status\":\"ok\",\"value\":reduce(plus,p[\"args\"],0)},{\"status\":\"denied\"}))",
+    "ast": [
+      "@let",
+      {
+        "@p": {
+          "action": "sum",
+          "args": [
+            10,
+            20,
+            12
+          ]
+        }
+      },
+      [
+        "@if",
+        [
+          "@eq",
+          [
+            "@get",
+            "@p",
+            "action"
+          ],
+          "sum"
+        ],
+        {
+          "status": "ok",
+          "value": [
+            "@reduce",
+            "@plus",
+            [
+              "@get",
+              "@p",
+              "args"
+            ],
+            0
+          ]
+        },
+        {
+          "status": "denied"
+        }
+      ]
+    ],
+    "expected": {
+      "status": "ok",
+      "value": 42
+    }
+  },
+  {
+    "id": "144-deny",
+    "chapter": 144,
+    "nice": "let({p:={\"action\":\"external\",\"args\":[]}},if(eq(p[\"action\"],\"sum\"),{\"status\":\"ok\",\"value\":reduce(plus,p[\"args\"],0)},{\"status\":\"denied\"}))",
+    "ast": [
+      "@let",
+      {
+        "@p": {
+          "action": "external",
+          "args": []
+        }
+      },
+      [
+        "@if",
+        [
+          "@eq",
+          [
+            "@get",
+            "@p",
+            "action"
+          ],
+          "sum"
+        ],
+        {
+          "status": "ok",
+          "value": [
+            "@reduce",
+            "@plus",
+            [
+              "@get",
+              "@p",
+              "args"
+            ],
+            0
+          ]
+        },
+        {
+          "status": "denied"
+        }
+      ]
+    ],
+    "expected": {
+      "status": "denied"
+    }
+  },
+  {
+    "id": "145-eval",
+    "chapter": 145,
+    "nice": "let({x:=3,f:=y->x+y},f(4))",
+    "ast": [
+      "@let",
+      {
+        "@x": 3,
+        "@f": [
+          "@function",
+          [
+            "@y"
+          ],
+          [
+            "@plus",
+            "@x",
+            "@y"
+          ]
+        ]
+      },
+      [
+        "@f",
+        4
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "id": "146-array",
+    "chapter": 146,
+    "nice": "list(\"@plus\",1,2)",
+    "ast": [
+      "@list",
+      [
+        "@quote",
+        "@plus"
+      ],
+      1,
+      2
+    ],
+    "expected": [
+      "@plus",
+      1,
+      2
+    ]
+  },
+  {
+    "id": "146-quote",
+    "chapter": 146,
+    "nice": "quote(1+2)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        1,
+        2
+      ]
+    ],
+    "expected": [
+      "@plus",
+      1,
+      2
+    ]
+  },
+  {
+    "id": "147-order",
+    "chapter": 147,
+    "nice": "let({a:=2,b:=a+3},b*a)",
+    "ast": [
+      "@let",
+      {
+        "@a": 2,
+        "@b": [
+          "@plus",
+          "@a",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@b",
+        "@a"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "147-lazy",
+    "chapter": 147,
+    "nice": "if(false,1/0,42)",
+    "ast": [
+      "@if",
+      false,
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "148-python",
+    "chapter": 148,
+    "nice": "reduce(plus,[10,20,12],0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        10,
+        20,
+        12
+      ],
+      0
+    ],
+    "expected": 42
+  },
+  {
+    "id": "149-js",
+    "chapter": 149,
+    "nice": "let({inc:=x->x+1},inc(41))",
+    "ast": [
+      "@let",
+      {
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ]
+      },
+      [
+        "@inc",
+        41
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "150-api",
+    "chapter": 150,
+    "nice": "{\"result\":6*7,\"ok\":true}",
+    "ast": {
+      "result": [
+        "@times",
+        6,
+        7
+      ],
+      "ok": true
+    },
+    "expected": {
+      "result": 42,
+      "ok": true
+    }
+  },
+  {
+    "id": "151-precedence",
+    "chapter": 151,
+    "nice": "2+3*4^2",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        [
+          "@pow",
+          4,
+          2
+        ]
+      ]
+    ],
+    "expected": 50
+  },
+  {
+    "id": "151-pipe",
+    "chapter": 151,
+    "nice": "9|sqrt",
+    "ast": [
+      "@sqrt",
+      9
+    ],
+    "expected": 3
+  },
+  {
+    "id": "152-roundtrip",
+    "chapter": 152,
+    "nice": "let({f:=x->x*x},f(7))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@f",
+        7
+      ]
+    ],
+    "expected": 49
+  },
+  {
+    "id": "153-import",
+    "chapter": 153,
+    "nice": "plus@math(20,22)",
+    "ast": [
+      "@plus@math",
+      20,
+      22
+    ],
+    "expected": 42,
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "154-unify",
+    "chapter": 154,
+    "nice": "run(1,[!X,!Y],unify([!X,2],[1,!Y]))",
+    "ast": [
+      "@run",
+      1,
+      [
+        "!X",
+        "!Y"
+      ],
+      [
+        "@unify",
+        [
+          "!X",
+          2
+        ],
+        [
+          1,
+          "!Y"
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "154-occurs",
+    "chapter": 154,
+    "nice": "run(1,!X,unify(!X,[!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        [
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "155-numeric",
+    "chapter": 155,
+    "nice": "let({a:=3,b:=4},a*a+b*b)",
+    "ast": [
+      "@let",
+      {
+        "@a": 3,
+        "@b": 4
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          "@a",
+          "@a"
+        ],
+        [
+          "@times",
+          "@b",
+          "@b"
+        ]
+      ]
+    ],
+    "expected": 25
+  },
+  {
+    "id": "156-document",
+    "chapter": 156,
+    "nice": "{\"tag\":\"p\",\"attrs\":{},\"children\":[\"Hello\"]}",
+    "ast": {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    },
+    "expected": {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    }
+  },
+  {
+    "id": "157-local",
+    "chapter": 157,
+    "nice": "map(x->x+1,[1,2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          "@x",
+          1
+        ]
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "158-conformance",
+    "chapter": 158,
+    "nice": "let({plus:=min},2+3)",
+    "ast": [
+      "@let",
+      {
+        "@plus": "@min"
+      },
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "id": "158-error",
+    "chapter": 158,
+    "nice": "try(divexact(7,3),0)",
+    "ast": [
+      "@try",
+      [
+        "@divexact",
+        7,
+        3
+      ],
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "id": "159-binding",
+    "chapter": 159,
+    "nice": "let({f:=x->x*x},map(f,[1,2,3]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@f",
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9
+    ]
+  },
+  {
+    "id": "160-extension",
+    "chapter": 160,
+    "nice": "let({cube:=x->x*x*x},cube(3))",
+    "ast": [
+      "@let",
+      {
+        "@cube": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@cube",
+        3
+      ]
+    ],
+    "expected": 27
+  }
+]

@@ -6,18 +6,18 @@ Die Kapitel sind zunächst Projektkonzepte, keine vollständigen getesteten Reze
 
 ## Kapitel
 
-132. [Ein programmierbarer Taschenrechner](132.md) *(Entwurf)*
-133. [Ein statistischer Datenanalysator](133.md) *(Entwurf)*
-134. [Eine komplexe Zahlenbibliothek](134.md) *(Entwurf)*
+132. [Ein programmierbarer Taschenrechner](132.md) *(Erweiterter Lehrtext)*
+133. [Ein statistischer Datenanalysator](133.md) *(Erweiterter Lehrtext)*
+134. [Eine komplexe Zahlenbibliothek](134.md) *(Erweiterter Lehrtext)*
 135. [Ein symbolisches Gleichungssystem](135.md) *(Entwurf; Ausblick)*
-136. [Eine Genealogie-Datenbank](136.md) *(Entwurf)*
-137. [Ein interaktiver JSON-Explorer](137.md) *(Entwurf)*
-138. [Ein regelbasiertes Expertensystem](138.md) *(Entwurf)*
-139. [Ein wissenschaftliches Dashboard](139.md) *(Entwurf)*
-140. [Der Lorenz-Attraktor](140.md) *(Entwurf)*
-141. [Die logistische Abbildung und ihr Bifurkationsdiagramm](141.md) *(Entwurf)*
-142. [Mandelbrot und Julia-Mengen](142.md) *(Entwurf)*
-143. [Eine numerische Simulation mit WASM](143.md) *(Entwurf)*
+136. [Eine Genealogie-Datenbank](136.md) *(Erweiterter Lehrtext)*
+137. [Ein interaktiver JSON-Explorer](137.md) *(Erweiterter Lehrtext)*
+138. [Ein regelbasiertes Expertensystem](138.md) *(Erweiterter Lehrtext)*
+139. [Ein wissenschaftliches Dashboard](139.md) *(Erweiterter Lehrtext)*
+140. [Der Lorenz-Attraktor](140.md) *(Erweiterter Lehrtext)*
+141. [Die logistische Abbildung und ihr Bifurkationsdiagramm](141.md) *(Erweiterter Lehrtext)*
+142. [Mandelbrot und Julia-Mengen](142.md) *(Erweiterter Lehrtext)*
+143. [Eine numerische Simulation mit WASM](143.md) *(Erweiterter Lehrtext)*
 144. [Ein kleiner KI-Agent mit kontrollierten Werkzeugen](144.md) *(Entwurf; Ausblick)*
 
 ## Quellen

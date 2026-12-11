@@ -1,0 +1,397 @@
+[
+  {
+    "id": "100-arithmetic",
+    "chapter": 100,
+    "kind": "hybrid",
+    "nice": "2+3*4",
+    "expected": 14,
+    "backend": "wasm"
+  },
+  {
+    "id": "100-branch",
+    "chapter": 100,
+    "kind": "hybrid",
+    "nice": "if(2<3,42,1/0)",
+    "expected": 42,
+    "backend": "wasm"
+  },
+  {
+    "id": "101-function",
+    "chapter": 101,
+    "kind": "compiled",
+    "nice": "(x,y) -> x*x+y*y",
+    "args": [
+      3,
+      4
+    ],
+    "expected": 25,
+    "options": {}
+  },
+  {
+    "id": "102-fallback",
+    "chapter": 102,
+    "kind": "hybrid",
+    "nice": "let({plus:=min},2+3)",
+    "expected": 2,
+    "backend": "interpreter"
+  },
+  {
+    "id": "102-pow",
+    "chapter": 102,
+    "kind": "hybrid",
+    "nice": "2^3",
+    "expected": 8,
+    "backend": "interpreter"
+  },
+  {
+    "id": "103-fused",
+    "chapter": 103,
+    "kind": "hybrid",
+    "nice": "reduce(plus,map(x -> x*x,range(100000)),0)",
+    "expected": 333328333350000,
+    "backend": "wasm",
+    "fusion": true
+  },
+  {
+    "id": "103-empty",
+    "chapter": 103,
+    "kind": "hybrid",
+    "nice": "reduce(plus,map(x -> x*x,range(0)),17)",
+    "expected": 17,
+    "backend": "wasm"
+  },
+  {
+    "id": "103-stride",
+    "chapter": 103,
+    "kind": "hybrid",
+    "nice": "reduce(plus,map(x -> x*x,range(3,14,2)),0)",
+    "expected": 454,
+    "backend": "wasm",
+    "fusion": true
+  },
+  {
+    "id": "104-array",
+    "chapter": 104,
+    "kind": "hybrid",
+    "nice": "map(x -> x*x,range(5))",
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ],
+    "backend": "wasm"
+  },
+  {
+    "id": "104-scaled",
+    "chapter": 104,
+    "kind": "compiled",
+    "nice": "a -> map(x -> x*a,range(4))",
+    "args": [
+      3
+    ],
+    "expected": [
+      0,
+      3,
+      6,
+      9
+    ],
+    "options": {}
+  },
+  {
+    "id": "104-alias",
+    "chapter": 104,
+    "kind": "tensor",
+    "nice": "let({a:=tensor@wasm([[1,2],[3,4]]),b:=reshape@wasm(a,[4])},do free@wasm(a),json@wasm(b) end)",
+    "expected": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "105-simd",
+    "chapter": 105,
+    "kind": "hybrid",
+    "nice": "map(x -> x*x+1,range(7))",
+    "expected": [
+      1,
+      2,
+      5,
+      10,
+      17,
+      26,
+      37
+    ],
+    "backend": "wasm",
+    "simd": true
+  },
+  {
+    "id": "105-conditional",
+    "chapter": 105,
+    "kind": "hybrid",
+    "nice": "map(x -> if(x<3,x,x*x),range(5))",
+    "expected": [
+      0,
+      1,
+      2,
+      9,
+      16
+    ],
+    "backend": "wasm",
+    "simd": false
+  },
+  {
+    "id": "106-input",
+    "chapter": 106,
+    "kind": "compiled",
+    "nice": "xs -> map(x -> x*x+1,xs)",
+    "args": [
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      2,
+      5,
+      10
+    ],
+    "options": {
+      "inputLength": 3
+    }
+  },
+  {
+    "id": "106-broadcast",
+    "chapter": 106,
+    "kind": "tensor",
+    "nice": "json@wasm(add@wasm(tensor@wasm([[1,2,3],[4,5,6]]),tensor@wasm([10,20,30])))",
+    "expected": [
+      [
+        11,
+        22,
+        33
+      ],
+      [
+        14,
+        25,
+        36
+      ]
+    ]
+  },
+  {
+    "id": "106-transpose",
+    "chapter": 106,
+    "kind": "tensor",
+    "nice": "json@wasm(transpose@wasm(tensor@wasm([[1,2],[3,4]])))",
+    "expected": [
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "106-softmax",
+    "chapter": 106,
+    "kind": "tensor",
+    "nice": "json@wasm(softmax@wasm(tensor@wasm([[1000,1000]])))",
+    "expected": [
+      [
+        0.5,
+        0.5
+      ]
+    ]
+  },
+  {
+    "id": "106-layernorm",
+    "chapter": 106,
+    "kind": "tensor",
+    "nice": "json@wasm(layernorm@wasm(tensor@wasm([[7,7,7]]),0.00001))",
+    "expected": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "107-matrix",
+    "chapter": 107,
+    "kind": "tensor",
+    "nice": "json@wasm(matmul@wasm(tensor@wasm([[1,2],[3,4]]),tensor@wasm([[5,6],[7,8]])))",
+    "expected": [
+      [
+        19,
+        22
+      ],
+      [
+        43,
+        50
+      ]
+    ]
+  },
+  {
+    "id": "107-batch",
+    "chapter": 107,
+    "kind": "tensor",
+    "nice": "json@wasm(batchmatmul@wasm(tensor@wasm([[[1,2]],[[3,4]]]),tensor@wasm([[2],[1]])))",
+    "expected": [
+      [
+        [
+          4
+        ]
+      ],
+      [
+        [
+          10
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "107-heads",
+    "chapter": 107,
+    "kind": "tensor",
+    "nice": "json@wasm(mergeheads@wasm(splitheads@wasm(tensor@wasm([[1,2,3,4],[5,6,7,8]]),2)))",
+    "expected": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        5,
+        6,
+        7,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "108-f32",
+    "chapter": 108,
+    "kind": "tensor",
+    "nice": "tensorinfo@wasm(cast@wasm(tensor@wasm([[1,2,3],[4,5,6]]),\"F32\"))",
+    "expected": {
+      "dtype": "F32",
+      "shape": [
+        2,
+        3
+      ],
+      "bytes": 24
+    }
+  },
+  {
+    "id": "108-mixed",
+    "chapter": 108,
+    "kind": "tensor",
+    "nice": "json@wasm(mixedmatmul@wasm(cast@wasm(tensor@wasm([[1,2,3]]),\"F32\"),cast@wasm(tensor@wasm([[1,2],[3,4],[5,6]]),\"F32\")))",
+    "expected": [
+      [
+        22,
+        28
+      ]
+    ]
+  },
+  {
+    "id": "108-q4",
+    "chapter": 108,
+    "kind": "tensor",
+    "nice": "json@wasm(mixedmatmul@wasm(cast@wasm(tensor@wasm([[1,2]]),\"F32\"),quantize@wasm(tensor@wasm([[7],[0]]),4)))",
+    "expected": [
+      [
+        7
+      ]
+    ]
+  },
+  {
+    "id": "109-rms",
+    "chapter": 109,
+    "kind": "tensor",
+    "nice": "json@wasm(rmsnorm@wasm(tensor@wasm([[3,4]]),0.00001))",
+    "expected": [
+      [
+        0.8485277980128058,
+        1.1313703973504077
+      ]
+    ],
+    "tolerance": 1e-12
+  },
+  {
+    "id": "109-rope",
+    "chapter": 109,
+    "kind": "tensor",
+    "nice": "json@wasm(rope@wasm(tensor@wasm([[1,2,3,4]]),0,10000))",
+    "expected": [
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "109-swiglu",
+    "chapter": 109,
+    "kind": "tensor",
+    "nice": "json@wasm(swiglu@wasm(tensor@wasm([[0,0]]),tensor@wasm([[2,3]])))",
+    "expected": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "109-attention",
+    "chapter": 109,
+    "kind": "tensor",
+    "nice": "json@wasm(causalattention@wasm(tensor@wasm([[1,0]]),tensor@wasm([[1,0]]),tensor@wasm([[10,20]])))",
+    "expected": [
+      [
+        10,
+        20
+      ]
+    ]
+  },
+  {
+    "id": "109-cache",
+    "chapter": 109,
+    "kind": "tensor",
+    "nice": "let({c:=kvcreate@wasm([1,4,2],2),k:=tensor@wasm([[[1,0]]]),v:=tensor@wasm([[[10,20]]]),q:=tensor@wasm([[[1,0]],[[0,1]]])},do kvappend@wasm(c,k,v),json@wasm(kvattention@wasm(q,c)) end)",
+    "expected": [
+      [
+        [
+          10,
+          20
+        ]
+      ],
+      [
+        [
+          10,
+          20
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "143-wasm-integral",
+    "chapter": 143,
+    "kind": "hybrid",
+    "nice": "reduce(plus,map(i->(i/1024)*(i/1024)/1024,range(1024)),0)",
+    "expected": 0.33284521102905273,
+    "backend": "wasm",
+    "fusion": true
+  }
+]
