@@ -4670,6 +4670,53 @@ function compileGpuMatrix(m,k,n,dtype,scaleOffset=0){
  ].join('\n');
 }
 // Device lifetime belongs to the host. GPU handles have no user-visible buffer address.
+// GPU activations are token-major F32 matrices. No host readback between kernels.
+function compileGpuActivation(op,m,n,{epsilon=0.00001,broadcast=false,heads=1,offset=0,theta=10000}={}){
+ const count=m*n;
+ if(![m,n].every(x=>Number.isSafeInteger(x)&&x>0)||count>1000000||!['rmsnorm','swiglu','add','mul','rope'].includes(op))throw RangeError('GPU activation dimensions or operation');
+ const unary=op==='rmsnorm'||op==='rope',u=x=>String(x)+'u';
+ const literal=x=>{const s=String(Math.fround(x));return /[.eE]/.test(s)?s:s+'.0';};
+ const lines=['@group(0) @binding(0) var<storage,read> x: array<f32>;',
+   ...(unary?[]:['@group(0) @binding(1) var<storage,read> z: array<f32>;']),
+   '@group(0) @binding('+(unary?1:2)+') var<storage,read_write> y: array<f32>;'];
+ if(op==='rmsnorm'){
+   if(!Number.isFinite(epsilon)||epsilon<=0||Math.fround(epsilon)<=0||!Number.isFinite(Math.fround(epsilon))||n>8192)throw RangeError('GPU RMSNorm epsilon or width');
+   // One workgroup per row: max-rescaled sum of squares and shared reduction.
+   lines.push('var<workgroup> partial: array<f32,64>;',
+    'var<workgroup> rowScale: f32;','var<workgroup> invRms: f32;',
+    '@compute @workgroup_size(64) fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {',
+    ' let lane=lid.x; let base=wg.x*'+u(n)+';',
+    ' var mx: f32=sqrt('+literal(epsilon)+');',
+    ' for(var j=lane;j<'+u(n)+';j=j+64u){mx=max(mx,abs(x[base+j]));}',
+    ' partial[lane]=mx; workgroupBarrier();',
+    ' for(var stride=32u;stride>0u;stride=stride/2u){if(lane<stride){partial[lane]=max(partial[lane],partial[lane+stride]);}workgroupBarrier();}',
+    ' if(lane==0u){rowScale=partial[0];} workgroupBarrier();',
+    ' let scale=rowScale; var ss:f32=0.0;',
+    ' for(var j=lane;j<'+u(n)+';j=j+64u){let a=x[base+j]/scale;ss=ss+a*a;}',
+    ' partial[lane]=ss; workgroupBarrier();',
+    ' for(var stride=32u;stride>0u;stride=stride/2u){if(lane<stride){partial[lane]=partial[lane]+partial[lane+stride];}workgroupBarrier();}',
+    ' if(lane==0u){let e=sqrt('+literal(epsilon)+')/scale; invRms=inverseSqrt(partial[0]/'+literal(n)+'+e*e);} workgroupBarrier();',
+    ' for(var j=lane;j<'+u(n)+';j=j+64u){y[base+j]=(x[base+j]/scale)*invRms;}','}');
+ }else{
+   lines.push('@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {',
+    ' let i=id.x; if(i>='+u(count)+'){return;}');
+   if(op==='rope'){
+     if(!Number.isSafeInteger(heads)||heads<1||n%heads||n/heads%2||!Number.isSafeInteger(offset)||offset<0||offset+m>65536||!Number.isFinite(theta)||theta<1||!Number.isFinite(Math.fround(theta)))throw RangeError('GPU RoPE dimensions or parameters');
+     const dim=n/heads,half=dim/2;
+     lines.push(' let c=i%'+u(dim)+'; let j=c%'+u(half)+'; let base=i-c;',
+      ' let angle=f32(i/'+u(n)+'+'+u(offset)+')*pow('+literal(theta)+',-f32(j)/'+literal(half)+');',
+      ' let a=x[base+j]; let b=x[base+j+'+u(half)+'];',
+      ' if(c<'+u(half)+'){y[i]=a*cos(angle)-b*sin(angle);}else{y[i]=a*sin(angle)+b*cos(angle);}');
+   }else{
+     const index=broadcast?'i%'+u(n):'i';
+     if(op==='swiglu')lines.push(' let a=x[i]; let e=exp(-abs(a)); var sig:f32=0.0; if(a>=0.0){sig=1.0/(1.0+e);}else{sig=e/(1.0+e);} y[i]=a*sig*z['+index+'];');
+     else lines.push(' y[i]=x[i]'+(op==='add'?'+':'*')+'z['+index+'];');
+   }
+   lines.push('}');
+ }
+ return lines.join('\n');
+}
+
 function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode,maxBytes=128*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!device||!usage||!mapMode||!Number.isSafeInteger(maxBytes)||maxBytes<4096||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>1024)throw TypeError('invalid GPU arena options');
  const handles=new Map(),pipelines=new Map(),retired=new Set();
@@ -4708,26 +4755,41 @@ function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=gl
    try{device.queue.writeBuffer(get(h).buffer,0,data);track();return h;}
    catch(e){release(h);throw e;}
  }
- function matmul(a,b){
-   checkQueue();const x=get(a),w=get(b);
-   if(x.dtype!=='F32'||x.shape[1]!==w.shape[0])throw TypeError('GPU matmul requires F32 activations and compatible weights');
-   const [m,k]=x.shape,n=w.shape[1],work=m*k*n,groups=Math.ceil(m*n/64);
-   const source=compileGpuMatrix(m,k,n,w.dtype,w.scaleOffset);
+ function dispatch(shape,records,source,key,groups,work){
+   checkQueue();
    if(groups>device.limits.maxComputeWorkgroupsPerDimension)throw RangeError('GPU dispatch limit');
-   charge(6*work+m*n);
-   const bytes=Math.ceil(m*n*4/8)*8,out=allocate([m,n],'F32',bytes);
+   charge(work);
+   const count=shape[0]*shape[1],out=allocate(shape,'F32',Math.ceil(count*4/8)*8);
    try{
-     const key=[m,k,n,w.dtype].join(':');let pipeline=pipelines.get(key);
+     let pipeline=pipelines.get(key);
      if(!pipeline){
        pipeline=device.createComputePipeline({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
        if(pipelines.size>=32)pipelines.delete(pipelines.keys().next().value);
        pipelines.set(key,pipeline);
      }
-     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[x,w,get(out)].map((r,binding)=>({binding,resource:{buffer:r.buffer}}))});
+     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[...records,get(out)].map((r,binding)=>({binding,resource:{buffer:r.buffer}}))});
      const enc=device.createCommandEncoder(),pass=enc.beginComputePass();
      pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(groups);pass.end();device.queue.submit([enc.finish()]);track();
      return out;
    }catch(e){release(out);throw e;}
+ }
+ function matmul(a,b){
+   const x=get(a),w=get(b);
+   if(x.dtype!=='F32'||x.shape[1]!==w.shape[0])throw TypeError('GPU matmul requires F32 activations and compatible weights');
+   const [m,k]=x.shape,n=w.shape[1];
+   return dispatch([m,n],[x,w],compileGpuMatrix(m,k,n,w.dtype,w.scaleOffset),'mm:'+ [m,k,n,w.dtype].join(':'),Math.ceil(m*n/64),6*m*k*n+m*n);
+ }
+ function activation(op,a,b,opts={}){
+   const x=get(a),[m,n]=x.shape,records=[x];let broadcast=false;
+   if(x.dtype!=='F32')throw TypeError('GPU activation requires F32');
+   if(['add','mul','swiglu'].includes(op)){
+     const z=get(b);
+     if(z.dtype!=='F32'||z.shape[1]!==n||(z.shape[0]!==m&&(op==='swiglu'||z.shape[0]!==1)))throw TypeError('incompatible GPU activation shapes');
+     broadcast=z.shape[0]===1&&m!==1;records.push(z);
+   }
+   const options={...opts,broadcast};
+   const source=compileGpuActivation(op,m,n,options);
+   return dispatch([m,n],records,source,'act:'+op+':'+m+':'+n+':'+JSON.stringify(options),op==='rmsnorm'?m:Math.ceil(m*n/64),12*m*n);
  }
  async function read(h){
    const r=get(h),count=r.shape[0]*r.shape[1];
@@ -4753,7 +4815,7 @@ function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=gl
    for(const r of retired){r.buffer.destroy();used-=r.bytes;}
    handles.clear();retired.clear();pipelines.clear();device.destroy();
  }
- return {upload,matmul,read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,pending,reading,pipelines:pipelines.size,failure,closed})};
+ return {upload,matmul,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,pending,reading,pipelines:pipelines.size,failure,closed})};
 }
 
 function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
@@ -5439,6 +5501,11 @@ const tensorBindings=[
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()],
  ['gpuupload',1,'Upload F32/BF16/Q8/Q4 rank-two CPU tensor to persistent GPU memory',h=>requireGpu().upload(tensorArena.gpuSnapshot(h))],
  ['gpumatmul',2,'Dispatch generated WGSL mixed precision matrix multiplication',(a,b)=>requireGpu().matmul(a,b)],
+ ['gpurmsnorm',2,'GPU stable row-wise RMS normalization',(h,eps)=>requireGpu().rmsNorm(h,eps)],
+ ['gpuswiglu',2,'GPU fused SiLU(gate) times up',(g,u)=>requireGpu().swiGLU(g,u)],
+ ['gpuadd',2,'GPU residual addition with optional row broadcast',(a,b)=>requireGpu().add(a,b)],
+ ['gpumul',2,'GPU elementwise multiplication with optional row broadcast',(a,b)=>requireGpu().mul(a,b)],
+ ['gpurope',4,'GPU split-half RoPE on token-major projected heads',(h,heads,offset,theta)=>requireGpu().rope(h,heads,offset,theta)],
  ['gpuinfo',1,'GPU tensor metadata',h=>requireGpu().info(h)],
  ['gpufree',1,'Release GPU tensor after queued work completes',h=>requireGpu().release(h)],
  ['gpustats',0,'GPU arena memory and queue usage',()=>requireGpu().stats()]

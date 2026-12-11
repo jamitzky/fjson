@@ -775,6 +775,10 @@ assert.equal(gpuWrites,2);assert.equal(gpuDispatches,1);
 assert.throws(()=>gpuTest.matmul(gw,gx),/F32/);
 gpuTest.release(gy);assert.equal(gpuTest.isHandle(gy),false);await Promise.resolve();
 assert.equal(gpuDestroyed,1);
+const gpuNorm=gpuTest.rmsNorm(gx,1e-5),gpuGate=gpuTest.swiGLU(gx,gx),gpuSum=gpuTest.add(gx,gx),gpuMul=gpuTest.mul(gx,gx);
+assert.deepEqual(gpuTest.info(gpuNorm).shape,[1,3]);
+assert.equal(gpuDispatches,5);assert.throws(()=>gpuTest.rope(gx,1,0,10000),/RoPE/);
+assert.throws(()=>gpuTest.swiGLU(gx,gw),/shapes/);
 gpuTest.close();assert.equal(gpuTest.stats().usedBytes,0);assert(gpuDeviceClosed);
 assert.throws(()=>gpuTest.upload(gpuCpu.gpuSnapshot(ga)),/closed/);
 console.log('WGSL generator and mock GPU dispatch, handles and lifetime checks passed (no hardware execution)');
@@ -810,3 +814,12 @@ import {inspectLogits,makeLayerObservation} from './tensor.mjs';
  assert(inspectLogits([10000,-10000],{temperature:1}).modelEntropyBits===0);
 }
 console.log('Inspector entropy, effective vocabulary, surprisal and exact sampling agreement passed');
+
+import {compileGpuActivation} from './tensor.mjs';
+assert.match(compileGpuActivation('rmsnorm',2,576),/workgroupBarrier/);
+assert.match(compileGpuActivation('swiglu',2,1536),/exp\(-abs\(a\)\)/);
+assert.match(compileGpuActivation('mul',2,576,{broadcast:true}),/z\[i%576u\]/);
+assert.match(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/i%64u/);
+assert.throws(()=>compileGpuActivation('rmsnorm',1,5,{epsilon:0}),/epsilon/);
+assert.throws(()=>compileGpuActivation('rope',1,5,{heads:2}),/RoPE/);
+console.log('GPU activation shader generation and dispatch protocol passed (mock device)');
