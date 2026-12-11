@@ -508,3 +508,48 @@ compiledMix.reset();assert.equal(compiledMix.stats().usedBytes,0);
 const rx=compiledMix.cast(compiledMix.create([[1,2]]),'F32'),rw=compiledMix.cast(compiledMix.create([[1,2,3,4],[5,6,7,8]]),'F32');
 assert.deepEqual(compiledMix.json(compiledMix.compiledMixedMatmul(rx,rw)),[[11,14,17,20]]);
 console.log('Compiled mixed precision scalar/SIMD, signed Q4/Q8, BF16, tails, M=1, traps and session reset passed');
+
+const fp=createTensorArena({maxBytes:65536});
+const fpMake=a=>{const t=fp.create(a),r=fp.cast(t,'F32');fp.release(t);return r;};
+const fpA=fpMake([[1,2],[3,4]]),fpB=fpMake([2,3]),fpC=fp.binary(fpA,fpB,'mul');
+assert.deepEqual(fp.json(fpC),[[2,6],[6,12]]);assert.equal(fp.dtype(fpC),'F32');
+assert.throws(()=>fp.binary(fpA,fp.create([1,2]),'add'),/dtype mismatch/);
+const fpSplit=fp.splitHeads(fpA,2);assert.deepEqual(fp.json(fp.mergeHeads(fpSplit)),[[1,2],[3,4]]);
+for(const fn of [h=>fp.rmsNorm(h,1e-5),h=>fp.layerNorm(h,1e-5),h=>fp.softmax(h),h=>fp.rope(h,1,10000),h=>fp.silu(h),h=>fp.swiGLU(h,h)]){
+ const out=fn(fpA);assert.equal(fp.dtype(out),'F32');assert(fp.json(out).flat().every(Number.isFinite));fp.release(out);
+}
+const fpCache=fp.kvCreate([1,4,2],2,'F32'),fpK=fpMake([[[1,0],[0,1]]]),fpV=fpMake([[[10,20],[30,40]]]);
+const beforeFP=fp.stats();fp.kvAppend(fpCache,fpK,fpV);assert.deepEqual(fp.stats(),beforeFP);
+const fpQ=fpMake([[[1,0],[0,1]],[[2,0],[0,2]]]);
+const fullFP=fp.groupedAttention(fpQ,fpK,fpV,true),cacheFP=fp.kvAttention(fpQ,fpCache);
+assert.equal(fp.dtype(fullFP),'F32');assert.deepEqual(fp.json(fullFP),fp.json(cacheFP));
+const badFP=fp.create([[[1,0]]]);assert.throws(()=>fp.kvAppend(fpCache,badFP,badFP),/dtype mismatch/);assert.equal(fp.kvInfo(fpCache).length,2);
+assert.throws(()=>fp.kvAttention(badFP,fpCache),/dtype mismatch/);fp.kvFree(fpCache);
+fp.reset();assert.equal(fp.stats().usedBytes,0);
+const mixedSource=tinyRead(new URL('./tinyllm-mixed.fjnice',import.meta.url),'utf8');
+const maxDelta=(a,b)=>Math.max(...a.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-b[i][j]))));
+const tinyMixedReport=[];
+for(const bits of [0,8,4]){
+ const vm=new Interpreter({maxSteps:1000000,maxDepth:500}),ar=createTensorArena({maxBytes:65536});
+ const native={
+ tensor:[1,ar.create],json:[1,ar.json],free:[1,ar.release],stats:[0,ar.stats],
+ cast:[2,ar.cast],quantize:[2,ar.quantize],tensorinfo:[1,ar.tensorInfo],
+ rmsnorm:[2,ar.rmsNorm],mul:[2,(a,b)=>ar.binary(a,b,'mul')],add:[2,(a,b)=>ar.binary(a,b,'add')],
+ mixedmatmul:[2,ar.compiledMixedMatmul],splitheads:[2,ar.splitHeads],mergeheads:[1,ar.mergeHeads],
+ rope:[3,ar.rope],swiglu:[2,ar.swiGLU],causalgqa:[3,(q,k,v)=>ar.groupedAttention(q,k,v,true)],
+ kvcreate32:[2,(s,d)=>ar.kvCreate(s,d,'F32')],kvappend:[3,ar.kvAppend],kvattention:[2,ar.kvAttention],kvinfo:[1,ar.kvInfo],kvfree:[1,ar.kvFree],
+ embedding:[2,ar.embedding],lastargmax:[1,ar.lastArgmax]
+ };
+ for(const [name,[arity,fn]] of Object.entries(native))vm.registerStudioNative('@'+name+'@wasm',arity,fn);
+ const ast=translateNice(mixedSource.replace('bits := 4,','bits := '+bits+','));
+ const t0=performance.now(),res=vm.eval(ast),ms=performance.now()-t0;
+ assert(maxDelta(res.full,res.incremental)<1e-6);
+ assert(maxDelta([res.extendedLast],[res.decodedLast])<1e-6);
+ assert.equal(res.generated[0],res.expectedNext);assert.deepEqual(res.cacheLengths,[4,4]);
+ assert.equal(res.stats.usedBytes,0);assert.equal(res.stats.handles,0);
+ const error=maxDelta(res.full,tinyResult.full);
+ assert(error<(bits===0?1e-5:bits===8?0.1:0.8));
+ if(bits===0)assert.deepEqual(res.generated,tinyResult.generated);
+ tinyMixedReport.push({mode:bits===0?'FP32':'Q'+bits,maxLogitError:error,generated:res.generated,exampleWeightBytes:res.weightBytes,coldExampleMs:ms});
+}
+console.log('Mixed TinyLLM full/cache equivalence and FP64 reference comparison',JSON.stringify(tinyMixedReport));
