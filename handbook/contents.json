@@ -1049,63 +1049,101 @@
           "title": "Sprachkern und Bibliothek",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/079.md"
+          "path": "09-modules/079.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "79-core-kind"
+          ]
         },
         {
           "number": 80,
           "title": "Namensräume",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/080.md"
+          "path": "09-modules/080.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "80-qualified",
+            "80-unqualified"
+          ]
         },
         {
           "number": 81,
           "title": "Importieren von Modulen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/081.md"
+          "path": "09-modules/081.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "81-logic",
+            "81-missing"
+          ]
         },
         {
           "number": 82,
           "title": "JSONL als Modulformat",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/082.md"
+          "path": "09-modules/082.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "82-jsonl"
+          ]
         },
         {
           "number": 83,
           "title": "Eigene Bibliotheken entwickeln",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/083.md"
+          "path": "09-modules/083.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "83-library"
+          ]
         },
         {
           "number": 84,
           "title": "Die Function Registry",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/084.md"
+          "path": "09-modules/084.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "84-metadata"
+          ]
         },
         {
           "number": 85,
           "title": "Signaturen, Typinformationen und Dokumentation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/085.md"
+          "path": "09-modules/085.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "85-signature"
+          ]
         },
         {
           "number": 86,
           "title": "Introspektion und Selbstbeschreibung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/086.md"
+          "path": "09-modules/086.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "86-introspection"
+          ]
         },
         {
           "number": 87,
           "title": "Wiederverwendbare Softwarekomponenten",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "09-modules/087.md"
+          "path": "09-modules/087.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "87-component"
+          ]
         }
       ]
     },

@@ -16,6 +16,8 @@ for(const c of cases){
   const md=read('./'+chapter.path);
   assert.ok(md.includes('### Beispiel '+c.id+'\n'),c.id);
   const section=md.split('### Beispiel '+c.id+'\n')[1].split('\n##')[0];
+  const moduleBlocks=[...section.matchAll(/^```jsonl\n([\s\S]*?)\n```$/gm)].map(m=>m[1]);
+  assert.deepEqual(moduleBlocks,Object.values(c.moduleSources??{}),c.id);
   const blocks=[...section.matchAll(/^```(text|json)\n([\s\S]*?)\n```$/gm)];
   assert.equal(blocks.length,2,c.id);
   assert.equal(blocks[0][2],c.nice,c.id);
@@ -25,8 +27,9 @@ for(const c of cases){
   for(const ast of [c.ast,translateNice(c.nice)]){
     const vm=new Interpreter();
     if(c.modules?.length){
-      assert.deepEqual(c.modules,['j'],c.id);
-      new ModuleLoader(vm,{j:read('../modules/j.fjsonl')}).load('["@import","j"]');
+      const sources={j:read('../modules/j.fjsonl'),...c.moduleSources};
+      const loader=new ModuleLoader(vm,sources);
+      for(const name of c.modules)loader.load(JSON.stringify(['@import',name]));
     }
     if(c.error)assert.throws(()=>vm.eval(ast),e=>e instanceof FjsonError&&e.name===c.error,c.id);
     else assert.deepEqual(portable(vm.eval(ast)),c.expected,c.id);

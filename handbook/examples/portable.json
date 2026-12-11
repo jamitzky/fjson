@@ -4147,5 +4147,229 @@
         "value": "Munich"
       }
     ]
+  },
+  {
+    "id": "79-core-kind",
+    "chapter": 79,
+    "nice": "[doku(\"if\")[\"kind\"],doku(\"plus\")[\"kind\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "if"
+        ],
+        "kind"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "kind"
+      ]
+    ],
+    "expected": [
+      "form",
+      "function"
+    ]
+  },
+  {
+    "id": "80-qualified",
+    "chapter": 80,
+    "nice": "plus@math(20,22)",
+    "ast": [
+      "@plus@math",
+      20,
+      22
+    ],
+    "expected": 42,
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "80-unqualified",
+    "chapter": 80,
+    "nice": "[plus(2,3),plus@math(2,3)]",
+    "ast": [
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus@math",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ],
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "81-logic",
+    "chapter": 81,
+    "nice": "run@logic(1,!X,unify@logic(!X,42))",
+    "ast": [
+      "@run@logic",
+      1,
+      "!X",
+      [
+        "@unify@logic",
+        "!X",
+        42
+      ]
+    ],
+    "expected": [
+      42
+    ],
+    "modules": [
+      "logic"
+    ]
+  },
+  {
+    "id": "81-missing",
+    "chapter": 81,
+    "nice": "plus@math(1,2)",
+    "ast": [
+      "@plus@math",
+      1,
+      2
+    ],
+    "error": "ResolutionError"
+  },
+  {
+    "id": "82-jsonl",
+    "chapter": 82,
+    "nice": "inc@demo(41)",
+    "ast": [
+      "@inc@demo",
+      41
+    ],
+    "expected": 42,
+    "modules": [
+      "demo"
+    ],
+    "moduleSources": {
+      "demo": "[\"@import\",\"math\"]\n[\"@namespace\",\"demo\",{\"inc\":[\"@function\",[\"@x\"],[\"@plus@math\",\"@x\",1]]}]"
+    }
+  },
+  {
+    "id": "83-library",
+    "chapter": 83,
+    "nice": "twice@util(10)",
+    "ast": [
+      "@twice@util",
+      10
+    ],
+    "expected": 12,
+    "modules": [
+      "util"
+    ],
+    "moduleSources": {
+      "util": "[\"@namespace\",\"util\",{\"twice\":[\"@function\",[\"@x\"],[\"@inc@util\",[\"@inc@util\",\"@x\"]]],\"inc\":[\"@function\",[\"@x\"],[\"@plus\",\"@x\",1]]}]"
+    }
+  },
+  {
+    "id": "84-metadata",
+    "chapter": 84,
+    "nice": "doku(\"map\")[\"parameters\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "map"
+      ],
+      "parameters"
+    ],
+    "expected": [
+      "Callable",
+      "Array"
+    ]
+  },
+  {
+    "id": "85-signature",
+    "chapter": 85,
+    "nice": "{\"arity\":doku(\"range\")[\"arity\"],\"returns\":doku(\"range\")[\"returns\"]}",
+    "ast": {
+      "arity": [
+        "@get",
+        [
+          "@doku",
+          "range"
+        ],
+        "arity"
+      ],
+      "returns": [
+        "@get",
+        [
+          "@doku",
+          "range"
+        ],
+        "returns"
+      ]
+    },
+    "expected": {
+      "arity": [
+        1,
+        2,
+        3
+      ],
+      "returns": "Array"
+    }
+  },
+  {
+    "id": "86-introspection",
+    "chapter": 86,
+    "nice": "[doku(\"sqrt\")[\"name\"],doku(\"sqrt\")[\"pure\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "sqrt"
+        ],
+        "name"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "sqrt"
+        ],
+        "pure"
+      ]
+    ],
+    "expected": [
+      "@sqrt",
+      true
+    ]
+  },
+  {
+    "id": "87-component",
+    "chapter": 87,
+    "nice": "mean@stats([2,4,6])",
+    "ast": [
+      "@mean@stats",
+      [
+        2,
+        4,
+        6
+      ]
+    ],
+    "expected": 4,
+    "modules": [
+      "stats"
+    ],
+    "moduleSources": {
+      "stats": "[\"@namespace\",\"stats\",{\"mean\":[\"@function\",[\"@xs\"],[\"@divide\",[\"@reduce\",\"@plus\",\"@xs\",0],[\"@length\",\"@xs\"]]]}]"
+    }
   }
 ]

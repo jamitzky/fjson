@@ -17,9 +17,10 @@ class HandbookExamples(unittest.TestCase):
                 for source in (ast, case["ast"]):
                     vm = Interpreter()
                     if case.get('modules'):
-                        self.assertEqual(case['modules'], ['j'])
                         source_text = (ROOT / 'modules/j.fjsonl').read_text(encoding='utf-8')
-                        ModuleLoader(vm, {'j': source_text}).load('["@import","j"]')
+                        loader = ModuleLoader(vm, {'j': source_text, **case.get('moduleSources', {})})
+                        for name in case['modules']:
+                            loader.load(json.dumps(['@import', name]))
                     if "error" in case:
                         with self.assertRaises(FjsonError) as err:
                             vm.eval(source)
