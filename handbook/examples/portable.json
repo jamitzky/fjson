@@ -4512,5 +4512,104 @@
       "count": 3,
       "mean": 4
     }
+  },
+  {
+    "id": "98-energy",
+    "chapter": 98,
+    "nice": "reduce(plus,map(x -> x*x,[3,4]),0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      0
+    ],
+    "expected": 25
+  },
+  {
+    "id": "98-grid",
+    "chapter": 98,
+    "nice": "map(i -> i/4,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@i"
+        ],
+        [
+          "@divide",
+          "@i",
+          4
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ]
+  },
+  {
+    "id": "99-rounding",
+    "chapter": 99,
+    "nice": "0.1+0.2",
+    "ast": [
+      "@plus",
+      0.1,
+      0.2
+    ],
+    "expected": 0.30000000000000004
+  },
+  {
+    "id": "99-association",
+    "chapter": 99,
+    "nice": "[(1+0.00000000000000001)-1,(1-1)+0.00000000000000001]",
+    "ast": [
+      [
+        "@minus",
+        [
+          "@plus",
+          1,
+          1e-17
+        ],
+        1
+      ],
+      [
+        "@plus",
+        [
+          "@minus",
+          1,
+          1
+        ],
+        1e-17
+      ]
+    ],
+    "expected": [
+      0,
+      1e-17
+    ]
   }
 ]

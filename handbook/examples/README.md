@@ -9,3 +9,7 @@ Weitere Modulbeispiele verwenden `modules` für explizite Imports der Standardmo
 ## Studio DOM
 
 `dom.json` enthält Studio-spezifische FJ@nice-Beispiele. `node handbook/test-dom.mjs` prüft die abgedruckten Programme, Ergebniswerte und erwarteten Fehler mit dem echten DOM-Adapter und dem JS-Interpreter. Ereignisse werden als JSON simuliert; der Paint-Hook ist absichtlich leer. Browser-Rendering und reale Events bleiben Gegenstand der bestehenden IDE- und Chromium-Regressionstests. Diese Beispiele sind nicht als portable Python-Programme gekennzeichnet.
+
+## Scientific Computing
+
+`compute.json` enthält Hybrid-, direkte Compiler- und Tensorbeispiele. `node handbook/test-compute.mjs` prüft Quelltext und Erwartungen, Backendwahl, ausgewählte Fusion/SIMD-Eigenschaften, Referenzwerte und Arena-Cleanup. Die Tensor-Tests verwenden echte CPU-Arena-Operationen, aber keinen Browser, keine GPU und keine heruntergeladenen Modellgewichte. Die Referenztests des Compilers prüfen zusätzlich komplexere Decoder und Ressourcenfälle.

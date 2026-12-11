@@ -1300,84 +1300,165 @@
           "title": "Numerische Programmierung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/098.md"
+          "path": "11-scientific-computing/098.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "98-energy",
+            "98-grid"
+          ],
+          "computeExamples": []
         },
         {
           "number": 99,
           "title": "Numerische Genauigkeit und Zahlentypen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/099.md"
+          "path": "11-scientific-computing/099.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "99-rounding",
+            "99-association"
+          ],
+          "computeExamples": []
         },
         {
           "number": 100,
           "title": "Der WebAssembly-Compiler",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/100.md"
+          "path": "11-scientific-computing/100.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "100-arithmetic",
+            "100-branch"
+          ]
         },
         {
           "number": 101,
           "title": "Vom JSON-AST zum WASM-Binary",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/101.md"
+          "path": "11-scientific-computing/101.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "101-function"
+          ]
         },
         {
           "number": 102,
           "title": "Hybride Ausführung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/102.md"
+          "path": "11-scientific-computing/102.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "102-fallback",
+            "102-pow"
+          ]
         },
         {
           "number": 103,
           "title": "Loop Fusion",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/103.md"
+          "path": "11-scientific-computing/103.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "103-fused",
+            "103-empty",
+            "103-stride"
+          ]
         },
         {
           "number": 104,
           "title": "Lineare Speicherbereiche",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/104.md"
+          "path": "11-scientific-computing/104.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "104-array",
+            "104-scaled",
+            "104-alias"
+          ]
         },
         {
           "number": 105,
           "title": "SIMD-Vektorisierung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/105.md"
+          "path": "11-scientific-computing/105.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "105-simd",
+            "105-conditional"
+          ]
         },
         {
           "number": 106,
           "title": "Arrays als Eingabe und Ausgabe",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/106.md"
+          "path": "11-scientific-computing/106.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "106-input",
+            "106-broadcast",
+            "106-transpose",
+            "106-softmax",
+            "106-layernorm"
+          ]
         },
         {
           "number": 107,
           "title": "Matrixmultiplikation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/107.md"
+          "path": "11-scientific-computing/107.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "107-matrix",
+            "107-batch",
+            "107-heads"
+          ]
         },
         {
           "number": 108,
           "title": "Benchmarks und Performanceanalyse",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "11-scientific-computing/108.md"
+          "path": "11-scientific-computing/108.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "108-f32",
+            "108-mixed",
+            "108-q4"
+          ]
         },
         {
           "number": 109,
           "title": "Ausblick: native Backends, GPU und HPC",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "11-scientific-computing/109.md"
+          "path": "11-scientific-computing/109.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "computeExamples": [
+            "109-rms",
+            "109-rope",
+            "109-swiglu",
+            "109-attention",
+            "109-cache"
+          ]
         }
       ]
     },
