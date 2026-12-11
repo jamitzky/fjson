@@ -131,7 +131,7 @@ export function createByteBPE(doc,{charge=()=>{}}={}){
  const pre=p?.type==='Sequence'?p.pretokenizers:[p];
  const digits=Array.isArray(pre)&&pre.length===2&&pre[0]?.type==='Digits'&&pre[0].individual_digits===true;
  const byte=pre?.[digits?1:0];
- if(!m||m.type!=='BPE'||doc.normalizer!=null||doc.post_processor!=null||doc.padding!=null||doc.truncation!=null||doc.decoder?.type!=='ByteLevel'||m.dropout!=null||m.unk_token!=null||m.continuing_subword_prefix!=null||m.end_of_word_suffix!=null||m.byte_fallback===true||m.ignore_merges===true||!Array.isArray(pre)||pre.length!==(digits?2:1)||byte?.type!=='ByteLevel'||byte.add_prefix_space!==false||byte.use_regex!==true)throw TypeError('unsupported tokenizer configuration');
+ if(!m||m.type!=='BPE'||doc.normalizer!=null||(doc.post_processor!=null&&doc.post_processor.type!=='ByteLevel')||doc.padding!=null||doc.truncation!=null||doc.decoder?.type!=='ByteLevel'||m.dropout!=null||m.unk_token!=null||m.continuing_subword_prefix!=null||m.end_of_word_suffix!=null||m.byte_fallback===true||m.ignore_merges===true||!Array.isArray(pre)||pre.length!==(digits?2:1)||byte?.type!=='ByteLevel'||byte.add_prefix_space!==false||byte.use_regex!==true)throw TypeError('unsupported tokenizer configuration');
  if(!m.vocab||typeof m.vocab!=='object'||Array.isArray(m.vocab)||!Array.isArray(m.merges)||m.merges.length>100000)throw TypeError('invalid BPE vocabulary or merges');
  const vocab=new Map(Object.entries(m.vocab)),ids=new Map(),special=new Map(),specialIds=new Set(),ranks=new Map();
  if(!vocab.size||vocab.size>100000)throw RangeError('tokenizer vocabulary limit');
@@ -235,8 +235,8 @@ export function smol135Plan(config,info,bits=4){
  return manifest;
 }
 
-export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
- if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
  const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
  const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};

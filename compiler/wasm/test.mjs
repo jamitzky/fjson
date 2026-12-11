@@ -661,3 +661,8 @@ assert.equal(dVM.eval(translateNice('apply(decoder["next"],[0])')),nextExpected.
 dVM.eval(translateNice('apply(decoder["close"],[null])'));
 assert.equal(dArena.stats().handles,0);assert.equal(dArena.stats().usedBytes,0);
 console.log('Generic FJ@nice Llama decoder, tied output kernel, cache positions and cleanup passed');
+
+assert.equal(createTensorArena({maxBytes:512*1024*1024,largeHostArena:true}).stats().maxBytes,512*1024*1024);
+assert.throws(()=>createTensorArena({maxBytes:512*1024*1024}),/invalid tensor limits/);
+assert.deepEqual(createByteBPE({...toyDoc,post_processor:{type:'ByteLevel',trim_offsets:false}}).encode('hello'),[259]);
+assert.throws(()=>createByteBPE({...toyDoc,post_processor:{type:'TemplateProcessing'}}),/unsupported/);

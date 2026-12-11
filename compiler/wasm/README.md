@@ -237,3 +237,16 @@ apply(decoder["next"],[0])
 For a text prompt run encode@wasm first, feed its token IDs in order (discard early predictions), then feed the last predicted ID repeatedly until EOS (0 for base model) or your context limit. Decode the generated IDs with decode@wasm(ids,true). No automated multi-token loop or chat template yet.
 
 Select File > Run LLM step (large budget) for a real model step; it grants at most 1.5 billion charged tensor operations for that one user-triggered run, retaining the normal interpreter step/depth limit. Ordinary Run remains bounded at the original budget. Synchronous execution may block the UI; no background worker yet. clear accepts an ignored argument and resets all cache lengths; close releases caches and owned weights. If any step or initialization fails, reset the session and reload weights: exception rollback across a layer/model is not implemented. Cache-position preflight rejects inconsistent or full caches. Tests run the actual generic decoder on tiny tied synthetic weights against the independent array reference and check cleanup; the official trained checkpoint has not been run end to end. Core 0.3 unchanged.
+
+## Real checkpoint validation (Node + independent PyTorch)
+
+Run the separate SmolLM2 real checkpoint verification workflow or execute locally with a downloaded HuggingFaceTB/SmolLM2-135M checkpoint pinned to the same revision. The Python script uses transformers/PyTorch on CPU, FP32 arithmetic and original checkpoint weights, with no remote model code. The Node runner uses the actual FJ@nice decoder, compares tokenizer IDs and decode text, then compares every final prompt logit, top-5 IDs and greedy continuation. Native mode preserves checkpoint projection precision, Q8 and Q4 quantize directly. Full logits and timing diagnostics are saved as JSON; no quantized quality threshold or speedup claim. Native numerical thresholds are provisional: max absolute error <0.05, cosine >0.99999, first greedy token equal. For native weights only, the trusted Node host explicitly opts into a 512 MiB arena; browser Studio remains capped at 256 MiB. The runner releases all handles or resets in finally. It does not import network resources itself.
+
+```sh
+python compiler/wasm/smol-reference.py checkpoint reference.json --revision YOUR_PINNED_REVISION
+node compiler/wasm/smol-verify.mjs checkpoint reference.json native native.json
+node compiler/wasm/smol-verify.mjs checkpoint reference.json Q8 q8.json
+node compiler/wasm/smol-verify.mjs checkpoint reference.json Q4 q4.json
+```
+
+The standalone Studio does not include Node or PyTorch dependencies. The ordinary regression CI stays offline; the separate workflow runs on changes to verification files on the development branch and can be dispatched after merging. No claim of real model success until the verification logs confirm it.
