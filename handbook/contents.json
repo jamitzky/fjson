@@ -358,56 +358,100 @@
           "title": "Funktionen als Werte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/026.md"
+          "path": "04-functional/026.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "26-select-function",
+            "26-return-function"
+          ]
         },
         {
           "number": 27,
           "title": "Funktionen höherer Ordnung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/027.md"
+          "path": "04-functional/027.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "27-twice",
+            "27-map-native"
+          ]
         },
         {
           "number": 28,
           "title": "Map, Filter und Reduce",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/028.md"
+          "path": "04-functional/028.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "28-map",
+            "28-filter",
+            "28-left-fold",
+            "28-fold1",
+            "28-empty"
+          ]
         },
         {
           "number": 29,
           "title": "Funktionskomposition",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/029.md"
+          "path": "04-functional/029.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "29-compose",
+            "29-reverse"
+          ]
         },
         {
           "number": 30,
           "title": "Deklarative Datenverarbeitung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/030.md"
+          "path": "04-functional/030.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "30-records",
+            "30-pipeline"
+          ]
         },
         {
           "number": 31,
           "title": "Funktionale Entwurfsmuster",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/031.md"
+          "path": "04-functional/031.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "31-curry",
+            "31-statistics"
+          ]
         },
         {
           "number": 32,
           "title": "Reinheit, Zustände und Seiteneffekte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/032.md"
+          "path": "04-functional/032.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "32-pure",
+            "32-local"
+          ]
         },
         {
           "number": 33,
           "title": "Von imperativen zu funktionalen Algorithmen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "04-functional/033.md"
+          "path": "04-functional/033.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "33-factorial-fold",
+            "33-squares-fold",
+            "33-horner"
+          ]
         }
       ]
     },
