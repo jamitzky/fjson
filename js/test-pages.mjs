@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs','#new-llm',
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -160,6 +160,7 @@ assert.match(pageSource,/id="editor-grid"/);
 assert.match(pageSource,/id="studio-version">0\.4\.0</);
 assert.match(pageSource,/id="core-version">0\.3</);
 assert.match(pageSource,/id="release-notes"[\s\S]*SmolLM2-135M[\s\S]*WebGPU/);
+assert.ok(readFileSync(new URL('../web/app.mjs',import.meta.url),'utf8').includes('const llmDecoderSource='+JSON.stringify(readFileSync(new URL('../compiler/wasm/llama-decoder.fjnice',import.meta.url),'utf8'))+';'));
 assert.match(pageSource,/id="editor-grid"[\s\S]*id="splitter"[\s\S]*id="output-pane"[\s\S]*id="definitions-pane"/);
 assert.doesNotMatch(pageSource,/id="(?:run-shell|shell-pane|data-pane|column-splitter|editor-splitter)"/);
 assert.match(styleSource,/\.workarea\s*\{[^}]*grid-template-rows:/);
@@ -186,6 +187,13 @@ async function checkIde(elements) {
   };
   assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','json-data','fjson-shell']);
   assert.equal(type(),'fjson');run();assert.equal(result(),'42');
+  create('new-llm');assert.equal(type(),'LLM');assert.equal(get('run').disabled,true);
+  const findLlm=(root,role)=>root.dataset.llm===role?root:root.children.map(c=>findLlm(c,role)).find(Boolean);
+  assert.equal(findLlm(pane(),'generate').disabled,true);
+  await findLlm(pane(),'load').click();
+  assert.match(findLlm(pane(),'status').textContent,/Select exactly/);
+  create('new-llm');assert.equal(tabs.children.filter(t=>t.dataset.type==='LLM').length,1);
+  tabs.children.find(t=>t.dataset.type==='LLM').children[1].click();select(0);
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
   get('lower-results').click();assert.equal(get('output-pane').hidden,false);

@@ -239,6 +239,24 @@ export function smol135Plan(config,info,bits=4){
 
 
 // Host-side orchestration. A step is synchronous, yielding is a host decision.
+// Bounded sampling over last-token logits. Greedy is deterministic, including ties.
+export function sampleLogits(logits,{temperature=0,topK=40,topP=0.95,random=Math.random}={}){
+ if(!Array.isArray(logits)||!logits.length||logits.length>100000||!logits.every(Number.isFinite)||!Number.isFinite(temperature)||temperature<0||temperature>2||!Number.isSafeInteger(topK)||topK<0||topK>100000||!Number.isFinite(topP)||topP<=0||topP>1)throw TypeError('invalid sampling parameters or logits');
+ let best=0;for(let i=1;i<logits.length;i++)if(logits[i]>logits[best])best=i;
+ if(temperature===0)return best;
+ const candidates=logits.map((v,id)=>({v,id})).sort((a,b)=>b.v-a.v||a.id-b.id).slice(0,topK||logits.length);
+ let total=0;for(const c of candidates){c.p=Math.exp((c.v-logits[best])/temperature);total+=c.p;}
+ let retained=0,end=0;do{retained+=candidates[end++].p;}while(end<candidates.length&&retained<topP*total);
+ const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('invalid random sample');
+ let target=r*retained;
+ for(let i=0;i<end;i++){target-=candidates[i].p;if(target<0)return candidates[i].id;}
+ return candidates[end-1].id;
+}
+export function smolChatPrompt(prompt){
+ if(typeof prompt!=='string'||!prompt.trim()||prompt.length>8000||/<\|im_(?:start|end)\|>|<\|endoftext\|>/.test(prompt))throw TypeError('invalid chat prompt or reserved chat marker');
+ return '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n';
+}
+
 export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{}}){
  const valid=id=>Number.isSafeInteger(id)&&id>=0&&id<100000;
  if(!Array.isArray(promptIds)||!promptIds.length||promptIds.length>128||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires 1..128 prompt tokens, 1..32 new tokens and a valid EOS ID');
