@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import {compileMatrixMultiply} from './matrix.mjs';
+import {compileMatrixMultiply,compileMixedMatrix} from './matrix.mjs';
 import {compileWasm,compileTensorReduction} from './compiler.mjs';
 // Restricted safetensors reader. The strict JSON parser is supplied by the host.
 function decodeHalf(bits,dtype){
@@ -484,6 +484,31 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
      return out;
    }catch(e){release(out);throw e;}
  }
- function reset(){caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,quantize,cast,mixedMatmul,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ // Bounded per-session cache: kernels close over the current arena memory only.
+ const mixedKernels=new Map();
+ function compiledMixedMatmul(a,b,simd=true){
+   const x=raw(a),y=raw(b);
+   if(typeof simd!=='boolean'||x.dtype!=='F32'||!['F32','F16','BF16','Q8','Q4'].includes(y.dtype)||x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('mixedmatmul requires F32 activations and compatible compact rank-two weights');
+   // FP16 retains the reference decoder until a native half conversion kernel exists.
+   if(y.dtype==='F16')return mixedMatmul(a,b);
+   const [m,k]=x.shape,n=y.shape[1],work=m*k*n;
+   if(!Number.isSafeInteger(work)||work>20000000)throw RangeError('mixed matrix work limit');
+   charge(6*work+m*n);
+   const key=[m,k,n,y.dtype,simd].join(':');
+   let run=mixedKernels.get(key);
+   if(!run){
+     let code=compileMixedMatrix(m,k,n,y.dtype,{simd});
+     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(m,k,n,y.dtype,{simd:false});
+     run=code.instantiate(ensure());
+     if(mixedKernels.size>=32)mixedKernels.delete(mixedKernels.keys().next().value);
+     mixedKernels.set(key,run);
+   }
+   const out=allocate([m,n],'F32');
+   try{
+     run(x.block.offset,y.block.offset,raw(out).block.offset,y.block.offset+y.scaleOffset);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,quantize,cast,mixedMatmul,compiledMixedMatmul,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

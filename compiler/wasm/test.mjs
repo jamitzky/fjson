@@ -473,3 +473,38 @@ const only=boundedMixed.create([[1]]),only32=boundedMixed.cast(only,'F32'),bound
 assert.throws(()=>boundedMixed.quantize(only32,4),/handle limit/);assert.deepEqual(boundedMixed.stats(),boundBefore);
 mixed.reset();assert.equal(mixed.stats().usedBytes,0);
 console.log('Compact F32/F16/BF16 weights, Q4/Q8 column quantization, tiled F32 matmul and legacy dtype guards passed');
+
+import {compileMixedMatrix} from './matrix.mjs';
+const compiledMix=createTensorArena({maxBytes:131072});
+const mxC=compiledMix.cast(compiledMix.create([[0.5,-1.25,2],[3,0.25,-0.5]]),'F32');
+for(const width of [1,3,4,5,7,8,35]){
+ const rows=Array.from({length:3},(_,p)=>Array.from({length:width},(_,j)=>((p*width+j)%13-6)/4));
+ const base=compiledMix.cast(compiledMix.create(rows),'F32');
+ const bf=compiledMix.importCompact([3,width],'BF16',i=>{
+   const tmp=new DataView(new ArrayBuffer(4));tmp.setFloat32(0,rows[Math.floor(i/width)][i%width],true);return tmp.getUint32(0,true)>>>16;
+ });
+ for(const w of [base,bf,compiledMix.quantize(base,4),compiledMix.quantize(base,8)]){
+   const dtype=compiledMix.dtype(w);
+   for(const flag of [false,true]){
+     const code=compileMixedMatrix(2,3,width,dtype,{simd:flag});
+     assert.equal(code.simd,flag&&width>=4);assert(WebAssembly.validate(code.binary));
+     const ref=compiledMix.mixedMatmul(mxC,w),actual=compiledMix.compiledMixedMatmul(mxC,w,flag);
+     assert.deepEqual(compiledMix.json(actual),compiledMix.json(ref));
+     compiledMix.release(ref);compiledMix.release(actual);
+   }
+   const single=compiledMix.cast(compiledMix.create([[0.5,-1.25,2]]),'F32');
+   const ref=compiledMix.mixedMatmul(single,w),actual=compiledMix.compiledMixedMatmul(single,w);
+   assert.deepEqual(compiledMix.json(actual),compiledMix.json(ref));
+   compiledMix.release(single);compiledMix.release(ref);compiledMix.release(actual);compiledMix.release(w);
+ }
+}
+const halfC=archive.loadCompact(compiledMix,'half');
+const halfX=compiledMix.cast(compiledMix.create([[1,2]]),'F32');
+assert.deepEqual(compiledMix.json(compiledMix.compiledMixedMatmul(halfX,halfC)),compiledMix.json(compiledMix.mixedMatmul(halfX,halfC)));
+const hugeX=compiledMix.cast(compiledMix.create([[100000000]]),'F32'),hugeW=compiledMix.cast(compiledMix.create([[100000000,100000000,100000000,100000000,100000000]]),'F32');
+const beforeTrap=compiledMix.stats();
+for(const flag of [false,true]){assert.throws(()=>compiledMix.compiledMixedMatmul(hugeX,hugeW,flag),WebAssembly.RuntimeError);assert.deepEqual(compiledMix.stats(),beforeTrap);}
+compiledMix.reset();assert.equal(compiledMix.stats().usedBytes,0);
+const rx=compiledMix.cast(compiledMix.create([[1,2]]),'F32'),rw=compiledMix.cast(compiledMix.create([[1,2,3,4],[5,6,7,8]]),'F32');
+assert.deepEqual(compiledMix.json(compiledMix.compiledMixedMatmul(rx,rw)),[[11,14,17,20]]);
+console.log('Compiled mixed precision scalar/SIMD, signed Q4/Q8, BF16, tails, M=1, traps and session reset passed');
