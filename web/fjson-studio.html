@@ -5813,7 +5813,7 @@ function syncLlmControls(tab){
 }
 const llmCatalog=Object.freeze({
   base:{label:'SmolLM2-135M · text completion',repo:'SmolLM2-135M',revision:'4e53f736cbb20a9a0f56b4c4bf378d9f306ff915',eos:0},
-  instruct:{label:'SmolLM2-135M-Instruct · single-turn chat (experimental)',repo:'SmolLM2-135M-Instruct',revision:'main',eos:2}
+  instruct:{label:'SmolLM2-135M-Instruct · conversation',repo:'SmolLM2-135M-Instruct',revision:'12fd25f77366fa6b3b4b768ec3050bf629380bac',eos:2}
 });
 function renderLlmHistory(tab){
   const s=tab.llm,v=tab.view.llm;
@@ -5864,7 +5864,7 @@ function makeLlmView(tab,pane){
   const status=el('p','Select the model files and load the model.','status');status.setAttribute('role','status');
   const controls=el('div');controls.className='docs-controls';
   const load=button('Load model','load',()=>loadLlm(tab)),unload=button('Unload / cancel load','unload',()=>disposeLlm(tab));
-  controls.append(load,unload);config.append(controls);body.append(status);
+  controls.append(load,unload);config.append(controls);consolePane.append(status);
   const modeInfo=el('p','Text completion · each prompt is independent.','mode-info');consolePane.append(modeInfo);
   const history=el('div',null,'history');history.className='llm-history';history.setAttribute('role','log');history.setAttribute('aria-label','Conversation history');consolePane.append(history);
   const contextInfo=el('p',null,'context-info');consolePane.append(contextInfo);

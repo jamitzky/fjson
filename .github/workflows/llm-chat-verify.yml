@@ -1,0 +1,40 @@
+name: Real Instruct conversation in browser
+on:
+  workflow_dispatch:
+  push:
+    branches: [studio/llm-console]
+    paths:
+      - 'web/app.mjs'
+      - 'web/fjson-studio.html'
+      - 'web/test-llm-chat.py'
+      - 'compiler/wasm/tensor.mjs'
+      - '.github/workflows/llm-chat-verify.yml'
+permissions:
+  contents: read
+jobs:
+  chat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build standalone IDE
+        run: node web/build-standalone.mjs
+      - name: Download pinned public Instruct checkpoint
+        run: |
+          python -m pip install huggingface-hub==0.30.2 playwright==1.56.0
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download("HuggingFaceTB/SmolLM2-135M-Instruct", revision="12fd25f77366fa6b3b4b768ec3050bf629380bac", local_dir="checkpoint", allow_patterns=["config.json","tokenizer.json","model.safetensors"])
+          PY
+      - name: Verify two real local chat turns in offline Chromium
+        run: |
+          python -m playwright install --with-deps chromium
+          python web/test-llm-chat.py
