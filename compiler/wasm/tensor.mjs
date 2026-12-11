@@ -605,6 +605,62 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
 }
 
 // Explicitly run the generated shaders; CPU references are independent of WGSL.
+// Correctness-first GPU decoder; the host yields at layer boundaries to bound the queue.
+// The caller owns the GPU arena and uploaded weight handles.
+export function makeGpuDecoder(gpu,weights,cfg,capacity){
+ const L=cfg.num_hidden_layers,qh=cfg.num_attention_heads,kh=cfg.num_key_value_heads,hidden=cfg.hidden_size,dim=hidden/qh,eps=cfg.rms_norm_eps,theta=cfg.rope_theta;
+ if(![L,qh,kh,hidden,dim,capacity].every(x=>Number.isSafeInteger(x)&&x>0)||L>32||qh>32||qh%kh||dim>256||dim%2||capacity>512||!Number.isFinite(eps)||eps<=0||!Number.isFinite(theta)||theta<1||!Array.isArray(weights)||weights.length!==2+9*L)throw TypeError('GPU decoder configuration');
+ const emb=weights[0],gamma=weights[1+9*L],ws=Array.from({length:L},(_,i)=>weights.slice(1+i*9,10+i*9));
+ const shape=(h,a,b,dtypes)=>{const r=gpu.info(h);if(r.shape[0]!==a||r.shape[1]!==b||!dtypes.includes(r.dtype))throw TypeError('GPU decoder weight shape or dtype');};
+ const vocab=gpu.info(emb).shape[0],ff=gpu.info(ws[0][6]).shape[1],matrixTypes=['F32','BF16','Q8','Q4'];
+ shape(emb,vocab,hidden,['F32','BF16']);shape(gamma,1,hidden,['F32']);
+ for(const [g1,g2,wq,wk,wv,wo,wg,wu,wd] of ws){
+   shape(g1,1,hidden,['F32']);shape(g2,1,hidden,['F32']);
+   shape(wq,hidden,hidden,matrixTypes);shape(wk,hidden,kh*dim,matrixTypes);shape(wv,hidden,kh*dim,matrixTypes);shape(wo,hidden,hidden,matrixTypes);
+   shape(wg,hidden,ff,matrixTypes);shape(wu,hidden,ff,matrixTypes);shape(wd,ff,hidden,matrixTypes);
+ }
+ const caches=[];
+ try{for(let i=0;i<L;i++)caches.push(gpu.kvCreate(kh,capacity,dim));}catch(e){for(const c of caches)gpu.kvFree(c);throw e;}
+ let pos=0,busy=false,closed=false,failed=false;
+ const ready=()=>{if(closed||busy||failed)throw Error('GPU decoder is closed, busy or requires clear');};
+ async function step(id,{isCurrent=()=>true,onLayer=()=>{}}={}){
+   ready();if(!Number.isSafeInteger(id)||id<0||id>=vocab||pos>=capacity)throw RangeError('GPU decoder token or capacity');
+   busy=true;const owned=new Set();
+   const own=h=>{owned.add(h);return h;};
+   const free=h=>{gpu.release(h);owned.delete(h);};
+   try{
+     if(!isCurrent())throw Error('GPU generation cancelled');
+     let x=own(gpu.embedding(emb,id));
+     for(let i=0;i<L;i++){
+       if(!isCurrent())throw Error('GPU generation cancelled');
+       const [g1,g2,wq,wk,wv,wo,wg,wu,wd]=ws[i];
+       let n=own(gpu.rmsNorm(x,eps)),z=own(gpu.mul(n,g1));free(n);
+       let q=own(gpu.matmul(z,wq)),k=own(gpu.matmul(z,wk)),v=own(gpu.matmul(z,wv));free(z);
+       const qr=own(gpu.rope(q,qh,pos,theta)),kr=own(gpu.rope(k,kh,pos,theta));free(q);free(k);
+       gpu.kvAppend(caches[i],kr,v);free(kr);free(v);
+       const a=own(gpu.kvAttention(qr,caches[i],qh));free(qr);
+       const p=own(gpu.matmul(a,wo));free(a);
+       const r=own(gpu.add(x,p));free(x);free(p);
+       n=own(gpu.rmsNorm(r,eps));z=own(gpu.mul(n,g2));free(n);
+       const gate=own(gpu.matmul(z,wg)),up=own(gpu.matmul(z,wu));free(z);
+       const act=own(gpu.swiGLU(gate,up));free(gate);free(up);
+       const down=own(gpu.matmul(act,wd));free(act);
+       x=own(gpu.add(r,down));free(r);free(down);
+       await gpu.flush();onLayer(i+1,L);
+     }
+     if(!isCurrent())throw Error('GPU generation cancelled');
+     const n=own(gpu.rmsNorm(x,eps)),z=own(gpu.mul(n,gamma));free(n);free(x);
+     const logits=own(gpu.tiedLogits(z,emb));free(z);
+     const row=(await gpu.read(logits))[0];free(logits);await gpu.flush();
+     pos++;return row;
+   }catch(e){failed=true;throw e;}
+   finally{for(const h of owned)if(gpu.isHandle(h))try{gpu.release(h);}catch{}busy=false;}
+ }
+ function clear(){if(closed||busy)throw Error('GPU decoder is closed or busy');for(const c of caches)gpu.kvClear(c);pos=0;failed=false;}
+ function close(){if(closed)return;if(busy)throw Error('GPU decoder busy');for(const c of caches)gpu.kvFree(c);closed=true;}
+ return {step,clear,close,position:()=>pos};
+}
+
 export async function verifyGpuTransformer(device){
  const cpu=createTensorArena({maxBytes:4*1024*1024});
  const gpu=createGpuTensorArena(device,{maxBytes:8*1024*1024});
@@ -655,6 +711,27 @@ export async function verifyGpuTransformer(device){
    }
    gpu.kvClear(gc);if(gpu.kvInfo(gc).length!==0)throw Error('cache clear failed');
    gpu.kvFree(gc);await gpu.flush();
+   // One small full decoder block, using independent CPU tensor operations as reference.
+   const emb=f32([[1,0,2,-1],[0.2,0.3,-1,2],[-1,1,0.5,0.2]]);
+   const gamma=f32([[1,1,1,1]]),scale=f32([[1,0.8,1.1,0.9]]);
+   const matrix=(a,b)=>f32(Array.from({length:a},(_,i)=>Array.from({length:b},(_,j)=>Math.sin((i+1)*3+(j+1)*7)*0.15)));
+   const wq=matrix(4,4),wk=matrix(4,2),wv=matrix(4,2),wo=matrix(4,4),wg=matrix(4,6),wu=matrix(4,6),wd=matrix(6,4);
+   const weights=[emb,scale,scale,wq,wk,wv,wo,wg,wu,wd,gamma],gw=weights.map(upload);
+   await gpu.flush();
+   const decoder=makeGpuDecoder(gpu,gw,{num_hidden_layers:1,num_attention_heads:2,num_key_value_heads:1,hidden_size:4,rms_norm_eps:1e-5,rope_theta:10000},3);
+   const cache=cpu.kvCreate([1,3,2],2,'F32'),norm=(x,g)=>cpu.binary(cpu.rmsNorm(x,1e-5),g,'mul'),mm=(x,w)=>cpu.compiledMixedMatmul(x,w);
+   for(let id=0;id<2;id++){
+     const x=cpu.embedding(emb,[id]),z=norm(x,scale);
+     const q=cpu.rope(cpu.splitHeads(mm(z,wq),2),id,10000),k=cpu.rope(cpu.splitHeads(mm(z,wk),1),id,10000),v=cpu.splitHeads(mm(z,wv),1);
+     cpu.kvAppend(cache,k,v);
+     const r=cpu.binary(x,mm(cpu.mergeHeads(cpu.kvAttention(q,cache)),wo),'add');
+     const n=norm(r,scale),act=cpu.swiGLU(mm(n,wg),mm(n,wu)),out=cpu.binary(r,mm(act,wd),'add');
+     const expected=cpu.json(cpu.tiedLogits(norm(out,gamma),emb))[0],actual=await decoder.step(id);
+     const maxAbsError=Math.max(...actual.map((x,i)=>Math.abs(x-expected[i]))),maxScaledError=Math.max(...actual.map((x,i)=>Math.abs(x-expected[i])/Math.max(1,Math.abs(expected[i]))));
+     if(maxScaledError>3e-5)throw Error('GPU decoder numeric mismatch: '+maxScaledError);
+     cases.push({name:'Full tiny decoder token '+id,passed:true,maxAbsError,maxScaledError,tolerance:3e-5});
+   }
+   decoder.clear();if(decoder.position()!==0)throw Error('decoder clear failed');decoder.close();await gpu.flush();
    return {passed:true,cases,caseCount:cases.length};
  }finally{cpu.reset();gpu.close();}
 }
