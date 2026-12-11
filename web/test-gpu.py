@@ -30,6 +30,6 @@ with sync_playwright() as pw:
         raw = result.inner_text()
         print('GPU diagnostic output: '+raw)
         report = json.loads(raw)
-        assert report['passed'] and report['caseCount'] == 11, report
+        assert report['passed'] and report['caseCount'] == 15, report
         print('Actual WGSL numerical verification: '+json.dumps(report))
     browser.close()

@@ -4961,6 +4961,10 @@ async function verifyGpuTransformer(device){
    const gt=upload(table),gs=upload(state);
    await compare('FP32 embedding',gpu.embedding(gt,1),cpu.json(cpu.embedding(table,[1])));
    await compare('FP32 tied logits',gpu.tiedLogits(gs,gt),cpu.json(cpu.tiedLogits(state,table)));
+   const bf=cpu.importCompact([3,4],'BF16',i=>{const dv=new DataView(new ArrayBuffer(4));dv.setFloat32(0,cpu.json(table)[Math.floor(i/4)][i%4],true);return dv.getUint32(0,true)>>>16;});
+   const gbt=upload(bf);
+   await compare('BF16 embedding',gpu.embedding(gbt,2),cpu.json(cpu.embedding(bf,[2])));
+   await compare('BF16 tied logits',gpu.tiedLogits(gs,gbt),cpu.json(cpu.tiedLogits(state,bf)));
    const gc=gpu.kvCreate(1,3,2),cc=cpu.kvCreate([1,3,2],2,'F32');
    const keys=[[1,0],[0,1],[1,-1]],values=[[2,-1],[0,3],[-2,4]],queries=[[1,2,-1,0.5],[0,1,1,1],[2,1,-2,2]];
    for(let t=0;t<3;t++){
@@ -5468,14 +5472,14 @@ function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},l
  }
  function gpuSnapshot(h){
    const r=raw(h);
-   if(r.shape.length!==2||!['F32','BF16','Q8','Q4'].includes(r.dtype))throw TypeError('GPU upload requires supported rank-two CPU tensor');
+   if(!(r.shape.length===2||r.shape.length===1&&r.dtype==='F32')||!['F32','BF16','Q8','Q4'].includes(r.dtype))throw TypeError('GPU upload requires supported rank-two CPU tensor or F32 row vector');
    charge(r.n);
    const bytes=new Uint8Array(ensure().buffer,r.block.offset,r.block.bytes);
    // Copy only defined data and scales; clear alignment padding.
    const data=new Uint8Array(r.block.bytes),width={F32:4,BF16:2,Q8:1,Q4:0.5}[r.dtype];
    data.set(bytes.subarray(0,Math.ceil(r.n*width)));
    if(r.scaleOffset)data.set(bytes.subarray(r.scaleOffset,r.scaleOffset+4*r.shape[1]),r.scaleOffset);
-   return {shape:r.shape.slice(),dtype:r.dtype,scaleOffset:r.scaleOffset,data};
+   return {shape:r.shape.length===1?[1,r.shape[0]]:r.shape.slice(),dtype:r.dtype,scaleOffset:r.scaleOffset,data};
  }
  function reset(){setAttentionTrace(false);mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
  return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,setAttentionTrace,takeAttentionTrace,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,gpuSnapshot,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};

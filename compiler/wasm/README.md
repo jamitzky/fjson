@@ -321,3 +321,5 @@ RoPE now precomputes the small positional sine/cosine coefficient table in host 
 ### Shared embedding and output projection
 
 `gpuembedding@wasm(table,id)` performs a single GPU token lookup; `gputiedlogits@wasm(x,table)` performs the transposed shared-head projection with a 64-lane reduction per vocabulary entry. Both support native BF16 or FP32 tables, without duplicating weights. The GPU numerical self-test also exercises both FP32 paths. The current kernel specializes on token ID and uses one workgroup per vocabulary entry; batching and persistent parameter buffers are future optimizations.
+
+The self-test now includes FP32 and BF16 shared embedding lookup and tied logits, for 15 total cases. F32 rank-one norm weights are uploaded as [1,hidden] rows for GPU broadcasting.
