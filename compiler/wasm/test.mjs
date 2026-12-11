@@ -704,3 +704,19 @@ assert.equal(smol135Plan(cfg,checkpointInfo,4)[0].mode,'native');
 for(const h of [lookup,input,expected,actual,emb32,compactEmb])compactEmbArena.release(h);
 assert.equal(compactEmbArena.stats().usedBytes,0);
 console.log('Native BF16 tied embeddings, F32 lookup and identical logits passed');
+
+const vecQuantArena=createTensorArena({maxBytes:65536});
+for(const width of [4,5,6,7,8,12,17,32]){
+ const rows=Array.from({length:17},(_,r)=>Array.from({length:width},(_,c)=>((r*13+c*7)%29-14)*(c+1)/8));
+ const a=vecQuantArena.importCompact([2,17],'F32',i=>(i%7-3)/4);
+ const b=vecQuantArena.importCompact([17,width],'F32',i=>rows[Math.floor(i/width)][i%width]);
+ for(const bits of [4,8]){
+   const w=vecQuantArena.quantize(b,bits),ref=vecQuantArena.mixedMatmul(a,w),v=vecQuantArena.compiledMixedMatmul(a,w),scalar=vecQuantArena.compiledMixedMatmul(a,w,false);
+   assert.deepEqual(vecQuantArena.json(v),vecQuantArena.json(ref));
+   assert.deepEqual(vecQuantArena.json(v),vecQuantArena.json(scalar));
+   for(const h of [w,ref,v,scalar])vecQuantArena.release(h);
+ }
+ for(const h of [a,b])vecQuantArena.release(h);
+}
+assert.equal(vecQuantArena.stats().usedBytes,0);
+console.log('Packed SIMD Q4/Q8 dequantization, odd-width fallback and exact scalar agreement passed');

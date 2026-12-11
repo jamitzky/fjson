@@ -4241,7 +4241,20 @@ function compileMixedMatrix(m,k,n,dtype,{simd=true,transposed=false}={}){
    const q=dtype==='Q8'?[...ptr(1,idx(l),1),0x2c,0,0]:[...ptr(1,[...idx(l),...i(1),0x76],1),0x2d,0,0,...idx(l),...i(1),0x71,...i(2),0x74,0x76,...i(15),0x71,...i(28),0x74,...i(28),0x75];
    return [...q,0xb2,...scale(l),0x94,...callCheck];
  };
- const weights4=()=>dtype==='F32'&&!transposed?[...ptr(1,idx(0),4),...fd(0,2,0)]:[...weight(0),...fd(19),...weight(1),...fd(32,1),...weight(2),...fd(32,2),...weight(3),...fd(32,3)];
+ // Dequantize four adjacent output columns in one vector, preserving
+ // the old per-lane scale, product and accumulation rounding order.
+ const scales4=()=>[...ptr(3,col(0),4),...fd(0,2,0)];
+ const signedBytesToF32=[...fd(135),...fd(167),...fd(250)];
+ const packedQ4=()=>[...ptr(1,[...idx(0),...i(1),0x76],1),...fd(8,0,0)];
+ const duplicateNibbles=()=>[...packedQ4(),...packedQ4(),...fd(13,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0)];
+ const weights4=()=>{
+   if(!transposed&&dtype==='F32')return [...ptr(1,idx(0),4),...fd(0,2,0)];
+   if(!transposed&&dtype==='BF16')return [...ptr(1,idx(0),2),...fd(4,1,0),...i(16),...fd(171)];
+   if(dtype==='Q8')return [...ptr(1,idx(0),1),...fd(92,0,0),...signedBytesToF32,...scales4(),...fd(230),...callCheck4];
+   // Even row width guarantees the group starts on a byte boundary.
+   if(dtype==='Q4'&&n%2===0)return [...duplicateNibbles(),...i(4),...fd(107),...i(4),...fd(108),...duplicateNibbles(),...i(4),...fd(108),...fd(12,255,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0),...fd(82),...signedBytesToF32,...scales4(),...fd(230),...callCheck4];
+   return [...weight(0),...fd(19),...weight(1),...fd(32,1),...weight(2),...fd(32,2),...weight(3),...fd(32,3)];
+ };
  const loop=(v,start,bound,step,body)=>[...i(start),...s(v),0x02,0x40,0x03,0x40,...g(v),...i(bound),0x4e,0x0d,1,...body,...g(v),...i(step),0x6a,...s(v),0x0c,0,0x0b,0x0b];
  const scalar=[...zero,...s(7),...loop(6,0,k,1,[...g(7),...a(),...weight(0),0x94,...callCheck,0x92,...callCheck,...s(7)]),...dst(),...g(7),0x38,2,0];
  const vec=[...zero,...fd(19),...s(8),...loop(6,0,k,1,[...g(8),...a(),...fd(19),...weights4(),...fd(230),...callCheck4,...fd(228),...callCheck4,...s(8)]),...dst(),...g(8),...fd(11,2,0)];
