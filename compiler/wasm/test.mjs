@@ -869,3 +869,14 @@ import {smolConversation} from './tensor.mjs';
  await assert.rejects(generateTokenSequence(Array(481).fill(1),1,0,{next:()=>2,maxPrompt:481}),/bounded prompt/);
 }
 console.log('Multi-turn ChatML, whole-turn context trimming and bounded longer prefill passed');
+
+// Promise-returning token callback and cancellation during GPU-style asynchronous work.
+{
+ const calls=[];
+ const result=await generateTokenSequence([1,2],2,0,{next:async id=>{calls.push(id);return id+1;}});
+ assert.deepEqual(result.generated,[3,4]);assert.deepEqual(calls,[1,2,3]);
+ let current=true;
+ const stopped=await generateTokenSequence([1],2,0,{next:async()=>{current=false;return 2;},isCurrent:()=>current});
+ assert.equal(stopped.reason,'cancelled');assert.deepEqual(stopped.generated,[]);
+}
+console.log('Asynchronous next-token callback and cancellation passed');
