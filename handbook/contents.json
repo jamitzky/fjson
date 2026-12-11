@@ -2133,82 +2133,132 @@
     {
       "letter": "A",
       "title": "FJSON Core 0.3 – normative Spezifikation",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/A.md",
+      "includes": [
+        {
+          "path": "../CORE.md",
+          "format": "markdown"
+        },
+        {
+          "path": "../SEMANTICS.md",
+          "format": "markdown"
+        }
+      ]
     },
     {
       "letter": "B",
       "title": "Formale Grammatik in EBNF",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/B.md",
+      "includes": [
+        {
+          "path": "../GRAMMAR.ebnf",
+          "format": "code"
+        }
+      ]
     },
     {
       "letter": "C",
       "title": "FJ@nice-Syntaxreferenz",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/C.md"
     },
     {
       "letter": "D",
       "title": "Operatoren und Präzedenz",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/D.md"
     },
     {
       "letter": "E",
       "title": "Vollständige Funktionsreferenz",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/E.md",
+      "generated": "registry"
     },
     {
       "letter": "F",
       "title": "J-Modulreferenz",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/F.md"
     },
     {
       "letter": "G",
       "title": "Logik- und Graphbibliothek",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/G.md"
     },
     {
       "letter": "H",
       "title": "DOM-Bibliothek",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/H.md"
     },
     {
       "letter": "I",
       "title": "Python- und JavaScript-API",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/I.md"
     },
     {
       "letter": "J",
       "title": "Fehlertypen und Sicherheitsmodell",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/J.md"
     },
     {
       "letter": "K",
       "title": "FJ@ für Python-Programmierer",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/K.md"
     },
     {
       "letter": "L",
       "title": "FJ@ für Lisp-Programmierer",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/L.md"
     },
     {
       "letter": "M",
       "title": "FJ@ für APL- und J-Programmierer",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/M.md"
     },
     {
       "letter": "N",
       "title": "FJ@ für Prolog-Programmierer",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/N.md"
     },
     {
       "letter": "O",
       "title": "Glossar",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/O.md"
     },
     {
       "letter": "P",
       "title": "Literaturverzeichnis und Index",
-      "status": "planned"
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/P.md",
+      "generated": "chapter-index"
     }
   ]
 }
