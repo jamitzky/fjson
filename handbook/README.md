@@ -219,23 +219,23 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
-- A. FJSON Core 0.3 – normative Spezifikation
-- B. Formale Grammatik in EBNF
-- C. FJ@nice-Syntaxreferenz
-- D. Operatoren und Präzedenz
-- E. Vollständige Funktionsreferenz
-- F. J-Modulreferenz
-- G. Logik- und Graphbibliothek
-- H. DOM-Bibliothek
-- I. Python- und JavaScript-API
-- J. Fehlertypen und Sicherheitsmodell
-- K. FJ@ für Python-Programmierer
-- L. FJ@ für Lisp-Programmierer
-- M. FJ@ für APL- und J-Programmierer
-- N. FJ@ für Prolog-Programmierer
-- O. Glossar
-- P. Literaturverzeichnis und Index
+- [A. FJSON Core 0.3 – normative Spezifikation](appendices/A.md)
+- [B. Formale Grammatik in EBNF](appendices/B.md)
+- [C. FJ@nice-Syntaxreferenz](appendices/C.md)
+- [D. Operatoren und Präzedenz](appendices/D.md)
+- [E. Vollständige Funktionsreferenz](appendices/E.md)
+- [F. J-Modulreferenz](appendices/F.md)
+- [G. Logik- und Graphbibliothek](appendices/G.md)
+- [H. DOM-Bibliothek](appendices/H.md)
+- [I. Python- und JavaScript-API](appendices/I.md)
+- [J. Fehlertypen und Sicherheitsmodell](appendices/J.md)
+- [K. FJ@ für Python-Programmierer](appendices/K.md)
+- [L. FJ@ für Lisp-Programmierer](appendices/L.md)
+- [M. FJ@ für APL- und J-Programmierer](appendices/M.md)
+- [N. FJ@ für Prolog-Programmierer](appendices/N.md)
+- [O. Glossar](appendices/O.md)
+- [P. Literaturverzeichnis und Index](appendices/P.md)
 
 ## Status
 
-Das Inhaltsverzeichnis ist der redaktionelle Plan, kein Nachweis bereits implementierter Funktionen. Alle 160 Kapitel liegen als kompakte Erstentwürfe vor. Ausführliche Erarbeitung, Beispiele, Übungen, Referenzanhänge und Prüfung stehen noch aus. Core, Grammatik und Semantik bleiben normativ. Geplante Features werden ausdrücklich gekennzeichnet.
+Alle 160 Hauptkapitel und 16 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
