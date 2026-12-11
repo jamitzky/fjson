@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -107,6 +107,8 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
+let localTokenizer=null,tokenizerVersion=0;
+function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,preparingWeights=false;
 function discardPrepared(){for(const h of preparedWeights.values())if(tensorArena.isHandle(h))tensorArena.release(h);preparedWeights.clear();}
 function takePrepared(name){const h=preparedWeights.get(name);if(!h||!tensorArena.isHandle(h))throw Error('weight not prepared or already taken');preparedWeights.delete(name);return h;}
@@ -170,6 +172,10 @@ const tensorBindings=[
  ['tensorinfo',1,'Tensor dtype, dimensions and allocated bytes',h=>tensorArena.tensorInfo(h)],
  ['preparedweights',0,'List prepared weight names, dtypes and shapes',()=>Array.from(preparedWeights,([name,h])=>({name,...tensorArena.tensorInfo(h)}))],
  ['takeweight',1,'Transfer a prepared tensor handle to the program once',name=>takePrepared(name)],
+ ['tokenizerinfo',0,'Inspect local ByteLevel BPE tokenizer',()=>requireTokenizer().info()],
+ ['encode',1,'Encode text using local BPE tokenizer',text=>requireTokenizer().encode(text)],
+ ['decode',2,'Decode token IDs, optionally skip special tokens',(ids,skip)=>requireTokenizer().decode(ids,skip)],
+ ['smolplan',2,'Validate SmolLM2-135M config and checkpoint, return weight manifest',(config,bits)=>smol135Plan(config,streamedWeights?streamedWeights.info():requireWeights().info(),bits)],
  ['transpose',1,'Transpose rank-two tensor',h=>tensorArena.transpose(h)],
  ['free',1,'Release tensor handle',h=>tensorArena.release(h)],
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()]
@@ -777,6 +783,19 @@ action('open-data',()=>chooseFile('data'));
 function chooseWeights(mode){weightFileMode=mode;byId('weights-input').click();}
 action('open-weights',()=>chooseWeights('eager'));
 action('open-stream-weights',()=>chooseWeights('stream'));
+action('open-tokenizer',()=>byId('tokenizer-input').click());
+action('close-tokenizer',()=>{tokenizerVersion++;localTokenizer=null;setStatus('Tokenizer closed');});
+byId('tokenizer-input').addEventListener('change',async()=>{
+  const input=byId('tokenizer-input'),file=input.files?.[0];input.value='';if(!file)return;
+  const version=++tokenizerVersion;
+  try{
+    if(file.size>4*1024*1024)throw RangeError('tokenizer file limit 4 MiB');
+    const doc=parseJson(await file.text());
+    if(version!==tokenizerVersion)return;
+    const candidate=createByteBPE(doc,{charge:n=>{if(interpreter.steps+n>interpreter.maxSteps){interpreter.steps=interpreter.maxSteps;interpreter.tick(0);}interpreter.steps+=n;}});
+    localTokenizer=candidate;setStatus(file.name+' loaded · '+candidate.info().vocabSize+' tokens');
+  }catch(error){if(version===tokenizerVersion)setStatus(error.name+': '+error.message,true);}
+});
 action('close-weights',()=>{weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();setStatus('Model weights closed');});
 action('discard-weights',()=>{weightLoadVersion++;discardPrepared();setStatus('Prepared weights discarded');});
 byId('weights-input').addEventListener('change',async()=>{
@@ -813,7 +832,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

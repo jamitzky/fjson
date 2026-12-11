@@ -587,3 +587,37 @@ const badStream=await openSafeTensorBlob(new Blob([checkpoint({w:{dtype:'F16',sh
 await assert.rejects(stageSafeTensorWeights(badStream,[{name:'w',mode:'Q4',transpose:false}],sa),/safe numeric/);
 assert.equal(sa.stats().usedBytes,0);
 console.log('Header-only safetensors open, selective range reads, direct quantization, staged import and cancellation passed');
+
+import {createByteBPE,smol135Plan} from './tensor.mjs';
+const alphabet=[...Array.from({length:94},(_,i)=>33+i),...Array.from({length:12},(_,i)=>161+i),...Array.from({length:68},(_,i)=>174+i)];
+const letters=alphabet.slice();let additional=0;
+for(let i=0;i<256;i++)if(!alphabet.includes(i)){alphabet.push(i);letters.push(256+additional++);}
+const toyVocab=Object.fromEntries(letters.map((c,i)=>[String.fromCodePoint(c),i]));
+const newTokens=['he','hel','hell','hello','Ġhello','<eos>'];
+for(const [i,t] of newTokens.entries())toyVocab[t]=256+i;
+const toyDoc={normalizer:null,post_processor:null,padding:null,truncation:null,decoder:{type:'ByteLevel'},pre_tokenizer:{type:'Sequence',pretokenizers:[{type:'Digits',individual_digits:true},{type:'ByteLevel',add_prefix_space:false,use_regex:true}]},added_tokens:[{content:'<eos>',id:261,special:true,normalized:false,single_word:false,lstrip:false,rstrip:false}],model:{type:'BPE',vocab:toyVocab,merges:['h e','he l','hel l','hell o','Ġ hello']}};
+const tokenizer=createByteBPE(toyDoc);
+assert.deepEqual(tokenizer.encode('hello hello'),[259,260]);
+assert.deepEqual(tokenizer.encode('hello<eos>hello'),[259,261,259]);
+assert.equal(tokenizer.decode([259,261,259],true),'hellohello');
+assert.equal(tokenizer.decode([259,261,259],false),'hello<eos>hello');
+for(const t of ['Grüße 世界 🌍','  a  b \n','12345','\ufeffTest','hello 123<eos> hello'])assert.equal(tokenizer.decode(tokenizer.encode(t)),t);
+assert.equal(tokenizer.encode('123').length,3);
+assert.throws(()=>tokenizer.decode([99999]),/unknown/);
+assert.throws(()=>tokenizer.encode('a'.repeat(8193)),/length/);
+assert.throws(()=>createByteBPE({...toyDoc,normalizer:{type:'Lowercase'}}),/unsupported/);
+assert.throws(()=>createByteBPE({...toyDoc,model:{...toyDoc.model,merges:['h e','h e']}}),/duplicate/);
+const cfg={model_type:'llama',hidden_size:576,intermediate_size:1536,num_hidden_layers:30,num_attention_heads:9,num_key_value_heads:3,vocab_size:49152,rope_theta:100000,rms_norm_eps:1e-5,tie_word_embeddings:true,hidden_act:'silu',max_position_embeddings:8192,attention_bias:false};
+const checkpointInfo={tensors:[{name:'model.embed_tokens.weight',shape:[49152,576],dtype:'BF16'},{name:'model.norm.weight',shape:[576],dtype:'BF16'}]};
+for(let i=0;i<30;i++){
+ const p='model.layers.'+i+'.';
+ for(const [suffix,shape] of [['input_layernorm.weight',[576]],['post_attention_layernorm.weight',[576]],['self_attn.q_proj.weight',[576,576]],['self_attn.k_proj.weight',[192,576]],['self_attn.v_proj.weight',[192,576]],['self_attn.o_proj.weight',[576,576]],['mlp.gate_proj.weight',[1536,576]],['mlp.up_proj.weight',[1536,576]],['mlp.down_proj.weight',[576,1536]]])checkpointInfo.tensors.push({name:p+suffix,shape,dtype:'BF16'});
+}
+const smolManifest=smol135Plan(cfg,checkpointInfo,4);
+assert.equal(smolManifest.length,272);assert.equal(smolManifest.filter(t=>t.mode==='Q4').length,210);
+assert.equal(smolManifest.filter(t=>t.transpose).length,210);
+assert(!smolManifest.some(t=>t.name==='lm_head.weight'));
+assert.equal(smol135Plan(cfg,checkpointInfo,8).filter(t=>t.mode==='Q8').length,210);
+assert.throws(()=>smol135Plan({...cfg,hidden_size:512},checkpointInfo,4),/configuration/);
+assert.throws(()=>smol135Plan(cfg,{tensors:checkpointInfo.tensors.slice(1)},4),/missing/);
+console.log('ByteLevel BPE merges, UTF-8, special tokens, digits, limits and SmolLM2-135M weight manifest passed');

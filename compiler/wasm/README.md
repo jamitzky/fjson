@@ -207,3 +207,21 @@ preparedweights@wasm()
 wq := takeweight@wasm("model.layers.0.self_attn.q_proj.weight")
 ```
 takeweight transfers ownership exactly once; free@wasm releases it. Untaken handles are released on discard, close, successful replacement or reset. A failed or cancelled preparation releases newly staged handles and does not replace the previous prepared set. Previously taken tensors are not affected by file closure. Preparation uses a user-triggered bounded host budget (1.5 billion charged units total, at most 512 manifest items), separate from the synchronous FJSON interpreter budget; no FJSON code can initiate filesystem reads. Studio arena grows lazily up to 256 MiB with 1024 handles. No model-specific loader, tokenizer, larger matrix work limits or real model inference yet. Core 0.3 unchanged.
+
+## Local ByteLevel BPE and SmolLM2-135M load plan
+
+File > Load tokenizer opens a local tokenizer.json (max 4 MiB). The restricted BPE implementation accepts the GPT-2-style ByteLevel pretokenizer with no prefix space and SmolLM2's individual-digit pretokenizer, byte alphabet, ranked merges, literal special tokens and UTF-8 decode. Unsupported normalization, postprocessing, dropout, prefix-space options or other tokenizer architectures fail explicitly. No executable chat templates or downloads. File > Close tokenizer and Reset session release it. Tokenizer calls are charged and length-bounded.
+
+```text
+encode@wasm("Hello world! 123")
+```
+```text
+decode@wasm([0],false)
+```
+`tokenizerinfo@wasm()` reports vocabulary and merge counts. The second decode argument skips special tokens when true. This is a restricted implementation; compare real token IDs with Hugging Face tokenizers before production use.
+
+For the official HuggingFaceTB/SmolLM2-135M checkpoint, open the safetensors file in streaming mode, load config.json into a JSON-data tab (e.g. data), then run:
+```text
+smolplan@wasm(data,4)
+```
+The returned 272-entry manifest checks architecture and exact checkpoint tensor names/shapes. It prepares the 210 projection matrices as Q4 (or Q8 with argument 8), transposed into [in,out] orientation, and embedding and normalization weights as F32. Tied LM head is deliberately not duplicated. Copy the manifest into a JSON-data tab and choose File > Prepare weights (JSON manifest). The official configuration uses 30 layers, hidden 576, FFN 1536, 9 Q heads and 3 KV heads, 49152 vocabulary, theta 100000. This is a validated load plan, not a complete SmolLM2 inference program: tied output projection, per-token work budget, larger matrix work limits, and real checkpoint end-to-end testing remain necessary. Q8 with F32 embeddings may exceed the current arena when activation/cache storage is included. Core 0.3 unchanged.

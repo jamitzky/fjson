@@ -124,6 +124,117 @@ export async function stageSafeTensorWeights(source,manifest,arena,{isCurrent=()
    check();return prepared;
  }catch(e){for(const h of prepared.values())if(arena.isHandle(h))arena.release(h);throw e;}
 }
+
+// Restricted Hugging Face ByteLevel BPE, including SmolLM2's Digits pretokenizer.
+export function createByteBPE(doc,{charge=()=>{}}={}){
+ const m=doc?.model,p=doc?.pre_tokenizer;
+ const pre=p?.type==='Sequence'?p.pretokenizers:[p];
+ const digits=Array.isArray(pre)&&pre.length===2&&pre[0]?.type==='Digits'&&pre[0].individual_digits===true;
+ const byte=pre?.[digits?1:0];
+ if(!m||m.type!=='BPE'||doc.normalizer!=null||doc.post_processor!=null||doc.padding!=null||doc.truncation!=null||doc.decoder?.type!=='ByteLevel'||m.dropout!=null||m.unk_token!=null||m.continuing_subword_prefix!=null||m.end_of_word_suffix!=null||m.byte_fallback===true||m.ignore_merges===true||!Array.isArray(pre)||pre.length!==(digits?2:1)||byte?.type!=='ByteLevel'||byte.add_prefix_space!==false||byte.use_regex!==true)throw TypeError('unsupported tokenizer configuration');
+ if(!m.vocab||typeof m.vocab!=='object'||Array.isArray(m.vocab)||!Array.isArray(m.merges)||m.merges.length>100000)throw TypeError('invalid BPE vocabulary or merges');
+ const vocab=new Map(Object.entries(m.vocab)),ids=new Map(),special=new Map(),specialIds=new Set(),ranks=new Map();
+ if(!vocab.size||vocab.size>100000)throw RangeError('tokenizer vocabulary limit');
+ for(const [t,id] of vocab){
+   if(!t||t.length>1024||!Number.isSafeInteger(id)||id<0||id>=100000||ids.has(id))throw TypeError('invalid or duplicate token ID');
+   ids.set(id,t);
+ }
+ const bs=[...Array.from({length:94},(_,i)=>33+i),...Array.from({length:12},(_,i)=>161+i),...Array.from({length:68},(_,i)=>174+i)];
+ const chars=bs.slice();let extra=0;
+ for(let b=0;b<256;b++)if(!bs.includes(b)){bs.push(b);chars.push(256+extra++);}
+ const byteChar=Array(256),charByte=new Map();
+ for(let i=0;i<256;i++){const c=String.fromCodePoint(chars[i]);byteChar[bs[i]]=c;charByte.set(c,bs[i]);if(!vocab.has(c))throw TypeError('missing byte token');}
+ const added=doc.added_tokens??[];
+ if(!Array.isArray(added)||added.length>128)throw TypeError('added token limit');
+ for(const a of added){
+   if(!a||typeof a.content!=='string'||!a.content||a.content.length>128||a.single_word||a.lstrip||a.rstrip||a.normalized||a.special!==true||vocab.get(a.content)!==a.id||special.has(a.content))throw TypeError('unsupported added token');
+   special.set(a.content,a.id);specialIds.add(a.id);
+ }
+ for(let r=0;r<m.merges.length;r++){
+   const pair=typeof m.merges[r]==='string'?m.merges[r].split(' '):m.merges[r];
+   if(!Array.isArray(pair)||pair.length!==2||!pair.every(t=>typeof t==='string'&&vocab.has(t))||!vocab.has(pair.join('')))throw TypeError('invalid BPE merge');
+   const key=pair[0]+'\u0000'+pair[1];if(ranks.has(key))throw TypeError('duplicate BPE merge');ranks.set(key,r);
+ }
+ const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{ignoreBOM:true});
+ const specials=[...special.keys()].sort((a,b)=>b.length-a.length);
+ const pattern=/'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+ function encode(text){
+   if(typeof text!=='string'||text.length>8192)throw RangeError('tokenizer input length limit');
+   let work=0;const out=[];
+   const tick=n=>{work+=n;if(work>4000000)throw RangeError('BPE work limit');charge(n);};
+   function ordinary(s){
+     const segments=digits?s.split(/(\p{N})/u).filter(Boolean):[s];
+     for(const segment of segments)for(const match of segment.matchAll(pattern)){
+       let symbols=Array.from(encoder.encode(match[0]),b=>byteChar[b]);
+       tick(symbols.length);
+       while(symbols.length>1){
+         tick(symbols.length);let best=Infinity,key=null;
+         for(let j=0;j+1<symbols.length;j++){
+           const p=symbols[j]+'\u0000'+symbols[j+1],rank=ranks.get(p);
+           if(rank!==undefined&&rank<best){best=rank;key=p;}
+         }
+         if(key===null)break;
+         const next=[];
+         for(let j=0;j<symbols.length;j++){
+           if(j+1<symbols.length&&symbols[j]+'\u0000'+symbols[j+1]===key){next.push(symbols[j]+symbols[j+1]);j++;}
+           else next.push(symbols[j]);
+         }
+         symbols=next;
+       }
+       for(const token of symbols)out.push(vocab.get(token));
+     }
+   }
+   let pos=0;
+   while(pos<text.length){
+     tick((text.length-pos)*Math.max(1,specials.length));
+     let at=text.length,token=null;
+     for(const s of specials){const i=text.indexOf(s,pos);if(i>=0&&i<at){at=i;token=s;}}
+     ordinary(text.slice(pos,at));
+     if(token===null)break;
+     out.push(special.get(token));pos=at+token.length;
+   }
+   return out;
+ }
+ function decode(tokens,skipSpecial=false){
+   if(!Array.isArray(tokens)||tokens.length>32768||typeof skipSpecial!=='boolean')throw TypeError('invalid token sequence');
+   const bytes=[];let result='',work=0;
+   const flush=()=>{result+=decoder.decode(Uint8Array.from(bytes));bytes.length=0;};
+   for(const id of tokens){
+     const t=ids.get(id);if(!t)throw TypeError('unknown token ID');
+     work+=t.length;if(work>131072)throw RangeError('decoded text limit');charge(t.length);
+     if(specialIds.has(id)){if(!skipSpecial){flush();result+=t;}continue;}
+     for(const c of t){const b=charByte.get(c);if(b===undefined)throw TypeError('non-byte BPE token');bytes.push(b);}
+   }
+   flush();return result;
+ }
+ return {encode,decode,info:()=>({vocabSize:vocab.size,merges:ranks.size,specialTokens:special.size,individualDigits:digits})};
+}
+// Strict first target: official SmolLM2-135M, tied embeddings and bias-free Llama.
+export function smol135Plan(config,info,bits=4){
+ const expected={model_type:'llama',hidden_size:576,intermediate_size:1536,num_hidden_layers:30,num_attention_heads:9,num_key_value_heads:3,vocab_size:49152,rope_theta:100000,rms_norm_eps:0.00001,tie_word_embeddings:true,hidden_act:'silu',max_position_embeddings:8192,attention_bias:false};
+ if(!config||Object.entries(expected).some(([k,v])=>config[k]!==v)||config.rope_scaling!=null||config.rope_interleaved===true||config.mlp_bias===true||![4,8].includes(bits))throw TypeError('unsupported SmolLM2-135M configuration');
+ if(!Array.isArray(info?.tensors))throw TypeError('open checkpoint first');
+ const index=new Map(info.tensors.map(t=>[t.name,t])),manifest=[],mode='Q'+bits;
+ const add=(name,shape,format,transpose=false)=>{
+   const t=index.get(name);
+   if(!t||!Array.isArray(t.shape)||t.shape.length!==shape.length||t.shape.some((d,i)=>d!==shape[i])||!['F32','F16','BF16'].includes(t.dtype))throw TypeError('missing or incompatible SmolLM2 weight: '+name);
+   manifest.push({name,mode:format,transpose});
+ };
+ add('model.embed_tokens.weight',[49152,576],'F32');
+ for(let i=0;i<30;i++){
+   const p='model.layers.'+i+'.';
+   add(p+'input_layernorm.weight',[576],'F32');
+   add(p+'post_attention_layernorm.weight',[576],'F32');
+   for(const [suffix,shape] of [
+     ['self_attn.q_proj.weight',[576,576]],['self_attn.k_proj.weight',[192,576]],['self_attn.v_proj.weight',[192,576]],['self_attn.o_proj.weight',[576,576]],
+     ['mlp.gate_proj.weight',[1536,576]],['mlp.up_proj.weight',[1536,576]],['mlp.down_proj.weight',[576,1536]]
+   ])add(p+suffix,shape,mode,true);
+ }
+ add('model.norm.weight',[576],'F32');
+ // The shared LM head is not loaded a second time.
+ return manifest;
+}
+
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
