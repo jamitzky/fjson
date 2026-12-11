@@ -362,6 +362,27 @@ export function compileGpuMatrix(m,k,n,dtype,scaleOffset=0){
  '}'
  ].join('\n');
 }
+// Eight adjacent output columns, each reduced over independent K lanes.
+export function compileGpuGemv(k,n,dtype,scaleOffset=0,lanes=8){
+ compileGpuMatrix(1,k,n,dtype,scaleOffset); // same shape and packed-layout validation
+ if(![4,8,16,32].includes(lanes))throw RangeError('GPU GEMV reduction lanes');
+ const u=x=>String(x)+'u',scale='bitcast<f32>(w['+u(scaleOffset/4)+'+j])';
+ const value=dtype==='F32'?'bitcast<f32>(w[p])':dtype==='BF16'?'bitcast<f32>(((w[p/2u] >> ((p%2u)*16u)) & 65535u) << 16u)':dtype==='Q8'?'f32(bitcast<i32>(((w[p/4u] >> ((p%4u)*8u)) & 255u) << 24u) >> 24u) * '+scale:'f32(bitcast<i32>(((w[p/8u] >> ((p%8u)*4u)) & 15u) << 28u) >> 28u) * '+scale;
+ return [
+ '@group(0) @binding(0) var<storage,read> x: array<f32>;',
+ '@group(0) @binding(1) var<storage,read> w: array<u32>;',
+ '@group(0) @binding(2) var<storage,read_write> y: array<f32>;',
+ 'var<workgroup> partial: array<f32,'+(8*lanes)+'>;',
+ '@compute @workgroup_size(8,'+lanes+') fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {',
+ ' let j=wg.x*8u+lid.x; let idx=lid.y*8u+lid.x;',
+ ' var sum:f32=0.0;',
+ ' if(j<'+u(n)+'){for(var t=lid.y;t<'+u(k)+';t=t+'+u(lanes)+'){let p=t*'+u(n)+'+j;sum=sum+x[t]*('+value+');}}',
+ ' partial[idx]=sum; workgroupBarrier();',
+ ' for(var stride='+u(lanes/2)+';stride>0u;stride=stride/2u){if(lid.y<stride){partial[idx]=partial[idx]+partial[idx+stride*8u];}workgroupBarrier();}',
+ ' if(lid.y==0u && j<'+u(n)+'){y[j]=partial[idx];}',
+ '}'
+ ].join('\n');
+}
 // Device lifetime belongs to the host. GPU handles have no user-visible buffer address.
 // GPU activations are token-major F32 matrices. No host readback between kernels.
 export function compileGpuActivation(op,m,n,{epsilon=0.00001,broadcast=false,heads=1,offset=0,theta=10000}={}){
@@ -537,10 +558,16 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
      return out;
    }catch(e){release(out);throw e;}
  }
- function matmul(a,b){
+ function matmul(a,b,{strategy='reference',lanes=8}={}){
    const x=get(a),w=get(b);
    if(x.dtype!=='F32'||x.shape[1]!==w.shape[0])throw TypeError('GPU matmul requires F32 activations and compatible weights');
    const [m,k]=x.shape,n=w.shape[1];
+   if(strategy==='parallel'){
+     if(m!==1)throw RangeError('Parallel GEMV requires one activation row');
+     if(![4,8,16,32].includes(lanes)||8*lanes>(device.limits.maxComputeInvocationsPerWorkgroup??256)||lanes>(device.limits.maxComputeWorkgroupSizeY??256)||8*lanes*4>(device.limits.maxComputeWorkgroupStorageSize??16384))throw RangeError('GPU GEMV device limit');
+     return dispatch([m,n],[x,w],compileGpuGemv(k,n,w.dtype,w.scaleOffset,lanes),'gemv:'+ [k,n,w.dtype,lanes].join(':'),Math.ceil(n/8),6*k*n+n+8*lanes*Math.ceil(n/8));
+   }
+   if(strategy!=='reference')throw RangeError('Unknown GPU matrix strategy');
    return dispatch([m,n],[x,w],compileGpuMatrix(m,k,n,w.dtype,w.scaleOffset),'mm:'+ [m,k,n,w.dtype].join(':'),Math.ceil(m*n/64),6*m*k*n+m*n);
  }
  function activation(op,a,b,opts={}){
@@ -705,6 +732,18 @@ export async function verifyGpuTransformer(device){
      const q=bits?cpu.quantize(w,bits):w;
      await compare(bits?'Q'+bits+' matmul':'FP32 matmul',gpu.matmul(ga,upload(q)),cpu.json(cpu.compiledMixedMatmul(a,q)));
    }
+   // Odd K/N exercise masked columns, partial reductions and packed tails.
+   const ax=f32([Array.from({length:67},(_,i)=>Math.sin(i*0.7))]);
+   const aw=f32(Array.from({length:67},(_,i)=>Array.from({length:13},(_,j)=>Math.cos(i*0.3+j)*0.25)));
+   const ag=upload(ax);
+   for(const bits of [0,8,4]){
+     const q=bits?cpu.quantize(aw,bits):aw, gq=upload(q),ref=cpu.json(cpu.compiledMixedMatmul(ax,q));
+     for(const lanes of [4,8,16,32]){
+       await compare((bits?'Q'+bits:'FP32')+' parallel GEMV '+lanes,gpu.matmul(ag,gq,{strategy:'parallel',lanes}),ref);
+     }
+     gpu.release(gq);
+   }
+   gpu.release(ag);
    const table=f32([[1,2,-1,0],[0,2,3,1],[-1,0,2,3]]);
    const state=f32([[1,0,-2,3]]);
    const gt=upload(table),gs=upload(state);
