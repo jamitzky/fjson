@@ -21,6 +21,7 @@ const capacity=ids.length+reference.newTokens;
 if(capacity<1||capacity>64)throw Error('verification context limit');
 const archive=await openSafeTensorBlob(await openAsBlob(join(dir,'model.safetensors')),parseJson);
 const manifest=smol135Plan(cfg,archive.info(),mode==='Q8'?8:4).map(e=>mode==='native'&&e.mode==='Q4'?{...e,mode:'native'}:e);
+if(process.env.FJSON_EMBEDDING==='F32')manifest[0].mode='F32';
 let budget=1500000000;
 const ar=createTensorArena({maxBytes:(mode==='native'?512:256)*1024*1024,largeHostArena:mode==='native',maxHandles:1024,charge:n=>{
  if(!Number.isSafeInteger(n)||n<0||n>budget)throw RangeError('verification work budget');budget-=n;
@@ -60,7 +61,7 @@ try{
  const argmax=row=>{let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;return best;};
  let id=argmax(logits);
  for(let i=0;i<reference.newTokens;i++){generated.push(id);if(id===cfg.eos_token_id||i+1===reference.newTokens)break;const x=next(id);decodeMs.push(x.ms);id=argmax(x.row);}
- const result={mode,revision:reference.revision,prompt:reference.prompt,promptIds:ids,weightBytes,loadMs,prefillMs,decodeMs,maxAbsError:max,meanAbsError:abs/ref.length,rmse:Math.sqrt(sq/ref.length),cosine:dot/Math.sqrt(nx*ny),top5:predicted,referenceTop5:expected,generated,referenceGenerated:reference.generated,continuation:tokenizer.decode(generated,true),referenceContinuation:reference.continuation,logits};
+ const result={mode,embeddingDtype:ar.dtype(weights[0]),revision:reference.revision,prompt:reference.prompt,promptIds:ids,weightBytes,loadMs,prefillMs,decodeMs,maxAbsError:max,meanAbsError:abs/ref.length,rmse:Math.sqrt(sq/ref.length),cosine:dot/Math.sqrt(nx*ny),top5:predicted,referenceTop5:expected,generated,referenceGenerated:reference.generated,continuation:tokenizer.decode(generated,true),referenceContinuation:reference.continuation,logits};
  vm.eval(translateNice('apply(decoder["close"],[null])'));
  assert.equal(ar.stats().usedBytes,0);assert.equal(ar.stats().handles,0);
  writeFileSync(outArg,JSON.stringify(result,null,2));

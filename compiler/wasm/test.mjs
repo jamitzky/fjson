@@ -685,3 +685,22 @@ const sparseVocab={...toyDoc.model.vocab};delete sparseVocab.z;
 const sparseTokenizer=createByteBPE({...toyDoc,model:{...toyDoc.model,vocab:sparseVocab}});
 assert.deepEqual(sparseTokenizer.encode('hezllo'),[259]);
 assert.deepEqual(sparseTokenizer.encode('z'),[]);
+
+const compactEmbArena=createTensorArena({maxBytes:65536});
+const compactRows=[[1,-2,0.5],[3,4,-1],[-1,2,0],[0,1,2],[2,0,3]];
+const compactEmb=compactEmbArena.importCompact([5,3],'BF16',i=>{
+ const v=new DataView(new ArrayBuffer(4));v.setFloat32(0,compactRows[Math.floor(i/3)][i%3],true);return v.getUint32(0,true)>>>16;
+});
+const emb32=compactEmbArena.cast(compactEmb,'F32');
+const lookup=compactEmbArena.embedding(compactEmb,[4,0,2]);
+assert.equal(compactEmbArena.dtype(lookup),'F32');
+assert.deepEqual(compactEmbArena.json(lookup),[compactRows[4],compactRows[0],compactRows[2]]);
+const input=compactEmbArena.embedding(emb32,[1,0]);
+const expected=compactEmbArena.tiedLogits(input,emb32),actual=compactEmbArena.tiedLogits(input,compactEmb);
+assert.deepEqual(compactEmbArena.json(actual),compactEmbArena.json(expected));
+assert(WebAssembly.validate(compileMixedMatrix(1,576,49152,'BF16',{transposed:true}).binary));
+assert(WebAssembly.validate(compileMixedMatrix(1,3,5,'BF16',{transposed:true,simd:false}).binary));
+assert.equal(smol135Plan(cfg,checkpointInfo,4)[0].mode,'native');
+for(const h of [lookup,input,expected,actual,emb32,compactEmb])compactEmbArena.release(h);
+assert.equal(compactEmbArena.stats().usedBytes,0);
+console.log('Native BF16 tied embeddings, F32 lookup and identical logits passed');

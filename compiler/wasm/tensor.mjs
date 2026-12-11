@@ -222,7 +222,7 @@ export function smol135Plan(config,info,bits=4){
    if(!t||!Array.isArray(t.shape)||t.shape.length!==shape.length||t.shape.some((d,i)=>d!==shape[i])||!['F32','F16','BF16'].includes(t.dtype))throw TypeError('missing or incompatible SmolLM2 weight: '+name);
    manifest.push({name,mode:format,transpose});
  };
- add('model.embed_tokens.weight',[49152,576],'F32');
+ add('model.embed_tokens.weight',[49152,576],index.get('model.embed_tokens.weight')?.dtype==='BF16'?'native':'F32');
  for(let i=0;i<30;i++){
    const p='model.layers.'+i+'.';
    add(p+'input_layernorm.weight',[576],'F32');
@@ -579,10 +579,12 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    return attentionRecords(a,activation(r.k),activation(r.v),true,true,true,r.length,r.length-nq);
  }
  function embedding(h,ids){
-   const r=activation(h);
+   const r=raw(h);
+   if(!['F32','F64','BF16'].includes(r.dtype))throw TypeError('embedding requires F32, F64 or BF16 table');
+   const dtype=r.dtype==='BF16'?'F32':r.dtype;
    if(r.shape.length!==2||!Array.isArray(ids)||!ids.length||ids.length>maxBytes/8||!ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<r.shape[0]))throw TypeError('embedding requires rank-two table and valid token IDs');
-   const width=r.shape[1],shape=[ids.length,width],n=activationSize(shape,r.dtype);
-   charge(n+ids.length);const out=allocate(shape,r.dtype),o=activation(out);
+   const width=r.shape[1],shape=[ids.length,width],n=activationSize(shape,dtype);
+   charge(n+ids.length);const out=allocate(shape,dtype),o=activation(out);
    try{
      const src=view(r),dst=view(o);
      for(let i=0;i<ids.length;i++)for(let j=0;j<width;j++)putActivation(o,dst,i*width+j,valueAt(r,src,ids[i]*width+j));
@@ -718,14 +720,14 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
  }
  function tiedLogits(h,table){
    const x=raw(h),w=raw(table);
-   if(x.dtype!=='F32'||w.dtype!=='F32'||x.shape.length!==2||w.shape.length!==2||x.shape[1]!==w.shape[1])throw TypeError('tiedlogits requires F32 [tokens,hidden] and [vocab,hidden]');
+   if(x.dtype!=='F32'||!['F32','BF16'].includes(w.dtype)||x.shape.length!==2||w.shape.length!==2||x.shape[1]!==w.shape[1])throw TypeError('tiedlogits requires F32 [tokens,hidden] and F32/BF16 [vocab,hidden]');
    const [n,k]=w.shape,work=n*k;
    if(!Number.isSafeInteger(work)||work>32000000)throw RangeError('tied logits work limit');
    charge(6*work+n);
-   const key='tied:'+k+':'+n;let run=mixedKernels.get(key);
+   const key='tied:'+k+':'+n+':'+w.dtype;let run=mixedKernels.get(key);
    if(!run){
-     let code=compileMixedMatrix(1,k,n,'F32',{transposed:true});
-     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(1,k,n,'F32',{transposed:true,simd:false});
+     let code=compileMixedMatrix(1,k,n,w.dtype,{transposed:true});
+     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(1,k,n,w.dtype,{transposed:true,simd:false});
      run=code.instantiate(ensure());
      if(mixedKernels.size>=32)mixedKernels.delete(mixedKernels.keys().next().value);
      mixedKernels.set(key,run);

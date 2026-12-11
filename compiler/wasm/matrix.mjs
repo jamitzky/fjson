@@ -54,7 +54,7 @@ export function matrixReference(a,b){
 
 // FP32 products and accumulation in original K order, SIMD across output columns.
 export function compileMixedMatrix(m,k,n,dtype,{simd=true,transposed=false}={}){
- if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1)||!Number.isSafeInteger(m*k*n)||m*k*n>(transposed?32000000:20000000)||!['F32','BF16','Q8','Q4'].includes(dtype)||(transposed&&(dtype!=='F32'||m!==1)))throw RangeError('mixed matrix shape/work or dtype limit');
+ if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>=1)||!Number.isSafeInteger(m*k*n)||m*k*n>(transposed?32000000:20000000)||!['F32','BF16','Q8','Q4'].includes(dtype)||(transposed&&(!['F32','BF16'].includes(dtype)||m!==1)))throw RangeError('mixed matrix shape/work or dtype limit');
  const g=x=>[0x20,x],s=x=>[0x21,x],i=x=>[0x41,...matI(x)],fd=(op,...args)=>[0xfd,...matU(op),...args];
  const zero=[0x43,0,0,0,0],limit=[0x43,0,0,0,0x5a];
  const check=[0,...g(0),0x8b,...limit,0x5d,0x45,0x04,0x40,0x00,0x0b,...g(0),0x0b];
