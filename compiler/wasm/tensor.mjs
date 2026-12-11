@@ -395,9 +395,40 @@ export function compileGpuActivation(op,m,n,{epsilon=0.00001,broadcast=false,hea
  return lines.join('\n');
 }
 
+// One workgroup per query head; keys and values are token-major in persistent buffers.
+export function compileGpuAttention(qheads,kvheads,dim,length){
+ if(![qheads,kvheads,dim,length].every(x=>Number.isSafeInteger(x)&&x>0)||qheads>32||qheads%kvheads||dim>256||length>512)throw RangeError('GPU attention dimensions');
+ const u=x=>String(x)+'u';
+ return [
+ '@group(0) @binding(0) var<storage,read> q: array<f32>;',
+ '@group(0) @binding(1) var<storage,read> k: array<f32>;',
+ '@group(0) @binding(2) var<storage,read> v: array<f32>;',
+ '@group(0) @binding(3) var<storage,read_write> y: array<f32>;',
+ 'var<workgroup> scores: array<f32,512>;',
+ 'var<workgroup> partial: array<f32,64>;',
+ 'var<workgroup> maxScore: f32; var<workgroup> invSum: f32;',
+ '@compute @workgroup_size(64) fn main(@builtin(workgroup_id) wg:vec3<u32>, @builtin(local_invocation_id) lid:vec3<u32>){',
+ ' let head=wg.x; let lane=lid.x; let kh=head/'+u(qheads/kvheads)+';',
+ ' var mx:f32=-3.402823e38;',
+ ' for(var t=lane;t<'+u(length)+';t=t+64u){',
+ '   var dot:f32=0.0; for(var d=0u;d<'+u(dim)+';d=d+1u){dot=dot+q[head*'+u(dim)+'+d]*k[(t*'+u(kvheads)+'+kh)*'+u(dim)+'+d];}',
+ '   let score=dot*inverseSqrt(f32('+u(dim)+')); scores[t]=score; mx=max(mx,score);',
+ ' }',
+ ' partial[lane]=mx;workgroupBarrier();',
+ ' for(var stride=32u;stride>0u;stride=stride/2u){if(lane<stride){partial[lane]=max(partial[lane],partial[lane+stride]);}workgroupBarrier();}',
+ ' if(lane==0u){maxScore=partial[0];}workgroupBarrier();',
+ ' var sum:f32=0.0;for(var t=lane;t<'+u(length)+';t=t+64u){let p=exp(scores[t]-maxScore);scores[t]=p;sum=sum+p;}',
+ ' partial[lane]=sum;workgroupBarrier();',
+ ' for(var stride=32u;stride>0u;stride=stride/2u){if(lane<stride){partial[lane]=partial[lane]+partial[lane+stride];}workgroupBarrier();}',
+ ' if(lane==0u){invSum=1.0/partial[0];}workgroupBarrier();',
+ ' for(var d=lane;d<'+u(dim)+';d=d+64u){var acc:f32=0.0;for(var t=0u;t<'+u(length)+';t=t+1u){acc=acc+(scores[t]*invSum)*v[(t*'+u(kvheads)+'+kh)*'+u(dim)+'+d];}y[head*'+u(dim)+'+d]=acc;}',
+ '}'
+ ].join('\n');
+}
+
 export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode,maxBytes=128*1024*1024,maxHandles=256,charge=()=>{}}={}){
  if(!device||!usage||!mapMode||!Number.isSafeInteger(maxBytes)||maxBytes<4096||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>1024)throw TypeError('invalid GPU arena options');
- const handles=new Map(),pipelines=new Map(),retired=new Set();
+ const handles=new Map(),pipelines=new Map(),retired=new Set(),gpuCaches=new Map();
  let used=0,pending=0,closed=false,failure=null,reading=false;
  const live=()=>{if(closed||failure)throw Error('GPU arena unavailable: '+(failure??'closed'));};
  const failed=e=>{if(!closed)failure=String(e?.message??e??'device lost');};
@@ -469,6 +500,34 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
    const source=compileGpuActivation(op,m,n,options);
    return dispatch([m,n],records,source,'act:'+op+':'+m+':'+n+':'+JSON.stringify(options),op==='rmsnorm'?m:Math.ceil(m*n/64),12*m*n);
  }
+ function cacheGet(h){live();const c=gpuCaches.get(h);if(!c)throw TypeError('invalid GPU KV cache');return c;}
+ function kvCreate(heads,capacity,dim){
+   live();if(![heads,capacity,dim].every(x=>Number.isSafeInteger(x)&&x>0)||heads>32||capacity>512||dim>256||gpuCaches.size>=128)throw RangeError('GPU KV cache dimensions or limit');
+   const shape=[capacity,heads*dim],bytes=Math.ceil(capacity*heads*dim*4/8)*8;
+   charge(capacity*heads*dim*2);let k,v;
+   try{k=allocate(shape,'F32',bytes);v=allocate(shape,'F32',bytes);
+     const h=Object.freeze(Object.create(null));gpuCaches.set(h,{k,v,heads,capacity,dim,length:0});return h;
+   }catch(e){if(k)release(k);if(v)release(v);throw e;}
+ }
+ function kvInfo(h){const c=cacheGet(h);return {length:c.length,capacity:c.capacity,heads:c.heads,dim:c.dim};}
+ function kvAppend(h,k,v){
+   checkQueue();const c=cacheGet(h),a=get(k),b=get(v),width=c.heads*c.dim,n=a.shape[0];
+   if(a.dtype!=='F32'||b.dtype!=='F32'||a.shape[1]!==width||b.shape[1]!==width||b.shape[0]!==n||c.length+n>c.capacity)throw RangeError('GPU KV append shape or capacity');
+   charge(2*n*width);
+   const enc=device.createCommandEncoder(),offset=c.length*width*4,bytes=n*width*4;
+   enc.copyBufferToBuffer(a.buffer,0,get(c.k).buffer,offset,bytes);
+   enc.copyBufferToBuffer(b.buffer,0,get(c.v).buffer,offset,bytes);
+   device.queue.submit([enc.finish()]);track();c.length+=n;return c.length;
+ }
+ function kvAttention(q,h,qheads){
+   const c=cacheGet(h),a=get(q);
+   if(a.dtype!=='F32'||a.shape[0]!==1||!Number.isSafeInteger(qheads)||a.shape[1]!==qheads*c.dim||!c.length)throw TypeError('GPU attention requires one appended query token');
+   const source=compileGpuAttention(qheads,c.heads,c.dim,c.length);
+   return dispatch([1,qheads*c.dim],[a,get(c.k),get(c.v)],source,'attn:'+ [qheads,c.heads,c.dim,c.length].join(':'),qheads,qheads*c.length*(4*c.dim+12));
+ }
+ function kvClear(h){cacheGet(h).length=0;return null;}
+ function kvFree(h){const c=cacheGet(h);gpuCaches.delete(h);release(c.k);release(c.v);return null;}
+ async function flush(){live();await device.queue.onSubmittedWorkDone();live();}
  async function read(h){
    const r=get(h),count=r.shape[0]*r.shape[1];
    if(r.dtype!=='F32'||count>65536||reading||used+r.bytes>maxBytes)throw RangeError('GPU readback requires F32, at most 65536 values and available readback memory');
@@ -491,9 +550,9 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
    if(closed)return;closed=true;
    for(const r of handles.values()){r.buffer.destroy();used-=r.bytes;}
    for(const r of retired){r.buffer.destroy();used-=r.bytes;}
-   handles.clear();retired.clear();pipelines.clear();device.destroy();
+   handles.clear();retired.clear();gpuCaches.clear();pipelines.clear();device.destroy();
  }
- return {upload,matmul,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,pending,reading,pipelines:pipelines.size,failure,closed})};
+ return {upload,matmul,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),kvCreate,kvInfo,kvAppend,kvAttention,kvClear,kvFree,flush,isCache:h=>gpuCaches.has(h),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,caches:gpuCaches.size,pending,reading,pipelines:pipelines.size,failure,closed})};
 }
 
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
