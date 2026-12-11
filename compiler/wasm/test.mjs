@@ -666,3 +666,17 @@ assert.equal(createTensorArena({maxBytes:512*1024*1024,largeHostArena:true}).sta
 assert.throws(()=>createTensorArena({maxBytes:512*1024*1024}),/invalid tensor limits/);
 assert.deepEqual(createByteBPE({...toyDoc,post_processor:{type:'ByteLevel',trim_offsets:false}}).encode('hello'),[259]);
 assert.throws(()=>createByteBPE({...toyDoc,post_processor:{type:'TemplateProcessing'}}),/unsupported/);
+
+import {generateTokenSequence} from './tensor.mjs';
+let sequenceCalls=[];
+const generatedSequence=await generateTokenSequence([10,11],5,0,{next:id=>{sequenceCalls.push(id);return ({10:99,11:12,12:13,13:0})[id];}});
+assert.deepEqual(sequenceCalls,[10,11,12,13]);
+assert.deepEqual(generatedSequence,{generated:[12,13,0],consumed:4,reason:'eos'});
+assert.deepEqual(await generateTokenSequence([1],1,0,{next:()=>2}),{generated:[2],consumed:1,reason:'limit'});
+let sequenceCurrent=true;sequenceCalls=[];
+assert.deepEqual(await generateTokenSequence([1,2],3,0,{next:id=>{sequenceCalls.push(id);return 3;},isCurrent:()=>sequenceCurrent,yieldControl:async()=>{sequenceCurrent=false;}}),{generated:[],consumed:1,reason:'cancelled'});
+assert.deepEqual(sequenceCalls,[1]);
+await assert.rejects(generateTokenSequence([],2,0,{next:()=>1}),/generation requires/);
+await assert.rejects(generateTokenSequence([1],33,0,{next:()=>1}),/generation requires/);
+await assert.rejects(generateTokenSequence([1],2,0,{next:()=>NaN}),/invalid predicted/);
+console.log('Bounded generation, prefill, EOS, cancellation and token validation passed');

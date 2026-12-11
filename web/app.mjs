@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -107,7 +107,7 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-let localTokenizer=null,tokenizerVersion=0;
+let localTokenizer=null,tokenizerVersion=0,generationActive=false,generationVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
 function discardPrepared(){for(const h of preparedWeights.values())if(tensorArena.isHandle(h))tensorArena.release(h);preparedWeights.clear();}
@@ -622,6 +622,7 @@ function renderDefinitions() {
 }
 
 function runActive() {
+  if(generationActive){setStatus('Stop text generation before running code',true);return;}
   const tab = active;
   if (!tab || tab.kind==='docs') return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
@@ -778,6 +779,38 @@ action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
 byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
 action('run-llm-step',()=>{if(preparingWeights){setStatus('Finish weight preparation first',true);return;}llmRunBudget=1500000000;try{runActive();}finally{llmRunBudget=null;}});
+async function generateText(){
+  if(generationActive||preparingWeights){setStatus('Another model operation is active',true);return;}
+  if(active?.kind!=='data'){setStatus('Select a JSON-data generation request',true);return;}
+  const tab=active,version=++generationVersion,session=interpreter;
+  const current=()=>version===generationVersion&&interpreter===session;
+  generationActive=true;
+  const started=performance.now();
+  try{
+    const req=parseJson(tab.content);
+    if(!req||typeof req.prompt!=='string'||!Number.isSafeInteger(req.maxNewTokens)||req.maxNewTokens<1||req.maxNewTokens>32)throw TypeError('request requires prompt and maxNewTokens (1..32)');
+    const eos=req.eosTokenId??0;
+    if(!Number.isSafeInteger(eos)||eos<0||eos>=100000)throw TypeError('invalid EOS ID');
+    const tokenizer=requireTokenizer();session.steps=0;
+    const ids=tokenizer.encode(req.prompt);
+    if(!ids.length||ids.length>128)throw RangeError('generation prompt must contain 1..128 tokens');
+    session.eval(translateNice('apply(decoder["clear"],[null])'));
+    const result=await generateTokenSequence(ids,req.maxNewTokens,eos,{
+      next:id=>{llmRunBudget=1500000000;try{return session.eval(translateNice('apply(decoder["next"],['+id+'])'));}finally{llmRunBudget=null;}},
+      isCurrent:current,
+      onProgress:p=>setStatus(p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generated '+p.generated.length+'/'+p.total+' tokens'),
+      yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
+    });
+    if(interpreter!==session)return;
+    session.steps=0;
+    selectLower('results');
+    appendOutput(tab,JSON.stringify({text:tokenizer.decode(result.generated,true),tokens:result.generated,reason:result.reason,elapsedMs:performance.now()-started},null,2),false);
+    setStatus('Generation '+result.reason+' · '+result.generated.length+' tokens');
+  }catch(error){if(interpreter===session){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message+' · reset session on decoder error',true);}}
+  finally{generationActive=false;llmRunBudget=null;renderDefinitions();}
+}
+action('generate-text',()=>generateText());
+action('stop-generation',()=>{generationVersion++;setStatus('Stopping generation between tokens');});
 function chooseFile(mode){
   pendingFileMode=mode;pendingFileTab=mode==='data'?(active?.kind==='data'?active:null):active;
   fileInput.click();
@@ -816,7 +849,7 @@ byId('weights-input').addEventListener('change',async()=>{
   }catch(error){if(version===weightLoadVersion)setStatus(error.name+': '+error.message,true);}
 });
 action('prepare-weights',async()=>{
-  if(preparingWeights){setStatus('Weight preparation already in progress',true);return;}
+  if(preparingWeights||generationActive){setStatus('Another model operation is active',true);return;}
   if(!streamedWeights||active?.kind!=='data'){setStatus('Open streamed weights and select a JSON-data manifest tab',true);return;}
   const version=++weightLoadVersion,source=streamedWeights;let remaining=1500000000;
   preparingWeights=true;
@@ -837,7 +870,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

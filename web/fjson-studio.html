@@ -296,7 +296,7 @@ button[hidden], [hidden] { display: none !important; }
   <div class="workbench">
     <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
-      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights (eager)</button><button id="open-stream-weights" type="button">Open streamed weights</button><button id="open-tokenizer" type="button">Load tokenizer</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="close-weights" type="button">Close model weights</button></div></div>
+      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights (eager)</button><button id="open-stream-weights" type="button">Open streamed weights</button><button id="open-tokenizer" type="button">Load tokenizer</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button><button id="close-weights" type="button">Close model weights</button></div></div>
       <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
@@ -4488,6 +4488,33 @@ function smol135Plan(config,info,bits=4){
  return manifest;
 }
 
+
+// Host-side orchestration. A step is synchronous, yielding is a host decision.
+async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{}}){
+ const valid=id=>Number.isSafeInteger(id)&&id>=0&&id<100000;
+ if(!Array.isArray(promptIds)||!promptIds.length||promptIds.length>128||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires 1..128 prompt tokens, 1..32 new tokens and a valid EOS ID');
+ const generated=[];let predicted=null,consumed=0;
+ const stop=reason=>({generated:generated.slice(),consumed,reason});
+ for(const id of promptIds){
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(id);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;onProgress({phase:'prefill',consumed,total:promptIds.length,generated:[]});
+   await yieldControl();
+ }
+ for(let i=0;i<maxNew;i++){
+   if(!isCurrent())return stop('cancelled');
+   generated.push(predicted);
+   onProgress({phase:'decode',consumed,total:maxNew,generated:generated.slice()});
+   if(predicted===eos)return stop('eos');
+   if(i+1===maxNew)return stop('limit');
+   await yieldControl();
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(predicted);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;
+ }
+ return stop('limit');
+}
+
 function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
@@ -5068,7 +5095,7 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-let localTokenizer=null,tokenizerVersion=0;
+let localTokenizer=null,tokenizerVersion=0,generationActive=false,generationVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
 function discardPrepared(){for(const h of preparedWeights.values())if(tensorArena.isHandle(h))tensorArena.release(h);preparedWeights.clear();}
@@ -5583,6 +5610,7 @@ function renderDefinitions() {
 }
 
 function runActive() {
+  if(generationActive){setStatus('Stop text generation before running code',true);return;}
   const tab = active;
   if (!tab || tab.kind==='docs') return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
@@ -5739,6 +5767,38 @@ action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
 byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
 action('run-llm-step',()=>{if(preparingWeights){setStatus('Finish weight preparation first',true);return;}llmRunBudget=1500000000;try{runActive();}finally{llmRunBudget=null;}});
+async function generateText(){
+  if(generationActive||preparingWeights){setStatus('Another model operation is active',true);return;}
+  if(active?.kind!=='data'){setStatus('Select a JSON-data generation request',true);return;}
+  const tab=active,version=++generationVersion,session=interpreter;
+  const current=()=>version===generationVersion&&interpreter===session;
+  generationActive=true;
+  const started=performance.now();
+  try{
+    const req=parseJson(tab.content);
+    if(!req||typeof req.prompt!=='string'||!Number.isSafeInteger(req.maxNewTokens)||req.maxNewTokens<1||req.maxNewTokens>32)throw TypeError('request requires prompt and maxNewTokens (1..32)');
+    const eos=req.eosTokenId??0;
+    if(!Number.isSafeInteger(eos)||eos<0||eos>=100000)throw TypeError('invalid EOS ID');
+    const tokenizer=requireTokenizer();session.steps=0;
+    const ids=tokenizer.encode(req.prompt);
+    if(!ids.length||ids.length>128)throw RangeError('generation prompt must contain 1..128 tokens');
+    session.eval(translateNice('apply(decoder["clear"],[null])'));
+    const result=await generateTokenSequence(ids,req.maxNewTokens,eos,{
+      next:id=>{llmRunBudget=1500000000;try{return session.eval(translateNice('apply(decoder["next"],['+id+'])'));}finally{llmRunBudget=null;}},
+      isCurrent:current,
+      onProgress:p=>setStatus(p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generated '+p.generated.length+'/'+p.total+' tokens'),
+      yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
+    });
+    if(interpreter!==session)return;
+    session.steps=0;
+    selectLower('results');
+    appendOutput(tab,JSON.stringify({text:tokenizer.decode(result.generated,true),tokens:result.generated,reason:result.reason,elapsedMs:performance.now()-started},null,2),false);
+    setStatus('Generation '+result.reason+' · '+result.generated.length+' tokens');
+  }catch(error){if(interpreter===session){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message+' · reset session on decoder error',true);}}
+  finally{generationActive=false;llmRunBudget=null;renderDefinitions();}
+}
+action('generate-text',()=>generateText());
+action('stop-generation',()=>{generationVersion++;setStatus('Stopping generation between tokens');});
 function chooseFile(mode){
   pendingFileMode=mode;pendingFileTab=mode==='data'?(active?.kind==='data'?active:null):active;
   fileInput.click();
@@ -5777,7 +5837,7 @@ byId('weights-input').addEventListener('change',async()=>{
   }catch(error){if(version===weightLoadVersion)setStatus(error.name+': '+error.message,true);}
 });
 action('prepare-weights',async()=>{
-  if(preparingWeights){setStatus('Weight preparation already in progress',true);return;}
+  if(preparingWeights||generationActive){setStatus('Another model operation is active',true);return;}
   if(!streamedWeights||active?.kind!=='data'){setStatus('Open streamed weights and select a JSON-data manifest tab',true);return;}
   const version=++weightLoadVersion,source=streamedWeights;let remaining=1500000000;
   preparingWeights=true;
@@ -5798,7 +5858,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){

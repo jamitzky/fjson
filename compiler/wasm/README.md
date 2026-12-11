@@ -250,3 +250,11 @@ node compiler/wasm/smol-verify.mjs checkpoint reference.json Q4 q4.json
 ```
 
 The standalone Studio does not include Node or PyTorch dependencies. The ordinary regression CI stays offline; the separate workflow runs on changes to verification files on the development branch and can be dispatched after merging. No claim of real model success until the verification logs confirm it.
+
+## Automatic text generation in Studio
+
+After loading the tokenizer and initializing the FJ@nice decoder as above, make a JSON-data tab containing:
+```json
+{"prompt":"Once upon a time","maxNewTokens":16,"eosTokenId":0}
+```
+Select that tab and File > Generate text (JSON request). The host clears the existing decoder cache, encodes the prompt, consumes its tokens, then greedily feeds back predictions until EOS, the requested limit, or File > Stop generation. Prompt limit 128 IDs, output limit 32 IDs, explicit 1.5 billion charged tensor operations per step. Results shows continuation text, IDs, stop reason and elapsed time. The host only calls the existing FJSON decoder closures; the model architecture remains in FJ@nice. Normal Run and weight preparation are blocked during generation. Reset session invalidates pending generation. The host yields to the browser between token steps, but a single synchronous WASM/JS step may still block the UI. This is cooperative execution, not a Web Worker; a dedicated worker and real-model benchmark remain separate tasks. On a decoder exception reset the session and reload. Core 0.3 unchanged.

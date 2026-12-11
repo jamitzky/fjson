@@ -235,6 +235,33 @@ export function smol135Plan(config,info,bits=4){
  return manifest;
 }
 
+
+// Host-side orchestration. A step is synchronous, yielding is a host decision.
+export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{}}){
+ const valid=id=>Number.isSafeInteger(id)&&id>=0&&id<100000;
+ if(!Array.isArray(promptIds)||!promptIds.length||promptIds.length>128||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires 1..128 prompt tokens, 1..32 new tokens and a valid EOS ID');
+ const generated=[];let predicted=null,consumed=0;
+ const stop=reason=>({generated:generated.slice(),consumed,reason});
+ for(const id of promptIds){
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(id);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;onProgress({phase:'prefill',consumed,total:promptIds.length,generated:[]});
+   await yieldControl();
+ }
+ for(let i=0;i<maxNew;i++){
+   if(!isCurrent())return stop('cancelled');
+   generated.push(predicted);
+   onProgress({phase:'decode',consumed,total:maxNew,generated:generated.slice()});
+   if(predicted===eos)return stop('eos');
+   if(i+1===maxNew)return stop('limit');
+   await yieldControl();
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(predicted);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;
+ }
+ return stop('limit');
+}
+
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
