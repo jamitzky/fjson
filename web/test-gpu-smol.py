@@ -67,4 +67,30 @@ with sync_playwright() as pw:
     # Provisional numerical gate; do not treat fallback timings as hardware speed.
     assert all(s['cosine'] > 0.9999 and s['maxAbsError'] < 0.1 for s in result['steps']), result
     assert all(s['cpuTop'] == s['gpuTop'] for s in result['steps'][-2:]), result
+    # Exercise the actual Studio console, not only the isolated decoder.
+    page.reload()
+    page.locator('#new-menu-button').click()
+    page.locator('#new-llm').click()
+    llm = page.locator('.editor-pane.active[data-type="LLM"]')
+    def item(name):
+        return llm.locator('[data-llm="'+name+'"]')
+    from playwright.sync_api import expect
+    item('backend').select_option('gpu')
+    item('files').set_input_files([str(ROOT/'checkpoint'/f) for f in ['config.json','tokenizer.json','model.safetensors']])
+    item('load').click()
+    expect(item('generate')).to_be_enabled(timeout=180000)
+    expect(item('status')).to_contain_text('Ready · WebGPU')
+    expect(item('layers-enabled')).to_be_disabled()
+    item('parameters').locator('summary').click()
+    item('count').fill('2')
+    item('parameters').locator('summary').click()
+    item('generate').click()
+    expect(item('history').locator('.llm-assistant')).to_have_count(1,timeout=180000)
+    expect(item('generate')).to_be_enabled(timeout=180000)
+    expect(item('metrics')).to_contain_text('WebGPU')
+    expect(item('inspect-step')).to_be_enabled()
+    item('config').locator('summary').click()
+    item('unload').click()
+    expect(item('load')).to_be_enabled()
+    print('Real GPU console: load, generate, inspect and unload passed', flush=True)
     browser.close()
