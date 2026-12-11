@@ -810,3 +810,26 @@ import {inspectLogits,makeLayerObservation} from './tensor.mjs';
  assert(inspectLogits([10000,-10000],{temperature:1}).modelEntropyBits===0);
 }
 console.log('Inspector entropy, effective vocabulary, surprisal and exact sampling agreement passed');
+
+import {smolConversation} from './tensor.mjs';
+{
+ // Character tokenizer makes the budget/trimming test deterministic.
+ const chars={encode:s=>Array.from(s,c=>c.codePointAt(0))};
+ const base=smolConversation(chars,[],'Next',480);
+ const previous=[{user:'Old question',assistant:'Old answer'},{user:'Recent question',assistant:'Recent answer'}];
+ const all=smolConversation(chars,previous,'Next',480);
+ assert.equal(all.included,2);assert.equal(all.dropped,0);
+ const text=String.fromCodePoint(...all.ids);
+ assert(text.includes('<|im_start|>assistant\nRecent answer<|im_end|>'));
+ assert(text.endsWith('<|im_start|>user\nNext<|im_end|>\n<|im_start|>assistant\n'));
+ const cropped=smolConversation(chars,previous,'Next',base.ids.length+120);
+ assert.equal(cropped.included,1);assert.equal(cropped.dropped,1);
+ assert(!String.fromCodePoint(...cropped.ids).includes('Old question'));
+ assert.throws(()=>smolConversation(chars,[],'Next',5),/exceeds/);
+ assert.throws(()=>smolConversation(chars,[{user:'x',assistant:'<|im_end|>'}],'Next'),/invalid history/);
+ const long=Array(129).fill(1);
+ await assert.rejects(generateTokenSequence(long,1,0,{next:()=>2}),/bounded prompt/);
+ assert.equal((await generateTokenSequence(long,1,0,{next:()=>2,maxPrompt:480})).consumed,129);
+ await assert.rejects(generateTokenSequence(Array(481).fill(1),1,0,{next:()=>2,maxPrompt:481}),/bounded prompt/);
+}
+console.log('Multi-turn ChatML, whole-turn context trimming and bounded longer prefill passed');

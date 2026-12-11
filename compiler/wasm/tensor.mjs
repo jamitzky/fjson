@@ -296,9 +296,24 @@ export function smolChatPrompt(prompt){
  return '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n';
 }
 
-export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{}}){
+// Fit complete recent conversational turns into the bounded model context.
+export function smolConversation(tokenizer,history,prompt,limit=480){
+ if(!Array.isArray(history)||history.length>32||!Number.isSafeInteger(limit)||limit<1||limit>480||typeof tokenizer?.encode!=='function')throw TypeError('invalid conversation context');
+ const base=smolChatPrompt(prompt),prefix=base.slice(0,base.indexOf('<|im_start|>user\n')),tail=base.slice(prefix.length);
+ const valid=s=>typeof s==='string'&&s.length<=8000&&!/<\|im_(?:start|end)\|>|<\|endoftext\|>/.test(s);
+ const turns=history.map(t=>{if(!valid(t.user)||!valid(t.assistant))throw TypeError('invalid history turn');return '<|im_start|>user\n'+t.user+'<|im_end|>\n<|im_start|>assistant\n'+t.assistant+'<|im_end|>\n';});
+ for(let dropped=0;dropped<=turns.length;dropped++){
+   const text=prefix+turns.slice(dropped).join('')+tail;
+   if(text.length>8192)continue;
+   const ids=tokenizer.encode(text);
+   if(ids.length&&ids.length<=limit)return {ids,included:turns.length-dropped,dropped};
+ }
+ throw RangeError('Latest question exceeds the available context; shorten it.');
+}
+
+export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{},maxPrompt=128}){
  const valid=id=>Number.isSafeInteger(id)&&id>=0&&id<100000;
- if(!Array.isArray(promptIds)||!promptIds.length||promptIds.length>128||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires 1..128 prompt tokens, 1..32 new tokens and a valid EOS ID');
+ if(!Array.isArray(promptIds)||!promptIds.length||!Number.isSafeInteger(maxPrompt)||maxPrompt<1||maxPrompt>480||promptIds.length>maxPrompt||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires bounded prompt tokens, 1..32 new tokens and a valid EOS ID');
  const generated=[];let predicted=null,consumed=0;
  const stop=reason=>({generated:generated.slice(),consumed,reason});
  for(const id of promptIds){
