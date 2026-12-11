@@ -33,9 +33,39 @@ with sync_playwright() as pw:
         expect(item('generate')).to_be_enabled(timeout=180000)
         print(json.dumps({'turn':i,'context':item('context-info').inner_text(),'history':item('history').inner_text()}))
     expect(item('context-info')).to_contain_text('1 previous turns in context')
+    # Benchmark is isolated from chat and inspector; exported values are measured.
+    before_history = item('history').inner_text()
+    before_prompt = item('prompt').input_value()
+    item('benchmark').locator('summary').click()
+    item('bench-prompt').fill('Once upon a time')
+    item('bench-count').fill('3')
+    item('bench-repeats').fill('2')
+    item('bench-run').click()
+    expect(item('bench-status')).to_contain_text('Benchmark complete', timeout=180000)
+    expect(item('bench-results').locator('tr')).to_have_count(2)
+    assert item('history').inner_text() == before_history
+    assert item('prompt').input_value() == before_prompt
+    with page.expect_download() as downloaded:
+        item('bench-export').click()
+    report = json.loads(Path(downloaded.value.path()).read_text())
+    assert report['schema'] == 'fjson-llm-benchmark-1'
+    row = report['reports'][0]
+    assert row['backend'] == 'cpu'
+    assert row['repeats'] == 2 and row['newTokens'] == 3
+    assert len(row['runs']) == 2 and row['arenaBytes'] > 0
+    assert row['prepareMs'] > 0 and row['loadMs'] >= row['prepareMs']
+    for run in row['runs']:
+        assert run['ttftMs'] >= run['prefillMs'] > 0
+        assert run['decodeTokensPerSecond'] > 0
+        assert len(run['outputIds']) == 3
+    assert row['runs'][0]['outputIds'] == row['runs'][1]['outputIds']
+    print('Real CPU benchmark: '+json.dumps(row), flush=True)
     item('clear-history').click()
     expect(item('history').locator('.llm-message')).to_have_count(0)
     expect(item('generate')).to_be_enabled()
+    item('bench-clear').click()
+    expect(item('bench-results').locator('tr')).to_have_count(0)
+    expect(item('bench-export')).to_be_disabled()
     assert not errors, errors
     print('Real Instruct checkpoint, two conversation turns, context replay and reset passed')
     browser.close()
