@@ -763,7 +763,7 @@ const fakeGpu={
  createShaderModule({code}){return {code};},
  createComputePipeline(){return {getBindGroupLayout(){return {};}};},
  createBindGroup(){return {};},
- createCommandEncoder(){return {beginComputePass(){return {setPipeline(){},setBindGroup(){},dispatchWorkgroups(n){gpuDispatches+=n;},end(){}};},finish(){return {};}};},
+ createCommandEncoder(){return {copyBufferToBuffer(){},beginComputePass(){return {setPipeline(){},setBindGroup(){},dispatchWorkgroups(n){gpuDispatches+=n;},end(){}};},finish(){return {};}};},
  destroy(){gpuDeviceClosed=true;}
 };
 const gpuTest=createGpuTensorArena(fakeGpu,{usage:{STORAGE:1,COPY_SRC:2,COPY_DST:4,MAP_READ:8},mapMode:{READ:1},maxBytes:4096});
@@ -775,6 +775,17 @@ assert.equal(gpuWrites,2);assert.equal(gpuDispatches,1);
 assert.throws(()=>gpuTest.matmul(gw,gx),/F32/);
 gpuTest.release(gy);assert.equal(gpuTest.isHandle(gy),false);await Promise.resolve();
 assert.equal(gpuDestroyed,1);
+const gpuNorm=gpuTest.rmsNorm(gx,1e-5),gpuGate=gpuTest.swiGLU(gx,gx),gpuSum=gpuTest.add(gx,gx),gpuMul=gpuTest.mul(gx,gx);
+assert.deepEqual(gpuTest.info(gpuNorm).shape,[1,3]);
+assert.equal(gpuDispatches,5);assert.throws(()=>gpuTest.rope(gx,1,0,10000),/RoPE/);
+assert.throws(()=>gpuTest.swiGLU(gx,gw),/shapes/);
+const gc=gpuTest.kvCreate(1,2,3);
+assert.equal(gpuTest.kvAppend(gc,gx,gx),1);
+const go=gpuTest.kvAttention(gx,gc,1);assert.deepEqual(gpuTest.info(go).shape,[1,3]);
+assert.equal(gpuTest.kvAppend(gc,gx,gx),2);assert.throws(()=>gpuTest.kvAppend(gc,gx,gx),/capacity/);
+gpuTest.kvClear(gc);assert.equal(gpuTest.kvInfo(gc).length,0);
+assert.throws(()=>gpuTest.kvAttention(gx,gc,1),/query token/);
+gpuTest.kvFree(gc);assert.equal(gpuTest.isCache(gc),false);await gpuTest.flush();
 gpuTest.close();assert.equal(gpuTest.stats().usedBytes,0);assert(gpuDeviceClosed);
 assert.throws(()=>gpuTest.upload(gpuCpu.gpuSnapshot(ga)),/closed/);
 console.log('WGSL generator and mock GPU dispatch, handles and lifetime checks passed (no hardware execution)');
@@ -810,3 +821,28 @@ import {inspectLogits,makeLayerObservation} from './tensor.mjs';
  assert(inspectLogits([10000,-10000],{temperature:1}).modelEntropyBits===0);
 }
 console.log('Inspector entropy, effective vocabulary, surprisal and exact sampling agreement passed');
+
+import {compileGpuActivation} from './tensor.mjs';
+assert.match(compileGpuActivation('rmsnorm',2,576),/workgroupBarrier/);
+assert.match(compileGpuActivation('swiglu',2,1536),/exp\(-abs\(a\)\)/);
+assert.match(compileGpuActivation('mul',2,576,{broadcast:true}),/z\[i%576u\]/);
+assert.match(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/i%64u/);
+assert.match(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/array<f32,64>/);
+assert.doesNotMatch(compileGpuActivation('rope',2,576,{heads:9,offset:7,theta:100000}),/pow\(|cos\(|sin\(/);
+assert.throws(()=>compileGpuActivation('rmsnorm',1,5,{epsilon:0}),/epsilon/);
+assert.throws(()=>compileGpuActivation('rope',1,5,{heads:2}),/RoPE/);
+console.log('GPU activation shader generation and dispatch protocol passed (mock device)');
+
+import {compileGpuAttention} from './tensor.mjs';
+assert.match(compileGpuAttention(9,3,64,128),/head\/3u/);
+assert.match(compileGpuAttention(9,3,64,128),/scores: array<f32,512>/);
+assert.throws(()=>compileGpuAttention(9,2,64,128),/dimensions/);
+assert.throws(()=>compileGpuAttention(9,3,64,513),/dimensions/);
+console.log('GPU persistent KV cache protocol and GQA shader generation passed (mock device)');
+
+import {compileGpuEmbedding,compileGpuTiedLogits} from './tensor.mjs';
+assert.match(compileGpuEmbedding(49152,576,7,'BF16'),/7u\*576u/);
+assert.match(compileGpuTiedLogits(49152,576,'BF16'),/workgroupBarrier/);
+assert.throws(()=>compileGpuEmbedding(10,4,10,'F32'),/parameters/);
+assert.throws(()=>compileGpuTiedLogits(65536,576,'F32'),/dimensions/);
+console.log('GPU tied BF16/FP32 embedding and logits shader generation passed');
