@@ -5,3 +5,7 @@
 Für portable J-Beispiele enthält ein Fixture zusätzlich `modules: ["j"]`. Beide Runner laden dann den geprüften lokalen JSONL-Modultext in eine frische Interpreter-Sitzung, bevor sie die beiden Schreibweisen ausführen. Kein Netzwerkzugriff erforderlich.
 
 Weitere Modulbeispiele verwenden `modules` für explizite Imports der Standardmodule und optional `moduleSources` als Abbildung eigener Modulnamen auf JSONL-Quelltexte. Der JS-Runner prüft auch die abgedruckten JSONL-Blöcke gegen diese Fixtures. Der Host stellt nur lokale bzw. eingebettete Quellen bereit; kein automatischer Datei- oder Netzwerkimport.
+
+## Studio DOM
+
+`dom.json` enthält Studio-spezifische FJ@nice-Beispiele. `node handbook/test-dom.mjs` prüft die abgedruckten Programme, Ergebniswerte und erwarteten Fehler mit dem echten DOM-Adapter und dem JS-Interpreter. Ereignisse werden als JSON simuliert; der Paint-Hook ist absichtlich leer. Browser-Rendering und reale Events bleiben Gegenstand der bestehenden IDE- und Chromium-Regressionstests. Diese Beispiele sind nicht als portable Python-Programme gekennzeichnet.
