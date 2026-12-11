@@ -1,4 +1,4 @@
-makeDecoder := (weights,cfg,capacity) -> let({
+makeDecoderWithProbe := (weights,cfg,capacity,probe) -> let({
     layers := cfg["num_hidden_layers"],
     qheads := cfg["num_attention_heads"],
     kvheads := cfg["num_key_value_heads"],
@@ -58,6 +58,7 @@ makeDecoder := (weights,cfg,capacity) -> let({
         x := embedding@wasm(emb,[id]),
         z := reduce((a,i) -> let({
             b := block(a,ws[i],caches[i],pos),
+            observed := probe(i,a,b,gamma,emb,eps),
             f := free@wasm(a)
         },b),indices,x),
         zn := rmsnorm@wasm(z,eps),
@@ -78,3 +79,5 @@ makeDecoder := (weights,cfg,capacity) -> let({
         w := map(h -> free@wasm(h),weights)
     },null)
 },{"step":step,"next":next,"clear":clear,"close":close})
+
+makeDecoder := (weights,cfg,capacity) -> makeDecoderWithProbe(weights,cfg,capacity,(i,a,b,gamma,emb,eps) -> null)

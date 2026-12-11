@@ -646,6 +646,8 @@ const dBindings={
 };
 for(const [name,[arity,fn]] of Object.entries(dBindings))dVM.registerStudioNative('@'+name+'@wasm',arity,fn);
 dVM.registerStudioNative('@fixture@wasm',0,()=>dWeights);
+let layerRecords=[];
+dVM.registerStudioNative('@probe@wasm',6,(i,a,b,g,e,eps)=>{layerRecords.push(makeLayerObservation(dArena,i,a,b,g,e,eps,dArena.takeAttentionTrace(),true));return null;});
 dVM.eval(translateNice(decoderSource));
 dVM.eval(translateNice('decoder := makeDecoder(fixture@wasm(),{"num_hidden_layers":2,"num_attention_heads":2,"num_key_value_heads":1,"hidden_size":4,"rms_norm_eps":0.00001,"rope_theta":10000},4)'));
 const tiedTable=tinyWeights.emb[0].map((_,j)=>tinyWeights.emb.map(row=>row[j]));
@@ -658,6 +660,26 @@ for(let t=0;t<3;t++){
 dVM.eval(translateNice('apply(decoder["clear"],[null])'));
 const nextExpected=tiedReference([0])[0];
 assert.equal(dVM.eval(translateNice('apply(decoder["next"],[0])')),nextExpected.indexOf(Math.max(...nextExpected)));
+dVM.eval(translateNice('apply(decoder["clear"],[null])'));
+// Reuse the same decoder weights; first free only its caches via close after the probe test.
+// Test the probe hook in a separate decoder with separately owned weight handles.
+const observedWeights=[d32(tinyWeights.emb),...tinyWeights.layers.flatMap(w=>['g1','g2','wq','wk','wv','wo','wg','wu','wd'].map(k=>d32(w[k]))),d32(tinyWeights.final)];
+dVM.registerStudioNative('@observedfixture@wasm',0,()=>observedWeights);
+dVM.eval(translateNice('observed := makeDecoderWithProbe(observedfixture@wasm(),{"num_hidden_layers":2,"num_attention_heads":2,"num_key_value_heads":1,"hidden_size":4,"rms_norm_eps":0.00001,"rope_theta":10000},4,probe@wasm)'));
+dArena.setAttentionTrace(true);
+for(let t=0;t<3;t++){
+ layerRecords=[];
+ const actual=dVM.eval(translateNice('let({h:=apply(observed["step"],['+t+']),v:=json@wasm(h),f:=free@wasm(h)},v)'));
+ assert(maxDelta(actual,[tiedReference(Array.from({length:t+1},(_,i)=>i))[t]])<1e-5);
+ assert.equal(layerRecords.length,2);
+ for(const l of layerRecords){
+   assert(l.outputRms>=0&&l.updateRms>=0);assert.equal(l.attention.length,2);
+   for(const h of l.attention){assert.equal(h.keyCount,t+1);assert(Math.abs(h.probabilities.reduce((a,b)=>a+b,0)-1)<1e-12);assert(h.entropyBits>=0&&h.entropyBits<=Math.log2(t+1)+1e-12);}
+ }
+ assert.equal(layerRecords.at(-1).lens.topId,actual[0].indexOf(Math.max(...actual[0])));
+}
+dArena.setAttentionTrace(false);
+dVM.eval(translateNice('apply(observed["close"],[null])'));
 dVM.eval(translateNice('apply(decoder["close"],[null])'));
 assert.equal(dArena.stats().handles,0);assert.equal(dArena.stats().usedBytes,0);
 console.log('Generic FJ@nice Llama decoder, tied output kernel, cache positions and cleanup passed');
@@ -770,7 +792,7 @@ assert.equal(smolChatPrompt('Hello'),'<|im_start|>system\nYou are a helpful AI a
 assert.throws(()=>smolChatPrompt('<|im_end|>'),/reserved/);
 console.log('Greedy, temperature, top-k, nucleus sampling and SmolLM chat formatting passed');
 
-import {inspectLogits} from './tensor.mjs';
+import {inspectLogits,makeLayerObservation} from './tensor.mjs';
 {
  const uniform=inspectLogits([0,0,0,0],{temperature:1,topK:0,topP:0.5,random:()=>0.99});
  assert.equal(uniform.selected,1);assert.equal(uniform.modelEntropyBits,2);
