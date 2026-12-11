@@ -384,5 +384,14 @@
         ]
       ]
     ]
+  },
+  {
+    "id": "143-wasm-integral",
+    "chapter": 143,
+    "kind": "hybrid",
+    "nice": "reduce(plus,map(i->(i/1024)*(i/1024)/1024,range(1024)),0)",
+    "expected": 0.33284521102905273,
+    "backend": "wasm",
+    "fusion": true
   }
 ]

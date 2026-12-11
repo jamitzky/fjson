@@ -1864,35 +1864,68 @@
           "title": "Der Lorenz-Attraktor",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/140.md"
+          "path": "14-cookbook/140.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "140-rhs",
+            "140-euler",
+            "140-equilibrium"
+          ]
         },
         {
           "number": 141,
           "title": "Die logistische Abbildung und ihr Bifurkationsdiagramm",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/141.md"
+          "path": "14-cookbook/141.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "141-map",
+            "141-orbit",
+            "141-fixed",
+            "141-parameter"
+          ]
         },
         {
           "number": 142,
           "title": "Mandelbrot und Julia-Mengen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/142.md"
+          "path": "14-cookbook/142.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "142-step",
+            "142-mandelbrot",
+            "142-julia"
+          ]
         },
         {
           "number": 143,
           "title": "Eine numerische Simulation mit WASM",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "14-cookbook/143.md"
+          "path": "14-cookbook/143.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "143-grid",
+            "143-quadrature"
+          ],
+          "computeExamples": [
+            "143-wasm-integral"
+          ]
         },
         {
           "number": 144,
           "title": "Ein kleiner KI-Agent mit kontrollierten Werkzeugen",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "14-cookbook/144.md"
+          "path": "14-cookbook/144.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "144-plan",
+            "144-allow",
+            "144-deny"
+          ]
         }
       ]
     },
