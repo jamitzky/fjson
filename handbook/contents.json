@@ -910,77 +910,125 @@
           "title": "JSON als relationales Datenmodell",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/068.md"
+          "path": "08-graphs/068.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "68-rows"
+          ]
         },
         {
           "number": 69,
           "title": "Pattern Matching",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/069.md"
+          "path": "08-graphs/069.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "69-pattern",
+            "69-exact-array"
+          ]
         },
         {
           "number": 70,
           "title": "Partielle Objektmuster",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/070.md"
+          "path": "08-graphs/070.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "70-partial",
+            "70-null"
+          ]
         },
         {
           "number": 71,
           "title": "Relationale Abfragen über Arrays",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/071.md"
+          "path": "08-graphs/071.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "71-some"
+          ]
         },
         {
           "number": 72,
           "title": "Pfade durch verschachtelte Daten",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/072.md"
+          "path": "08-graphs/072.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "72-forward",
+            "72-reverse"
+          ]
         },
         {
           "number": 73,
           "title": "JSON als Graph interpretieren",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/073.md"
+          "path": "08-graphs/073.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "73-graph"
+          ]
         },
         {
           "number": 74,
           "title": "Knoten, Kanten und Referenzen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/074.md"
+          "path": "08-graphs/074.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "74-node",
+            "74-edge"
+          ]
         },
         {
           "number": 75,
           "title": "Graphabfragen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/075.md"
+          "path": "08-graphs/075.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "75-reference"
+          ]
         },
         {
           "number": 76,
           "title": "Beziehungen und Wissensgraphen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/076.md"
+          "path": "08-graphs/076.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "76-relation"
+          ]
         },
         {
           "number": 77,
           "title": "Empfehlungssysteme",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "08-graphs/077.md"
+          "path": "08-graphs/077.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "77-filter"
+          ]
         },
         {
           "number": 78,
           "title": "JSON-Graphen als Wissensspeicher für KI",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "08-graphs/078.md"
+          "path": "08-graphs/078.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "78-evidence"
+          ]
         }
       ]
     },

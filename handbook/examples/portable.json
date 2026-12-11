@@ -3064,6 +3064,7 @@
               ]
             ],
             [
+              "@list",
               "@a",
               "@b"
             ]
@@ -3620,5 +3621,531 @@
       ]
     ],
     "expected": []
+  },
+  {
+    "id": "68-rows",
+    "chapter": 68,
+    "nice": "run(10,!N,membero([{\"name\":\"Ada\",\"age\":36},{\"name\":\"Alan\",\"age\":41}],{\"name\":!N,\"age\":36}))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@membero",
+        [
+          {
+            "name": "Ada",
+            "age": 36
+          },
+          {
+            "name": "Alan",
+            "age": 41
+          }
+        ],
+        {
+          "name": "!N",
+          "age": 36
+        }
+      ]
+    ],
+    "expected": [
+      "Ada"
+    ]
+  },
+  {
+    "id": "69-pattern",
+    "chapter": 69,
+    "nice": "run(1,!X,matcho({\"a\":[1,2],\"b\":3},{\"a\":[1,!X]}))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@matcho",
+        {
+          "a": [
+            1,
+            2
+          ],
+          "b": 3
+        },
+        {
+          "a": [
+            1,
+            "!X"
+          ]
+        }
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  },
+  {
+    "id": "69-exact-array",
+    "chapter": 69,
+    "nice": "run(1,!X,matcho([1,2,3],[1,!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@matcho",
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "70-partial",
+    "chapter": 70,
+    "nice": "run(1,!N,matcho({\"name\":\"Ada\",\"age\":36},{\"name\":!N}))",
+    "ast": [
+      "@run",
+      1,
+      "!N",
+      [
+        "@matcho",
+        {
+          "name": "Ada",
+          "age": 36
+        },
+        {
+          "name": "!N"
+        }
+      ]
+    ],
+    "expected": [
+      "Ada"
+    ]
+  },
+  {
+    "id": "70-null",
+    "chapter": 70,
+    "nice": "run(1,42,matcho({},{\"x\":null}))",
+    "ast": [
+      "@run",
+      1,
+      42,
+      [
+        "@matcho",
+        {},
+        {
+          "x": null
+        }
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "71-some",
+    "chapter": 71,
+    "nice": "run(10,!N,matcho({\"phones\":[{\"type\":\"office\",\"number\":\"123\",\"ext\":4},{\"type\":\"home\",\"number\":\"456\"},{\"type\":\"office\",\"number\":\"789\"}]},record({\"phones\":some(record({\"type\":\"office\",\"number\":!N}))})))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@matcho",
+        {
+          "phones": [
+            {
+              "type": "office",
+              "number": "123",
+              "ext": 4
+            },
+            {
+              "type": "home",
+              "number": "456"
+            },
+            {
+              "type": "office",
+              "number": "789"
+            }
+          ]
+        },
+        [
+          "@record",
+          {
+            "phones": [
+              "@some",
+              [
+                "@record",
+                {
+                  "type": "office",
+                  "number": "!N"
+                }
+              ]
+            ]
+          }
+        ]
+      ]
+    ],
+    "expected": [
+      "123",
+      "789"
+    ]
+  },
+  {
+    "id": "72-forward",
+    "chapter": 72,
+    "nice": "run(1,!V,patho({\"address\":{\"city\":\"Munich\"}},[\"address\",\"city\"],!V))",
+    "ast": [
+      "@run",
+      1,
+      "!V",
+      [
+        "@patho",
+        {
+          "address": {
+            "city": "Munich"
+          }
+        },
+        [
+          "address",
+          "city"
+        ],
+        "!V"
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "72-reverse",
+    "chapter": 72,
+    "nice": "run(10,!P,patho({\"a\":7,\"b\":[7,8]},!P,7))",
+    "ast": [
+      "@run",
+      10,
+      "!P",
+      [
+        "@patho",
+        {
+          "a": 7,
+          "b": [
+            7,
+            8
+          ]
+        },
+        "!P",
+        7
+      ]
+    ],
+    "expected": [
+      [
+        "a"
+      ],
+      [
+        "b",
+        0
+      ]
+    ]
+  },
+  {
+    "id": "73-graph",
+    "chapter": 73,
+    "nice": "let({g := graph({\"address\":{\"city\":\"Munich\"}})},run(1,!C,patho(g,[\"address\",\"city\"],!C)))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "address": {
+              "city": "Munich"
+            }
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!C",
+        [
+          "@patho",
+          "@g",
+          [
+            "address",
+            "city"
+          ],
+          "!C"
+        ]
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "74-node",
+    "chapter": 74,
+    "nice": "let({g := graph({\"a\":{\"id\":\"a1\"}})},run(1,!N,nodeo(g,\"a1\",!N)))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "a": {
+              "id": "a1"
+            }
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!N",
+        [
+          "@nodeo",
+          "@g",
+          "a1",
+          "!N"
+        ]
+      ]
+    ],
+    "expected": [
+      {
+        "node": [
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "74-edge",
+    "chapter": 74,
+    "nice": "run(2,[!K,!V],edgeo({\"a\":1,\"b\":2},!K,!V))",
+    "ast": [
+      "@run",
+      2,
+      [
+        "!K",
+        "!V"
+      ],
+      [
+        "@edgeo",
+        {
+          "a": 1,
+          "b": 2
+        },
+        "!K",
+        "!V"
+      ]
+    ],
+    "expected": [
+      [
+        "a",
+        1
+      ],
+      [
+        "b",
+        2
+      ]
+    ]
+  },
+  {
+    "id": "75-reference",
+    "chapter": 75,
+    "nice": "let({g := graph({\"people\":[{\"id\":\"p1\",\"name\":\"Ada\",\"employer\":{\"$ref\":\"c1\"}}],\"companies\":[{\"id\":\"c1\",\"name\":\"Lab\",\"city\":\"Munich\"}]},{\"refs\":true})},run(1,!C,conj(nodeo(g,\"p1\",!P),patho(!P,[\"employer\",\"city\"],!C))))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "people": [
+              {
+                "id": "p1",
+                "name": "Ada",
+                "employer": {
+                  "$ref": "c1"
+                }
+              }
+            ],
+            "companies": [
+              {
+                "id": "c1",
+                "name": "Lab",
+                "city": "Munich"
+              }
+            ]
+          },
+          {
+            "refs": true
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!C",
+        [
+          "@conj",
+          [
+            "@nodeo",
+            "@g",
+            "p1",
+            "!P"
+          ],
+          [
+            "@patho",
+            "!P",
+            [
+              "employer",
+              "city"
+            ],
+            "!C"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "Munich"
+    ]
+  },
+  {
+    "id": "76-relation",
+    "chapter": 76,
+    "nice": "let({g := graph({\"people\":[{\"id\":\"p1\",\"name\":\"Ada\",\"employer\":{\"$ref\":\"c1\"}}],\"companies\":[{\"id\":\"c1\",\"name\":\"Lab\",\"city\":\"Munich\"}]},{\"refs\":true})},run(1,!N,conj(nodeo(g,\"p1\",!P),patho(!P,[\"employer\",\"name\"],!N))))",
+    "ast": [
+      "@let",
+      {
+        "@g": [
+          "@graph",
+          {
+            "people": [
+              {
+                "id": "p1",
+                "name": "Ada",
+                "employer": {
+                  "$ref": "c1"
+                }
+              }
+            ],
+            "companies": [
+              {
+                "id": "c1",
+                "name": "Lab",
+                "city": "Munich"
+              }
+            ]
+          },
+          {
+            "refs": true
+          }
+        ]
+      },
+      [
+        "@run",
+        1,
+        "!N",
+        [
+          "@conj",
+          [
+            "@nodeo",
+            "@g",
+            "p1",
+            "!P"
+          ],
+          [
+            "@patho",
+            "!P",
+            [
+              "employer",
+              "name"
+            ],
+            "!N"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "Lab"
+    ]
+  },
+  {
+    "id": "77-filter",
+    "chapter": 77,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"topic\":\"physics\"},{\"name\":\"B\",\"topic\":\"music\"},{\"name\":\"C\",\"topic\":\"physics\"}],{\"name\":!N,\"topic\":\"physics\"}),neqo(!N,\"A\")))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "topic": "physics"
+            },
+            {
+              "name": "B",
+              "topic": "music"
+            },
+            {
+              "name": "C",
+              "topic": "physics"
+            }
+          ],
+          {
+            "name": "!N",
+            "topic": "physics"
+          }
+        ],
+        [
+          "@neqo",
+          "!N",
+          "A"
+        ]
+      ]
+    ],
+    "expected": [
+      "C"
+    ]
+  },
+  {
+    "id": "78-evidence",
+    "chapter": 78,
+    "nice": "run(10,{\"path\":!P,\"value\":\"Munich\"},patho({\"office\":{\"city\":\"Munich\"}},!P,\"Munich\"))",
+    "ast": [
+      "@run",
+      10,
+      {
+        "path": "!P",
+        "value": "Munich"
+      },
+      [
+        "@patho",
+        {
+          "office": {
+            "city": "Munich"
+          }
+        },
+        "!P",
+        "Munich"
+      ]
+    ],
+    "expected": [
+      {
+        "path": [
+          "office",
+          "city"
+        ],
+        "value": "Munich"
+      }
+    ]
   }
 ]
