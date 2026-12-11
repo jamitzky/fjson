@@ -4,6 +4,9 @@ on:
   push:
     branches: [studio/wasm-tensors]
     paths:
+      - 'compiler/wasm/tensor.mjs'
+      - 'compiler/wasm/matrix.mjs'
+      - 'compiler/wasm/llama-decoder.fjnice'
       - 'compiler/wasm/smol-verify.mjs'
       - 'compiler/wasm/smol-reference.py'
       - '.github/workflows/smol-verify.yml'

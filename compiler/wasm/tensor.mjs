@@ -143,7 +143,7 @@ export function createByteBPE(doc,{charge=()=>{}}={}){
  const chars=bs.slice();let extra=0;
  for(let b=0;b<256;b++)if(!bs.includes(b)){bs.push(b);chars.push(256+extra++);}
  const byteChar=Array(256),charByte=new Map();
- for(let i=0;i<256;i++){const c=String.fromCodePoint(chars[i]);byteChar[bs[i]]=c;charByte.set(c,bs[i]);if(!vocab.has(c))throw TypeError('missing byte token');}
+ for(let i=0;i<256;i++){const c=String.fromCodePoint(chars[i]);byteChar[bs[i]]=c;charByte.set(c,bs[i]);}
  const added=doc.added_tokens??[];
  if(!Array.isArray(added)||added.length>128)throw TypeError('added token limit');
  for(const a of added){
@@ -165,8 +165,10 @@ export function createByteBPE(doc,{charge=()=>{}}={}){
    function ordinary(s){
      const segments=digits?s.split(/(\p{N})/u).filter(Boolean):[s];
      for(const segment of segments)for(const match of segment.matchAll(pattern)){
-       let symbols=Array.from(encoder.encode(match[0]),b=>byteChar[b]);
-       tick(symbols.length);
+       const mapped=Array.from(encoder.encode(match[0]),b=>byteChar[b]);
+       tick(mapped.length);
+       // With no unknown token or byte fallback, HF BPE skips bytes absent from the model vocabulary.
+       let symbols=mapped.filter(c=>vocab.has(c));
        while(symbols.length>1){
          tick(symbols.length);let best=Infinity,key=null;
          for(let j=0;j+1<symbols.length;j++){

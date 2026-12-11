@@ -680,3 +680,8 @@ await assert.rejects(generateTokenSequence([],2,0,{next:()=>1}),/generation requ
 await assert.rejects(generateTokenSequence([1],33,0,{next:()=>1}),/generation requires/);
 await assert.rejects(generateTokenSequence([1],2,0,{next:()=>NaN}),/invalid predicted/);
 console.log('Bounded generation, prefill, EOS, cancellation and token validation passed');
+
+const sparseVocab={...toyDoc.model.vocab};delete sparseVocab.z;
+const sparseTokenizer=createByteBPE({...toyDoc,model:{...toyDoc.model,vocab:sparseVocab}});
+assert.deepEqual(sparseTokenizer.encode('hezllo'),[259]);
+assert.deepEqual(sparseTokenizer.encode('z'),[]);
