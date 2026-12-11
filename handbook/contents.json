@@ -1613,84 +1613,134 @@
           "title": "Warum LLMs eine ausführbare Sprache benötigen",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/120.md"
+          "path": "13-artificial-intelligence/120.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "120-verify"
+          ]
         },
         {
           "number": 121,
           "title": "JSON als Schnittstelle zwischen Denken und Handeln",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/121.md"
+          "path": "13-artificial-intelligence/121.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "121-code-data",
+            "121-construct"
+          ]
         },
         {
           "number": 122,
           "title": "Strukturierte Programmgenerierung durch LLMs",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/122.md"
+          "path": "13-artificial-intelligence/122.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "122-candidate",
+            "122-check"
+          ]
         },
         {
           "number": 123,
           "title": "Selbstbeschreibende Funktionen als Tool-Schnittstelle",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/123.md"
+          "path": "13-artificial-intelligence/123.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "123-signature"
+          ]
         },
         {
           "number": 124,
           "title": "Symbolisches Schließen und neuronale Modelle",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/124.md"
+          "path": "13-artificial-intelligence/124.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "124-reason"
+          ]
         },
         {
           "number": 125,
           "title": "Neuro-symbolische Programmierung",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/125.md"
+          "path": "13-artificial-intelligence/125.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "125-neural-score"
+          ]
         },
         {
           "number": 126,
           "title": "Programme als Wissensrepräsentation",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/126.md"
+          "path": "13-artificial-intelligence/126.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "126-evidence"
+          ]
         },
         {
           "number": 127,
           "title": "Agentische Workflows",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/127.md"
+          "path": "13-artificial-intelligence/127.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "127-message"
+          ]
         },
         {
           "number": 128,
           "title": "Kontrollierte LLM-zu-LLM-Aufrufe",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/128.md"
+          "path": "13-artificial-intelligence/128.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "128-proposal"
+          ]
         },
         {
           "number": 129,
           "title": "Verifizierbare KI-generierte Programme",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/129.md"
+          "path": "13-artificial-intelligence/129.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "129-invariant"
+          ]
         },
         {
           "number": 130,
           "title": "Kleine Sprachmodelle und ausführbares Wissen",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/130.md"
+          "path": "13-artificial-intelligence/130.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "130-executable"
+          ]
         },
         {
           "number": 131,
           "title": "FJ@ als universelle Zwischensprache für KI-Systeme",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "13-artificial-intelligence/131.md"
+          "path": "13-artificial-intelligence/131.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "131-ir"
+          ]
         }
       ]
     },

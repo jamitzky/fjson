@@ -4707,5 +4707,475 @@
       9,
       16
     ]
+  },
+  {
+    "id": "120-verify",
+    "chapter": 120,
+    "nice": "reduce(plus,map(x->x*x,range(1,6)),0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          "@range",
+          1,
+          6
+        ]
+      ],
+      0
+    ],
+    "expected": 55
+  },
+  {
+    "id": "121-code-data",
+    "chapter": 121,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "121-construct",
+    "chapter": 121,
+    "nice": "list(\"@plus\",20,22)",
+    "ast": [
+      "@list",
+      [
+        "@quote",
+        "@plus"
+      ],
+      20,
+      22
+    ],
+    "expected": [
+      "@plus",
+      20,
+      22
+    ]
+  },
+  {
+    "id": "122-candidate",
+    "chapter": 122,
+    "nice": "let({f:=x->x*x},map(f,[0,1,2,3]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@f",
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9
+    ]
+  },
+  {
+    "id": "122-check",
+    "chapter": 122,
+    "nice": "eq(map(x->x*x,[0,1,2,3]),[0,1,4,9])",
+    "ast": [
+      "@eq",
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      [
+        0,
+        1,
+        4,
+        9
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "123-signature",
+    "chapter": 123,
+    "nice": "{\"name\":doku(\"plus\")[\"name\"],\"parameters\":doku(\"plus\")[\"parameters\"],\"effects\":doku(\"plus\")[\"effects\"]}",
+    "ast": {
+      "name": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "name"
+      ],
+      "parameters": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "parameters"
+      ],
+      "effects": [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "effects"
+      ]
+    },
+    "expected": {
+      "name": "@plus",
+      "parameters": [
+        "Number",
+        "Number"
+      ],
+      "effects": []
+    }
+  },
+  {
+    "id": "124-reason",
+    "chapter": 124,
+    "nice": "run(10,!N,conj(membero([{\"name\":\"A\",\"age\":17},{\"name\":\"B\",\"age\":21}],{\"name\":!N,\"age\":!A}),ge(!A,18)))",
+    "ast": [
+      "@run",
+      10,
+      "!N",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            {
+              "name": "A",
+              "age": 17
+            },
+            {
+              "name": "B",
+              "age": 21
+            }
+          ],
+          {
+            "name": "!N",
+            "age": "!A"
+          }
+        ],
+        [
+          "@ge",
+          "!A",
+          18
+        ]
+      ]
+    ],
+    "expected": [
+      "B"
+    ]
+  },
+  {
+    "id": "125-neural-score",
+    "chapter": 125,
+    "nice": "let({rows:=[{\"id\":\"a\",\"score\":0.9,\"valid\":false},{\"id\":\"b\",\"score\":0.8,\"valid\":true}]},map(r->r[\"id\"],filter(r->r[\"valid\"],rows)))",
+    "ast": [
+      "@let",
+      {
+        "@rows": [
+          {
+            "id": "a",
+            "score": 0.9,
+            "valid": false
+          },
+          {
+            "id": "b",
+            "score": 0.8,
+            "valid": true
+          }
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@r"
+          ],
+          [
+            "@get",
+            "@r",
+            "id"
+          ]
+        ],
+        [
+          "@filter",
+          [
+            "@function",
+            [
+              "@r"
+            ],
+            [
+              "@get",
+              "@r",
+              "valid"
+            ]
+          ],
+          "@rows"
+        ]
+      ]
+    ],
+    "expected": [
+      "b"
+    ]
+  },
+  {
+    "id": "126-evidence",
+    "chapter": 126,
+    "nice": "run(10,{\"path\":!P,\"value\":\"physics\"},patho({\"topics\":[\"physics\",\"music\"],\"main\":\"physics\"},!P,\"physics\"))",
+    "ast": [
+      "@run",
+      10,
+      {
+        "path": "!P",
+        "value": "physics"
+      },
+      [
+        "@patho",
+        {
+          "topics": [
+            "physics",
+            "music"
+          ],
+          "main": "physics"
+        },
+        "!P",
+        "physics"
+      ]
+    ],
+    "expected": [
+      {
+        "path": [
+          "topics",
+          0
+        ],
+        "value": "physics"
+      },
+      {
+        "path": [
+          "main"
+        ],
+        "value": "physics"
+      }
+    ]
+  },
+  {
+    "id": "127-message",
+    "chapter": 127,
+    "nice": "{\"task\":\"sum\",\"status\":\"done\",\"result\":reduce(plus,[10,20,12],0)}",
+    "ast": {
+      "task": "sum",
+      "status": "done",
+      "result": [
+        "@reduce",
+        "@plus",
+        [
+          10,
+          20,
+          12
+        ],
+        0
+      ]
+    },
+    "expected": {
+      "task": "sum",
+      "status": "done",
+      "result": 42
+    }
+  },
+  {
+    "id": "128-proposal",
+    "chapter": 128,
+    "nice": "{\"operation\":\"invoke\",\"model\":\"local\",\"input\":{\"task\":\"square\",\"x\":5}}",
+    "ast": {
+      "operation": "invoke",
+      "model": "local",
+      "input": {
+        "task": "square",
+        "x": 5
+      }
+    },
+    "expected": {
+      "operation": "invoke",
+      "model": "local",
+      "input": {
+        "task": "square",
+        "x": 5
+      }
+    }
+  },
+  {
+    "id": "129-invariant",
+    "chapter": 129,
+    "nice": "let({xs:=[1,2,3],ys:=map(x->x*x,xs)},eq(length(xs),length(ys)))",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          1,
+          2,
+          3
+        ],
+        "@ys": [
+          "@map",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ],
+          "@xs"
+        ]
+      },
+      [
+        "@eq",
+        [
+          "@length",
+          "@xs"
+        ],
+        [
+          "@length",
+          "@ys"
+        ]
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "130-executable",
+    "chapter": 130,
+    "nice": "let({predict:=x->2*x+1},map(predict,[0,1,2,3,4]))",
+    "ast": [
+      "@let",
+      {
+        "@predict": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              2,
+              "@x"
+            ],
+            1
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@predict",
+        [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      3,
+      5,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "131-ir",
+    "chapter": 131,
+    "nice": "let({f:=x->x*x+1},f(6))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            1
+          ]
+        ]
+      },
+      [
+        "@f",
+        6
+      ]
+    ],
+    "expected": 37
   }
 ]
