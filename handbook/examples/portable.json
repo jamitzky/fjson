@@ -4611,5 +4611,101 @@
       0,
       1e-17
     ]
+  },
+  {
+    "id": "110-pure",
+    "chapter": 110,
+    "nice": "let({x:=6},x*x+6)",
+    "ast": [
+      "@let",
+      {
+        "@x": 6
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          "@x",
+          "@x"
+        ],
+        6
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "111-effects",
+    "chapter": 111,
+    "nice": "[doku(\"plus\")[\"effects\"],doku(\"map\")[\"effects\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "effects"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "map"
+        ],
+        "effects"
+      ]
+    ],
+    "expected": [
+      [],
+      null
+    ]
+  },
+  {
+    "id": "118-quoted",
+    "chapter": 118,
+    "nice": "quote(2+3)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      "@plus",
+      2,
+      3
+    ]
+  },
+  {
+    "id": "119-square",
+    "chapter": 119,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
   }
 ]

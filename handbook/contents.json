@@ -1479,70 +1479,122 @@
           "title": "Warum Sicherheit Teil des Sprachdesigns ist",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/110.md"
+          "path": "12-security/110.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "110-pure"
+          ],
+          "securityExamples": []
         },
         {
           "number": 111,
           "title": "Reine Funktionen und externe Effekte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/111.md"
+          "path": "12-security/111.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "111-effects"
+          ],
+          "securityExamples": []
         },
         {
           "number": 112,
           "title": "Capabilities und Grants",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/112.md"
+          "path": "12-security/112.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": [
+            "112-deny",
+            "112-missing-effect",
+            "112-missing-grant",
+            "112-allow"
+          ]
         },
         {
           "number": 113,
           "title": "Datei-, Prozess- und Netzwerkzugriffe",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/113.md"
+          "path": "12-security/113.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": []
         },
         {
           "number": 114,
           "title": "Host-Adapter",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/114.md"
+          "path": "12-security/114.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": [
+            "114-apply",
+            "114-closure",
+            "114-project",
+            "114-try"
+          ]
         },
         {
           "number": 115,
           "title": "Ressourcenlimits",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/115.md"
+          "path": "12-security/115.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": [
+            "115-budget"
+          ]
         },
         {
           "number": 116,
           "title": "Sichere Browser-Integration",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/116.md"
+          "path": "12-security/116.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": []
         },
         {
           "number": 117,
           "title": "Vertrauensgrenzen und Sandbox-Konzepte",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "12-security/117.md"
+          "path": "12-security/117.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "securityExamples": []
         },
         {
           "number": 118,
           "title": "Analyse von KI-generierten Programmen",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "12-security/118.md"
+          "path": "12-security/118.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "118-quoted"
+          ],
+          "securityExamples": [
+            "118-runtime-check"
+          ]
         },
         {
           "number": 119,
           "title": "Ausblick: formale Verifikation mit Lean",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "12-security/119.md"
+          "path": "12-security/119.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "119-square"
+          ],
+          "securityExamples": []
         }
       ]
     },

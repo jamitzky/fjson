@@ -13,3 +13,7 @@ Weitere Modulbeispiele verwenden `modules` für explizite Imports der Standardmo
 ## Scientific Computing
 
 `compute.json` enthält Hybrid-, direkte Compiler- und Tensorbeispiele. `node handbook/test-compute.mjs` prüft Quelltext und Erwartungen, Backendwahl, ausgewählte Fusion/SIMD-Eigenschaften, Referenzwerte und Arena-Cleanup. Die Tensor-Tests verwenden echte CPU-Arena-Operationen, aber keinen Browser, keine GPU und keine heruntergeladenen Modellgewichte. Die Referenztests des Compilers prüfen zusätzlich komplexere Decoder und Ressourcenfälle.
+
+## Security
+
+`security.json` enthält Python-Host-Policy-Fixtures. `python -m unittest discover -s tests -p 'test_handbook_security.py'` prüft die abgedruckten Programme, Effektmengen, Grants, erwarteten Ergebnisse oder Fehler und das Adapteraufrufprotokoll. Kein tatsächlicher Datei-, Prozess- oder Netzwerkzugriff.
