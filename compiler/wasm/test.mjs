@@ -621,3 +621,43 @@ assert.equal(smol135Plan(cfg,checkpointInfo,8).filter(t=>t.mode==='Q8').length,2
 assert.throws(()=>smol135Plan({...cfg,hidden_size:512},checkpointInfo,4),/configuration/);
 assert.throws(()=>smol135Plan(cfg,{tensors:checkpointInfo.tensors.slice(1)},4),/missing/);
 console.log('ByteLevel BPE merges, UTF-8, special tokens, digits, limits and SmolLM2-135M weight manifest passed');
+
+const tiedArena=createTensorArena({maxBytes:65536});
+const tf32=a=>{const h=tiedArena.create(a),r=tiedArena.cast(h,'F32');tiedArena.release(h);return r;};
+const tiedX=tf32([[99,99],[1,2]]),tiedW=tf32([[1,2],[3,4],[-1,2],[0,1],[2,0]]);
+assert.deepEqual(tiedArena.json(tiedArena.tiedLogits(tiedX,tiedW)),[[5,11,3,2,2]]);
+assert(WebAssembly.validate(compileMixedMatrix(1,576,49152,'F32',{transposed:true}).binary));
+assert.throws(()=>compileMixedMatrix(2,2,2,'F32',{transposed:true}),/limit/);
+const tc1=tiedArena.kvCreate([1,1,2],2,'F32'),tc2=tiedArena.kvCreate([1,1,2],2,'F32');
+assert.equal(tiedArena.cachePosition([tc1,tc2]),0);
+assert.throws(()=>tiedArena.cachePosition([tc1,tc1]),/duplicate/);
+const tk=tf32([[[1,2]]]);tiedArena.kvAppend(tc1,tk,tk);
+assert.throws(()=>tiedArena.cachePosition([tc1,tc2]),/positions differ/);
+tiedArena.kvAppend(tc2,tk,tk);assert.throws(()=>tiedArena.cachePosition([tc1,tc2]),/capacity/);
+const decoderSource=tinyRead(new URL('./llama-decoder.fjnice',import.meta.url),'utf8');
+const dArena=createTensorArena({maxBytes:65536}),dVM=new Interpreter({maxSteps:1000000,maxDepth:500});
+const d32=a=>{const h=dArena.create(a),r=dArena.cast(h,'F32');dArena.release(h);return r;};
+const dWeights=[d32(tinyWeights.emb),...tinyWeights.layers.flatMap(w=>['g1','g2','wq','wk','wv','wo','wg','wu','wd'].map(k=>d32(w[k]))),d32(tinyWeights.final)];
+const dBindings={
+ embedding:[2,dArena.embedding],rmsnorm:[2,dArena.rmsNorm],mul:[2,(a,b)=>dArena.binary(a,b,'mul')],add:[2,(a,b)=>dArena.binary(a,b,'add')],
+ mixedmatmul:[2,dArena.compiledMixedMatmul],splitheads:[2,dArena.splitHeads],mergeheads:[1,dArena.mergeHeads],rope:[3,dArena.rope],swiglu:[2,dArena.swiGLU],
+ kvcreate32:[2,(s,d)=>dArena.kvCreate(s,d,'F32')],kvappend:[3,dArena.kvAppend],kvattention:[2,dArena.kvAttention],kvposition:[1,dArena.cachePosition],kvclear:[1,dArena.kvClear],kvfree:[1,dArena.kvFree],
+ tiedlogits:[2,dArena.tiedLogits],lastargmax:[1,dArena.lastArgmax],free:[1,dArena.release],json:[1,dArena.json]
+};
+for(const [name,[arity,fn]] of Object.entries(dBindings))dVM.registerStudioNative('@'+name+'@wasm',arity,fn);
+dVM.registerStudioNative('@fixture@wasm',0,()=>dWeights);
+dVM.eval(translateNice(decoderSource));
+dVM.eval(translateNice('decoder := makeDecoder(fixture@wasm(),{"num_hidden_layers":2,"num_attention_heads":2,"num_key_value_heads":1,"hidden_size":4,"rms_norm_eps":0.00001,"rope_theta":10000},4)'));
+const tiedTable=tinyWeights.emb[0].map((_,j)=>tinyWeights.emb.map(row=>row[j]));
+const tiedReference=ids=>matrixReference(tnorm(tinyWeights.layers.reduce(tblock,ids.map(i=>tinyWeights.emb[i])),tinyWeights.final),tiedTable);
+for(let t=0;t<3;t++){
+ const actual=dVM.eval(translateNice('let({h:=apply(decoder["step"],['+t+']),v:=json@wasm(h),f:=free@wasm(h)},v)'));
+ const expect=[tiedReference(Array.from({length:t+1},(_,i)=>i))[t]];
+ assert(maxDelta(actual,expect)<1e-5);
+}
+dVM.eval(translateNice('apply(decoder["clear"],[null])'));
+const nextExpected=tiedReference([0])[0];
+assert.equal(dVM.eval(translateNice('apply(decoder["next"],[0])')),nextExpected.indexOf(Math.max(...nextExpected)));
+dVM.eval(translateNice('apply(decoder["close"],[null])'));
+assert.equal(dArena.stats().handles,0);assert.equal(dArena.stats().usedBytes,0);
+console.log('Generic FJ@nice Llama decoder, tied output kernel, cache positions and cleanup passed');
