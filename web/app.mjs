@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, makeGpuDecoder, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -545,21 +545,21 @@ function appendLlmInspection(tab,decision,logits,tokenizer,layers){
 }
 function exportLlmInspection(tab){
   const s=tab.llm;if(!s.inspection.length)return;
-  const payload={schema:'fjson-llm-inspector-1',model:tab.view.llm.model.value,quantization:'Q'+tab.view.llm.precision.value,steps:s.inspection,latestLogits:s.latestLogits};
+  const payload={schema:'fjson-llm-inspector-1',model:tab.view.llm.model.value,quantization:'Q'+tab.view.llm.precision.value,backend:s.activeBackend,steps:s.inspection,latestLogits:s.latestLogits};
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='fjson-llm-inspector.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function disposeLlm(tab){
   const s=tab.llm;if(!s)return;
-  s.version++;s.arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;s.busy=null;
+  s.version++;s.gpuArena?.close();s.gpuDevice?.destroy();s.gpuArena=null;s.gpuDevice=null;s.gpuDecoder=null;s.activeBackend=null;s.arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;s.busy=null;
   if(tab.view?.llm){clearLlmHistory(tab);tab.view.llm.config.open=true;tab.view.llm.status.textContent='Model unloaded';syncLlmControls(tab);}
 }
 function syncLlmControls(tab){
   const s=tab.llm,v=tab.view.llm;
-  v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;
+  v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;v.backend.disabled=!!s.busy||!!s.vm;
   v.files.disabled=!!s.busy||!!s.vm;v.model.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
-  v.clearHistory.disabled=!!s.busy||!s.history.length;v.prompt.disabled=!!s.busy;v.inspectEnabled.disabled=!!s.busy;v.layersEnabled.disabled=!!s.busy;v.lensEnabled.disabled=!!s.busy;v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
+  v.clearHistory.disabled=!!s.busy||!s.history.length;v.prompt.disabled=!!s.busy;v.inspectEnabled.disabled=!!s.busy;v.layersEnabled.disabled=!!s.busy||s.activeBackend==='gpu';v.lensEnabled.disabled=!!s.busy||s.activeBackend==='gpu';v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
 }
 const llmCatalog=Object.freeze({
   base:{label:'SmolLM2-135M · text completion',repo:'SmolLM2-135M',revision:'4e53f736cbb20a9a0f56b4c4bf378d9f306ff915',eos:0},
@@ -587,13 +587,13 @@ function clearLlmHistory(tab){
   tab.view.llm.contextInfo.textContent='';clearLlmInspector(tab);renderLlmHistory(tab);
 }
 function makeLlmView(tab,pane){
-  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0,inspection:[],latestLogits:null,traceLayers:false,traceLens:false,layerRecords:[],history:[]};
+  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0,inspection:[],latestLogits:null,traceLayers:false,traceLens:false,layerRecords:[],history:[],gpuArena:null,gpuDevice:null,gpuDecoder:null,activeBackend:null};
   const body=document.createElement('article');body.className='help-body llm-body';
   const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.llm=role;return n;};
   const field=(label,control,parent)=>{const l=el('label',label);l.append(control);parent.append(l);};
   const button=(label,role,fn)=>{const b=el('button',label,role);b.type='button';b.addEventListener('click',fn);return b;};
   const config=el('details',null,'config');config.open=true;config.className='llm-section';
-  config.append(el('summary','Config'),el('p','CPU / WASM · local files · no server'));
+  config.append(el('summary','Config'),el('p','CPU / WASM or WebGPU · local files · no server'));
   const parameters=el('details',null,'parameters');parameters.open=false;parameters.className='llm-section';
   parameters.append(el('summary','Parameters'));
   const consolePane=el('section',null,'console');consolePane.className='llm-console';
@@ -611,6 +611,10 @@ function makeLlmView(tab,pane){
   const precision=el('select',null,'precision');
   for(const [value,label] of [['8','Q8 · recommended · 156 MiB weights'],['4','Q4 · 105 MiB weights']]){const opt=el('option',label);opt.value=value;precision.append(opt);}
   precision.value='8';field('Precision',precision,config);
+  const backend=el('select',null,'backend');
+  for(const [key,label] of [['cpu','CPU / WASM'],['gpu','WebGPU (experimental)'],['auto','Auto (hardware benchmark)']]){const opt=el('option',label);opt.value=key;backend.append(opt);}
+  backend.value='cpu';field('Compute backend',backend,config);
+  config.append(el('p','GPU supports token probabilities; layer microscope and Logit Lens require CPU. Auto ignores software adapters and compares a short warmed decode.'));
   const status=el('p','Select the model files and load the model.','status');status.setAttribute('role','status');
   const controls=el('div');controls.className='docs-controls';
   const load=button('Load model','load',()=>loadLlm(tab)),unload=button('Unload / cancel load','unload',()=>disposeLlm(tab));
@@ -643,7 +647,7 @@ function makeLlmView(tab,pane){
   const inspectBody=el('div','Generate text to inspect real token probabilities.','inspect-body');
   inspector.append(inspectStep,inspectExport,inspectBody);body.append(inspector);
   inspectStep.addEventListener('change',()=>renderLlmInspector(tab));
-  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,layersEnabled,lensEnabled,inspectStep,inspectExport,inspectBody,config,parameters,history,clearHistory,contextInfo,modeInfo};
+  pane.append(body);tab.view.llm={model,files,precision,backend,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,layersEnabled,lensEnabled,inspectStep,inspectExport,inspectBody,config,parameters,history,clearHistory,contextInfo,modeInfo};
   renderLlmHistory(tab);
   syncLlmControls(tab);
 }
@@ -655,7 +659,7 @@ async function loadLlm(tab){
   if(![4,8].includes(bits)){v.status.textContent='Choose Q4 or Q8.';return;}
   const version=++s.version,current=()=>s.version===version;
   s.busy='load';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
-  const started=performance.now();let arena=null;
+  const started=performance.now();let arena=null,gpuDevice=null,gpuArena=null,gpuDecoder=null;
   try{
     if(byName.get('config.json').size>65536||byName.get('tokenizer.json').size>4*1024*1024)throw RangeError('Configuration or tokenizer file too large');
     v.status.textContent='Reading model configuration and tokenizer…';
@@ -688,10 +692,58 @@ async function loadLlm(tab){
     s.budget=1500000000;
     vm.eval(translateNice(llmDecoderSource));
     vm.eval(translateNice('decoder := makeDecoder(fixture@wasm(),'+JSON.stringify(cfg)+',512)'));
-    s.vm=vm;s.tokenizer=tokenizer;s.cfg=cfg;v.config.open=false;
-    v.status.textContent='Ready · Q'+bits+' · '+(weightBytes/1048576).toFixed(1)+' MiB weights · '+((performance.now()-started)/1000).toFixed(1)+' s load';
+    let chosen='cpu',backendNote='';
+    const requested=v.backend.value;
+    if(requested!=='cpu'){
+      try{
+        v.status.textContent='Checking WebGPU adapter…';
+        const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+        if(!current())return;
+        if(!adapter)throw Error('No WebGPU adapter');
+        const info=adapter.info,software=info?.isFallbackAdapter===true||/swiftshader|llvmpipe|software/i.test([info?.architecture,info?.description].join(' '));
+        if(requested==='auto'&&software)throw Error('Software adapter excluded from Auto');
+        gpuDevice=await adapter.requestDevice();
+        if(!current())return;
+        gpuArena=createGpuTensorArena(gpuDevice,{maxBytes:256*1024*1024,maxHandles:1024});
+        const gpuWeights=[];
+        for(let i=0;i<weights.length;i++){
+          if(!current())return;
+          gpuWeights.push(gpuArena.upload(arena.gpuSnapshot(weights[i])));
+          if(i%8===7||i===weights.length-1){v.status.textContent='Uploading GPU weights '+(i+1)+'/'+weights.length;await gpuArena.flush();}
+        }
+        if(!current())return;
+        gpuDecoder=makeGpuDecoder(gpuArena,gpuWeights,cfg,512);
+        if(requested==='auto'){
+          v.status.textContent='Comparing warmed CPU and GPU decode…';
+          const ids=tokenizer.encode('Once upon a time').slice(0,4);
+          if(ids.length<2)throw Error('Benchmark prompt too short');
+          const cpuStep=id=>{s.budget=1500000000;return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));};
+          const gpuStep=async id=>sampleLogits(await gpuDecoder.step(id),{temperature:0});
+          const measure=async step=>{let start=0;for(let i=0;i<ids.length;i++){if(!current())throw Error('Cancelled');if(i===1)start=performance.now();await step(ids[i]);}return (performance.now()-start)/(ids.length-1);};
+          const cpuMs=await measure(cpuStep),gpuMs=await measure(gpuStep);
+          if(!current())return;
+          vm.eval(translateNice('apply(decoder["clear"],[null])'));gpuDecoder.clear();
+          chosen=gpuMs<cpuMs*0.9?'gpu':'cpu';
+          backendNote=' · warm CPU '+(1000/cpuMs).toFixed(2)+' / GPU '+(1000/gpuMs).toFixed(2)+' tok/s';
+        }else{chosen='gpu';backendNote=software?' · software adapter':'';}
+      }catch(error){
+        if(!current())return;
+        if(requested==='gpu')throw error;
+        vm.eval(translateNice('apply(decoder["clear"],[null])'));
+        backendNote=' · Auto CPU: '+error.message;
+      }
+    }
+    if(!current())return;
+    if(chosen==='gpu'){
+      s.gpuArena=gpuArena;s.gpuDevice=gpuDevice;s.gpuDecoder=gpuDecoder;
+      gpuArena=null;gpuDevice=null;gpuDecoder=null;
+      arena.reset();s.arena=null;
+      v.layersEnabled.checked=false;v.lensEnabled.checked=false;
+    }
+    s.activeBackend=chosen;s.vm=vm;s.tokenizer=tokenizer;s.cfg=cfg;v.config.open=false;
+    v.status.textContent='Ready · '+(chosen==='gpu'?'WebGPU':'CPU / WASM')+' · Q'+bits+' · '+(weightBytes/1048576).toFixed(1)+' MiB weights · '+((performance.now()-started)/1000).toFixed(1)+' s load'+backendNote;
   }catch(error){if(current()){arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;v.status.textContent='Load failed: '+error.message;}}
-  finally{if(current()){s.busy=null;syncLlmControls(tab);}}
+  finally{gpuArena?.close();gpuDevice?.destroy();if(current()){s.busy=null;syncLlmControls(tab);}}
 }
 async function generateLlm(tab){
   const s=tab.llm,v=tab.view.llm;if(s.busy||!s.vm)return;
@@ -707,13 +759,18 @@ async function generateLlm(tab){
   if(s.history.length>=32){v.status.textContent='History limit: 32 turns. Start a new conversation.';return;}
   v.contextInfo.textContent=ids.length+' / 480 prompt tokens'+(context?' · '+context.included+' previous turns in context · '+context.dropped+' omitted':' · independent completion');
   const version=++s.version,vm=s.vm,tokenizer=s.tokenizer,current=()=>version===s.version&&s.vm===vm;
-  const started=performance.now(),layers=v.layersEnabled.checked||v.lensEnabled.checked,lens=v.lensEnabled.checked,inspect=v.inspectEnabled.checked||layers;s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';clearLlmInspector(tab);
+  const started=performance.now(),gpu=s.gpuDecoder,layers=!gpu&&(v.layersEnabled.checked||v.lensEnabled.checked),lens=!gpu&&v.lensEnabled.checked,inspect=v.inspectEnabled.checked||layers;s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';clearLlmInspector(tab);
   let pending=null,forward=0;
   try{
-    s.budget=1500000000;vm.eval(translateNice('apply(decoder["clear"],[null])'));
+    s.budget=1500000000;if(gpu)gpu.clear();else vm.eval(translateNice('apply(decoder["clear"],[null])'));
     const result=await generateTokenSequence(ids,n,s.cfg.eos_token_id,{
       maxPrompt:480,
-      next:id=>{
+      next:async id=>{
+        if(gpu){
+          const row=await gpu.step(id);
+          if(!inspect)return sampleLogits(row,sampling);
+          const decision=inspectLogits(row,sampling);pending={decision,row,layers:[]};return decision.selected;
+        }
         s.traceLayers=layers&&++forward>=ids.length;s.traceLens=s.traceLayers&&lens;s.layerRecords=[];
         s.arena.setAttentionTrace(s.traceLayers);s.budget=s.traceLens?2100000000:1500000000;
         if(!inspect&&sampling.temperature===0)return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));
@@ -729,10 +786,10 @@ async function generateLlm(tab){
     const seconds=(performance.now()-started)/1000;
     const answer=tokenizer.decode(result.generated,true).replace(/<\|im_(?:start|end)\|>|<\|endoftext\|>/g,'');
     s.history.push({user:prompt,assistant:answer,reason:result.reason});v.output.textContent='';v.prompt.value='';renderLlmHistory(tab);
-    v.metrics.textContent=result.generated.length+' tokens · '+seconds.toFixed(2)+' s total (including prompt)';
+    v.metrics.textContent=(gpu?'WebGPU':'CPU / WASM')+' · '+result.generated.length+' tokens · '+seconds.toFixed(2)+' s total (including prompt)';
     v.status.textContent='Generation '+result.reason+' · '+s.history.length+' conversation turns';
   }catch(error){if(s.vm===vm){disposeLlm(tab);v.status.textContent='Generation failed; reload model: '+error.message;}}
-  finally{if(s.vm===vm){s.traceLayers=false;s.traceLens=false;s.arena.setAttentionTrace(false);s.layerRecords=[];s.busy=null;syncLlmControls(tab);}}
+  finally{if(s.vm===vm){s.traceLayers=false;s.traceLens=false;s.arena?.setAttentionTrace(false);s.layerRecords=[];s.busy=null;syncLlmControls(tab);}}
 }
 
 function makeView(tab) {
