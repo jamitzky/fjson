@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, inspectLogits, makeLayerObservation, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -1113,6 +1113,22 @@ async function checkWebGPU(){
   finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
 }
 action('webgpu-check',()=>checkWebGPU());
+let gpuVerificationActive=false;
+async function checkGpuTransformer(){
+  if(gpuVerificationActive)return;
+  gpuVerificationActive=true;const tab={label:'WebGPU transformer self-test'};let device=null;
+  try{
+    if(!globalThis.navigator?.gpu)throw Error('WebGPU unavailable; use HTTPS or localhost');
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available');
+    device=await adapter.requestDevice();
+    const started=performance.now(),report=await verifyGpuTransformer(device);
+    selectLower('results');appendOutput(tab,JSON.stringify({...report,elapsedMs:performance.now()-started,adapter:{vendor:adapter.info?.vendor??'',architecture:adapter.info?.architecture??'',isFallbackAdapter:adapter.info?.isFallbackAdapter??null}},null,2),false);
+    setStatus('GPU transformer self-test passed · '+report.caseCount+' cases');
+  }catch(error){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{device?.destroy();gpuVerificationActive=false;}
+}
+action('gpu-transformer-check',()=>checkGpuTransformer());
 async function initializeGpu(){
   const version=++gpuVersion;let device=null;
   try{

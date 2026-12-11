@@ -555,6 +555,52 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
  return {upload,matmul,rmsNorm:(h,epsilon)=>activation('rmsnorm',h,null,{epsilon}),swiGLU:(g,u)=>activation('swiglu',g,u),add:(a,b)=>activation('add',a,b),mul:(a,b)=>activation('mul',a,b),rope:(h,heads,offset,theta)=>activation('rope',h,null,{heads,offset,theta}),kvCreate,kvInfo,kvAppend,kvAttention,kvClear,kvFree,flush,isCache:h=>gpuCaches.has(h),read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,caches:gpuCaches.size,pending,reading,pipelines:pipelines.size,failure,closed})};
 }
 
+// Explicitly run the generated shaders; CPU references are independent of WGSL.
+export async function verifyGpuTransformer(device){
+ const cpu=createTensorArena({maxBytes:4*1024*1024});
+ const gpu=createGpuTensorArena(device,{maxBytes:8*1024*1024});
+ const cases=[];
+ const f32=value=>{const a=cpu.create(value),b=cpu.cast(a,'F32');cpu.release(a);return b;};
+ const upload=h=>gpu.upload(cpu.gpuSnapshot(h));
+ const compare=async(name,h,expected,tolerance=3e-5)=>{
+   const actual=await gpu.read(h),a=actual.flat(),b=expected.flat(Infinity);
+   if(a.length!==b.length)throw Error(name+' output shape mismatch');
+   let maxAbsError=0,maxScaledError=0;
+   for(let i=0;i<a.length;i++){maxAbsError=Math.max(maxAbsError,Math.abs(a[i]-b[i]));maxScaledError=Math.max(maxScaledError,Math.abs(a[i]-b[i])/Math.max(1,Math.abs(b[i])));}
+   if(maxScaledError>tolerance)throw Error(name+' numeric mismatch: '+maxScaledError);
+   cases.push({name,passed:true,maxAbsError,maxScaledError,tolerance});gpu.release(h);
+ };
+ try{
+   const a=f32([[1,-2,3,-4,0.5,-0.25],[0,0,0,0,0,0]]),b=f32([[3,2,-1,0,2,1],[-1,1,2,-3,4,-5]]),row=f32([[1,0.5,2,-1,0.25,3]]);
+   const ga=upload(a),gb=upload(b),gr=upload(row);
+   await compare('RMSNorm',gpu.rmsNorm(ga,1e-5),cpu.json(cpu.rmsNorm(a,1e-5)));
+   await compare('SwiGLU',gpu.swiGLU(ga,gb),cpu.json(cpu.swiGLU(a,b)));
+   await compare('Residual add',gpu.add(ga,gb),cpu.json(cpu.binary(a,b,'add')));
+   await compare('Row scale',gpu.mul(ga,gr),cpu.json(cpu.binary(a,row,'mul')));
+   const r=f32([[1,2,3,4,5,6,7,8],[-1,1,-2,2,-3,3,-4,4]]);
+   const expectedRope=cpu.mergeHeads(cpu.rope(cpu.splitHeads(r,2),7,10000));
+   await compare('Split-half RoPE',gpu.rope(upload(r),2,7,10000),cpu.json(expectedRope));
+   const w=f32(Array.from({length:6},(_,i)=>Array.from({length:5},(_,j)=>(i-2*j+1)/7)));
+   for(const bits of [0,8,4]){
+     const q=bits?cpu.quantize(w,bits):w;
+     await compare(bits?'Q'+bits+' matmul':'FP32 matmul',gpu.matmul(ga,upload(q)),cpu.json(cpu.compiledMixedMatmul(a,q)));
+   }
+   const gc=gpu.kvCreate(1,3,2),cc=cpu.kvCreate([1,3,2],2,'F32');
+   const keys=[[1,0],[0,1],[1,-1]],values=[[2,-1],[0,3],[-2,4]],queries=[[1,2,-1,0.5],[0,1,1,1],[2,1,-2,2]];
+   for(let t=0;t<3;t++){
+     const k=f32([keys[t]]),v=f32([values[t]]),q=f32([queries[t]]);
+     const gk=upload(k),gv=upload(v),gq=upload(q);
+     gpu.kvAppend(gc,gk,gv);cpu.kvAppend(cc,cpu.splitHeads(k,1),cpu.splitHeads(v,1));
+     const ref=cpu.mergeHeads(cpu.kvAttention(cpu.splitHeads(q,2),cc));
+     await compare('GQA cache length '+(t+1),gpu.kvAttention(gq,gc,2),cpu.json(ref));
+     gpu.release(gk);gpu.release(gv);gpu.release(gq);
+   }
+   gpu.kvClear(gc);if(gpu.kvInfo(gc).length!==0)throw Error('cache clear failed');
+   gpu.kvFree(gc);await gpu.flush();
+   return {passed:true,cases,caseCount:cases.length};
+ }finally{cpu.reset();gpu.close();}
+}
+
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
