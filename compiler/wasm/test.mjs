@@ -732,6 +732,7 @@ for(const dtype of ['F32','BF16','Q8','Q4']){
 assert.throws(()=>compileGpuMatrix(2,3,8,'Q4',4),/layout/);
 assert.throws(()=>compileGpuMatrix(2000,2000,2000,'F32'),/limit/);
 // Mock checks resource ownership and dispatch protocol, not GPU arithmetic.
+{
 let gpuDispatches=0,gpuDestroyed=0,gpuWrites=0,gpuDeviceClosed=false;
 const fakeGpu={
  limits:{maxBufferSize:65536,maxStorageBufferBindingSize:65536,maxComputeWorkgroupsPerDimension:65535},
@@ -755,3 +756,4 @@ assert.equal(gpuDestroyed,1);
 gpuTest.close();assert.equal(gpuTest.stats().usedBytes,0);assert(gpuDeviceClosed);
 assert.throws(()=>gpuTest.upload(gpuCpu.gpuSnapshot(ga)),/closed/);
 console.log('WGSL generator and mock GPU dispatch, handles and lifetime checks passed (no hardware execution)');
+}
