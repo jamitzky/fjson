@@ -5,6 +5,9 @@ on:
     branches: [studio/webgpu-transformer, studio/webgpu-chat-integration]
     paths:
       - 'web/test-gpu-smol.py'
+      - 'web/app.mjs'
+      - 'web/fjson-studio.html'
+      - 'web/test-offline.py'
       - 'compiler/wasm/tensor.mjs'
       - '.github/workflows/smol-gpu-verify.yml'
 permissions:
