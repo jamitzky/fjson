@@ -57,13 +57,14 @@ function wasmVectorExpression(expr,scope,index,stride,temp){
      'local.get '+temp,'f64x2.extract_lane 1','call $check','drop','local.get '+temp]};
 }
 
-export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true,inputLength=null}={}){
+export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true,inputLength=null,sharedInput=false}={}){
  let params=[],body=ast;
  if(Array.isArray(ast)&&ast[0]==='@function'){
    if(ast.length!==3||!Array.isArray(ast[1])||!ast[1].every(wasmName)||new Set(ast[1]).size!==ast[1].length||ast[1].length>64)wasmReject('numeric functions require distinct positional parameters (max 64)');
    params=ast[1];body=ast[2];
  }
- let slots=params.length,nodes=0,steps=0,depthUsed=0;
+ if(sharedInput&&inputLength===null)wasmReject('shared input requires length');
+ let slots=params.length+(sharedInput?1:0),nodes=0,steps=0,depthUsed=0;
  const optimizations=[];
  let arrayLength=null,vectorLocal=false,inputBytes=0;
  if(inputLength!==null&&(!Number.isSafeInteger(inputLength)||inputLength<0||inputLength>1000000||params.length!==1))wasmReject('fixed numeric input requires one parameter and length 0..1000000');
@@ -178,10 +179,10 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true,inputLengt
    depthUsed=Math.max(depthUsed,3);
    const get=i=>[0x20,...wasmU(i)],set=i=>[0x21,...wasmU(i)];
    const cmp=stride>0?0x66:0x65;
-   const load=inputMap?[...get(offset),0xaa,0x2b,3,0,...set(valueSlot)]:[];
-   const loadWat=inputMap?['local.get '+offset,'i32.trunc_f64_s','f64.load','local.set '+valueSlot]:[];
-   const dest=[...get(offset),...(inputMap?[...wasmF(inputBytes),0xa0]:[]),0xaa];
-   const destWat=['local.get '+offset,...(inputMap?['f64.const '+inputBytes,'f64.add']:[]),'i32.trunc_f64_s'];
+   const load=inputMap?[...get(offset),...(sharedInput?[...get(0),0xa0]:[]),0xaa,0x2b,3,0,...set(valueSlot)]:[];
+   const loadWat=inputMap?['local.get '+offset,...(sharedInput?['local.get 0','f64.add']:[]),'i32.trunc_f64_s','f64.load','local.set '+valueSlot]:[];
+   const dest=[...get(offset),...(inputMap?[...(sharedInput?get(1):wasmF(inputBytes)),0xa0]:[]),0xaa];
+   const destWat=['local.get '+offset,...(inputMap?[sharedInput?'local.get 1':'f64.const '+inputBytes,'f64.add']:[]),'i32.trunc_f64_s'];
    // Byte offset is a bounded f64 counter, converted to i32 for memory store.
    result={type:'f64',bytes:[...wasmF(start),...set(idx),...wasmF(0),...set(offset),
      0x02,0x40,0x03,0x40,...get(idx),...wasmF(stop),cmp,0x0d,1,
@@ -216,24 +217,25 @@ export function compileWasm(ast,{maxNodes=4096,maxDepth=128,simd=true,inputLengt
    }
  }else result=emit(body,env);
  const type=result.type==='bool'?0x7f:0x7c;
- const locals=slots-params.length;
- const typeSection=[2,0x60,1,0x7c,1,0x7c,0x60,...wasmU(params.length),...params.map(()=>0x7c),1,type];
+ const paramCount=params.length+(sharedInput?1:0);
+ const locals=slots-paramCount;
+ const typeSection=[2,0x60,1,0x7c,1,0x7c,0x60,...wasmU(paramCount),...Array(paramCount).fill(0x7c),1,type];
  const localDecl=[Number(locals>0)+Number(vectorLocal),...(locals?[...wasmU(locals),0x7c]:[]),...(vectorLocal?[1,0x7b]:[])];
  const helper=[0,...wasmCheck],fnBody=[...localDecl,...result.bytes,0x0b];
  const pages=arrayLength===null?0:Math.max(1,Math.ceil((arrayLength*8+inputBytes)/65536));
- const memory=arrayLength===null?[]:wasmSection(5,[1,1,...wasmU(pages),...wasmU(pages)]);
- const exports=arrayLength===null?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0];
- const binary=new Uint8Array([0,97,115,109,1,0,0,0,...wasmSection(1,typeSection),...wasmSection(3,[2,0,1]),...memory,...wasmSection(7,exports),...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(fnBody.length),...fnBody])]);
- const wat=['(module',...(arrayLength===null?[]:['  (memory (export "memory") '+pages+' '+pages+')']),'  (func $check (param f64) (result f64)',
+ const memory=sharedInput||arrayLength===null?[]:wasmSection(5,[1,1,...wasmU(pages),...wasmU(pages)]);
+ const exports=sharedInput||arrayLength===null?[1,3,114,117,110,0,1]:[2,3,114,117,110,0,1,6,109,101,109,111,114,121,2,0];
+ const binary=new Uint8Array([0,97,115,109,1,0,0,0,...wasmSection(1,typeSection),...(sharedInput?wasmSection(2,[1,3,101,110,118,6,109,101,109,111,114,121,2,0,0]):[]),...wasmSection(3,[2,0,1]),...memory,...wasmSection(7,exports),...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(fnBody.length),...fnBody])]);
+ const wat=['(module',...(sharedInput?['  (import "env" "memory" (memory 0))']:arrayLength===null?[]:['  (memory (export "memory") '+pages+' '+pages+')']),'  (func $check (param f64) (result f64)',
  '    local.get 0 local.get 0 f64.ne',
  '    local.get 0 f64.abs f64.const '+Number.MAX_VALUE+' f64.gt i32.or',
  '    local.get 0 local.get 0 f64.trunc f64.eq',
  '    local.get 0 f64.abs f64.const '+Number.MAX_SAFE_INTEGER+' f64.gt i32.and i32.or',
  '    if unreachable end local.get 0)',
- '  (func (export "run") '+params.map(()=>'(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
+ '  (func (export "run") '+Array(paramCount).fill('(param f64)').join(' ')+' (result '+(type===0x7f?'i32':'f64')+')',
  ...(locals?['    (local '+Array(locals).fill('f64').join(' ')+')']:[]),...(vectorLocal?['    (local v128)']:[]),
  ...result.wat.map(x=>'    '+x),'  )',')'].join('\n');
- return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength,simd:vectorLocal,inputLength,inputBytes};
+ return {binary,wat,parameters:params.slice(),dependencies:[...dependencies],resultType:result.type,maxSteps:steps,maxDepth:depthUsed,optimizations,arrayLength,simd:vectorLocal,inputLength,inputBytes,sharedInput};
 }
 export function instantiateWasm(compiled){
  const module=new WebAssembly.Module(compiled.binary),instance=new WebAssembly.Instance(module,{});
@@ -289,4 +291,22 @@ export function runWasmExpression(ast,vm,original,{strict=false}={}){
    if(!(e instanceof WasmUnsupported||(typeof WebAssembly!=='undefined'&&(e instanceof WebAssembly.RuntimeError||e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError))))throw e;
    return {value:vm.eval(ast),backend:'interpreter',reason:e.message};
  }
+}
+
+export function compileTensorReduction(length,operator){
+ const op=wasmOps.get(operator);
+ if(!op||op[0]!==2||!Number.isSafeInteger(length)||length<1||length>2000000)wasmReject('unsupported tensor reduction');
+ // params: input byte offset, initial f64. locals: index (f64), accumulator.
+ const get=i=>[0x20,i],set=i=>[0x21,i];
+ const body=[1,2,0x7c,...wasmF(0),...set(2),...get(1),...set(3),
+   0x02,0x40,0x03,0x40,...get(2),...wasmF(length),0x66,0x0d,1,
+   ...get(3),...get(0),...get(2),...wasmF(8),0xa2,0xa0,0xaa,0x2b,3,0,
+   op[1],0x10,0,...set(3),...get(2),...wasmF(1),0xa0,...set(2),0x0c,0,0x0b,0x0b,...get(3),0x0b];
+ const helper=[0,...wasmCheck];
+ const binary=new Uint8Array([0,97,115,109,1,0,0,0,
+   ...wasmSection(1,[2,0x60,1,0x7c,1,0x7c,0x60,2,0x7c,0x7c,1,0x7c]),
+   ...wasmSection(2,[1,3,101,110,118,6,109,101,109,111,114,121,2,0,0]),
+   ...wasmSection(3,[2,0,1]),...wasmSection(7,[1,3,114,117,110,0,1]),
+   ...wasmSection(10,[2,...wasmU(helper.length),...helper,...wasmU(body.length),...body])]);
+ return {binary,instantiate:memory=>new WebAssembly.Instance(new WebAssembly.Module(binary),{env:{memory}}).exports.run};
 }

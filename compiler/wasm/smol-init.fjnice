@@ -1,0 +1,4 @@
+decoder := let({
+    plan := smolplan@wasm(data,4),
+    weights := takeweights@wasm(map(w -> w["name"],plan))
+},makeDecoder(weights,data,512))

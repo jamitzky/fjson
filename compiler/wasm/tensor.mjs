@@ -1,0 +1,873 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import {compileMatrixMultiply,compileMixedMatrix} from './matrix.mjs';
+import {compileWasm,compileTensorReduction} from './compiler.mjs';
+// Restricted safetensors reader. The strict JSON parser is supplied by the host.
+function decodeHalf(bits,dtype){
+ const sign=bits&32768?-1:1;
+ if(dtype==='BF16'){
+   const exp=(bits>>>7)&255,f=bits&127;
+   return exp===255?(f?NaN:sign*Infinity):exp===0?sign*f*2**-133:sign*(1+f/128)*2**(exp-127);
+ }
+ const exp=(bits>>>10)&31,f=bits&1023;
+ return exp===31?(f?NaN:sign*Infinity):exp===0?sign*f*2**-24:sign*(1+f/1024)*2**(exp-15);
+}
+function safeTensorIndex(header,start,fileBytes,parse){
+ if(!header.startsWith('{'))throw TypeError('safetensors header must be a JSON object');
+ // Bound nesting before invoking the recursive strict JSON parser.
+ let depth=0,quoted=false,escaped=false;
+ for(const ch of header){
+   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;}
+   else if(ch==='"')quoted=true;
+   else if(ch==='{'||ch==='['){if(++depth>8)throw RangeError('safetensors header nesting limit');}
+   else if(ch==='}'||ch===']')depth--;
+ }
+ const root=parse(header),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ if(!record(root))throw TypeError('invalid safetensors header');
+ const sizes=new Map([['F64',8],['F32',4],['F16',2],['BF16',2],['I8',1],['U8',1]]);
+ const entries=new Map(),ranges=[],payload=fileBytes-start;
+ const meta=Object.create(null);
+ for(const [name,e] of Object.entries(root)){
+   if(name==='__metadata__'){
+     if(!record(e)||Object.values(e).some(v=>typeof v!=='string'))throw TypeError('invalid safetensors metadata');
+     for(const [k,v] of Object.entries(e))meta[k]=v;
+     continue;
+   }
+   if(entries.size>=20000||!name||name.length>1024||!record(e)||!sizes.has(e.dtype))throw TypeError('unsupported safetensors dtype or tensor entry');
+   const {dtype,shape,data_offsets:offsets}=e,bytes=sizes.get(dtype);
+   if(!Array.isArray(shape)||shape.length>8||!shape.every(d=>Number.isSafeInteger(d)&&d>=0)||!Array.isArray(offsets)||offsets.length!==2||!offsets.every(x=>Number.isSafeInteger(x)&&x>=0))throw TypeError('invalid safetensors tensor shape or offsets');
+   let count=1n;for(const d of shape)count*=BigInt(d);
+   const [lo,hi]=offsets;
+   if(hi<lo||hi>payload||count*BigInt(bytes)!==BigInt(hi-lo))throw RangeError('safetensors tensor byte size mismatch');
+   entries.set(name,{dtype,shape:shape.slice(),lo,hi,bytes,count:Number(count)});ranges.push([lo,hi]);
+ }
+ ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ let end=0;for(const [lo,hi] of ranges){if(lo!==end)throw RangeError('safetensors overlapping or unindexed data');end=hi;}
+ if(end!==payload)throw RangeError('safetensors trailing unindexed data');
+ const lookup=name=>{const e=entries.get(name);if(!e)throw TypeError('unknown safetensors tensor');return e;};
+ return {lookup,info:()=>({fileBytes,metadata:Object.fromEntries(Object.entries(meta)),tensors:Array.from(entries,([name,e])=>({name,dtype:e.dtype,shape:e.shape.slice(),bytes:e.hi-e.lo}))})};
+}
+function safeTensorHeaderLength(data,fileBytes,maxHeaderBytes){
+ const n=data.getBigUint64(0,true);
+ if(n<2n||n>BigInt(maxHeaderBytes)||n>BigInt(fileBytes-8))throw RangeError('invalid safetensors header length');
+ return Number(n);
+}
+function safeTensorLoad(arena,e,data,base,mode,transpose){
+ if(!e.shape.length||e.shape.includes(0))throw TypeError('arena requires nonempty positive-rank tensors');
+ if(typeof transpose!=='boolean'||(transpose&&e.shape.length!==2))throw TypeError('weight transpose requires rank two');
+ const shape=transpose?[e.shape[1],e.shape[0]]:e.shape;
+ const index=i=>transpose?(i%e.shape[0])*e.shape[1]+Math.floor(i/e.shape[0]):i;
+ const position=i=>base+index(i)*e.bytes;
+ const read=i=>{
+   const p=position(i);
+   switch(e.dtype){
+     case 'F64':return data.getFloat64(p,true);
+     case 'F32':return data.getFloat32(p,true);
+     case 'I8':return data.getInt8(p);
+     case 'U8':return data.getUint8(p);
+     case 'F16':case 'BF16':return decodeHalf(data.getUint16(p,true),e.dtype);
+   }
+ };
+ if(mode==='F64')return arena.importNumeric(shape,read);
+ if(mode==='F32')return arena.importCompact(shape,'F32',read);
+ if(mode==='Q4'||mode==='Q8')return arena.importQuantized(shape,mode==='Q4'?4:8,read);
+ if(mode==='native'){
+   if(!['F32','F16','BF16'].includes(e.dtype))throw TypeError('compact import requires nonempty F32, F16 or BF16 tensor');
+   return arena.importCompact(shape,e.dtype,i=>e.dtype==='F32'?read(i):data.getUint16(position(i),true));
+ }
+ throw TypeError('unsupported weight import mode');
+}
+export function openSafeTensors(buffer,parse,{maxFileBytes=128*1024*1024,maxHeaderBytes=1024*1024}={}){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<10||buffer.byteLength>maxFileBytes)throw RangeError('safetensors file size limit or truncated file');
+ const data=new DataView(buffer),n=safeTensorHeaderLength(data,buffer.byteLength,maxHeaderBytes),start=8+n;
+ const header=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,8,n)),index=safeTensorIndex(header,start,buffer.byteLength,parse);
+ return {info:index.info,load:(arena,name,transpose=false)=>{const e=index.lookup(name);return safeTensorLoad(arena,e,data,start+e.lo,'F64',transpose);},loadCompact:(arena,name,transpose=false)=>{const e=index.lookup(name);return safeTensorLoad(arena,e,data,start+e.lo,'native',transpose);}};
+}
+export function openSafeTensorBlob(blob,parse,{maxFileBytes=2*1024*1024*1024,maxHeaderBytes=1024*1024,maxTensorBytes=128*1024*1024}={}){
+ return (async()=>{
+   if(!blob||!Number.isSafeInteger(blob.size)||blob.size<10||blob.size>maxFileBytes||typeof blob.slice!=='function')throw RangeError('safetensors stream file size limit');
+   async function readRange(lo,hi){
+     const data=await blob.slice(lo,hi).arrayBuffer();
+     if(Object.prototype.toString.call(data)!=='[object ArrayBuffer]'||data.byteLength!==hi-lo)throw RangeError('truncated safetensors range');
+     return data;
+   }
+   const prefix=await readRange(0,8),n=safeTensorHeaderLength(new DataView(prefix),blob.size,maxHeaderBytes),start=8+n;
+   const header=new TextDecoder('utf-8',{fatal:true}).decode(await readRange(8,start)),index=safeTensorIndex(header,start,blob.size,parse);
+   return {
+     info:index.info,
+     async prepare(name,mode='native',transpose=false){
+       const e=index.lookup(name);
+       if(!['native','F32','F64','Q4','Q8'].includes(mode)||typeof transpose!=='boolean')throw TypeError('invalid weight preparation mode');
+       if(!e.shape.length||e.shape.includes(0)||(transpose&&e.shape.length!==2)||((mode==='Q4'||mode==='Q8')&&e.shape.length!==2))throw TypeError('invalid weight preparation shape');
+       if(mode==='native'&&!['F32','F16','BF16'].includes(e.dtype))throw TypeError('compact import requires nonempty F32, F16 or BF16 tensor');
+       if(e.hi-e.lo>maxTensorBytes)throw RangeError('safetensors per-tensor slice limit');
+       const data=new DataView(await readRange(start+e.lo,start+e.hi));
+       return {importInto:arena=>safeTensorLoad(arena,e,data,0,mode,transpose)};
+     }
+   };
+ })();
+}
+export async function stageSafeTensorWeights(source,manifest,arena,{isCurrent=()=>true,importOne=fn=>fn(),onProgress=()=>{}}={}){
+ if(!Array.isArray(manifest)||!manifest.length||manifest.length>512)throw TypeError('weight manifest must contain 1 to 512 entries');
+ const names=new Set(),available=new Map(source.info().tensors.map(e=>[e.name,e]));
+ const items=manifest.map(item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.name!=='string'||!available.has(item.name)||names.has(item.name)||!['native','F32','F64','Q4','Q8'].includes(item.mode)||typeof item.transpose!=='boolean')throw TypeError('invalid or duplicate weight manifest entry');
+   names.add(item.name);return {name:item.name,mode:item.mode,transpose:item.transpose};
+ });
+ const prepared=new Map(),check=()=>{if(!isCurrent())throw Error('weight preparation cancelled');};
+ try{
+   for(let i=0;i<items.length;i++){
+     check();const {name,mode,transpose}=items[i];
+     const item=await source.prepare(name,mode,transpose);check();
+     const h=importOne(()=>item.importInto(arena));prepared.set(name,h);
+     onProgress(i+1,items.length,name);
+   }
+   check();return prepared;
+ }catch(e){for(const h of prepared.values())if(arena.isHandle(h))arena.release(h);throw e;}
+}
+
+// Restricted Hugging Face ByteLevel BPE, including SmolLM2's Digits pretokenizer.
+export function createByteBPE(doc,{charge=()=>{}}={}){
+ const m=doc?.model,p=doc?.pre_tokenizer;
+ const pre=p?.type==='Sequence'?p.pretokenizers:[p];
+ const digits=Array.isArray(pre)&&pre.length===2&&pre[0]?.type==='Digits'&&pre[0].individual_digits===true;
+ const byte=pre?.[digits?1:0];
+ if(!m||m.type!=='BPE'||doc.normalizer!=null||(doc.post_processor!=null&&doc.post_processor.type!=='ByteLevel')||doc.padding!=null||doc.truncation!=null||doc.decoder?.type!=='ByteLevel'||m.dropout!=null||m.unk_token!=null||m.continuing_subword_prefix!=null||m.end_of_word_suffix!=null||m.byte_fallback===true||m.ignore_merges===true||!Array.isArray(pre)||pre.length!==(digits?2:1)||byte?.type!=='ByteLevel'||byte.add_prefix_space!==false||byte.use_regex!==true)throw TypeError('unsupported tokenizer configuration');
+ if(!m.vocab||typeof m.vocab!=='object'||Array.isArray(m.vocab)||!Array.isArray(m.merges)||m.merges.length>100000)throw TypeError('invalid BPE vocabulary or merges');
+ const vocab=new Map(Object.entries(m.vocab)),ids=new Map(),special=new Map(),specialIds=new Set(),ranks=new Map();
+ if(!vocab.size||vocab.size>100000)throw RangeError('tokenizer vocabulary limit');
+ for(const [t,id] of vocab){
+   if(!t||t.length>1024||!Number.isSafeInteger(id)||id<0||id>=100000||ids.has(id))throw TypeError('invalid or duplicate token ID');
+   ids.set(id,t);
+ }
+ const bs=[...Array.from({length:94},(_,i)=>33+i),...Array.from({length:12},(_,i)=>161+i),...Array.from({length:68},(_,i)=>174+i)];
+ const chars=bs.slice();let extra=0;
+ for(let b=0;b<256;b++)if(!bs.includes(b)){bs.push(b);chars.push(256+extra++);}
+ const byteChar=Array(256),charByte=new Map();
+ for(let i=0;i<256;i++){const c=String.fromCodePoint(chars[i]);byteChar[bs[i]]=c;charByte.set(c,bs[i]);}
+ const added=doc.added_tokens??[];
+ if(!Array.isArray(added)||added.length>128)throw TypeError('added token limit');
+ for(const a of added){
+   if(!a||typeof a.content!=='string'||!a.content||a.content.length>128||a.single_word||a.lstrip||a.rstrip||a.normalized||a.special!==true||vocab.get(a.content)!==a.id||special.has(a.content))throw TypeError('unsupported added token');
+   special.set(a.content,a.id);specialIds.add(a.id);
+ }
+ for(let r=0;r<m.merges.length;r++){
+   const pair=typeof m.merges[r]==='string'?m.merges[r].split(' '):m.merges[r];
+   if(!Array.isArray(pair)||pair.length!==2||!pair.every(t=>typeof t==='string'&&vocab.has(t))||!vocab.has(pair.join('')))throw TypeError('invalid BPE merge');
+   const key=pair[0]+'\u0000'+pair[1];if(ranks.has(key))throw TypeError('duplicate BPE merge');ranks.set(key,r);
+ }
+ const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{ignoreBOM:true});
+ const specials=[...special.keys()].sort((a,b)=>b.length-a.length);
+ const pattern=/'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+ function encode(text){
+   if(typeof text!=='string'||text.length>8192)throw RangeError('tokenizer input length limit');
+   let work=0;const out=[];
+   const tick=n=>{work+=n;if(work>4000000)throw RangeError('BPE work limit');charge(n);};
+   function ordinary(s){
+     const segments=digits?s.split(/(\p{N})/u).filter(Boolean):[s];
+     for(const segment of segments)for(const match of segment.matchAll(pattern)){
+       const mapped=Array.from(encoder.encode(match[0]),b=>byteChar[b]);
+       tick(mapped.length);
+       // With no unknown token or byte fallback, HF BPE skips bytes absent from the model vocabulary.
+       let symbols=mapped.filter(c=>vocab.has(c));
+       while(symbols.length>1){
+         tick(symbols.length);let best=Infinity,key=null;
+         for(let j=0;j+1<symbols.length;j++){
+           const p=symbols[j]+'\u0000'+symbols[j+1],rank=ranks.get(p);
+           if(rank!==undefined&&rank<best){best=rank;key=p;}
+         }
+         if(key===null)break;
+         const next=[];
+         for(let j=0;j<symbols.length;j++){
+           if(j+1<symbols.length&&symbols[j]+'\u0000'+symbols[j+1]===key){next.push(symbols[j]+symbols[j+1]);j++;}
+           else next.push(symbols[j]);
+         }
+         symbols=next;
+       }
+       for(const token of symbols)out.push(vocab.get(token));
+     }
+   }
+   let pos=0;
+   while(pos<text.length){
+     tick((text.length-pos)*Math.max(1,specials.length));
+     let at=text.length,token=null;
+     for(const s of specials){const i=text.indexOf(s,pos);if(i>=0&&i<at){at=i;token=s;}}
+     ordinary(text.slice(pos,at));
+     if(token===null)break;
+     out.push(special.get(token));pos=at+token.length;
+   }
+   return out;
+ }
+ function decode(tokens,skipSpecial=false){
+   if(!Array.isArray(tokens)||tokens.length>32768||typeof skipSpecial!=='boolean')throw TypeError('invalid token sequence');
+   const bytes=[];let result='',work=0;
+   const flush=()=>{result+=decoder.decode(Uint8Array.from(bytes));bytes.length=0;};
+   for(const id of tokens){
+     const t=ids.get(id);if(!t)throw TypeError('unknown token ID');
+     work+=t.length;if(work>131072)throw RangeError('decoded text limit');charge(t.length);
+     if(specialIds.has(id)){if(!skipSpecial){flush();result+=t;}continue;}
+     for(const c of t){const b=charByte.get(c);if(b===undefined)throw TypeError('non-byte BPE token');bytes.push(b);}
+   }
+   flush();return result;
+ }
+ return {encode,decode,info:()=>({vocabSize:vocab.size,merges:ranks.size,specialTokens:special.size,individualDigits:digits})};
+}
+// Strict first target: official SmolLM2-135M, tied embeddings and bias-free Llama.
+export function smol135Plan(config,info,bits=4){
+ const expected={model_type:'llama',hidden_size:576,intermediate_size:1536,num_hidden_layers:30,num_attention_heads:9,num_key_value_heads:3,vocab_size:49152,rope_theta:100000,rms_norm_eps:0.00001,tie_word_embeddings:true,hidden_act:'silu',max_position_embeddings:8192,attention_bias:false};
+ if(!config||Object.entries(expected).some(([k,v])=>config[k]!==v)||config.rope_scaling!=null||config.rope_interleaved===true||config.mlp_bias===true||![4,8].includes(bits))throw TypeError('unsupported SmolLM2-135M configuration');
+ if(!Array.isArray(info?.tensors))throw TypeError('open checkpoint first');
+ const index=new Map(info.tensors.map(t=>[t.name,t])),manifest=[],mode='Q'+bits;
+ const add=(name,shape,format,transpose=false)=>{
+   const t=index.get(name);
+   if(!t||!Array.isArray(t.shape)||t.shape.length!==shape.length||t.shape.some((d,i)=>d!==shape[i])||!['F32','F16','BF16'].includes(t.dtype))throw TypeError('missing or incompatible SmolLM2 weight: '+name);
+   manifest.push({name,mode:format,transpose});
+ };
+ add('model.embed_tokens.weight',[49152,576],index.get('model.embed_tokens.weight')?.dtype==='BF16'?'native':'F32');
+ for(let i=0;i<30;i++){
+   const p='model.layers.'+i+'.';
+   add(p+'input_layernorm.weight',[576],'F32');
+   add(p+'post_attention_layernorm.weight',[576],'F32');
+   for(const [suffix,shape] of [
+     ['self_attn.q_proj.weight',[576,576]],['self_attn.k_proj.weight',[192,576]],['self_attn.v_proj.weight',[192,576]],['self_attn.o_proj.weight',[576,576]],
+     ['mlp.gate_proj.weight',[1536,576]],['mlp.up_proj.weight',[1536,576]],['mlp.down_proj.weight',[576,1536]]
+   ])add(p+suffix,shape,mode,true);
+ }
+ add('model.norm.weight',[576],'F32');
+ // The shared LM head is not loaded a second time.
+ return manifest;
+}
+
+
+// Host-side orchestration. A step is synchronous, yielding is a host decision.
+export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent=()=>true,onProgress=()=>{},yieldControl=async()=>{}}){
+ const valid=id=>Number.isSafeInteger(id)&&id>=0&&id<100000;
+ if(!Array.isArray(promptIds)||!promptIds.length||promptIds.length>128||!promptIds.every(valid)||!Number.isSafeInteger(maxNew)||maxNew<1||maxNew>32||!valid(eos)||typeof next!=='function')throw TypeError('generation requires 1..128 prompt tokens, 1..32 new tokens and a valid EOS ID');
+ const generated=[];let predicted=null,consumed=0;
+ const stop=reason=>({generated:generated.slice(),consumed,reason});
+ for(const id of promptIds){
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(id);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;onProgress({phase:'prefill',consumed,total:promptIds.length,generated:[]});
+   await yieldControl();
+ }
+ for(let i=0;i<maxNew;i++){
+   if(!isCurrent())return stop('cancelled');
+   generated.push(predicted);
+   onProgress({phase:'decode',consumed,total:maxNew,generated:generated.slice()});
+   if(predicted===eos)return stop('eos');
+   if(i+1===maxNew)return stop('limit');
+   await yieldControl();
+   if(!isCurrent())return stop('cancelled');
+   predicted=next(predicted);if(!valid(predicted))throw TypeError('invalid predicted token');
+   consumed++;
+ }
+ return stop('limit');
+}
+
+
+// WGSL source is generated from validated dimensions, never from user shader text.
+export function compileGpuMatrix(m,k,n,dtype,scaleOffset=0){
+ if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>0)||m*k*n>32000000||!['F32','BF16','Q8','Q4'].includes(dtype))throw RangeError('GPU matrix dimensions, dtype or work limit');
+ const packed=dtype==='Q8'||dtype==='Q4',minOffset=Math.ceil(Math.ceil(k*n*(dtype==='Q4'?0.5:1))/4)*4;
+ if(packed&&scaleOffset!==minOffset||!packed&&scaleOffset!==0)throw RangeError('GPU weight scale layout');
+ const u=x=>String(x)+'u';
+ const scale='bitcast<f32>(w['+u(scaleOffset/4)+'+j])';
+ const value=dtype==='F32'?'bitcast<f32>(w[p])':dtype==='BF16'?'bitcast<f32>(((w[p/2u] >> ((p%2u)*16u)) & 65535u) << 16u)':dtype==='Q8'?'f32(bitcast<i32>(((w[p/4u] >> ((p%4u)*8u)) & 255u) << 24u) >> 24u) * '+scale:'f32(bitcast<i32>(((w[p/8u] >> ((p%8u)*4u)) & 15u) << 28u) >> 28u) * '+scale;
+ return [
+ '@group(0) @binding(0) var<storage,read> x: array<f32>;',
+ '@group(0) @binding(1) var<storage,read> w: array<u32>;',
+ '@group(0) @binding(2) var<storage,read_write> y: array<f32>;',
+ '@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {',
+ ' let col = id.x; if (col >= '+u(m*n)+') { return; }',
+ ' let row = col / '+u(n)+'; let j = col % '+u(n)+';',
+ ' var sum: f32 = 0.0;',
+ ' for (var t: u32 = 0u; t < '+u(k)+'; t = t + 1u) {',
+ '   let p = t * '+u(n)+' + j;',
+ '   let weight = '+value+';',
+ '   sum = sum + x[row * '+u(k)+' + t] * weight;',
+ ' }',
+ ' y[col] = sum;',
+ '}'
+ ].join('\n');
+}
+// Device lifetime belongs to the host. GPU handles have no user-visible buffer address.
+export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode,maxBytes=128*1024*1024,maxHandles=256,charge=()=>{}}={}){
+ if(!device||!usage||!mapMode||!Number.isSafeInteger(maxBytes)||maxBytes<4096||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>1024)throw TypeError('invalid GPU arena options');
+ const handles=new Map(),pipelines=new Map(),retired=new Set();
+ let used=0,pending=0,closed=false,failure=null,reading=false;
+ const live=()=>{if(closed||failure)throw Error('GPU arena unavailable: '+(failure??'closed'));};
+ const failed=e=>{if(!closed)failure=String(e?.message??e??'device lost');};
+ device.lost?.then(info=>failed(info));
+ device.addEventListener?.('uncapturederror',event=>failed(event.error));
+ const get=h=>{live();const r=handles.get(h);if(!r)throw TypeError('invalid or released GPU tensor');return r;};
+ function allocate(shape,dtype,bytes,scaleOffset=0){
+   live();
+   if(handles.size>=maxHandles||used+bytes>maxBytes||bytes>device.limits.maxBufferSize||bytes>device.limits.maxStorageBufferBindingSize)throw RangeError('GPU arena memory or handle limit');
+   const buffer=device.createBuffer({size:bytes,usage:usage.STORAGE|usage.COPY_SRC|usage.COPY_DST});
+   const h=Object.freeze(Object.create(null));handles.set(h,{shape:shape.slice(),dtype,bytes,scaleOffset,buffer});used+=bytes;return h;
+ }
+ function track(){
+   pending++;
+   device.queue.onSubmittedWorkDone().then(()=>{pending--;},e=>{pending--;failed(e);});
+ }
+ function checkQueue(){live();if(pending>=32)throw RangeError('GPU queue limit; read result or wait for completion');}
+ function release(h){
+   const r=get(h);handles.delete(h);retired.add(r);
+   // Account for released buffers until their queued work completes.
+   const retire=()=>{if(retired.delete(r)){r.buffer.destroy();used-=r.bytes;}};
+   device.queue.onSubmittedWorkDone().then(retire,e=>{retire();failed(e);});return null;
+ }
+ function upload(snapshot){
+   checkQueue();
+   const {shape,dtype,scaleOffset,data}=snapshot??{};
+   if(!Array.isArray(shape)||shape.length!==2||!shape.every(d=>Number.isSafeInteger(d)&&d>0)||!['F32','BF16','Q8','Q4'].includes(dtype)||!(data instanceof Uint8Array))throw TypeError('GPU upload requires supported rank-two CPU tensor');
+   const [k,n]=shape,count=k*n,packed=dtype==='Q8'||dtype==='Q4';
+   const width={F32:4,BF16:2,Q8:1,Q4:0.5}[dtype],offset=packed?Math.ceil(Math.ceil(count*width)/4)*4:0;
+   const bytes=Math.ceil((packed?offset+4*n:count*width)/8)*8;
+   if(!Number.isSafeInteger(count)||data.byteLength!==bytes||scaleOffset!==offset)throw RangeError('invalid GPU tensor layout');
+   charge(count);const h=allocate(shape,dtype,bytes,offset);
+   try{device.queue.writeBuffer(get(h).buffer,0,data);track();return h;}
+   catch(e){release(h);throw e;}
+ }
+ function matmul(a,b){
+   checkQueue();const x=get(a),w=get(b);
+   if(x.dtype!=='F32'||x.shape[1]!==w.shape[0])throw TypeError('GPU matmul requires F32 activations and compatible weights');
+   const [m,k]=x.shape,n=w.shape[1],work=m*k*n,groups=Math.ceil(m*n/64);
+   const source=compileGpuMatrix(m,k,n,w.dtype,w.scaleOffset);
+   if(groups>device.limits.maxComputeWorkgroupsPerDimension)throw RangeError('GPU dispatch limit');
+   charge(6*work+m*n);
+   const bytes=Math.ceil(m*n*4/8)*8,out=allocate([m,n],'F32',bytes);
+   try{
+     const key=[m,k,n,w.dtype].join(':');let pipeline=pipelines.get(key);
+     if(!pipeline){
+       pipeline=device.createComputePipeline({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
+       if(pipelines.size>=32)pipelines.delete(pipelines.keys().next().value);
+       pipelines.set(key,pipeline);
+     }
+     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[x,w,get(out)].map((r,binding)=>({binding,resource:{buffer:r.buffer}}))});
+     const enc=device.createCommandEncoder(),pass=enc.beginComputePass();
+     pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(groups);pass.end();device.queue.submit([enc.finish()]);track();
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ async function read(h){
+   const r=get(h),count=r.shape[0]*r.shape[1];
+   if(r.dtype!=='F32'||count>65536||reading||used+r.bytes>maxBytes)throw RangeError('GPU readback requires F32, at most 65536 values and available readback memory');
+   reading=true;let b=null,mapped=false,scope=false;
+   try{
+     device.pushErrorScope('validation');scope=true;
+     b=device.createBuffer({size:r.bytes,usage:usage.COPY_DST|usage.MAP_READ});used+=r.bytes;
+     const enc=device.createCommandEncoder();enc.copyBufferToBuffer(r.buffer,0,b,0,r.bytes);device.queue.submit([enc.finish()]);
+     const err=await device.popErrorScope();scope=false;if(err)throw Error(err.message);
+     await b.mapAsync(mapMode.READ);mapped=true;live();
+     const v=new Float32Array(b.getMappedRange(),0,count);
+     if(!v.every(Number.isFinite))throw RangeError('nonfinite GPU result');
+     return Array.from({length:r.shape[0]},(_,i)=>Array.from(v.subarray(i*r.shape[1],(i+1)*r.shape[1])));
+   }finally{
+     if(scope)try{await device.popErrorScope();}catch{}
+     if(b){if(mapped)b.unmap();b.destroy();used-=r.bytes;}reading=false;
+   }
+ }
+ function close(){
+   if(closed)return;closed=true;
+   for(const r of handles.values()){r.buffer.destroy();used-=r.bytes;}
+   for(const r of retired){r.buffer.destroy();used-=r.bytes;}
+   handles.clear();retired.clear();pipelines.clear();device.destroy();
+ }
+ return {upload,matmul,read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,pending,reading,pipelines:pipelines.size,failure,closed})};
+}
+
+export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
+ let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
+ const ensure=()=>memory??=new WebAssembly.Memory({initial:0,maximum:maxBytes/65536});
+ const checked=n=>{if(typeof n!=='number'||!Number.isFinite(n)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw RangeError('tensor requires finite safe numeric values');return n;};
+ const shapeSize=(s,limit=maxBytes/8)=>{if(!Array.isArray(s)||!s.length||s.length>8||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw TypeError('positive tensor dimensions required');let n=1;for(const d of s){n*=d;if(n>limit)throw RangeError('tensor size limit');}return n;};
+ const raw=h=>{const r=handles.get(h);if(!r)throw TypeError('invalid or released tensor handle');return r;};
+ const get=h=>{const r=raw(h);if(r.dtype!=='F64')throw TypeError('operation requires F64 tensor; use cast or mixedmatmul');return r;};
+ const activation=h=>{const r=raw(h);if(!['F32','F64'].includes(r.dtype))throw TypeError('operation requires F32 or F64 activation');return r;};
+ const sameActivation=(...rs)=>{if(rs.some(r=>r.dtype!==rs[0].dtype))throw TypeError('activation dtype mismatch');return rs[0].dtype;};
+ const activationSize=(shape,dtype)=>shapeSize(shape,maxBytes/(dtype==='F32'?4:8));
+ function putActivation(r,v,i,x){if(r.dtype==='F32')v.setFloat32(4*i,float32(x),true);else v.setFloat64(8*i,checked(x),true);}
+ function allocate(shape,dtype='F64'){
+   const width={F64:8,F32:4,F16:2,BF16:2,Q8:1,Q4:0.5}[dtype];
+   if(!width)throw TypeError('unsupported arena dtype');
+   const n=shapeSize(shape,maxBytes/width),quant=dtype==='Q8'||dtype==='Q4';
+   if(quant&&shape.length!==2)throw TypeError('quantized tensor requires rank two');
+   const scaleOffset=quant?Math.ceil(Math.ceil(n*width)/4)*4:0;
+   const bytes=Math.ceil((quant?scaleOffset+4*shape[1]:n*width)/8)*8;
+   if(handles.size>=maxHandles)throw RangeError('tensor handle limit');
+   let offset=0;for(const b of blocks){if(b.offset-offset>=bytes)break;offset=b.offset+b.bytes;}
+   if(offset+bytes>maxBytes)throw RangeError('tensor memory limit');
+   const mem=ensure(),pages=Math.ceil((offset+bytes)/65536);if(pages>mem.buffer.byteLength/65536)mem.grow(pages-mem.buffer.byteLength/65536);
+   const block={offset,bytes,refs:1};blocks.push(block);blocks.sort((a,b)=>a.offset-b.offset);used+=bytes;
+   const h=Object.freeze(Object.create(null));handles.set(h,{block,shape:shape.slice(),n,dtype,scaleOffset});return h;
+ }
+ function release(h){const r=raw(h);handles.delete(h);if(--r.block.refs===0){blocks=blocks.filter(b=>b!==r.block);used-=r.block.bytes;}return null;}
+ const view=r=>new DataView(ensure().buffer,r.block.offset,r.block.bytes);
+ function valueAt(r,v,i){
+   switch(r.dtype){
+     case 'F64':return v.getFloat64(8*i,true);
+     case 'F32':return v.getFloat32(4*i,true);
+     case 'F16':case 'BF16':return decodeHalf(v.getUint16(2*i,true),r.dtype);
+     case 'Q8':return v.getInt8(i)*v.getFloat32(r.scaleOffset+4*(i%r.shape[1]),true);
+     case 'Q4':{const q=(v.getUint8(Math.floor(i/2))>>>((i%2)*4))&15;return (q>=8?q-16:q)*v.getFloat32(r.scaleOffset+4*(i%r.shape[1]),true);}
+   }
+ }
+ function create(data){
+   const dims=[];let count=0;
+   function inspect(x,depth){
+     if(depth>8)throw RangeError('tensor rank limit');
+     if(Array.isArray(x)){if(!x.length||depth>=8)throw TypeError('nonempty rectangular tensor required');if(dims[depth]===undefined)dims[depth]=x.length;if(dims[depth]!==x.length)throw TypeError('ragged tensor');for(const v of x)inspect(v,depth+1);}
+     else{if(dims.length!==depth)throw TypeError('ragged tensor');checked(x);if(++count>maxBytes/8)throw RangeError('tensor size limit');}
+   }
+   inspect(data,0);if(shapeSize(dims)!==count)throw TypeError('ragged tensor');charge(count);
+   const h=allocate(dims),v=view(get(h));let i=0;
+   function write(x){if(Array.isArray(x))for(const y of x)write(y);else v.setFloat64(8*i++,x,true);}
+   write(data);return h;
+ }
+ function json(h){const r=raw(h);charge(r.n);const v=view(r);let i=0;const nest=d=>Array.from({length:r.shape[d]},()=>d===r.shape.length-1?valueAt(r,v,i++):nest(d+1));return nest(0);}
+ function reshape(h,shape){const r=get(h);if(shapeSize(shape)!==r.n)throw TypeError('reshape size mismatch');if(handles.size>=maxHandles)throw RangeError('tensor handle limit');const out=Object.freeze(Object.create(null));r.block.refs++;handles.set(out,{block:r.block,shape:shape.slice(),n:r.n,dtype:r.dtype,scaleOffset:0});return out;}
+ function matmul(a,b){const x=get(a),y=get(b);if(x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('incompatible matrices');const [m,k]=x.shape,n=y.shape[1];charge(2*m*k*n+m*n);
+   const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());const h=allocate([m,n]);
+   try{kernel(x.block.offset,y.block.offset,get(h).block.offset);return h;}catch(e){release(h);throw e;}
+ }
+ function mapCompiled(h,lambda,guard=()=>{}){
+   const r=get(h);let binder='@__tensor_input';while(JSON.stringify(lambda).includes(binder))binder+='_';
+   const c=compileWasm(['@function',[binder],['@map',lambda,binder]],{inputLength:r.n,sharedInput:true,simd:false});
+   guard(c.dependencies);charge(c.maxSteps);
+   const kernel=new WebAssembly.Instance(new WebAssembly.Module(c.binary),{env:{memory:ensure()}}).exports.run;
+   const out=allocate(r.shape);try{kernel(r.block.offset,get(out).block.offset);return out;}catch(e){release(out);throw e;}
+ }
+ function reduceCompiled(h,operator,initial){const r=get(h);checked(initial);charge(2*r.n);return compileTensorReduction(r.n,operator).instantiate(ensure())(r.block.offset,initial);}
+ function transform(h,fn){const r=get(h);charge(r.n);const out=allocate(r.shape);try{for(let i=0;i<r.n;i++){const value=checked(fn(view(r).getFloat64(i*8,true)));view(get(out)).setFloat64(i*8,value,true);}return out;}catch(e){release(out);throw e;}}
+ function transpose(h){const r=get(h);if(r.shape.length!==2)throw TypeError('transpose requires rank two');const [m,n]=r.shape;charge(r.n);const out=allocate([n,m]),src=view(r),dst=view(get(out));for(let i=0;i<m;i++)for(let j=0;j<n;j++)dst.setFloat64((j*m+i)*8,src.getFloat64((i*n+j)*8,true),true);return out;}
+ function binary(a,b,operator){
+   const x=activation(a),y=activation(b),dtype=sameActivation(x,y),rank=Math.max(x.shape.length,y.shape.length);
+   const sx=[...Array(rank-x.shape.length).fill(1),...x.shape],sy=[...Array(rank-y.shape.length).fill(1),...y.shape];
+   const shape=sx.map((d,i)=>{if(d!==sy[i]&&d!==1&&sy[i]!==1)throw TypeError('incompatible broadcast shapes');return Math.max(d,sy[i]);});
+   const n=activationSize(shape,dtype);
+   const op=new Map([['add',(a,b)=>a+b],['sub',(a,b)=>a-b],['mul',(a,b)=>a*b],['div',(a,b)=>a/b]]).get(operator);
+   if(!op)throw TypeError('unsupported tensor binary operation');
+   charge(n*(rank+2));
+   const h=allocate(shape,dtype),z=activation(h);
+   try{
+     const xv=view(x),yv=view(y),zv=view(z);
+     const strides=s=>{let p=1;return s.map(()=>0).map((_,i)=>{const j=s.length-1-i,v=s[j]===1?0:p;p*=s[j];return v;}).reverse();};
+     const xs=strides(sx),ys=strides(sy);
+     for(let i=0;i<n;i++){
+       let t=i,ix=0,iy=0;
+       for(let d=rank-1;d>=0;d--){const c=t%shape[d];t=Math.floor(t/shape[d]);ix+=c*xs[d];iy+=c*ys[d];}
+       putActivation(z,zv,i,op(valueAt(x,xv,ix),valueAt(y,yv,iy)));
+     }
+     return h;
+   }catch(e){release(h);throw e;}
+ }
+ function softmax(h){
+   const r=activation(h),width=r.shape.at(-1);charge(5*r.n);
+   const out=allocate(r.shape,r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let base=0;base<r.n;base+=width){
+       let max=-Infinity,sum=0;
+       for(let j=0;j<width;j++)max=Math.max(max,valueAt(r,src,base+j));
+       for(let j=0;j<width;j++)sum+=Math.exp(valueAt(r,src,base+j)-max);
+       for(let j=0;j<width;j++)putActivation(o,dst,base+j,Math.exp(valueAt(r,src,base+j)-max)/sum);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function layerNorm(h,epsilon){
+   const r=activation(h),width=r.shape.at(-1);
+   if(typeof epsilon!=='number'||!Number.isFinite(epsilon)||epsilon<=0)throw TypeError('positive finite epsilon required');
+   charge(6*r.n);const out=allocate(r.shape,r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let base=0;base<r.n;base+=width){
+       // Welford population variance, avoiding cancellation of E[x²]-E[x]².
+       let mean=0,m2=0;
+       for(let j=0;j<width;j++){const x=valueAt(r,src,base+j),delta=x-mean;mean+=delta/(j+1);m2+=delta*(x-mean);}
+       const inv=1/Math.sqrt(Math.max(0,m2/width)+epsilon);
+       for(let j=0;j<width;j++)putActivation(o,dst,base+j,(valueAt(r,src,base+j)-mean)*inv);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function batchMatmul(a,b){
+   const x=get(a),y=get(b);
+   if(x.shape.length<2||y.shape.length<2)throw TypeError('batchmatmul requires rank two or higher');
+   const [m,k]=x.shape.slice(-2),[ky,n]=y.shape.slice(-2);
+   if(k!==ky)throw TypeError('incompatible matrices');
+   const rank=Math.max(x.shape.length,y.shape.length)-2;
+   const sx=[...Array(rank-x.shape.length+2).fill(1),...x.shape.slice(0,-2)];
+   const sy=[...Array(rank-y.shape.length+2).fill(1),...y.shape.slice(0,-2)];
+   const prefix=sx.map((d,i)=>{if(d!==sy[i]&&d!==1&&sy[i]!==1)throw TypeError('incompatible batch dimensions');return Math.max(d,sy[i]);});
+   const shape=[...prefix,m,n],count=shapeSize(shape)/(m*n);
+   if(count*m*k*n>10000000)throw RangeError('batched matrix work limit');
+   charge(count*(2*m*k*n+m*n+rank*4+1));
+   const kernel=compileMatrixMultiply(m,k,n,{shared:true}).instantiate(ensure());
+   const out=allocate(shape);
+   try{
+     const z=get(out);
+     for(let i=0;i<count;i++){
+       let t=i,ix=0,iy=0,px=1,py=1;
+       for(let d=rank-1;d>=0;d--){
+         const c=t%prefix[d];t=Math.floor(t/prefix[d]);
+         if(sx[d]!==1)ix+=c*px;
+         if(sy[d]!==1)iy+=c*py;
+         px*=sx[d];py*=sy[d];
+       }
+       kernel(x.block.offset+8*ix*m*k,y.block.offset+8*iy*k*n,z.block.offset+8*i*m*n);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function splitHeads(h,heads){
+   const r=activation(h);
+   if(![2,3].includes(r.shape.length)||!Number.isSafeInteger(heads)||heads<1||r.shape.at(-1)%heads!==0)throw TypeError('invalid head count or tensor shape');
+   const prefix=r.shape.slice(0,-2),[seq,width]=r.shape.slice(-2),dim=width/heads,batches=prefix[0]??1;
+   charge(2*r.n);const out=allocate([...prefix,heads,seq,dim],r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let b=0;b<batches;b++)for(let t=0;t<seq;t++)for(let j=0;j<heads;j++)for(let d=0;d<dim;d++)
+       putActivation(o,dst,((b*heads+j)*seq+t)*dim+d,valueAt(r,src,(b*seq+t)*width+j*dim+d));
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function mergeHeads(h){
+   const r=activation(h);
+   if(![3,4].includes(r.shape.length))throw TypeError('mergeheads requires rank three or four');
+   const prefix=r.shape.slice(0,-3),[heads,seq,dim]=r.shape.slice(-3),width=heads*dim,batches=prefix[0]??1;
+   charge(2*r.n);const out=allocate([...prefix,seq,width],r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let b=0;b<batches;b++)for(let t=0;t<seq;t++)for(let j=0;j<heads;j++)for(let d=0;d<dim;d++)
+       putActivation(o,dst,(b*seq+t)*width+j*dim+d,valueAt(r,src,((b*heads+j)*seq+t)*dim+d));
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function attention(q,k,v,causal=false,multi=false,grouped=false){
+   return attentionRecords(activation(q),activation(k),activation(v),causal,multi,grouped);
+ }
+ function attentionRecords(a,b,c,causal,multi,grouped,activeKeys=null,offset=null){
+   const dtype=sameActivation(a,b,c),rank=a.shape.length,prefix=a.shape.slice(0,-2);
+   if(!(multi?[3,4].includes(rank):rank===2)||[b,c].some(r=>r.shape.length!==rank)||a.shape.at(-1)!==b.shape.at(-1)||b.shape.at(-2)!==c.shape.at(-2))throw TypeError('incompatible attention shapes');
+   const hq=multi?a.shape.at(-3):1,hkv=multi?b.shape.at(-3):1;
+   if((grouped? hq%hkv!==0 : hq!==hkv)|| (multi&&c.shape.at(-3)!==hkv)|| (rank===4&&(a.shape[0]!==b.shape[0]||a.shape[0]!==c.shape[0])))throw TypeError('incompatible attention heads or batches');
+   const [nq,dk]=a.shape.slice(-2),capacity=b.shape.at(-2),nk=activeKeys??capacity,dv=c.shape.at(-1);
+   const count=prefix.reduce((p,d)=>p*d,1),shape=[...prefix,nq,dv],group=hq/hkv;
+   activationSize(shape,dtype);
+   if(causal&&offset===null&&nq!==nk)throw TypeError('causal attention requires equal query and key lengths');
+   const start=offset??0;
+   // Charge before allocation; count full rectangular work even for a causal mask.
+   charge(count*(nq*nk*(2*dk+2*dv+8)+nq*dv+nk));
+   let scratch,out;
+   try{
+     scratch=allocate([nk]);out=allocate(shape,dtype);
+     // Acquire views after all allocations, since memory.grow detaches old views.
+     const qv=view(a),kv=view(b),vv=view(c),row=view(get(scratch)),o=activation(out),dst=view(o);
+     const scale=1/Math.sqrt(dk);
+     for(let h=0;h<count;h++)for(let i=0;i<nq;i++){
+       const kh=Math.floor(h/hq)*hkv+Math.floor((h%hq)/group);
+       const limit=causal?start+i+1:nk;
+       let max=-Infinity,sum=0;
+       for(let j=0;j<limit;j++){
+         let dot=0;
+         for(let d=0;d<dk;d++)dot=checked(dot+checked(valueAt(a,qv,(h*nq+i)*dk+d)*valueAt(b,kv,(kh*capacity+j)*dk+d)));
+         const score=checked(dot*scale);
+         row.setFloat64(8*j,score,true);max=Math.max(max,score);
+       }
+       for(let j=0;j<limit;j++){
+         const w=Math.exp(row.getFloat64(8*j,true)-max);
+         row.setFloat64(8*j,w,true);sum+=w;
+       }
+       for(let d=0;d<dv;d++){
+         let acc=0;
+         for(let j=0;j<limit;j++)acc=checked(acc+checked((row.getFloat64(8*j,true)/sum)*valueAt(c,vv,(kh*capacity+j)*dv+d)));
+         putActivation(o,dst,(h*nq+i)*dv+d,acc);
+       }
+     }
+     return out;
+   }catch(e){if(out)release(out);throw e;}
+   finally{if(scratch)release(scratch);}
+ }
+ function rmsNorm(h,epsilon){
+   const r=activation(h),width=r.shape.at(-1);
+   if(typeof epsilon!=='number'||!Number.isFinite(epsilon)||epsilon<=0)throw TypeError('positive finite epsilon required');
+   charge(8*r.n);const out=allocate(r.shape,r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o),rootEps=Math.sqrt(epsilon);
+     for(let base=0;base<r.n;base+=width){
+       let scale=rootEps,sum=0;
+       for(let j=0;j<width;j++)scale=Math.max(scale,Math.abs(valueAt(r,src,base+j)));
+       for(let j=0;j<width;j++){const v=valueAt(r,src,base+j)/scale;sum+=v*v;}
+       const e=rootEps/scale,denom=Math.sqrt(sum/width+e*e);
+       for(let j=0;j<width;j++){const p=base+j;putActivation(o,dst,p,(valueAt(r,src,p)/scale)/denom);}
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function rope(h,offset,theta){
+   const r=activation(h),rank=r.shape.length;
+   if(![2,3,4].includes(rank))throw TypeError('rope requires rank two, three or four');
+   const [seq,dim]=r.shape.slice(-2),half=dim/2,groups=r.n/(seq*dim);
+   if(dim%2!==0)throw TypeError('rope requires even feature dimension');
+   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(offset+(seq-1)))throw RangeError('invalid rope position offset');
+   if(typeof theta!=='number'||!Number.isFinite(theta)||theta<1)throw RangeError('rope theta must be finite and at least one');
+   charge(12*r.n);const out=allocate(r.shape,r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     // Split-half convention: dimensions j and j+D/2 form a rotation pair.
+     for(let j=0;j<half;j++){
+       const freq=Math.pow(theta,-j/half);
+       for(let t=0;t<seq;t++){
+         const angle=(offset+t)*freq,cos=Math.cos(angle),sin=Math.sin(angle);
+         for(let g=0;g<groups;g++){
+           const p=(g*seq+t)*dim+j,q=p+half;
+           const x=valueAt(r,src,p),y=valueAt(r,src,q);
+           putActivation(o,dst,p,x*cos-y*sin);
+           putActivation(o,dst,q,x*sin+y*cos);
+         }
+       }
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ // Stable sigmoid for either sign; never evaluate exp of a large positive input.
+ function siluValue(x){if(x>=0)return x/(1+Math.exp(-x));const e=Math.exp(x);return x*e/(1+e);}
+ function silu(h){
+   const r=activation(h);charge(5*r.n);const out=allocate(r.shape,r.dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let i=0;i<r.n;i++)putActivation(o,dst,i,siluValue(valueAt(r,src,i)));
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function swiGLU(gate,up){
+   const g=activation(gate),u=activation(up),dtype=sameActivation(g,u);
+   if(g.shape.length!==u.shape.length||g.shape.some((d,i)=>d!==u.shape[i]))throw TypeError('swiglu requires identical projected shapes');
+   charge(7*g.n);const out=allocate(g.shape,dtype),o=activation(out);
+   try{
+     const gv=view(g),uv=view(u),dst=view(o);
+     for(let i=0;i<g.n;i++){putActivation(o,dst,i,checked(siluValue(valueAt(g,gv,i)))*valueAt(u,uv,i));}
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function cacheGet(h){const r=caches.get(h);if(!r)throw TypeError('invalid or released KV cache');return r;}
+ function kvCreate(keyShape,valueDim,dtype='F64'){
+   if(!['F32','F64'].includes(dtype))throw TypeError('KV cache dtype must be F32 or F64');
+   if(!Array.isArray(keyShape)||![3,4].includes(keyShape.length))throw TypeError('KV cache requires [H,C,D] or [B,H,C,D]');
+   const keySize=activationSize(keyShape,dtype),valueShape=[...keyShape.slice(0,-1),valueDim],valueSize=activationSize(valueShape,dtype);
+   charge(keySize+valueSize);
+   let k,v;
+   try{
+     k=allocate(keyShape,dtype);v=allocate(valueShape,dtype);
+     const h=Object.freeze(Object.create(null));caches.set(h,{k,v,length:0});return h;
+   }catch(e){if(v)release(v);if(k)release(k);throw e;}
+ }
+ function kvInfo(h){
+   const r=cacheGet(h),ks=activation(r.k).shape,vs=activation(r.v).shape;
+   return {length:r.length,capacity:ks.at(-2),keyShape:ks.slice(),valueShape:vs.slice()};
+ }
+ function kvAppend(h,k,v){
+   const r=cacheGet(h),a=activation(k),b=activation(v),x=activation(r.k),y=activation(r.v),rank=x.shape.length;
+   const bytes=sameActivation(a,b,x,y)==='F32'?4:8;
+   const seq=a.shape.at(-2),capacity=x.shape.at(-2),dk=x.shape.at(-1),dv=y.shape.at(-1);
+   if(a.shape.length!==rank||b.shape.length!==rank||a.shape.at(-1)!==dk||b.shape.at(-1)!==dv||b.shape.at(-2)!==seq||x.shape.slice(0,-2).some((d,i)=>a.shape[i]!==d||b.shape[i]!==d))throw TypeError('incompatible KV append shapes');
+   if(r.length+seq>capacity)throw RangeError('KV cache capacity exceeded');
+   charge(2*(a.n+b.n));
+   const mem=ensure().buffer,groups=x.n/(capacity*dk);
+   // No allocation or external callback during the copy. Source handles cannot alias private cache storage.
+   for(let g=0;g<groups;g++){
+     new Uint8Array(mem,x.block.offset+bytes*(g*capacity+r.length)*dk,bytes*seq*dk).set(new Uint8Array(mem,a.block.offset+bytes*g*seq*dk,bytes*seq*dk));
+     new Uint8Array(mem,y.block.offset+bytes*(g*capacity+r.length)*dv,bytes*seq*dv).set(new Uint8Array(mem,b.block.offset+bytes*g*seq*dv,bytes*seq*dv));
+   }
+   r.length+=seq;return r.length;
+ }
+ function kvClear(h){cacheGet(h).length=0;return null;}
+ function kvFree(h){const r=cacheGet(h);caches.delete(h);release(r.k);release(r.v);return null;}
+ function kvAttention(q,h){
+   const r=cacheGet(h),a=activation(q),nq=a.shape.at(-2);
+   if(!r.length||!nq||nq>r.length)throw RangeError('KV cache requires a nonempty appended query suffix');
+   return attentionRecords(a,activation(r.k),activation(r.v),true,true,true,r.length,r.length-nq);
+ }
+ function embedding(h,ids){
+   const r=raw(h);
+   if(!['F32','F64','BF16'].includes(r.dtype))throw TypeError('embedding requires F32, F64 or BF16 table');
+   const dtype=r.dtype==='BF16'?'F32':r.dtype;
+   if(r.shape.length!==2||!Array.isArray(ids)||!ids.length||ids.length>maxBytes/8||!ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<r.shape[0]))throw TypeError('embedding requires rank-two table and valid token IDs');
+   const width=r.shape[1],shape=[ids.length,width],n=activationSize(shape,dtype);
+   charge(n+ids.length);const out=allocate(shape,dtype),o=activation(out);
+   try{
+     const src=view(r),dst=view(o);
+     for(let i=0;i<ids.length;i++)for(let j=0;j<width;j++)putActivation(o,dst,i*width+j,valueAt(r,src,ids[i]*width+j));
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function lastArgmax(h){
+   const r=activation(h);
+   if(r.shape.length!==2)throw TypeError('lastargmax requires rank-two logits');
+   const width=r.shape[1],base=r.n-width;charge(width);
+   const src=view(r);let best=0,max=-Infinity;
+   for(let j=0;j<width;j++){const v=checked(valueAt(r,src,base+j));if(v>max){best=j;max=v;}}
+   return best;
+ }
+ function importNumeric(shape,read){
+   const n=shapeSize(shape);
+   if(typeof read!=='function')throw TypeError('numeric import reader required');
+   charge(3*n);const out=allocate(shape);
+   try{
+     const dst=view(get(out));
+     for(let i=0;i<n;i++)dst.setFloat64(8*i,checked(read(i)),true);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function float32(x){return checked(Math.fround(checked(x)));}
+ function quantize(h,bits){
+   const r=raw(h);
+   if(r.shape.length!==2||![4,8].includes(bits))throw TypeError('quantize requires rank-two weights and 4 or 8 bits');
+   const [k,n]=r.shape,qmax=bits===4?7:127,dtype=bits===4?'Q4':'Q8';
+   charge(8*r.n+n);const out=allocate(r.shape,dtype);
+   try{
+     const src=view(r),o=raw(out),dst=view(o);
+     for(let j=0;j<n;j++){
+       let max=0;for(let p=0;p<k;p++)max=Math.max(max,Math.abs(valueAt(r,src,p*n+j)));
+       const scale=max===0?1:float32(max/qmax);
+       if(scale===0)throw RangeError('quantization scale underflow');
+       dst.setFloat32(o.scaleOffset+4*j,scale,true);
+       for(let p=0;p<k;p++){
+         const i=p*n+j,q=Math.max(-qmax,Math.min(qmax,Math.round(valueAt(r,src,i)/scale)));
+         if(bits===8)dst.setInt8(i,q);
+         else{const shift=(i%2)*4,at=Math.floor(i/2);dst.setUint8(at,(dst.getUint8(at)&~(15<<shift))|((q&15)<<shift));}
+       }
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function importQuantized(shape,bits,read){
+   if(!Array.isArray(shape)||shape.length!==2||![4,8].includes(bits)||typeof read!=='function')throw TypeError('quantized import requires rank-two weights');
+   const count=shapeSize(shape,maxBytes/(bits/8)),[k,n]=shape,qmax=bits===4?7:127;
+   charge(8*count+n);const out=allocate(shape,bits===4?'Q4':'Q8');
+   try{
+     const o=raw(out),dst=view(o);
+     for(let j=0;j<n;j++){
+       let max=0;for(let p=0;p<k;p++)max=Math.max(max,Math.abs(checked(read(p*n+j))));
+       const scale=max===0?1:float32(max/qmax);
+       if(scale===0)throw RangeError('quantization scale underflow');
+       dst.setFloat32(o.scaleOffset+4*j,scale,true);
+       for(let p=0;p<k;p++){
+         const i=p*n+j,q=Math.max(-qmax,Math.min(qmax,Math.round(checked(read(i))/scale)));
+         if(bits===8)dst.setInt8(i,q);
+         else{const shift=(i%2)*4,at=Math.floor(i/2);dst.setUint8(at,(dst.getUint8(at)&~(15<<shift))|((q&15)<<shift));}
+       }
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function cast(h,dtype){
+   const r=raw(h);
+   if(!['F32','F64'].includes(dtype))throw TypeError('cast supports F32 or F64');
+   charge(3*r.n);const out=allocate(r.shape,dtype);
+   try{
+     const src=view(r),dst=view(raw(out));
+     for(let i=0;i<r.n;i++){const x=valueAt(r,src,i);if(dtype==='F32')dst.setFloat32(4*i,float32(x),true);else dst.setFloat64(8*i,checked(x),true);}
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function importCompact(shape,dtype,read){
+   if(!['F32','F16','BF16'].includes(dtype)||typeof read!=='function')throw TypeError('unsupported compact import dtype');
+   const n=shapeSize(shape,maxBytes/(dtype==='F32'?4:2));charge(3*n);
+   const out=allocate(shape,dtype);
+   try{
+     const dst=view(raw(out));
+     for(let i=0;i<n;i++){
+       const x=read(i);if(dtype==='F32')dst.setFloat32(4*i,float32(x),true);
+       else{checked(decodeHalf(x,dtype));dst.setUint16(2*i,x,true);}
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function mixedMatmul(a,b){
+   const x=raw(a),y=raw(b);
+   if(x.dtype!=='F32'||!['F32','F16','BF16','Q8','Q4'].includes(y.dtype)||x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('mixedmatmul requires F32 activations and compatible compact rank-two weights');
+   const [m,k]=x.shape,n=y.shape[1],work=m*k*n;
+   if(!Number.isSafeInteger(work)||work>20000000)throw RangeError('mixed matrix work limit');
+   charge(6*work+m*n);const out=allocate([m,n],'F32');
+   try{
+     const xv=view(x),yv=view(y),zv=view(raw(out)),tile=new Float32Array(16);
+     for(let i=0;i<m;i++)for(let j0=0;j0<n;j0+=16){
+       const width=Math.min(16,n-j0);tile.fill(0);
+       for(let p=0;p<k;p++){
+         const av=xv.getFloat32(4*(i*k+p),true);
+         for(let j=0;j<width;j++)tile[j]=float32(tile[j]+float32(av*float32(valueAt(y,yv,p*n+j0+j))));
+       }
+       for(let j=0;j<width;j++)zv.setFloat32(4*(i*n+j0+j),tile[j],true);
+     }
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ // Bounded per-session cache: kernels close over the current arena memory only.
+ const mixedKernels=new Map();
+ function compiledMixedMatmul(a,b,simd=true){
+   const x=raw(a),y=raw(b);
+   if(typeof simd!=='boolean'||x.dtype!=='F32'||!['F32','F16','BF16','Q8','Q4'].includes(y.dtype)||x.shape.length!==2||y.shape.length!==2||x.shape[1]!==y.shape[0])throw TypeError('mixedmatmul requires F32 activations and compatible compact rank-two weights');
+   // FP16 retains the reference decoder until a native half conversion kernel exists.
+   if(y.dtype==='F16')return mixedMatmul(a,b);
+   const [m,k]=x.shape,n=y.shape[1],work=m*k*n;
+   if(!Number.isSafeInteger(work)||work>20000000)throw RangeError('mixed matrix work limit');
+   charge(6*work+m*n);
+   const key=[m,k,n,y.dtype,simd].join(':');
+   let run=mixedKernels.get(key);
+   if(!run){
+     let code=compileMixedMatrix(m,k,n,y.dtype,{simd});
+     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(m,k,n,y.dtype,{simd:false});
+     run=code.instantiate(ensure());
+     if(mixedKernels.size>=32)mixedKernels.delete(mixedKernels.keys().next().value);
+     mixedKernels.set(key,run);
+   }
+   const out=allocate([m,n],'F32');
+   try{
+     run(x.block.offset,y.block.offset,raw(out).block.offset,y.block.offset+y.scaleOffset);
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ function tiedLogits(h,table){
+   const x=raw(h),w=raw(table);
+   if(x.dtype!=='F32'||!['F32','BF16'].includes(w.dtype)||x.shape.length!==2||w.shape.length!==2||x.shape[1]!==w.shape[1])throw TypeError('tiedlogits requires F32 [tokens,hidden] and F32/BF16 [vocab,hidden]');
+   const [n,k]=w.shape,work=n*k;
+   if(!Number.isSafeInteger(work)||work>32000000)throw RangeError('tied logits work limit');
+   charge(6*work+n);
+   const key='tied:'+k+':'+n+':'+w.dtype;let run=mixedKernels.get(key);
+   if(!run){
+     let code=compileMixedMatrix(1,k,n,w.dtype,{transposed:true});
+     if(!WebAssembly.validate(code.binary)&&code.simd)code=compileMixedMatrix(1,k,n,w.dtype,{transposed:true,simd:false});
+     run=code.instantiate(ensure());
+     if(mixedKernels.size>=32)mixedKernels.delete(mixedKernels.keys().next().value);
+     mixedKernels.set(key,run);
+   }
+   const out=allocate([1,n],'F32');
+   try{run(x.block.offset+4*(x.n-k),w.block.offset,raw(out).block.offset,0);return out;}
+   catch(e){release(out);throw e;}
+ }
+ function cachePosition(list){
+   if(!Array.isArray(list)||!list.length||list.length>128)throw TypeError('cache list required');
+   const unique=new Set(list);if(unique.size!==list.length)throw TypeError('duplicate layer cache');
+   const info=list.map(kvInfo),pos=info[0].length;
+   if(info.some(x=>x.length!==pos))throw RangeError('layer cache positions differ; reset decoder');
+   if(info.some(x=>x.capacity<=pos))throw RangeError('decoder context capacity exceeded');
+   return pos;
+ }
+ function gpuSnapshot(h){
+   const r=raw(h);
+   if(r.shape.length!==2||!['F32','BF16','Q8','Q4'].includes(r.dtype))throw TypeError('GPU upload requires supported rank-two CPU tensor');
+   charge(r.n);
+   const bytes=new Uint8Array(ensure().buffer,r.block.offset,r.block.bytes);
+   // Copy only defined data and scales; clear alignment padding.
+   const data=new Uint8Array(r.block.bytes),width={F32:4,BF16:2,Q8:1,Q4:0.5}[r.dtype];
+   data.set(bytes.subarray(0,Math.ceil(r.n*width)));
+   if(r.scaleOffset)data.set(bytes.subarray(r.scaleOffset,r.scaleOffset+4*r.shape[1]),r.scaleOffset);
+   return {shape:r.shape.slice(),dtype:r.dtype,scaleOffset:r.scaleOffset,data};
+ }
+ function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,gpuSnapshot,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+}

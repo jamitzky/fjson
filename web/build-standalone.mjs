@@ -19,6 +19,7 @@ export function buildStandalone() {
   const dom = read('dom.mjs');
   const wasm = read('../compiler/wasm/compiler.mjs');
   const matrix = read('../compiler/wasm/matrix.mjs');
+  const tensor = read('../compiler/wasm/tensor.mjs');
 
 if (!page.includes('<link rel="stylesheet" href="./style.css">') ||
     !page.includes('<script type="module" src="./app.mjs"></script>') ||
@@ -29,7 +30,7 @@ if (!page.includes('<link rel="stylesheet" href="./style.css">') ||
       "import { jModuleSource } from './j-library.mjs';")) {
   throw new Error('Die Vorlagen haben sich geändert; Standalone-Build prüfen.');
 }
-if (/<\/script/i.test(registry + runtime + modules + jLibrary + showcase + tutorial + nice + help + dom + wasm + matrix + app) || /<\/style/i.test(style)) {
+if (/<\/script/i.test(registry + runtime + modules + jLibrary + showcase + tutorial + nice + help + dom + wasm + matrix + tensor + app) || /<\/style/i.test(style)) {
   throw new Error('Ein eingebetteter Abschluss-Tag würde die HTML-Datei beschädigen.');
 }
 
@@ -62,16 +63,18 @@ const inlineApp = app.replace(/^import \{ Closure, Goal, Interpreter, LogicVar, 
 const inlineAppWithTutorial = inlineApp.replace(/^import \{ tutorialGroups, tutorialSteps \} from '\.\/tutorial\.mjs';\r?\nimport \{ ModuleLoader \} from '\.\.\/js\/modules\.mjs';\r?\nimport \{ jModuleSource \} from '\.\/j-library\.mjs';\r?\n/, '');
 const inlineNice = nice.replace(/^import \{ parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\n/m, '').replace(/^export function /gm, 'function ');
 const inlineHelp = help.replace(/^import \{ lookupDoku \} from '\.\.\/js\/registry\.mjs';\r?\n/m, '').replace(/^export (const|function) /gm, '$1 ');
+const inlineTensor = tensor.replace(/^import .* from '\.\/(?:matrix|compiler)\.mjs';\r?\n/gm,'').replace(/^export (async )?function /gm,'$1function ');
+if (/^(?:import|export)\s/m.test(inlineTensor)) throw new Error('Nicht unterstützter Tensor-Modulimport');
 const inlineMatrix = matrix.replace(/^import .* from '\.\/compiler\.mjs';\r?\n/m,'').replace(/^export function /gm,'function ');
 const inlineWasm = wasm.replace(/^export (class|function) /gm,'$1 ');
 const inlineDom = dom.replace(/^export function /gm,'function ');
-const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '');
+const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\.\/compiler\/wasm\/tensor\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '');
 if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
   return page
   .replace('<link rel="stylesheet" href="./style.css">', `<style>\n${style}</style>`)
   .replace('<script type="module" src="./app.mjs"></script>', '')
   .replace(/\s*<nav aria-label="Projektlinks">[\s\S]*?<\/nav>/, '')
-    .replace('</body>', `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineFullApp}\n</script>\n</body>`);
+    .replace('</body>', `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\n${inlineFullApp}\n</script>\n</body>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
