@@ -25,9 +25,11 @@ with sync_playwright() as pw:
         print('WebGPU CI adapter: '+json.dumps(adapter))
         page.locator('#misc-menu-button').click()
         page.locator('#gpu-transformer-check').click()
-        result = page.locator('#output .output-value').last
+        result = page.locator('#output .output-entry').filter(has_text='WebGPU transformer self-test').last.locator('.output-value')
         expect(result).to_be_visible(timeout=60000)
-        report = json.loads(result.inner_text())
+        raw = result.inner_text()
+        print('GPU diagnostic output: '+raw)
+        report = json.loads(raw)
         assert report['passed'] and report['caseCount'] == 11, report
         print('Actual WGSL numerical verification: '+json.dumps(report))
     browser.close()
