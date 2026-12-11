@@ -318,7 +318,7 @@ export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent
  const stop=reason=>({generated:generated.slice(),consumed,reason});
  for(const id of promptIds){
    if(!isCurrent())return stop('cancelled');
-   predicted=next(id);if(!valid(predicted))throw TypeError('invalid predicted token');
+   predicted=await next(id);if(!isCurrent())return stop('cancelled');if(!valid(predicted))throw TypeError('invalid predicted token');
    consumed++;onProgress({phase:'prefill',consumed,total:promptIds.length,generated:[]});
    await yieldControl();
  }
@@ -330,7 +330,7 @@ export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent
    if(i+1===maxNew)return stop('limit');
    await yieldControl();
    if(!isCurrent())return stop('cancelled');
-   predicted=next(predicted);if(!valid(predicted))throw TypeError('invalid predicted token');
+   predicted=await next(predicted);if(!isCurrent())return stop('cancelled');if(!valid(predicted))throw TypeError('invalid predicted token');
    consumed++;
  }
  return stop('limit');
