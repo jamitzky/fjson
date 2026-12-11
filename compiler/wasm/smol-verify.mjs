@@ -44,11 +44,11 @@ try{
  vm.registerStudioNative('@probe@wasm',6,(i,a,b,g,e,eps)=>{if(trace)observations.push(makeLayerObservation(ar,i,a,b,g,e,eps,ar.takeAttentionTrace(),i===0||i===14||i===29));return null;});
  budget=1500000000;
  vm.eval(translateNice(readFileSync(new URL('./llama-decoder.fjnice',import.meta.url),'utf8')));
- vm.eval(translateNice('decoder := makeDecoderWithProbe(fixture@wasm(),'+JSON.stringify(cfg)+','+capacity+',probe@wasm)'));
+ vm.eval(translateNice('decoder := makeDecoder(fixture@wasm(),'+JSON.stringify(cfg)+','+capacity+')'));
  const next=id=>{
    budget=trace?2100000000:1500000000;
    const start=performance.now();
-   const row=vm.eval(translateNice('let({h:=apply(decoder["step"],['+id+']),v:=json@wasm(h),f:=free@wasm(h)},v)'))[0];
+   const row=vm.eval(translateNice('let({h:=apply(decoder["'+(trace?'stepProbe':'step')+'"],['+id+(trace?',probe@wasm':'')+']),v:=json@wasm(h),f:=free@wasm(h)},v)'))[0];
    assert.equal(row.length,cfg.vocab_size);assert(row.every(Number.isFinite));
    return {row,ms:performance.now()-start};
  };

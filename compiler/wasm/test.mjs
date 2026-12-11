@@ -665,11 +665,11 @@ dVM.eval(translateNice('apply(decoder["clear"],[null])'));
 // Test the probe hook in a separate decoder with separately owned weight handles.
 const observedWeights=[d32(tinyWeights.emb),...tinyWeights.layers.flatMap(w=>['g1','g2','wq','wk','wv','wo','wg','wu','wd'].map(k=>d32(w[k]))),d32(tinyWeights.final)];
 dVM.registerStudioNative('@observedfixture@wasm',0,()=>observedWeights);
-dVM.eval(translateNice('observed := makeDecoderWithProbe(observedfixture@wasm(),{"num_hidden_layers":2,"num_attention_heads":2,"num_key_value_heads":1,"hidden_size":4,"rms_norm_eps":0.00001,"rope_theta":10000},4,probe@wasm)'));
+dVM.eval(translateNice('observed := makeDecoder(observedfixture@wasm(),{"num_hidden_layers":2,"num_attention_heads":2,"num_key_value_heads":1,"hidden_size":4,"rms_norm_eps":0.00001,"rope_theta":10000},4)'));
 dArena.setAttentionTrace(true);
 for(let t=0;t<3;t++){
  layerRecords=[];
- const actual=dVM.eval(translateNice('let({h:=apply(observed["step"],['+t+']),v:=json@wasm(h),f:=free@wasm(h)},v)'));
+ const actual=dVM.eval(translateNice('let({h:=apply(observed["stepProbe"],['+t+',probe@wasm]),v:=json@wasm(h),f:=free@wasm(h)},v)'));
  assert(maxDelta(actual,[tiedReference(Array.from({length:t+1},(_,i)=>i))[t]])<1e-5);
  assert.equal(layerRecords.length,2);
  for(const l of layerRecords){
