@@ -4371,5 +4371,146 @@
     "moduleSources": {
       "stats": "[\"@namespace\",\"stats\",{\"mean\":[\"@function\",[\"@xs\"],[\"@divide\",[\"@reduce\",\"@plus\",\"@xs\",0],[\"@length\",\"@xs\"]]]}]"
     }
+  },
+  {
+    "id": "88-tree",
+    "chapter": 88,
+    "nice": "{\"tag\":\"h1\",\"attrs\":{},\"children\":[\"Hello\"]}",
+    "ast": {
+      "tag": "h1",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    },
+    "expected": {
+      "tag": "h1",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    }
+  },
+  {
+    "id": "90-rows",
+    "chapter": 90,
+    "nice": "map(x -> {\"tag\":\"li\",\"attrs\":{},\"children\":[x*x]},[1,2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            [
+              "@times",
+              "@x",
+              "@x"
+            ]
+          ]
+        }
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          1
+        ]
+      },
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          4
+        ]
+      },
+      {
+        "tag": "li",
+        "attrs": {},
+        "children": [
+          9
+        ]
+      }
+    ]
+  },
+  {
+    "id": "93-samples",
+    "chapter": 93,
+    "nice": "map(x -> x*x,range(5))",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          "@x",
+          "@x"
+        ]
+      ],
+      [
+        "@range",
+        5
+      ]
+    ],
+    "expected": [
+      0,
+      1,
+      4,
+      9,
+      16
+    ]
+  },
+  {
+    "id": "95-report",
+    "chapter": 95,
+    "nice": "let({xs := [2,4,6],s := reduce(plus,xs,0)},{\"count\":length(xs),\"mean\":s/length(xs)})",
+    "ast": [
+      "@let",
+      {
+        "@xs": [
+          2,
+          4,
+          6
+        ],
+        "@s": [
+          "@reduce",
+          "@plus",
+          "@xs",
+          0
+        ]
+      },
+      {
+        "count": [
+          "@length",
+          "@xs"
+        ],
+        "mean": [
+          "@divide",
+          "@s",
+          [
+            "@length",
+            "@xs"
+          ]
+        ]
+      }
+    ],
+    "expected": {
+      "count": 3,
+      "mean": 4
+    }
   }
 ]

@@ -1,0 +1,174 @@
+[
+  {
+    "id": "89-node",
+    "chapter": 89,
+    "nice": "html@dom(node@dom(\"h1\",{},[\"A & B\"]))",
+    "expected": "<h1>A &amp; B</h1>"
+  },
+  {
+    "id": "89-render",
+    "chapter": 89,
+    "nice": "render@dom(node@dom(\"p\",{\"id\":\"result\"},[\"Ready\"]))",
+    "expected": {
+      "tag": "p",
+      "attrs": {
+        "id": "result"
+      },
+      "children": [
+        "Ready"
+      ]
+    }
+  },
+  {
+    "id": "90-list",
+    "chapter": 90,
+    "nice": "render@dom(node@dom(\"ul\",{},map(x -> node@dom(\"li\",{},[x*x]),[1,2,3])))",
+    "expected": {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "1"
+          ]
+        },
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "4"
+          ]
+        },
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "9"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "91-edit",
+    "chapter": 91,
+    "nice": "do render@dom(node@dom(\"p\",{\"id\":\"result\"},[\"Ready\"])), set@dom(\"#result\",{\"text\":42}), query@dom(\"#result\") end",
+    "expected": [
+      {
+        "tag": "p",
+        "attrs": {
+          "id": "result"
+        },
+        "children": [
+          "42"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "91-append-remove",
+    "chapter": 91,
+    "nice": "do render@dom(node@dom(\"div\",{\"id\":\"root\"},[])), append@dom(\"#root\",node@dom(\"p\",{\"id\":\"p\"},[\"A\"])), remove@dom(\"#p\"), tree@dom() end",
+    "expected": {
+      "tag": "div",
+      "attrs": {
+        "id": "root"
+      },
+      "children": []
+    }
+  },
+  {
+    "id": "92-click",
+    "chapter": 92,
+    "nice": "do render@dom(node@dom(\"div\",{},[node@dom(\"button\",{\"id\":\"calc\"},[\"Calculate\"]),node@dom(\"p\",{\"id\":\"result\"},[\"Ready\"])])), on@dom(\"#calc\",\"click\",e -> set@dom(\"#result\",{\"text\":42})) end",
+    "expected": true,
+    "event": {
+      "id": "calc",
+      "type": "click",
+      "value": null,
+      "checked": null
+    },
+    "after": {
+      "tag": "div",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "id": "calc"
+          },
+          "children": [
+            "Calculate"
+          ]
+        },
+        {
+          "tag": "p",
+          "attrs": {
+            "id": "result"
+          },
+          "children": [
+            "42"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "93-plot",
+    "chapter": 93,
+    "nice": "plot@dom([0,1,2],[0,1,4])[\"tag\"]",
+    "expected": "svg"
+  },
+  {
+    "id": "94-slider",
+    "chapter": 94,
+    "nice": "do render@dom(node@dom(\"div\",{},[node@dom(\"input\",{\"id\":\"slider\",\"type\":\"range\",\"min\":0,\"max\":10,\"value\":3},[]),node@dom(\"output\",{\"id\":\"out\"},[\"3\"])])), on@dom(\"#slider\",\"input\",e -> set@dom(\"#out\",{\"text\":e[\"value\"]})) end",
+    "expected": true,
+    "event": {
+      "id": "slider",
+      "type": "input",
+      "value": "7",
+      "checked": null
+    },
+    "after": {
+      "tag": "div",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "input",
+          "attrs": {
+            "id": "slider",
+            "type": "range",
+            "min": 0,
+            "max": 10,
+            "value": 3
+          },
+          "children": []
+        },
+        {
+          "tag": "output",
+          "attrs": {
+            "id": "out"
+          },
+          "children": [
+            "7"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "96-reject-script",
+    "chapter": 96,
+    "nice": "node@dom(\"script\",{},[\"alert(1)\"])",
+    "errorContains": "invalid or disallowed tag"
+  },
+  {
+    "id": "96-reject-url",
+    "chapter": 96,
+    "nice": "node@dom(\"div\",{\"src\":\"https://example.org\"},[])",
+    "errorContains": "disallowed attribute"
+  }
+]

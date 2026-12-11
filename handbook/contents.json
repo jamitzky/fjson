@@ -1163,70 +1163,125 @@
           "title": "HTML als JSON-Baum",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/088.md"
+          "path": "10-web/088.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "88-tree"
+          ],
+          "hostExamples": []
         },
         {
           "number": 89,
           "title": "Das DOM-Modul",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/089.md"
+          "path": "10-web/089.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": [
+            "89-node",
+            "89-render"
+          ]
         },
         {
           "number": 90,
           "title": "Dokumente dynamisch erzeugen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/090.md"
+          "path": "10-web/090.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "90-rows"
+          ],
+          "hostExamples": [
+            "90-list"
+          ]
         },
         {
           "number": 91,
           "title": "DOM-Abfragen und Manipulation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/091.md"
+          "path": "10-web/091.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": [
+            "91-edit",
+            "91-append-remove"
+          ]
         },
         {
           "number": 92,
           "title": "Event Handling und Callbacks",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/092.md"
+          "path": "10-web/092.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": [
+            "92-click"
+          ]
         },
         {
           "number": 93,
           "title": "SVG und wissenschaftliche Diagramme",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/093.md"
+          "path": "10-web/093.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "93-samples"
+          ],
+          "hostExamples": [
+            "93-plot"
+          ]
         },
         {
           "number": 94,
           "title": "Interaktive Benutzeroberflächen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/094.md"
+          "path": "10-web/094.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": [
+            "94-slider"
+          ]
         },
         {
           "number": 95,
           "title": "Dashboards mit FJ@",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "10-web/095.md"
+          "path": "10-web/095.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "95-report"
+          ],
+          "hostExamples": []
         },
         {
           "number": 96,
           "title": "Externe JavaScript-Bibliotheken als Erweiterung",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "10-web/096.md"
+          "path": "10-web/096.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": [
+            "96-reject-script",
+            "96-reject-url"
+          ]
         },
         {
           "number": 97,
           "title": "Ausblick: D3.js, Plotly und SQLite",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "10-web/097.md"
+          "path": "10-web/097.md",
+          "editorialStage": "expanded",
+          "examples": [],
+          "hostExamples": []
         }
       ]
     },
