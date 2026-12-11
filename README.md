@@ -1,5 +1,7 @@
 # fjson
 
+![Overview](images/image_adc1486j.jpg)
+
 **Sprachdesign:** [FJ@-Manifest für FJSON und FJ@nice](MANIFEST.md).
 
 **fjson Studio:** [IDE online](https://jamitzky.github.io/fjson/web/) (nach erfolgreichem Pages-Deployment) · [Download-Startseite](https://jamitzky.github.io/fjson/) · [Web-IDE-Dokumentation](web/README.md) · [Ein-Datei-Design-Manifest](web/DESIGN-MANIFEST.md).
