@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, inspectLogits, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, inspectLogits, makeLayerObservation, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -437,6 +437,47 @@ function clearLlmInspector(tab){
   v.inspectStep.replaceChildren();v.inspectStep.disabled=true;v.inspectExport.disabled=true;
   v.inspectBody.replaceChildren();v.inspectBody.textContent='Generate text to inspect real token probabilities.';
 }
+function renderLayerObservations(tab,record){
+  const body=tab.view.llm.inspectBody, layers=record.layers;
+  if(!layers?.length)return;
+  const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
+  const f=(v,n=3)=>v==null?'—':v.toFixed(n);
+  body.append(el('h3','Transformer microscope'));
+  const table=el('table'),header=el('tr');
+  for(const name of ['Layer','Residual RMS','Update RMS','Cosine','Attention H (bit)','Lens top token'])header.append(el('th',name));table.append(header);
+  for(const l of layers){
+    const tr=el('tr'),h=l.attention??[],entropy=h.length?h.reduce((a,b)=>a+b.entropyBits,0)/h.length:null;
+    const lens=l.lens?.top?.[0];
+    for(const x of [String(l.layer),f(l.outputRms),f(l.updateRms),f(l.cosine),f(entropy),lens?JSON.stringify(lens.text)+' (#'+lens.id+')':'—'])tr.append(el('td',x));
+    table.append(tr);
+  }
+  body.append(table);
+  const detail=el('details');detail.append(el('summary','Attention heads and Logit Lens'));
+  const select=el('select');select.setAttribute('aria-label','Inspect transformer layer');
+  for(const l of layers){const o=el('option','Layer '+l.layer);o.value=String(l.layer);select.append(o);}
+  select.value=String(layers.at(-1).layer);
+  const content=el('div');
+  const render=()=>{
+    content.replaceChildren();const l=layers.find(x=>x.layer===Number(select.value));if(!l)return;
+    const heads=l.attention??[];
+    content.append(el('p','Attention: each row is one query head, keys are context positions (0-based).'));
+    for(const h of heads){
+      content.append(el('p','Head '+h.head+' · H = '+f(h.entropyBits)+' bit · peak key '+h.peakKey+' ('+f(100*h.peakProbability,1)+'%)'));
+      const heat=el('div',undefined,'llm-attention-row');
+      for(let j=0;j<h.probabilities.length;j++){
+        const p=h.probabilities[j],cell=el('span');cell.style.setProperty('background-color','rgba(37,130,220,'+Math.min(1,0.07+0.93*p)+')');
+        cell.title='Key '+j+' · '+f(100*p,2)+'%';heat.append(cell);
+      }
+      content.append(heat);
+    }
+    if(l.lens){
+      content.append(el('p','Logit Lens · H = '+f(l.lens.entropyBits)+' bit'));
+      for(const token of l.lens.top)content.append(el('p',JSON.stringify(token.text)+' · #'+token.id+' · '+f(100*token.modelProbability,2)+'%'));
+    }else content.append(el('p','Logit Lens not measured at this layer.'));
+  };
+  select.addEventListener('change',render);detail.append(select,content);body.append(detail);render();
+}
+
 function renderLlmInspector(tab){
   const s=tab.llm,v=tab.view.llm,record=s.inspection[Number(v.inspectStep.value)];
   if(!record)return;
@@ -478,12 +519,12 @@ function renderLlmInspector(tab){
     }
     history.append(line);
   }
-  body.append(history);
+  body.append(history);renderLayerObservations(tab,record);
 }
-function appendLlmInspection(tab,decision,logits,tokenizer){
+function appendLlmInspection(tab,decision,logits,tokenizer,layers){
   const s=tab.llm,v=tab.view.llm;
   const decorate=t=>({...t,text:tokenizer.decode([t.id],false)});
-  const record={...decision,step:s.inspection.length+1,chosen:decorate(decision.chosen),top:decision.top.map(decorate)};
+  const record={...decision,step:s.inspection.length+1,chosen:decorate(decision.chosen),top:decision.top.map(decorate),layers:layers?.map(l=>({...l,lens:l.lens?{...l.lens,top:l.lens.top.map(decorate)}:null}))??[]};
   s.inspection.push(record);s.latestLogits=logits;
   const opt=document.createElement('option');opt.value=String(s.inspection.length-1);opt.textContent='Token '+record.step+' · '+JSON.stringify(record.chosen.text);
   v.inspectStep.append(opt);v.inspectStep.value=opt.value;v.inspectStep.disabled=false;v.inspectExport.disabled=false;
@@ -505,14 +546,14 @@ function syncLlmControls(tab){
   const s=tab.llm,v=tab.view.llm;
   v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;
   v.files.disabled=!!s.busy||!!s.vm;v.model.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
-  v.inspectEnabled.disabled=!!s.busy;v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
+  v.inspectEnabled.disabled=!!s.busy;v.layersEnabled.disabled=!!s.busy;v.lensEnabled.disabled=!!s.busy;v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
 }
 const llmCatalog=Object.freeze({
   base:{label:'SmolLM2-135M · text completion',repo:'SmolLM2-135M',revision:'4e53f736cbb20a9a0f56b4c4bf378d9f306ff915',eos:0},
   instruct:{label:'SmolLM2-135M-Instruct · single-turn chat (experimental)',repo:'SmolLM2-135M-Instruct',revision:'main',eos:2}
 });
 function makeLlmView(tab,pane){
-  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0,inspection:[],latestLogits:null};
+  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0,inspection:[],latestLogits:null,traceLayers:false,traceLens:false,layerRecords:[]};
   const body=document.createElement('article');body.className='help-body llm-body';
   const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.llm=role;return n;};
   const field=(label,control)=>{const l=el('label',label);l.append(control);body.append(l);};
@@ -549,12 +590,16 @@ function makeLlmView(tab,pane){
   inspector.append(el('summary','LLM Inspector'));
   const inspectEnabled=el('input',null,'inspect-enabled');inspectEnabled.type='checkbox';inspectEnabled.checked=true;
   const inspectLabel=el('label','Inspect generated tokens');inspectLabel.append(inspectEnabled);inspector.append(inspectLabel);
+  const layersEnabled=el('input',null,'layers-enabled');layersEnabled.type='checkbox';layersEnabled.checked=false;
+  const layersLabel=el('label','Transformer microscope (all layers and attention heads)');layersLabel.append(layersEnabled);inspector.append(layersLabel);
+  const lensEnabled=el('input',null,'lens-enabled');lensEnabled.type='checkbox';lensEnabled.checked=false;
+  const lensLabel=el('label','Logit Lens (layers 1, 15, 30; slower)');lensLabel.append(lensEnabled);inspector.append(lensLabel);
   const inspectStep=el('select',null,'inspect-step');inspectStep.setAttribute('aria-label','Inspect generated token');inspectStep.disabled=true;
   const inspectExport=button('Export inspection JSON','inspect-export',()=>exportLlmInspection(tab));inspectExport.disabled=true;
   const inspectBody=el('div','Generate text to inspect real token probabilities.','inspect-body');
   inspector.append(inspectStep,inspectExport,inspectBody);body.append(inspector);
   inspectStep.addEventListener('change',()=>renderLlmInspector(tab));
-  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,inspectStep,inspectExport,inspectBody};
+  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,layersEnabled,lensEnabled,inspectStep,inspectExport,inspectBody};
   syncLlmControls(tab);
 }
 async function loadLlm(tab){
@@ -591,9 +636,13 @@ async function loadLlm(tab){
     };
     for(const [name,[arity,fn]] of Object.entries(bindings))vm.registerStudioNative('@'+name+'@wasm',arity,fn);
     vm.registerStudioNative('@fixture@wasm',0,()=>weights);
+    vm.registerStudioNative('@probe@wasm',6,(i,a,b,g,e,eps)=>{
+      if(s.traceLayers)s.layerRecords.push(makeLayerObservation(arena,i,a,b,g,e,eps,arena.takeAttentionTrace(),s.traceLens&&(i===0||i===14||i===29)));
+      return null;
+    });
     s.budget=1500000000;
     vm.eval(translateNice(llmDecoderSource));
-    vm.eval(translateNice('decoder := makeDecoder(fixture@wasm(),'+JSON.stringify(cfg)+',512)'));
+    vm.eval(translateNice('decoder := makeDecoderWithProbe(fixture@wasm(),'+JSON.stringify(cfg)+',512,probe@wasm)'));
     s.vm=vm;s.tokenizer=tokenizer;s.cfg=cfg;
     v.status.textContent='Ready · Q'+bits+' · '+(weightBytes/1048576).toFixed(1)+' MiB weights · '+((performance.now()-started)/1000).toFixed(1)+' s load';
   }catch(error){if(current()){arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;v.status.textContent='Load failed: '+error.message;}}
@@ -607,20 +656,21 @@ async function generateLlm(tab){
   try{sampleLogits([0],{...sampling,random:()=>0});}catch(error){v.status.textContent=error.message;return;}
   let ids;try{ids=s.tokenizer.encode(s.cfg.eos_token_id===2?smolChatPrompt(prompt):prompt);if(!ids.length||ids.length>128)throw RangeError('Prompt must contain 1–128 tokens');}catch(error){v.status.textContent=error.message;return;}
   const version=++s.version,vm=s.vm,tokenizer=s.tokenizer,current=()=>version===s.version&&s.vm===vm;
-  const started=performance.now(),inspect=v.inspectEnabled.checked;s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';clearLlmInspector(tab);
-  let pending=null;
+  const started=performance.now(),layers=v.layersEnabled.checked||v.lensEnabled.checked,lens=v.lensEnabled.checked,inspect=v.inspectEnabled.checked||layers;s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';clearLlmInspector(tab);
+  let pending=null,forward=0;
   try{
     s.budget=1500000000;vm.eval(translateNice('apply(decoder["clear"],[null])'));
     const result=await generateTokenSequence(ids,n,s.cfg.eos_token_id,{
       next:id=>{
-        s.budget=1500000000;
+        s.traceLayers=layers&&++forward>=ids.length;s.traceLens=s.traceLayers&&lens;s.layerRecords=[];
+        s.arena.setAttentionTrace(s.traceLayers);s.budget=s.traceLens?2100000000:1500000000;
         if(!inspect&&sampling.temperature===0)return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));
         const row=vm.eval(translateNice('let({h:=apply(decoder["step"],['+id+']),v:=json@wasm(h),f:=free@wasm(h)},v)'))[0];
         if(!inspect)return sampleLogits(row,sampling);
-        const decision=inspectLogits(row,sampling);pending={decision,row};return decision.selected;
+        const decision=inspectLogits(row,sampling);pending={decision,row,layers:s.layerRecords};return decision.selected;
       },
       isCurrent:current,
-      onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);if(p.phase==='decode'&&pending){appendLlmInspection(tab,pending.decision,pending.row,tokenizer);pending=null;}},
+      onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);if(p.phase==='decode'&&pending){appendLlmInspection(tab,pending.decision,pending.row,tokenizer,pending.layers);pending=null;}},
       yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
     });
     if(s.vm!==vm)return;
@@ -629,7 +679,7 @@ async function generateLlm(tab){
     v.metrics.textContent=result.generated.length+' tokens · '+seconds.toFixed(2)+' s total (including prompt)';
     v.status.textContent='Generation '+result.reason;
   }catch(error){if(s.vm===vm){disposeLlm(tab);v.status.textContent='Generation failed; reload model: '+error.message;}}
-  finally{if(s.vm===vm){s.busy=null;syncLlmControls(tab);}}
+  finally{if(s.vm===vm){s.traceLayers=false;s.traceLens=false;s.arena.setAttentionTrace(false);s.layerRecords=[];s.busy=null;syncLlmControls(tab);}}
 }
 
 function makeView(tab) {
