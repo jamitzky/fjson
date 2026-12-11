@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, inspectLogits, smolChatPrompt } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -431,23 +431,88 @@ function renderHelp(tab) {
 
 // Canonical decoder source, checked against compiler/wasm/llama-decoder.fjnice by test-pages.
 const llmDecoderSource="makeDecoder := (weights,cfg,capacity) -> let({\n    layers := cfg[\"num_hidden_layers\"],\n    qheads := cfg[\"num_attention_heads\"],\n    kvheads := cfg[\"num_key_value_heads\"],\n    dim := cfg[\"hidden_size\"] / qheads,\n    eps := cfg[\"rms_norm_eps\"],\n    theta := cfg[\"rope_theta\"],\n    indices := range(layers),\n    emb := weights[0],\n    gamma := weights[1+9*layers],\n    layer := i -> let({p:=1+9*i},{\n        \"g1\":weights[p], \"g2\":weights[p+1],\n        \"wq\":weights[p+2], \"wk\":weights[p+3],\n        \"wv\":weights[p+4], \"wo\":weights[p+5],\n        \"wg\":weights[p+6], \"wu\":weights[p+7], \"wd\":weights[p+8]\n    }),\n    ws := map(layer,indices),\n    caches := map(i -> kvcreate32@wasm([kvheads,capacity,dim],dim),indices),\n    block := (x,w,c,pos) -> let({\n        n := rmsnorm@wasm(x,eps),\n        z := mul@wasm(n,w[\"g1\"]),\n        f0 := free@wasm(n),\n        qp := mixedmatmul@wasm(z,w[\"wq\"]),\n        kp := mixedmatmul@wasm(z,w[\"wk\"]),\n        vp := mixedmatmul@wasm(z,w[\"wv\"]),\n        f1 := free@wasm(z),\n        q := splitheads@wasm(qp,qheads),\n        k := splitheads@wasm(kp,kvheads),\n        v := splitheads@wasm(vp,kvheads),\n        f2 := free@wasm(qp), f3 := free@wasm(kp), f4 := free@wasm(vp),\n        qr := rope@wasm(q,pos,theta),\n        kr := rope@wasm(k,pos,theta),\n        f5 := free@wasm(q), f6 := free@wasm(k),\n        appended := kvappend@wasm(c,kr,v),\n        a := kvattention@wasm(qr,c),\n        f7 := free@wasm(qr), f8 := free@wasm(kr), f9 := free@wasm(v),\n        m := mergeheads@wasm(a),\n        f10 := free@wasm(a),\n        p := mixedmatmul@wasm(m,w[\"wo\"]),\n        f11 := free@wasm(m),\n        r := add@wasm(x,p),\n        f12 := free@wasm(p),\n        rn := rmsnorm@wasm(r,eps),\n        rz := mul@wasm(rn,w[\"g2\"]),\n        f13 := free@wasm(rn),\n        g := mixedmatmul@wasm(rz,w[\"wg\"]),\n        u := mixedmatmul@wasm(rz,w[\"wu\"]),\n        f14 := free@wasm(rz),\n        act := swiglu@wasm(g,u),\n        f15 := free@wasm(g), f16 := free@wasm(u),\n        down := mixedmatmul@wasm(act,w[\"wd\"]),\n        f17 := free@wasm(act),\n        out := add@wasm(r,down),\n        f18 := free@wasm(r), f19 := free@wasm(down)\n    },out),\n    step := id -> let({\n        pos := kvposition@wasm(caches),\n        x := embedding@wasm(emb,[id]),\n        z := reduce((a,i) -> let({\n            b := block(a,ws[i],caches[i],pos),\n            f := free@wasm(a)\n        },b),indices,x),\n        zn := rmsnorm@wasm(z,eps),\n        f0 := free@wasm(z),\n        scaled := mul@wasm(zn,gamma),\n        f1 := free@wasm(zn),\n        logits := tiedlogits@wasm(scaled,emb),\n        f2 := free@wasm(scaled)\n    },logits),\n    next := id -> let({\n        logits := step(id),\n        token := lastargmax@wasm(logits),\n        f := free@wasm(logits)\n    },token),\n    clear := unused -> map(c -> kvclear@wasm(c),caches),\n    close := unused -> let({\n        c := map(h -> kvfree@wasm(h),caches),\n        w := map(h -> free@wasm(h),weights)\n    },null)\n},{\"step\":step,\"next\":next,\"clear\":clear,\"close\":close})\n";
+function clearLlmInspector(tab){
+  const s=tab.llm,v=tab.view.llm;
+  s.inspection=[];s.latestLogits=null;
+  v.inspectStep.replaceChildren();v.inspectStep.disabled=true;v.inspectExport.disabled=true;
+  v.inspectBody.replaceChildren();v.inspectBody.textContent='Generate text to inspect real token probabilities.';
+}
+function renderLlmInspector(tab){
+  const s=tab.llm,v=tab.view.llm,record=s.inspection[Number(v.inspectStep.value)];
+  if(!record)return;
+  const body=v.inspectBody;body.replaceChildren();body.textContent='';
+  const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
+  const fixed=(x,n=3)=>Number.isFinite(x)?x.toFixed(n):'∞';
+  const label=t=>JSON.stringify(t.text)+' · #'+t.id;
+  body.append(el('strong','Token '+record.step+': '+label(record.chosen)));
+  const summary=el('div',undefined,'llm-inspector-metrics');
+  for(const [name,value] of [
+    ['Model entropy (T=1)',fixed(record.modelEntropyBits)+' bit'],
+    ['Temperature entropy',fixed(record.temperatureEntropyBits)+' bit'],
+    ['Sampling entropy',fixed(record.samplingEntropyBits)+' bit'],
+    ['Effective vocabulary',fixed(record.effectiveVocab,1)],
+    ['Sampling support',String(record.samplingSupport)],
+    ['Chosen token surprisal',fixed(record.modelSurprisalBits)+' bit']
+  ]){const cell=el('div');cell.append(el('small',name),el('strong',value));summary.append(cell);}
+  body.append(summary,el('p','Model probability = full softmax at T=1. Sampling probability = after temperature and filters.'));
+  const table=el('table');const header=el('tr');
+  for(const name of ['Token / ID','Logit','Model p','Sample p'])header.append(el('th',name));table.append(header);
+  for(const item of record.top){
+    const tr=el('tr');if(item.id===record.selected)tr.className='llm-chosen';
+    tr.append(el('td',label(item)),el('td',fixed(item.logit)));
+    for(const probability of [item.modelProbability,item.samplingProbability]){
+      const cell=el('td',fixed(100*probability,2)+'%'),track=el('div',undefined,'llm-prob-track'),bar=el('div',undefined,'llm-prob-bar');
+      bar.style.setProperty('width',String(Math.min(100,100*probability))+'%');track.append(bar);cell.append(track);tr.append(cell);
+    }
+    table.append(tr);
+  }
+  body.append(table,el('p','Entropy history · model (T=1) and filtered sampling distribution'));
+  const history=el('div',undefined,'llm-entropy-history');
+  const scale=Math.log2(record.vocabSize);
+  for(const r of s.inspection){
+    const line=el('div',undefined,'llm-entropy-row');
+    line.append(el('small',String(r.step)),el('small',fixed(r.modelEntropyBits,2)+' / '+fixed(r.samplingEntropyBits,2)+' bit'));
+    for(const [value,cls] of [[r.modelEntropyBits,'llm-model-entropy'],[r.samplingEntropyBits,'llm-sample-entropy']]){
+      const track=el('div',undefined,'llm-prob-track'),bar=el('div',undefined,'llm-prob-bar '+cls);
+      bar.style.setProperty('width',String(scale?Math.min(100,100*value/scale):0)+'%');track.append(bar);line.append(track);
+    }
+    history.append(line);
+  }
+  body.append(history);
+}
+function appendLlmInspection(tab,decision,logits,tokenizer){
+  const s=tab.llm,v=tab.view.llm;
+  const decorate=t=>({...t,text:tokenizer.decode([t.id],false)});
+  const record={...decision,step:s.inspection.length+1,chosen:decorate(decision.chosen),top:decision.top.map(decorate)};
+  s.inspection.push(record);s.latestLogits=logits;
+  const opt=document.createElement('option');opt.value=String(s.inspection.length-1);opt.textContent='Token '+record.step+' · '+JSON.stringify(record.chosen.text);
+  v.inspectStep.append(opt);v.inspectStep.value=opt.value;v.inspectStep.disabled=false;v.inspectExport.disabled=false;
+  renderLlmInspector(tab);
+}
+function exportLlmInspection(tab){
+  const s=tab.llm;if(!s.inspection.length)return;
+  const payload={schema:'fjson-llm-inspector-1',model:tab.view.llm.model.value,quantization:'Q'+tab.view.llm.precision.value,steps:s.inspection,latestLogits:s.latestLogits};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='fjson-llm-inspector.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function disposeLlm(tab){
   const s=tab.llm;if(!s)return;
   s.version++;s.arena?.reset();s.arena=null;s.vm=null;s.tokenizer=null;s.cfg=null;s.busy=null;
-  if(tab.view?.llm){tab.view.llm.status.textContent='Model unloaded';syncLlmControls(tab);}
+  if(tab.view?.llm){clearLlmInspector(tab);tab.view.llm.status.textContent='Model unloaded';syncLlmControls(tab);}
 }
 function syncLlmControls(tab){
   const s=tab.llm,v=tab.view.llm;
   v.load.disabled=!!s.busy||!!s.vm;v.precision.disabled=!!s.busy||!!s.vm;
   v.files.disabled=!!s.busy||!!s.vm;v.model.disabled=!!s.busy||!!s.vm;v.generate.disabled=!!s.busy||!s.vm;
-  v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
+  v.inspectEnabled.disabled=!!s.busy;v.stop.disabled=s.busy!=='generate';v.unload.disabled=!s.busy&&!s.vm;
 }
 const llmCatalog=Object.freeze({
   base:{label:'SmolLM2-135M · text completion',repo:'SmolLM2-135M',revision:'4e53f736cbb20a9a0f56b4c4bf378d9f306ff915',eos:0},
   instruct:{label:'SmolLM2-135M-Instruct · single-turn chat (experimental)',repo:'SmolLM2-135M-Instruct',revision:'main',eos:2}
 });
 function makeLlmView(tab,pane){
-  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0};
+  tab.llm={version:0,busy:null,arena:null,vm:null,tokenizer:null,cfg:null,budget:0,inspection:[],latestLogits:null};
   const body=document.createElement('article');body.className='help-body llm-body';
   const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.llm=role;return n;};
   const field=(label,control)=>{const l=el('label',label);l.append(control);body.append(l);};
@@ -480,7 +545,16 @@ function makeLlmView(tab,pane){
   generation.append(generate,stop);body.append(generation,el('h3','Continuation'));
   const output=el('pre','','output');output.setAttribute('aria-live','polite');body.append(output);
   const metrics=el('p','','metrics');body.append(metrics);
-  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics};
+  const inspector=el('details',null,'inspector');inspector.open=true;
+  inspector.append(el('summary','LLM Inspector'));
+  const inspectEnabled=el('input',null,'inspect-enabled');inspectEnabled.type='checkbox';inspectEnabled.checked=true;
+  const inspectLabel=el('label','Inspect generated tokens');inspectLabel.append(inspectEnabled);inspector.append(inspectLabel);
+  const inspectStep=el('select',null,'inspect-step');inspectStep.setAttribute('aria-label','Inspect generated token');inspectStep.disabled=true;
+  const inspectExport=button('Export inspection JSON','inspect-export',()=>exportLlmInspection(tab));inspectExport.disabled=true;
+  const inspectBody=el('div','Generate text to inspect real token probabilities.','inspect-body');
+  inspector.append(inspectStep,inspectExport,inspectBody);body.append(inspector);
+  inspectStep.addEventListener('change',()=>renderLlmInspector(tab));
+  pane.append(body);tab.view.llm={model,files,precision,load,unload,status,prompt,count,temp,topK,topP,generate,stop,output,metrics,inspectEnabled,inspectStep,inspectExport,inspectBody};
   syncLlmControls(tab);
 }
 async function loadLlm(tab){
@@ -533,18 +607,20 @@ async function generateLlm(tab){
   try{sampleLogits([0],{...sampling,random:()=>0});}catch(error){v.status.textContent=error.message;return;}
   let ids;try{ids=s.tokenizer.encode(s.cfg.eos_token_id===2?smolChatPrompt(prompt):prompt);if(!ids.length||ids.length>128)throw RangeError('Prompt must contain 1–128 tokens');}catch(error){v.status.textContent=error.message;return;}
   const version=++s.version,vm=s.vm,tokenizer=s.tokenizer,current=()=>version===s.version&&s.vm===vm;
-  const started=performance.now();s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';
+  const started=performance.now(),inspect=v.inspectEnabled.checked;s.busy='generate';syncLlmControls(tab);v.output.textContent='';v.metrics.textContent='';clearLlmInspector(tab);
+  let pending=null;
   try{
     s.budget=1500000000;vm.eval(translateNice('apply(decoder["clear"],[null])'));
     const result=await generateTokenSequence(ids,n,s.cfg.eos_token_id,{
       next:id=>{
         s.budget=1500000000;
-        if(sampling.temperature===0)return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));
+        if(!inspect&&sampling.temperature===0)return vm.eval(translateNice('apply(decoder["next"],['+id+'])'));
         const row=vm.eval(translateNice('let({h:=apply(decoder["step"],['+id+']),v:=json@wasm(h),f:=free@wasm(h)},v)'))[0];
-        return sampleLogits(row,sampling);
+        if(!inspect)return sampleLogits(row,sampling);
+        const decision=inspectLogits(row,sampling);pending={decision,row};return decision.selected;
       },
       isCurrent:current,
-      onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);},
+      onProgress:p=>{if(!current())return;v.status.textContent=p.phase==='prefill'?'Prefill '+p.consumed+'/'+p.total:'Generating '+p.generated.length+'/'+p.total;v.output.textContent=tokenizer.decode(p.generated,true);if(p.phase==='decode'&&pending){appendLlmInspection(tab,pending.decision,pending.row,tokenizer);pending=null;}},
       yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))
     });
     if(s.vm!==vm)return;
