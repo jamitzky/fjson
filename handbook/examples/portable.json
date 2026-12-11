@@ -2154,5 +2154,781 @@
     "modules": [
       "j"
     ]
+  },
+  {
+    "id": "46-alias",
+    "chapter": 46,
+    "nice": "[2+3,plus(2,3),2 .plus. 3]",
+    "ast": [
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      5,
+      5,
+      5
+    ]
+  },
+  {
+    "id": "46-local-plus",
+    "chapter": 46,
+    "nice": "let({plus := (a,b) -> a*b},2+3)",
+    "ast": [
+      "@let",
+      {
+        "@plus": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@times",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "47-tropical",
+    "chapter": 47,
+    "nice": "let({add := plus,plus := min,times := add},(2+3)*4)",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": "@min",
+        "@times": "@add"
+      },
+      [
+        "@times",
+        [
+          "@plus",
+          2,
+          3
+        ],
+        4
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "47-scope",
+    "chapter": 47,
+    "nice": "[let({plus := max},2+3),2+3]",
+    "ast": [
+      [
+        "@let",
+        {
+          "@plus": "@max"
+        },
+        [
+          "@plus",
+          2,
+          3
+        ]
+      ],
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      3,
+      5
+    ]
+  },
+  {
+    "id": "48-type",
+    "chapter": 48,
+    "nice": "[type(42),type([1,2]),type({\"type\":\"complex\",\"re\":2,\"im\":3})]",
+    "ast": [
+      [
+        "@type",
+        42
+      ],
+      [
+        "@type",
+        [
+          1,
+          2
+        ]
+      ],
+      [
+        "@type",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        }
+      ]
+    ],
+    "expected": [
+      "number",
+      "array",
+      "complex"
+    ]
+  },
+  {
+    "id": "48-tag",
+    "chapter": 48,
+    "nice": "type({\"type\":\"complex\"})",
+    "ast": [
+      "@type",
+      {
+        "type": "complex"
+      }
+    ],
+    "expected": "complex"
+  },
+  {
+    "id": "49-specific",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"*\",\"*\",(a,b)->0],[\"number\",\"*\", (a,b)->1],[\"number\",\"number\",plus]])},[f(2,3),f(2,\"x\"),f(\"x\",2)])",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "*",
+              "*",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                0
+              ]
+            ],
+            [
+              "number",
+              "*",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                1
+              ]
+            ],
+            [
+              "number",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@f",
+          2,
+          3
+        ],
+        [
+          "@f",
+          2,
+          "x"
+        ],
+        [
+          "@f",
+          "x",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "49-ambiguous",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"number\",\"*\",plus],[\"*\",\"number\",plus]])},f(1,2))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "*",
+              "@plus"
+            ],
+            [
+              "*",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        1,
+        2
+      ]
+    ],
+    "error": "EvaluationError"
+  },
+  {
+    "id": "49-missing",
+    "chapter": 49,
+    "nice": "let({f := dispatch([[\"number\",\"number\",plus]])},f([],[]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "number",
+              "@plus"
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        [],
+        []
+      ]
+    ],
+    "error": "EvaluationError"
+  },
+  {
+    "id": "50-overload",
+    "chapter": 50,
+    "nice": "let({add := plus,plus := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",(a,b)->map(i->add(a[i],b[i]),range(length(a)))]])},[2+3,[1,2]+[3,4]])",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "number",
+              "@add"
+            ],
+            [
+              "array",
+              "array",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                [
+                  "@map",
+                  [
+                    "@function",
+                    [
+                      "@i"
+                    ],
+                    [
+                      "@add",
+                      [
+                        "@get",
+                        "@a",
+                        "@i"
+                      ],
+                      [
+                        "@get",
+                        "@b",
+                        "@i"
+                      ]
+                    ]
+                  ],
+                  [
+                    "@range",
+                    [
+                      "@length",
+                      "@a"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@plus",
+          2,
+          3
+        ],
+        [
+          "@plus",
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "id": "51-add",
+    "chapter": 51,
+    "nice": "let({f := dispatch([[\"complex\",\"complex\",(a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]+b[\"re\"],\"im\":a[\"im\"]+b[\"im\"]}]])},f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@dispatch",
+          [
+            [
+              "complex",
+              "complex",
+              [
+                "@function",
+                [
+                  "@a",
+                  "@b"
+                ],
+                {
+                  "type": "complex",
+                  "re": [
+                    "@plus",
+                    [
+                      "@get",
+                      "@a",
+                      "re"
+                    ],
+                    [
+                      "@get",
+                      "@b",
+                      "re"
+                    ]
+                  ],
+                  "im": [
+                    "@plus",
+                    [
+                      "@get",
+                      "@a",
+                      "im"
+                    ],
+                    [
+                      "@get",
+                      "@b",
+                      "im"
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@f",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        },
+        {
+          "type": "complex",
+          "re": 4,
+          "im": 5
+        }
+      ]
+    ],
+    "expected": {
+      "type": "complex",
+      "re": 6,
+      "im": 8
+    }
+  },
+  {
+    "id": "51-multiply",
+    "chapter": 51,
+    "nice": "let({f := (a,b)->{\"type\":\"complex\",\"re\":a[\"re\"]*b[\"re\"]-a[\"im\"]*b[\"im\"],\"im\":a[\"re\"]*b[\"im\"]+a[\"im\"]*b[\"re\"]}},f({\"type\":\"complex\",\"re\":2,\"im\":3},{\"type\":\"complex\",\"re\":4,\"im\":5}))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          {
+            "type": "complex",
+            "re": [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ]
+            ],
+            "im": [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "re"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "im"
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "im"
+                ],
+                [
+                  "@get",
+                  "@b",
+                  "re"
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      [
+        "@f",
+        {
+          "type": "complex",
+          "re": 2,
+          "im": 3
+        },
+        {
+          "type": "complex",
+          "re": 4,
+          "im": 5
+        }
+      ]
+    ],
+    "expected": {
+      "type": "complex",
+      "re": -7,
+      "im": 22
+    }
+  },
+  {
+    "id": "52-dot",
+    "chapter": 52,
+    "nice": "let({a := [1,2,3],b := [4,5,6]},reduce(plus,map(i->a[i]*b[i],range(length(a))),0))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          1,
+          2,
+          3
+        ],
+        "@b": [
+          4,
+          5,
+          6
+        ]
+      },
+      [
+        "@reduce",
+        "@plus",
+        [
+          "@map",
+          [
+            "@function",
+            [
+              "@i"
+            ],
+            [
+              "@times",
+              [
+                "@get",
+                "@a",
+                "@i"
+              ],
+              [
+                "@get",
+                "@b",
+                "@i"
+              ]
+            ]
+          ],
+          [
+            "@range",
+            [
+              "@length",
+              "@a"
+            ]
+          ]
+        ],
+        0
+      ]
+    ],
+    "expected": 32
+  },
+  {
+    "id": "52-matvec",
+    "chapter": 52,
+    "nice": "let({a := [[1,2],[3,4]],v := [5,6]},map(row->reduce(plus,map(i->row[i]*v[i],range(length(v))),0),a))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "@v": [
+          5,
+          6
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@row"
+          ],
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@i"
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@row",
+                    "@i"
+                  ],
+                  [
+                    "@get",
+                    "@v",
+                    "@i"
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                [
+                  "@length",
+                  "@v"
+                ]
+              ]
+            ],
+            0
+          ]
+        ],
+        "@a"
+      ]
+    ],
+    "expected": [
+      17,
+      39
+    ]
+  },
+  {
+    "id": "53-path",
+    "chapter": 53,
+    "nice": "let({add := plus,plus := min,times := add},(2*5)+(4*1))",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@plus": "@min",
+        "@times": "@add"
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          2,
+          5
+        ],
+        [
+          "@times",
+          4,
+          1
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "id": "53-bool",
+    "chapter": 53,
+    "nice": "let({join := (a,b)->or(a,b),meet := (a,b)->and(a,b),plus := join,times := meet},(true*false)+(true*true))",
+    "ast": [
+      "@let",
+      {
+        "@join": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@or",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@meet": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@and",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@plus": "@join",
+        "@times": "@meet"
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          true,
+          false
+        ],
+        [
+          "@times",
+          true,
+          true
+        ]
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "54-algebra",
+    "chapter": 54,
+    "nice": "doku(\"plus\")[\"algebra\"]",
+    "ast": [
+      "@get",
+      [
+        "@doku",
+        "plus"
+      ],
+      "algebra"
+    ],
+    "expected": {
+      "domain": "exact arithmetic",
+      "commutative": true,
+      "associative": true,
+      "identity": 0
+    }
+  },
+  {
+    "id": "54-effects",
+    "chapter": 54,
+    "nice": "[doku(\"plus\")[\"pure\"],doku(\"map\")[\"pure\"]]",
+    "ast": [
+      [
+        "@get",
+        [
+          "@doku",
+          "plus"
+        ],
+        "pure"
+      ],
+      [
+        "@get",
+        [
+          "@doku",
+          "map"
+        ],
+        "pure"
+      ]
+    ],
+    "expected": [
+      true,
+      null
+    ]
   }
 ]

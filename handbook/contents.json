@@ -621,63 +621,108 @@
           "title": "Operatoren sind Funktionen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/046.md"
+          "path": "06-mathematics/046.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "46-alias",
+            "46-local-plus"
+          ]
         },
         {
           "number": 47,
           "title": "Lokale Algebren",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/047.md"
+          "path": "06-mathematics/047.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "47-tropical",
+            "47-scope"
+          ]
         },
         {
           "number": 48,
           "title": "Typen und eigene Datentypen",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/048.md"
+          "path": "06-mathematics/048.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "48-type",
+            "48-tag"
+          ]
         },
         {
           "number": 49,
           "title": "Multiple Dispatch",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/049.md"
+          "path": "06-mathematics/049.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "49-specific",
+            "49-ambiguous",
+            "49-missing"
+          ]
         },
         {
           "number": 50,
           "title": "Überladen mathematischer Operatoren",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/050.md"
+          "path": "06-mathematics/050.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "50-overload"
+          ]
         },
         {
           "number": 51,
           "title": "Komplexe Zahlen als eigene Algebra",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/051.md"
+          "path": "06-mathematics/051.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "51-add",
+            "51-multiply"
+          ]
         },
         {
           "number": 52,
           "title": "Vektor- und Matrixalgebren",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/052.md"
+          "path": "06-mathematics/052.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "52-dot",
+            "52-matvec"
+          ]
         },
         {
           "number": 53,
           "title": "Alternative Rechenregeln und Halbringe",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/053.md"
+          "path": "06-mathematics/053.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "53-path",
+            "53-bool"
+          ]
         },
         {
           "number": 54,
           "title": "Algebraische Eigenschaften in der Function Registry",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "06-mathematics/054.md"
+          "path": "06-mathematics/054.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "54-algebra",
+            "54-effects"
+          ]
         }
       ]
     },
