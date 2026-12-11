@@ -1,6 +1,6 @@
 # fjson
 
-![Overview](images/image_adc1486j.jpg)
+![Overview](https://github.com/jamitzky/fjson/blob/main/images/image_adc1486f.jpg)
 
 **Sprachdesign:** [FJ@-Manifest für FJSON und FJ@nice](MANIFEST.md).
 
