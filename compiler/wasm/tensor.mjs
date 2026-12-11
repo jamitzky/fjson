@@ -649,7 +649,7 @@ export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,map
 // Explicitly run the generated shaders; CPU references are independent of WGSL.
 // Correctness-first GPU decoder; the host yields at layer boundaries to bound the queue.
 // The caller owns the GPU arena and uploaded weight handles.
-export function makeGpuDecoder(gpu,weights,cfg,capacity){
+export function makeGpuDecoder(gpu,weights,cfg,capacity,{strategy='reference',lanes=8}={}){
  const L=cfg.num_hidden_layers,qh=cfg.num_attention_heads,kh=cfg.num_key_value_heads,hidden=cfg.hidden_size,dim=hidden/qh,eps=cfg.rms_norm_eps,theta=cfg.rope_theta;
  if(![L,qh,kh,hidden,dim,capacity].every(x=>Number.isSafeInteger(x)&&x>0)||L>32||qh>32||qh%kh||dim>256||dim%2||capacity>512||!Number.isFinite(eps)||eps<=0||!Number.isFinite(theta)||theta<1||!Array.isArray(weights)||weights.length!==2+9*L)throw TypeError('GPU decoder configuration');
  const emb=weights[0],gamma=weights[1+9*L],ws=Array.from({length:L},(_,i)=>weights.slice(1+i*9,10+i*9));
@@ -661,6 +661,8 @@ export function makeGpuDecoder(gpu,weights,cfg,capacity){
    shape(wq,hidden,hidden,matrixTypes);shape(wk,hidden,kh*dim,matrixTypes);shape(wv,hidden,kh*dim,matrixTypes);shape(wo,hidden,hidden,matrixTypes);
    shape(wg,hidden,ff,matrixTypes);shape(wu,hidden,ff,matrixTypes);shape(wd,ff,hidden,matrixTypes);
  }
+ if(!['reference','parallel'].includes(strategy)||![4,8,16,32].includes(lanes))throw RangeError('GPU decoder matrix strategy');
+ const mm=(a,b)=>gpu.matmul(a,b,{strategy,lanes});
  const caches=[];
  try{for(let i=0;i<L;i++)caches.push(gpu.kvCreate(kh,capacity,dim));}catch(e){for(const c of caches)gpu.kvFree(c);throw e;}
  let pos=0,busy=false,closed=false,failed=false;
@@ -677,16 +679,16 @@ export function makeGpuDecoder(gpu,weights,cfg,capacity){
        if(!isCurrent())throw Error('GPU generation cancelled');
        const [g1,g2,wq,wk,wv,wo,wg,wu,wd]=ws[i];
        let n=own(gpu.rmsNorm(x,eps)),z=own(gpu.mul(n,g1));free(n);
-       let q=own(gpu.matmul(z,wq)),k=own(gpu.matmul(z,wk)),v=own(gpu.matmul(z,wv));free(z);
+       let q=own(mm(z,wq)),k=own(mm(z,wk)),v=own(mm(z,wv));free(z);
        const qr=own(gpu.rope(q,qh,pos,theta)),kr=own(gpu.rope(k,kh,pos,theta));free(q);free(k);
        gpu.kvAppend(caches[i],kr,v);free(kr);free(v);
        const a=own(gpu.kvAttention(qr,caches[i],qh));free(qr);
-       const p=own(gpu.matmul(a,wo));free(a);
+       const p=own(mm(a,wo));free(a);
        const r=own(gpu.add(x,p));free(x);free(p);
        n=own(gpu.rmsNorm(r,eps));z=own(gpu.mul(n,g2));free(n);
-       const gate=own(gpu.matmul(z,wg)),up=own(gpu.matmul(z,wu));free(z);
+       const gate=own(mm(z,wg)),up=own(mm(z,wu));free(z);
        const act=own(gpu.swiGLU(gate,up));free(gate);free(up);
-       const down=own(gpu.matmul(act,wd));free(act);
+       const down=own(mm(act,wd));free(act);
        x=own(gpu.add(r,down));free(r);free(down);
        await gpu.flush();onLayer(i+1,L);
      }
