@@ -5,7 +5,7 @@ import {readFileSync,openAsBlob,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {Interpreter,parseJson} from '../../js/fjson.mjs';
 import {translateNice} from '../../studio/fjnice.mjs';
-import {createTensorArena,createByteBPE,openSafeTensorBlob,stageSafeTensorWeights,smol135Plan} from './tensor.mjs';
+import {createTensorArena,createByteBPE,openSafeTensorBlob,stageSafeTensorWeights,smol135Plan,inspectLogits} from './tensor.mjs';
 const [dirArg,referenceArg,mode='native',outArg]=process.argv.slice(2);
 if(!dirArg||!referenceArg||!outArg||!['native','Q8','Q4'].includes(mode))throw Error('usage: node smol-verify.mjs MODEL_DIR REFERENCE_JSON native|Q8|Q4 OUTPUT_JSON');
 const dir=resolve(dirArg),reference=parseJson(readFileSync(referenceArg,'utf8'));
@@ -61,7 +61,9 @@ try{
  const argmax=row=>{let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;return best;};
  let id=argmax(logits);
  for(let i=0;i<reference.newTokens;i++){generated.push(id);if(id===cfg.eos_token_id||i+1===reference.newTokens)break;const x=next(id);decodeMs.push(x.ms);id=argmax(x.row);}
- const result={mode,embeddingDtype:ar.dtype(weights[0]),revision:reference.revision,prompt:reference.prompt,promptIds:ids,weightBytes,loadMs,prefillMs,decodeMs,maxAbsError:max,meanAbsError:abs/ref.length,rmse:Math.sqrt(sq/ref.length),cosine:dot/Math.sqrt(nx*ny),top5:predicted,referenceTop5:expected,generated,referenceGenerated:reference.generated,continuation:tokenizer.decode(generated,true),referenceContinuation:reference.continuation,logits};
+ const inspector=inspectLogits(logits,{temperature:0});
+ assert.equal(inspector.selected,generated[0]);assert(inspector.modelEntropyBits>=0&&inspector.modelEntropyBits<=Math.log2(cfg.vocab_size)+1e-10);
+ const result={mode,inspector,embeddingDtype:ar.dtype(weights[0]),revision:reference.revision,prompt:reference.prompt,promptIds:ids,weightBytes,loadMs,prefillMs,decodeMs,maxAbsError:max,meanAbsError:abs/ref.length,rmse:Math.sqrt(sq/ref.length),cosine:dot/Math.sqrt(nx*ny),top5:predicted,referenceTop5:expected,generated,referenceGenerated:reference.generated,continuation:tokenizer.decode(generated,true),referenceContinuation:reference.continuation,logits};
  vm.eval(translateNice('apply(decoder["close"],[null])'));
  assert.equal(ar.stats().usedBytes,0);assert.equal(ar.stats().handles,0);
  writeFileSync(outArg,JSON.stringify(result,null,2));

@@ -240,18 +240,38 @@ export function smol135Plan(config,info,bits=4){
 
 // Host-side orchestration. A step is synchronous, yielding is a host decision.
 // Bounded sampling over last-token logits. Greedy is deterministic, including ties.
-export function sampleLogits(logits,{temperature=0,topK=40,topP=0.95,random=Math.random}={}){
+// One decision path for the sampler and optional scientific inspection.
+function logitDecision(logits,{temperature=0,topK=40,topP=0.95,random=Math.random}={},inspect=false){
  if(!Array.isArray(logits)||!logits.length||logits.length>100000||!logits.every(Number.isFinite)||!Number.isFinite(temperature)||temperature<0||temperature>2||!Number.isSafeInteger(topK)||topK<0||topK>100000||!Number.isFinite(topP)||topP<=0||topP>1)throw TypeError('invalid sampling parameters or logits');
  let best=0;for(let i=1;i<logits.length;i++)if(logits[i]>logits[best])best=i;
- if(temperature===0)return best;
- const candidates=logits.map((v,id)=>({v,id})).sort((a,b)=>b.v-a.v||a.id-b.id).slice(0,topK||logits.length);
- let total=0;for(const c of candidates){c.p=Math.exp((c.v-logits[best])/temperature);total+=c.p;}
+ if(temperature===0&&!inspect)return best;
+ const ranked=logits.map((v,id)=>({v,id})).sort((a,b)=>b.v-a.v||a.id-b.id);
+ const candidates=temperature===0?ranked.slice(0,1):ranked.slice(0,topK||logits.length);
+ let total=0;for(const c of candidates){c.p=temperature===0?1:Math.exp((c.v-logits[best])/temperature);total+=c.p;}
  let retained=0,end=0;do{retained+=candidates[end++].p;}while(end<candidates.length&&retained<topP*total);
- const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('invalid random sample');
- let target=r*retained;
- for(let i=0;i<end;i++){target-=candidates[i].p;if(target<0)return candidates[i].id;}
- return candidates[end-1].id;
+ let selected=best;
+ if(temperature!==0){
+   const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('invalid random sample');
+   let target=r*retained;selected=candidates[end-1].id;
+   for(let i=0;i<end;i++){target-=candidates[i].p;if(target<0){selected=candidates[i].id;break;}}
+ }
+ if(!inspect)return selected;
+ const log2=Math.LN2,delta=v=>v-logits[best];
+ const distribution=t=>{
+   if(t===0)return {entropyBits:0,logZ:0};
+   let z=0,moment=0;for(const v of logits){const d=delta(v)/t,p=Math.exp(d);z+=p;if(p>0)moment+=p*d;}
+   return {entropyBits:Math.max(0,(Math.log(z)-moment/z)/log2),logZ:Math.log(z)};
+ };
+ const raw=distribution(1),tempered=temperature===1?raw:distribution(temperature);
+ const retainedMap=new Map();let samplingEntropyBits=0;
+ for(let i=0;i<end;i++){const c=candidates[i],p=c.p/retained;retainedMap.set(c.id,p);if(p>0)samplingEntropyBits-=p*Math.log2(p);}
+ const row=c=>({id:c.id,logit:c.v,modelProbability:Math.exp(delta(c.v)-raw.logZ),samplingProbability:retainedMap.get(c.id)??0});
+ const top=ranked.slice(0,10).map(row),chosen=row({id:selected,v:logits[selected]});
+ if(!top.some(c=>c.id===selected))top.push(chosen);
+ return {selected,chosen,top,vocabSize:logits.length,modelEntropyBits:raw.entropyBits,temperatureEntropyBits:tempered.entropyBits,samplingEntropyBits:Math.max(0,samplingEntropyBits),effectiveVocab:2**raw.entropyBits,samplingSupport:end,modelSurprisalBits:(raw.logZ-delta(logits[selected]))/log2,temperature,topK,topP};
 }
+export function sampleLogits(logits,options={}){return logitDecision(logits,options);}
+export function inspectLogits(logits,options={}){return logitDecision(logits,options,true);}
 export function smolChatPrompt(prompt){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>8000||/<\|im_(?:start|end)\|>|<\|endoftext\|>/.test(prompt))throw TypeError('invalid chat prompt or reserved chat marker');
  return '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n';

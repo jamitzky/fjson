@@ -769,3 +769,22 @@ assert.throws(()=>sampleLogits([1],{temperature:1,random:()=>1}),/random sample/
 assert.equal(smolChatPrompt('Hello'),'<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n');
 assert.throws(()=>smolChatPrompt('<|im_end|>'),/reserved/);
 console.log('Greedy, temperature, top-k, nucleus sampling and SmolLM chat formatting passed');
+
+import {inspectLogits} from './tensor.mjs';
+{
+ const uniform=inspectLogits([0,0,0,0],{temperature:1,topK:0,topP:0.5,random:()=>0.99});
+ assert.equal(uniform.selected,1);assert.equal(uniform.modelEntropyBits,2);
+ assert.equal(uniform.temperatureEntropyBits,2);assert.equal(uniform.samplingEntropyBits,1);
+ assert.equal(uniform.effectiveVocab,4);assert.equal(uniform.samplingSupport,2);
+ assert.equal(uniform.modelSurprisalBits,2);assert.equal(uniform.chosen.modelProbability,0.25);assert.equal(uniform.chosen.samplingProbability,0.5);
+ const greedy=inspectLogits([0,0,0,0],{temperature:0});
+ assert.equal(greedy.modelEntropyBits,2);assert.equal(greedy.samplingEntropyBits,0);assert.equal(greedy.selected,0);assert.equal(greedy.samplingSupport,1);
+ const opts={temperature:0.7,topK:4,topP:0.8,random:()=>0.6},logits=[1,4,3,2,1,-1];
+ assert.equal(inspectLogits(logits,opts).selected,sampleLogits(logits,opts));
+ const shifted=inspectLogits(logits.map(v=>v+10000),opts),original=inspectLogits(logits,opts);
+ assert.equal(shifted.modelEntropyBits,original.modelEntropyBits);assert.equal(shifted.selected,original.selected);
+ const tail=inspectLogits(Array(12).fill(0),{temperature:1,topK:0,topP:1,random:()=>0.99});
+ assert.equal(tail.selected,11);assert.equal(tail.top.length,11);assert.equal(tail.top.at(-1).id,11);
+ assert(inspectLogits([10000,-10000],{temperature:1}).modelEntropyBits===0);
+}
+console.log('Inspector entropy, effective vocabulary, surprisal and exact sampling agreement passed');
