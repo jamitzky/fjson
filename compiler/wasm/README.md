@@ -270,3 +270,18 @@ The generated SIMD kernel now loads four contiguous Q8 codes, sign-extends them 
 ## WebGPU capability and compute diagnostic
 
 Misc > WebGPU compute test requests the browser's high-performance adapter, reports adapter info, shader-f16 and timestamp-query support and relevant storage/workgroup limits. It executes a fixed FP32 matrix-vector WGSL compute shader, reads the four outputs back and verifies [14,-4,8,0]. All temporary buffers and the diagnostic device are destroyed. No model weights, user text or network request are involved. Use HTTPS or localhost and hardware acceleration. This is a device capability check, not a GPU LLM backend or performance benchmark; FJSON model inference still uses CPU WASM. The actual Radeon device must be tested in a browser on the target machine.
+
+## Experimental persistent WebGPU tensors
+
+Misc > Initialize WebGPU arena requests a GPU device (HTTPS or localhost). No arbitrary shader text or filesystem access is exposed. With the normal Studio interpreter:
+```text
+a := cast@wasm(tensor@wasm([[1,2,3]]),"F32")
+b := cast@wasm(tensor@wasm([[1,2],[3,4],[5,6]]),"F32")
+x := gpuupload@wasm(a)
+w := gpuupload@wasm(b)
+result := gpumatmul@wasm(x,w)
+gpuinfo@wasm(result)
+```
+For compact weights, use an existing BF16, Q8 or Q4 rank-two tensor as b. Upload is explicit and copies packed data and scales once; weights stay in GPU buffers across calls. gpumatmul dispatches generated WGSL with F32 activations and F32/BF16/Q8/Q4 weights, producing F32. Results can be chained without CPU readback. To inspect, select a JSON-data tab containing {"binding":"result"} and Misc > Read GPU tensor (JSON request). Expected example output [[22,28]]. gpufree releases handles; gpustats reports allocated/retired bytes, queue and pipeline cache; Misc > Close WebGPU arena or session reset destroys the device. Release CPU intermediates separately or reset the session.
+
+Limits: 128 MiB default GPU arena (separate from CPU arena), device-specific buffer/binding limits, 32 pending submissions, 32 cached pipelines, 32M multiply-adds per dispatch and normal interpreter budget. Readback limited to 65536 F32 elements. GPU results may differ from CPU due to FMA and backend rounding; the shader does not implement CPU's per-intermediate checked arithmetic. This first GPU kernel is a simple per-output dot product, not optimized workgroup tiling. The existing Llama decoder is not switched to this backend yet; GPU attention, normalization, tied logits, cache and end-to-end verification remain open. Offline tests validate WGSL generation and mock resource protocol; actual shader compilation and GPU execution need a real WebGPU browser. Core 0.3 unchanged.

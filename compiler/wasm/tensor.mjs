@@ -264,6 +264,119 @@ export async function generateTokenSequence(promptIds,maxNew,eos,{next,isCurrent
  return stop('limit');
 }
 
+
+// WGSL source is generated from validated dimensions, never from user shader text.
+export function compileGpuMatrix(m,k,n,dtype,scaleOffset=0){
+ if(![m,k,n].every(x=>Number.isSafeInteger(x)&&x>0)||m*k*n>32000000||!['F32','BF16','Q8','Q4'].includes(dtype))throw RangeError('GPU matrix dimensions, dtype or work limit');
+ const packed=dtype==='Q8'||dtype==='Q4',minOffset=Math.ceil(Math.ceil(k*n*(dtype==='Q4'?0.5:1))/4)*4;
+ if(packed&&scaleOffset!==minOffset||!packed&&scaleOffset!==0)throw RangeError('GPU weight scale layout');
+ const u=x=>String(x)+'u';
+ const scale='bitcast<f32>(w['+u(scaleOffset/4)+'+j])';
+ const value=dtype==='F32'?'bitcast<f32>(w[p])':dtype==='BF16'?'bitcast<f32>(((w[p/2u] >> ((p%2u)*16u)) & 65535u) << 16u)':dtype==='Q8'?'f32(bitcast<i32>(((w[p/4u] >> ((p%4u)*8u)) & 255u) << 24u) >> 24u) * '+scale:'f32(bitcast<i32>(((w[p/8u] >> ((p%8u)*4u)) & 15u) << 28u) >> 28u) * '+scale;
+ return [
+ '@group(0) @binding(0) var<storage,read> x: array<f32>;',
+ '@group(0) @binding(1) var<storage,read> w: array<u32>;',
+ '@group(0) @binding(2) var<storage,read_write> y: array<f32>;',
+ '@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {',
+ ' let col = id.x; if (col >= '+u(m*n)+') { return; }',
+ ' let row = col / '+u(n)+'; let j = col % '+u(n)+';',
+ ' var sum: f32 = 0.0;',
+ ' for (var t: u32 = 0u; t < '+u(k)+'; t = t + 1u) {',
+ '   let p = t * '+u(n)+' + j;',
+ '   let weight = '+value+';',
+ '   sum = sum + x[row * '+u(k)+' + t] * weight;',
+ ' }',
+ ' y[col] = sum;',
+ '}'
+ ].join('\n');
+}
+// Device lifetime belongs to the host. GPU handles have no user-visible buffer address.
+export function createGpuTensorArena(device,{usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode,maxBytes=128*1024*1024,maxHandles=256,charge=()=>{}}={}){
+ if(!device||!usage||!mapMode||!Number.isSafeInteger(maxBytes)||maxBytes<4096||maxBytes>256*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>1024)throw TypeError('invalid GPU arena options');
+ const handles=new Map(),pipelines=new Map(),retired=new Set();
+ let used=0,pending=0,closed=false,failure=null,reading=false;
+ const live=()=>{if(closed||failure)throw Error('GPU arena unavailable: '+(failure??'closed'));};
+ const failed=e=>{if(!closed)failure=String(e?.message??e??'device lost');};
+ device.lost?.then(info=>failed(info));
+ device.addEventListener?.('uncapturederror',event=>failed(event.error));
+ const get=h=>{live();const r=handles.get(h);if(!r)throw TypeError('invalid or released GPU tensor');return r;};
+ function allocate(shape,dtype,bytes,scaleOffset=0){
+   live();
+   if(handles.size>=maxHandles||used+bytes>maxBytes||bytes>device.limits.maxBufferSize||bytes>device.limits.maxStorageBufferBindingSize)throw RangeError('GPU arena memory or handle limit');
+   const buffer=device.createBuffer({size:bytes,usage:usage.STORAGE|usage.COPY_SRC|usage.COPY_DST});
+   const h=Object.freeze(Object.create(null));handles.set(h,{shape:shape.slice(),dtype,bytes,scaleOffset,buffer});used+=bytes;return h;
+ }
+ function track(){
+   pending++;
+   device.queue.onSubmittedWorkDone().then(()=>{pending--;},e=>{pending--;failed(e);});
+ }
+ function checkQueue(){live();if(pending>=32)throw RangeError('GPU queue limit; read result or wait for completion');}
+ function release(h){
+   const r=get(h);handles.delete(h);retired.add(r);
+   // Account for released buffers until their queued work completes.
+   const retire=()=>{if(retired.delete(r)){r.buffer.destroy();used-=r.bytes;}};
+   device.queue.onSubmittedWorkDone().then(retire,e=>{retire();failed(e);});return null;
+ }
+ function upload(snapshot){
+   checkQueue();
+   const {shape,dtype,scaleOffset,data}=snapshot??{};
+   if(!Array.isArray(shape)||shape.length!==2||!shape.every(d=>Number.isSafeInteger(d)&&d>0)||!['F32','BF16','Q8','Q4'].includes(dtype)||!(data instanceof Uint8Array))throw TypeError('GPU upload requires supported rank-two CPU tensor');
+   const [k,n]=shape,count=k*n,packed=dtype==='Q8'||dtype==='Q4';
+   const width={F32:4,BF16:2,Q8:1,Q4:0.5}[dtype],offset=packed?Math.ceil(Math.ceil(count*width)/4)*4:0;
+   const bytes=Math.ceil((packed?offset+4*n:count*width)/8)*8;
+   if(!Number.isSafeInteger(count)||data.byteLength!==bytes||scaleOffset!==offset)throw RangeError('invalid GPU tensor layout');
+   charge(count);const h=allocate(shape,dtype,bytes,offset);
+   try{device.queue.writeBuffer(get(h).buffer,0,data);track();return h;}
+   catch(e){release(h);throw e;}
+ }
+ function matmul(a,b){
+   checkQueue();const x=get(a),w=get(b);
+   if(x.dtype!=='F32'||x.shape[1]!==w.shape[0])throw TypeError('GPU matmul requires F32 activations and compatible weights');
+   const [m,k]=x.shape,n=w.shape[1],work=m*k*n,groups=Math.ceil(m*n/64);
+   const source=compileGpuMatrix(m,k,n,w.dtype,w.scaleOffset);
+   if(groups>device.limits.maxComputeWorkgroupsPerDimension)throw RangeError('GPU dispatch limit');
+   charge(6*work+m*n);
+   const bytes=Math.ceil(m*n*4/8)*8,out=allocate([m,n],'F32',bytes);
+   try{
+     const key=[m,k,n,w.dtype].join(':');let pipeline=pipelines.get(key);
+     if(!pipeline){
+       pipeline=device.createComputePipeline({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
+       if(pipelines.size>=32)pipelines.delete(pipelines.keys().next().value);
+       pipelines.set(key,pipeline);
+     }
+     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[x,w,get(out)].map((r,binding)=>({binding,resource:{buffer:r.buffer}}))});
+     const enc=device.createCommandEncoder(),pass=enc.beginComputePass();
+     pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(groups);pass.end();device.queue.submit([enc.finish()]);track();
+     return out;
+   }catch(e){release(out);throw e;}
+ }
+ async function read(h){
+   const r=get(h),count=r.shape[0]*r.shape[1];
+   if(r.dtype!=='F32'||count>65536||reading||used+r.bytes>maxBytes)throw RangeError('GPU readback requires F32, at most 65536 values and available readback memory');
+   reading=true;let b=null,mapped=false,scope=false;
+   try{
+     device.pushErrorScope('validation');scope=true;
+     b=device.createBuffer({size:r.bytes,usage:usage.COPY_DST|usage.MAP_READ});used+=r.bytes;
+     const enc=device.createCommandEncoder();enc.copyBufferToBuffer(r.buffer,0,b,0,r.bytes);device.queue.submit([enc.finish()]);
+     const err=await device.popErrorScope();scope=false;if(err)throw Error(err.message);
+     await b.mapAsync(mapMode.READ);mapped=true;live();
+     const v=new Float32Array(b.getMappedRange(),0,count);
+     if(!v.every(Number.isFinite))throw RangeError('nonfinite GPU result');
+     return Array.from({length:r.shape[0]},(_,i)=>Array.from(v.subarray(i*r.shape[1],(i+1)*r.shape[1])));
+   }finally{
+     if(scope)try{await device.popErrorScope();}catch{}
+     if(b){if(mapped)b.unmap();b.destroy();used-=r.bytes;}reading=false;
+   }
+ }
+ function close(){
+   if(closed)return;closed=true;
+   for(const r of handles.values()){r.buffer.destroy();used-=r.bytes;}
+   for(const r of retired){r.buffer.destroy();used-=r.bytes;}
+   handles.clear();retired.clear();pipelines.clear();device.destroy();
+ }
+ return {upload,matmul,read,release,close,isHandle:h=>handles.has(h),info:h=>{const r=get(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.bytes};},stats:()=>({usedBytes:used,maxBytes,handles:handles.size,pending,reading,pipelines:pipelines.size,failure,closed})};
+}
+
 export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=()=>{},largeHostArena=false}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<65536||maxBytes%65536||maxBytes>(largeHostArena===true?768:256)*1024*1024||!Number.isSafeInteger(maxHandles)||maxHandles<1||maxHandles>4096)throw RangeError('invalid tensor limits');
  let memory=null,blocks=[],handles=new Map(),caches=new Map(),used=0;
@@ -744,6 +857,17 @@ export function createTensorArena({maxBytes=16*1024*1024,maxHandles=256,charge=(
    if(info.some(x=>x.capacity<=pos))throw RangeError('decoder context capacity exceeded');
    return pos;
  }
+ function gpuSnapshot(h){
+   const r=raw(h);
+   if(r.shape.length!==2||!['F32','BF16','Q8','Q4'].includes(r.dtype))throw TypeError('GPU upload requires supported rank-two CPU tensor');
+   charge(r.n);
+   const bytes=new Uint8Array(ensure().buffer,r.block.offset,r.block.bytes);
+   // Copy only defined data and scales; clear alignment padding.
+   const data=new Uint8Array(r.block.bytes),width={F32:4,BF16:2,Q8:1,Q4:0.5}[r.dtype];
+   data.set(bytes.subarray(0,Math.ceil(r.n*width)));
+   if(r.scaleOffset)data.set(bytes.subarray(r.scaleOffset,r.scaleOffset+4*r.shape[1]),r.scaleOffset);
+   return {shape:r.shape.slice(),dtype:r.dtype,scaleOffset:r.scaleOffset,data};
+ }
  function reset(){mixedKernels.clear();caches.clear();handles.clear();blocks=[];used=0;memory=null;}
- return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
+ return {create,json,reshape,matmul,mapCompiled,reduceCompiled,binary,softmax,layerNorm,rmsNorm,rope,silu,swiGLU,attention,batchMatmul,splitHeads,mergeHeads,multiHeadAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true),groupedAttention:(q,k,v,causal=false)=>attention(q,k,v,causal,true,true),kvCreate,kvInfo,kvAppend,kvClear,kvFree,kvAttention,embedding,lastArgmax,importNumeric,importCompact,importQuantized,quantize,cast,mixedMatmul,compiledMixedMatmul,tiedLogits,cachePosition,gpuSnapshot,dtype:h=>raw(h).dtype,tensorInfo:h=>{const r=raw(h);return {dtype:r.dtype,shape:r.shape.slice(),bytes:r.block.bytes};},isCache:h=>caches.has(h),transpose,release,reset,shape:h=>raw(h).shape.slice(),isHandle:h=>handles.has(h),stats:()=>({usedBytes:used,allocatedBytes:memory?.buffer.byteLength??0,maxBytes,handles:handles.size,blocks:blocks.length})};
 }

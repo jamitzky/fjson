@@ -720,3 +720,38 @@ for(const width of [4,5,6,7,8,12,17,32]){
 }
 assert.equal(vecQuantArena.stats().usedBytes,0);
 console.log('Packed SIMD Q4/Q8 dequantization, odd-width fallback and exact scalar agreement passed');
+
+import {compileGpuMatrix,createGpuTensorArena} from './tensor.mjs';
+for(const dtype of ['F32','BF16','Q8','Q4']){
+ const offset=dtype==='Q8'?24:dtype==='Q4'?12:0;
+ const source=compileGpuMatrix(2,3,8,dtype,offset);
+ assert.match(source,/@compute @workgroup_size\(64\)/);assert.match(source,/y\[col\] = sum/);
+ if(dtype==='Q4')assert.match(source,/p\/8u/);
+ if(dtype==='Q8')assert.match(source,/p\/4u/);
+}
+assert.throws(()=>compileGpuMatrix(2,3,8,'Q4',4),/layout/);
+assert.throws(()=>compileGpuMatrix(2000,2000,2000,'F32'),/limit/);
+// Mock checks resource ownership and dispatch protocol, not GPU arithmetic.
+let gpuDispatches=0,gpuDestroyed=0,gpuWrites=0,gpuDeviceClosed=false;
+const fakeGpu={
+ limits:{maxBufferSize:65536,maxStorageBufferBindingSize:65536,maxComputeWorkgroupsPerDimension:65535},
+ createBuffer({size}){return {size,destroy(){gpuDestroyed++;}};},
+ queue:{writeBuffer(){gpuWrites++;},submit(){},onSubmittedWorkDone(){return Promise.resolve();}},
+ createShaderModule({code}){return {code};},
+ createComputePipeline(){return {getBindGroupLayout(){return {};}};},
+ createBindGroup(){return {};},
+ createCommandEncoder(){return {beginComputePass(){return {setPipeline(){},setBindGroup(){},dispatchWorkgroups(n){gpuDispatches+=n;},end(){}};},finish(){return {};}};},
+ destroy(){gpuDeviceClosed=true;}
+};
+const gpuTest=createGpuTensorArena(fakeGpu,{usage:{STORAGE:1,COPY_SRC:2,COPY_DST:4,MAP_READ:8},mapMode:{READ:1},maxBytes:4096});
+const gpuCpu=createTensorArena({maxBytes:65536});
+const ga=gpuCpu.importCompact([1,3],'F32',i=>i+1),gb=gpuCpu.importCompact([3,5],'F32',i=>i-7),gq=gpuCpu.quantize(gb,4);
+const gx=gpuTest.upload(gpuCpu.gpuSnapshot(ga)),gw=gpuTest.upload(gpuCpu.gpuSnapshot(gq));
+const gy=gpuTest.matmul(gx,gw);assert.deepEqual(gpuTest.info(gy),{dtype:'F32',shape:[1,5],bytes:24});
+assert.equal(gpuWrites,2);assert.equal(gpuDispatches,1);
+assert.throws(()=>gpuTest.matmul(gw,gx),/F32/);
+gpuTest.release(gy);assert.equal(gpuTest.isHandle(gy),false);await Promise.resolve();
+assert.equal(gpuDestroyed,1);
+gpuTest.close();assert.equal(gpuTest.stats().usedBytes,0);assert(gpuDeviceClosed);
+assert.throws(()=>gpuTest.upload(gpuCpu.gpuSnapshot(ga)),/closed/);
+console.log('WGSL generator and mock GPU dispatch, handles and lifetime checks passed (no hardware execution)');
