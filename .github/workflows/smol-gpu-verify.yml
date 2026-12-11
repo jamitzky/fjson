@@ -2,7 +2,7 @@ name: Real SmolLM2 GPU verification
 on:
   workflow_dispatch:
   push:
-    branches: [studio/webgpu-transformer, studio/webgpu-chat-integration, studio/llm-backends]
+    branches: [studio/webgpu-transformer, studio/webgpu-chat-integration, studio/llm-backends, studio/llm-benchmark]
     paths:
       - 'web/test-gpu-smol.py'
       - 'web/app.mjs'
