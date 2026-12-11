@@ -10,7 +10,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
-import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
+import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
 
 const byId = id => document.querySelector('#' + id);
 const tabStrip = byId('tabs');
@@ -188,6 +188,19 @@ const tensorBindings=[
  ['stats',0,'Tensor arena memory usage',()=>tensorArena.stats()],
  ['gpuupload',1,'Upload F32/BF16/Q8/Q4 rank-two CPU tensor to persistent GPU memory',h=>requireGpu().upload(tensorArena.gpuSnapshot(h))],
  ['gpumatmul',2,'Dispatch generated WGSL mixed precision matrix multiplication',(a,b)=>requireGpu().matmul(a,b)],
+ ['gpuembedding',2,'Lookup one token in GPU-resident FP32/BF16 embedding table',(h,id)=>requireGpu().embedding(h,id)],
+ ['gputiedlogits',2,'Project one token through the shared GPU embedding table',(h,w)=>requireGpu().tiedLogits(h,w)],
+ ['gpurmsnorm',2,'GPU stable row-wise RMS normalization',(h,eps)=>requireGpu().rmsNorm(h,eps)],
+ ['gpuswiglu',2,'GPU fused SiLU(gate) times up',(g,u)=>requireGpu().swiGLU(g,u)],
+ ['gpuadd',2,'GPU residual addition with optional row broadcast',(a,b)=>requireGpu().add(a,b)],
+ ['gpumul',2,'GPU elementwise multiplication with optional row broadcast',(a,b)=>requireGpu().mul(a,b)],
+ ['gpurope',4,'GPU split-half RoPE on token-major projected heads',(h,heads,offset,theta)=>requireGpu().rope(h,heads,offset,theta)],
+ ['gpukvcreate',3,'Allocate persistent token-major GPU KV cache',(heads,capacity,dim)=>requireGpu().kvCreate(heads,capacity,dim)],
+ ['gpukvappend',3,'Append projected keys and values in GPU memory',(h,k,v)=>requireGpu().kvAppend(h,k,v)],
+ ['gpukvattention',3,'Single-token causal grouped-query GPU attention',(q,h,heads)=>requireGpu().kvAttention(q,h,heads)],
+ ['gpukvinfo',1,'GPU KV cache metadata',h=>requireGpu().kvInfo(h)],
+ ['gpukvclear',1,'Reset GPU KV cache length',h=>requireGpu().kvClear(h)],
+ ['gpukvfree',1,'Release GPU KV cache buffers',h=>requireGpu().kvFree(h)],
  ['gpuinfo',1,'GPU tensor metadata',h=>requireGpu().info(h)],
  ['gpufree',1,'Release GPU tensor after queued work completes',h=>requireGpu().release(h)],
  ['gpustats',0,'GPU arena memory and queue usage',()=>requireGpu().stats()]
@@ -870,6 +883,7 @@ function displayValue(value, seen = new WeakSet()) {
 }
 
 function format(value) {
+  if(gpuArena?.isCache(value)){const i=gpuArena.kvInfo(value);return '<GPU KV cache '+i.length+'/'+i.capacity+' tokens>';}
   if(gpuArena?.isHandle(value)){const i=gpuArena.info(value);return '<GPU Tensor '+i.dtype+' '+i.shape.join('×')+'>';}
   if(tensorArena.isHandle(value))return '<Tensor '+tensorArena.dtype(value).toLowerCase()+' '+tensorArena.shape(value).join('×')+'>';
   if(tensorArena.isCache(value)){const info=tensorArena.kvInfo(value);return '<KV cache '+info.length+'/'+info.capacity+' tokens>'; }
@@ -1141,6 +1155,22 @@ async function checkWebGPU(){
   finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
 }
 action('webgpu-check',()=>checkWebGPU());
+let gpuVerificationActive=false;
+async function checkGpuTransformer(){
+  if(gpuVerificationActive)return;
+  gpuVerificationActive=true;const tab={label:'WebGPU transformer self-test'};let device=null;
+  try{
+    if(!globalThis.navigator?.gpu)throw Error('WebGPU unavailable; use HTTPS or localhost');
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available');
+    device=await adapter.requestDevice();
+    const started=performance.now(),report=await verifyGpuTransformer(device);
+    selectLower('results');appendOutput(tab,JSON.stringify({...report,elapsedMs:performance.now()-started,adapter:{vendor:adapter.info?.vendor??'',architecture:adapter.info?.architecture??'',isFallbackAdapter:adapter.info?.isFallbackAdapter??null}},null,2),false);
+    setStatus('GPU transformer self-test passed · '+report.caseCount+' cases');
+  }catch(error){selectLower('results');appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{device?.destroy();gpuVerificationActive=false;}
+}
+action('gpu-transformer-check',()=>checkGpuTransformer());
 async function initializeGpu(){
   const version=++gpuVersion;let device=null;
   try{
