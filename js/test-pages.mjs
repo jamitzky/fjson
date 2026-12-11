@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs','#new-llm',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs','#new-llm','#new-agent',
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
