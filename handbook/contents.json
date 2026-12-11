@@ -1950,112 +1950,181 @@
           "title": "Die Architektur des Interpreters",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/145.md"
+          "path": "15-internals/145.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "145-eval"
+          ]
         },
         {
           "number": 146,
           "title": "Die formale Grammatik",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/146.md"
+          "path": "15-internals/146.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "146-array",
+            "146-quote"
+          ]
         },
         {
           "number": 147,
           "title": "Die Auswertungssemantik",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/147.md"
+          "path": "15-internals/147.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "147-order",
+            "147-lazy"
+          ]
         },
         {
           "number": 148,
           "title": "Der Python-Interpreter",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/148.md"
+          "path": "15-internals/148.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "148-python"
+          ]
         },
         {
           "number": 149,
           "title": "Die JavaScript-Referenzimplementierung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/149.md"
+          "path": "15-internals/149.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "149-js"
+          ]
         },
         {
           "number": 150,
           "title": "Die TypeScript-Schnittstelle",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/150.md"
+          "path": "15-internals/150.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "150-api"
+          ]
         },
         {
           "number": 151,
           "title": "Der FJ@nice-Compiler",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/151.md"
+          "path": "15-internals/151.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "151-precedence",
+            "151-pipe"
+          ]
         },
         {
           "number": 152,
           "title": "Pretty Printing und Roundtrip-Übersetzung",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/152.md"
+          "path": "15-internals/152.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "152-roundtrip"
+          ]
         },
         {
           "number": 153,
           "title": "Der Modul-Loader",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/153.md"
+          "path": "15-internals/153.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "153-import"
+          ]
         },
         {
           "number": 154,
           "title": "Die Implementierung der Unifikation",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/154.md"
+          "path": "15-internals/154.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "154-unify",
+            "154-occurs"
+          ]
         },
         {
           "number": 155,
           "title": "Der WebAssembly-Compiler im Detail",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/155.md"
+          "path": "15-internals/155.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "155-numeric"
+          ]
         },
         {
           "number": 156,
           "title": "Architektur von FJ@Studio",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/156.md"
+          "path": "15-internals/156.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "156-document"
+          ]
         },
         {
           "number": 157,
           "title": "Die Standalone-HTML-Distribution",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/157.md"
+          "path": "15-internals/157.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "157-local"
+          ]
         },
         {
           "number": 158,
           "title": "Konformitätstests",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/158.md"
+          "path": "15-internals/158.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "158-conformance",
+            "158-error"
+          ]
         },
         {
           "number": 159,
           "title": "Eigene Backends entwickeln",
           "status": "draft",
           "scope": "research-or-proposed",
-          "path": "15-internals/159.md"
+          "path": "15-internals/159.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "159-binding"
+          ]
         },
         {
           "number": 160,
           "title": "Die Weiterentwicklung der Sprache",
           "status": "draft",
           "scope": "document-or-tutorial",
-          "path": "15-internals/160.md"
+          "path": "15-internals/160.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "160-extension"
+          ]
         }
       ]
     }

@@ -17,3 +17,7 @@ Weitere Modulbeispiele verwenden `modules` für explizite Imports der Standardmo
 ## Security
 
 `security.json` enthält Python-Host-Policy-Fixtures. `python -m unittest discover -s tests -p 'test_handbook_security.py'` prüft die abgedruckten Programme, Effektmengen, Grants, erwarteten Ergebnisse oder Fehler und das Adapteraufrufprotokoll. Kein tatsächlicher Datei-, Prozess- oder Netzwerkzugriff.
+
+## Internals
+
+`node handbook/test-internals.mjs` prüft die portablen Beispiele aus Teil XV zusätzlich auf FJ@nice-Roundtrip, Formatierung und Erhaltung der Objektschlüsselreihenfolge. Die abgedruckten Python-/JS-Host-Wrapper sind Einbettungsanleitungen; ihre ASTs werden durch die portablen Tests ausgeführt.

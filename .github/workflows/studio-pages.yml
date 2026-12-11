@@ -38,6 +38,7 @@ jobs:
           node handbook/test-examples.mjs
           node handbook/test-dom.mjs
           node handbook/test-compute.mjs
+          node handbook/test-internals.mjs
           python -m unittest discover -s tests -p 'test_handbook_examples.py'
           python -m unittest discover -s tests -p 'test_handbook_security.py'
           python -m unittest discover -s tests -p 'test_fjnice_shared.py'

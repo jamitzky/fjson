@@ -7227,5 +7227,454 @@
     "expected": {
       "status": "denied"
     }
+  },
+  {
+    "id": "145-eval",
+    "chapter": 145,
+    "nice": "let({x:=3,f:=y->x+y},f(4))",
+    "ast": [
+      "@let",
+      {
+        "@x": 3,
+        "@f": [
+          "@function",
+          [
+            "@y"
+          ],
+          [
+            "@plus",
+            "@x",
+            "@y"
+          ]
+        ]
+      },
+      [
+        "@f",
+        4
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "id": "146-array",
+    "chapter": 146,
+    "nice": "list(\"@plus\",1,2)",
+    "ast": [
+      "@list",
+      [
+        "@quote",
+        "@plus"
+      ],
+      1,
+      2
+    ],
+    "expected": [
+      "@plus",
+      1,
+      2
+    ]
+  },
+  {
+    "id": "146-quote",
+    "chapter": 146,
+    "nice": "quote(1+2)",
+    "ast": [
+      "@quote",
+      [
+        "@plus",
+        1,
+        2
+      ]
+    ],
+    "expected": [
+      "@plus",
+      1,
+      2
+    ]
+  },
+  {
+    "id": "147-order",
+    "chapter": 147,
+    "nice": "let({a:=2,b:=a+3},b*a)",
+    "ast": [
+      "@let",
+      {
+        "@a": 2,
+        "@b": [
+          "@plus",
+          "@a",
+          3
+        ]
+      },
+      [
+        "@times",
+        "@b",
+        "@a"
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "147-lazy",
+    "chapter": 147,
+    "nice": "if(false,1/0,42)",
+    "ast": [
+      "@if",
+      false,
+      [
+        "@divide",
+        1,
+        0
+      ],
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "id": "148-python",
+    "chapter": 148,
+    "nice": "reduce(plus,[10,20,12],0)",
+    "ast": [
+      "@reduce",
+      "@plus",
+      [
+        10,
+        20,
+        12
+      ],
+      0
+    ],
+    "expected": 42
+  },
+  {
+    "id": "149-js",
+    "chapter": 149,
+    "nice": "let({inc:=x->x+1},inc(41))",
+    "ast": [
+      "@let",
+      {
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ]
+      },
+      [
+        "@inc",
+        41
+      ]
+    ],
+    "expected": 42
+  },
+  {
+    "id": "150-api",
+    "chapter": 150,
+    "nice": "{\"result\":6*7,\"ok\":true}",
+    "ast": {
+      "result": [
+        "@times",
+        6,
+        7
+      ],
+      "ok": true
+    },
+    "expected": {
+      "result": 42,
+      "ok": true
+    }
+  },
+  {
+    "id": "151-precedence",
+    "chapter": 151,
+    "nice": "2+3*4^2",
+    "ast": [
+      "@plus",
+      2,
+      [
+        "@times",
+        3,
+        [
+          "@pow",
+          4,
+          2
+        ]
+      ]
+    ],
+    "expected": 50
+  },
+  {
+    "id": "151-pipe",
+    "chapter": 151,
+    "nice": "9|sqrt",
+    "ast": [
+      "@sqrt",
+      9
+    ],
+    "expected": 3
+  },
+  {
+    "id": "152-roundtrip",
+    "chapter": 152,
+    "nice": "let({f:=x->x*x},f(7))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@f",
+        7
+      ]
+    ],
+    "expected": 49
+  },
+  {
+    "id": "153-import",
+    "chapter": 153,
+    "nice": "plus@math(20,22)",
+    "ast": [
+      "@plus@math",
+      20,
+      22
+    ],
+    "expected": 42,
+    "modules": [
+      "math"
+    ]
+  },
+  {
+    "id": "154-unify",
+    "chapter": 154,
+    "nice": "run(1,[!X,!Y],unify([!X,2],[1,!Y]))",
+    "ast": [
+      "@run",
+      1,
+      [
+        "!X",
+        "!Y"
+      ],
+      [
+        "@unify",
+        [
+          "!X",
+          2
+        ],
+        [
+          1,
+          "!Y"
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "154-occurs",
+    "chapter": 154,
+    "nice": "run(1,!X,unify(!X,[!X]))",
+    "ast": [
+      "@run",
+      1,
+      "!X",
+      [
+        "@unify",
+        "!X",
+        [
+          "!X"
+        ]
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "155-numeric",
+    "chapter": 155,
+    "nice": "let({a:=3,b:=4},a*a+b*b)",
+    "ast": [
+      "@let",
+      {
+        "@a": 3,
+        "@b": 4
+      },
+      [
+        "@plus",
+        [
+          "@times",
+          "@a",
+          "@a"
+        ],
+        [
+          "@times",
+          "@b",
+          "@b"
+        ]
+      ]
+    ],
+    "expected": 25
+  },
+  {
+    "id": "156-document",
+    "chapter": 156,
+    "nice": "{\"tag\":\"p\",\"attrs\":{},\"children\":[\"Hello\"]}",
+    "ast": {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    },
+    "expected": {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Hello"
+      ]
+    }
+  },
+  {
+    "id": "157-local",
+    "chapter": 157,
+    "nice": "map(x->x+1,[1,2,3])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          "@x",
+          1
+        ]
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "158-conformance",
+    "chapter": 158,
+    "nice": "let({plus:=min},2+3)",
+    "ast": [
+      "@let",
+      {
+        "@plus": "@min"
+      },
+      [
+        "@plus",
+        2,
+        3
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "id": "158-error",
+    "chapter": 158,
+    "nice": "try(divexact(7,3),0)",
+    "ast": [
+      "@try",
+      [
+        "@divexact",
+        7,
+        3
+      ],
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "id": "159-binding",
+    "chapter": 159,
+    "nice": "let({f:=x->x*x},map(f,[1,2,3]))",
+    "ast": [
+      "@let",
+      {
+        "@f": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@f",
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9
+    ]
+  },
+  {
+    "id": "160-extension",
+    "chapter": 160,
+    "nice": "let({cube:=x->x*x*x},cube(3))",
+    "ast": [
+      "@let",
+      {
+        "@cube": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              "@x",
+              "@x"
+            ],
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@cube",
+        3
+      ]
+    ],
+    "expected": 27
   }
 ]
