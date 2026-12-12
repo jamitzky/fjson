@@ -1421,8 +1421,9 @@ function makeView(tab) {
     source.setAttribute('aria-label',tab.label);
     source.value=tab.content;
     Object.assign(view,{source,highlight});
-    if(tab.kind==='code'&&tab.language==='nice')makeDialectControls(tab,pane,view);
     wrap.append(highlight,source);pane.append(wrap);
+    // Keep the editor as pane.children[1] for existing layout and accessibility contracts.
+    if(tab.kind==='code'&&tab.language==='nice')makeDialectControls(tab,pane,view);
     source.addEventListener('input',()=>{
       focusTab(tab);tab.content=source.value;tab.dirty=true;updateCode(tab);renderTabs();
     });
