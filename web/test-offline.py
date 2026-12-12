@@ -435,6 +435,38 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         counter.get_by_role('button',name='Increment',exact=True).click()
         expect(counter.get_by_text('1',exact=True)).to_be_visible()
         print('Agent mock tool calling, functional tests, explicit approval and persistent app reload passed')
+        # Scientific reference apps are pure FJSON; compare rendered points and pixels.
+        create('app-lorenz-explorer')
+        science = page.locator('.editor-pane.active[data-type="App"]')
+        line = science.locator('svg[data-app-plot] polyline')
+        expect(line).to_be_visible()
+        before = line.get_attribute('points')
+        assert len(before.split()) == 100
+        science.get_by_label('rho',exact=True).evaluate("(e) => {e.value='10';e.dispatchEvent(new Event('change',{bubbles:true}));}")
+        expect(science.get_by_text('10',exact=True)).to_be_visible()
+        assert line.get_attribute('points') != before
+        create('app-mandelbrot-explorer')
+        canvas = science.locator('canvas[data-app-canvas]')
+        expect(canvas).to_be_visible()
+        pixels = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")
+        assert len(pixels)==12*12*4
+        expected = []
+        for i in range(144):
+            a = -.65+(i%12-5.5)*.25
+            b = (i//12-5.5)*.25
+            x=y=0
+            n=0
+            for _ in range(8):
+                if x*x+y*y<4:
+                    x,y,n=x*x-y*y+a,2*x*y+b,n+1
+            v=0 if n==8 else 30*n
+            expected.extend([v,v,v,255])
+        assert pixels==expected
+        science.get_by_label('zoom',exact=True).evaluate("(e) => {e.value='2';e.dispatchEvent(new Event('change',{bubbles:true}));}")
+        after = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")
+        assert after != pixels
+        print('Pure FJSON scientific apps: Lorenz parameter update and Mandelbrot pixel reference passed')
+
 
     
         context.close()
