@@ -1,4 +1,6 @@
-# FJSON Array Computing — first specification draft
+# FJSON Array Computing — first implementation notes
+
+See [FJSON/J Language Specification](./fjson-j-language-spec.md) for normative distinctions among verbs, function modifiers, array algebra and Unicode infix conventions.
 
 This is an experimental **standard-library/compiler layer**, not a change to FJSON core 0.3.
 
