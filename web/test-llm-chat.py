@@ -10,8 +10,8 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto((ROOT/'web/fjson-studio.html').as_uri())
-    page.locator('#new-menu-button').click()
-    page.locator('#new-llm').click()
+    page.locator('#apps-menu-button').click()
+    page.locator('#app-smollm').click()
     llm = page.locator('.editor-pane.active[data-type="LLM"]')
     def item(name):
         return llm.locator('[data-llm="'+name+'"]')
