@@ -82,7 +82,7 @@ if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineF
   .replace('<link rel="stylesheet" href="./style.css">', `<style>\n${style}</style>`)
   .replace('<script type="module" src="./app.mjs"></script>', '')
   .replace(/\s*<nav aria-label="Projektlinks">[\s\S]*?<\/nav>/, '')
-    .replace('</body>', `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
+    .replace('</body>', () => `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
