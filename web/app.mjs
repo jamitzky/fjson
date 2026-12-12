@@ -662,7 +662,7 @@ function makeUserAppView(tab,pane){
  let worker=null,pending=false,serial=0,timeout=null,disposed=false;
  const controls=document.createElement('div'),stop=document.createElement('button'),restart=document.createElement('button');
  stop.type=restart.type='button';stop.textContent='Stop computation';restart.textContent='Restart app';stop.disabled=true;controls.append(stop,restart);root.append(controls);
- const finish=()=>{clearTimeout(timeout);timeout=null;pending=false;stop.disabled=true;};
+ const finish=()=>{if(timeout!==null)clearTimeout(timeout);timeout=null;pending=false;stop.disabled=true;};
  const halt=message=>{finish();worker?.terminate();worker=null;runtime=null;status.textContent=message;};
  tab.view.disposeApp=()=>{disposed=true;halt('Closed');};
  stop.addEventListener('click',()=>halt('Stopped; restart app to continue'));
