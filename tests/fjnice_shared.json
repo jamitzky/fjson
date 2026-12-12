@@ -1099,5 +1099,19 @@
   {"source": "1", "operators": {"|": ["plus", 2]}, "parse_error": true},
   {"source": "1", "operators": {"∧": ["times", 0]}, "parse_error": true},
   {"source": "1", "operators": {"🔥": ["@times", 4]}, "parse_error": true},
-  {"source": "1", "operators": {"===": ["eq", 4]}, "parse_error": true}
+  {"source": "1", "operators": {"===": ["eq", 4]}, "parse_error": true},
+  {"source": "let({∧ := times}, 3 ∧ 4)", "expected": 12, "ast": ["@let", {"@∧": "@times"}, ["@∧", 3, 4]]},
+  {"source": "let({∧:=plus},[2∧3,let({∧:=times},2∧3),2∧3])", "expected": [5, 6, 5]},
+  {"source": "let({∧:=plus},[∧(2,3),2∧3])", "expected": [5, 5]},
+  {"source": "let({∈:=minus},7∈3)", "expected": 4},
+  {"source": "let({Query:=plus,And:=minus,In:=divide},[Query(3,4),9 .And. 4,8 .In. 2])", "expected": [7, 5, 4]},
+  {"source": "let({f:=(∧,x)->x∧2},f(times,3))", "expected": 6},
+  {"source": "let({f:=∧ -> 3∧4},f(plus))", "expected": 7},
+  {"source": "letrec({f:=x->x∧2,∧:=times},f(6))", "expected": 12},
+  {"source": "let({x:=2×3,×:=plus,y:=2×3},[x,y])", "expected": [6, 5]},
+  {"source": "letrec({f:=x->x×2,g:=x->let({×:=plus},x×2)},[f(5),g(5)])", "expected": [10, 7]},
+  {"source": "[do ∧:=times, 3∧4 end,Query(4,!X,!X≡2∧!X≠1)]", "expected": [12, [2]]},
+  {"source": "let({⊗:=minus},10⊗2+1)", "expected": 9, "operators": {"⊗": ["times", 20]}},
+  {"source": "let({⊕:=min,⊗:=plus},(2⊕3)⊗4)", "expected": 6},
+  {"source": "let({≡:=plus},[1≡2,Query(2,!X,!X===3)])", "expected": [3, [3]]}
 ]

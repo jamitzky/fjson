@@ -61,9 +61,9 @@ Query(10, !X, !X ≡ 1 ∨ !X ≡ 2 ∧ !X ≠ 1)
 ```
 
 Der direkte Aufruf `Query(n, term, goal)` steht für `run(n, term, goal)`.
-Für eine Funktionsreferenz oder Pipe verwende `run`. Wer bisher eine eigene
-Funktion `Query` oder gleichnamige Punktoperatoren verwendet hat, sollte
-diese Aufrufe umbenennen oder qualifizieren. `==` und `!=` vergleichen Werte.
+Für eine Funktionsreferenz oder Pipe verwende `run`. Lokale Bindungen für `Query` und
+die Namen der Punktoperatoren haben Vorrang. Bei gleichnamigen Funktionen
+aus anderen Übersetzungseinheiten verwende qualifizierte Namen. `==` und `!=` vergleichen Werte.
 Unifikation und Ungleichheitsconstraints erzeugen Goals für die Suche.
 
 | Infix | Übersetzung | Bindungsstärke |
@@ -98,6 +98,21 @@ let({⊕ := (x,y) -> x+y+1}, 3 ⊕ 4)
 Im Studio ersetzt Tab im FJ@nice-Editor z. B. `\alpha`, `\equiv`, `\neq`,
 `\in`, `\wedge`, `\vee`, `\oplus` oder `\otimes` direkt vor dem Cursor.
 Die Eingabe eines Symbols definiert noch keine Funktion.
+
+### Lokale Algebren
+
+In `let({∧ := times}, 3 ∧ 4)` wird der Aufruf zu `["@∧",3,4]`.
+Die lokale Bindung bestimmt die Funktion. Die Bindungsstärke bleibt 2.
+Klammern machen die Gruppierung unabhängig von der gewählten Algebra.
+Auch `∈ := minus` erhält seine Argumente in Quellreihenfolge. Nur der
+Standardalias für Mitgliedschaft dreht die Argumente für `membero` um.
+
+In `let` sind frühere Deklarationen sichtbar, in `letrec` alle lokalen
+Namen. Lambdaparameter und Deklarationen in `do` gelten im jeweiligen
+Bereich. Nach dessen Ende gilt wieder die äußere Belegung. Diese
+Auflösung erfolgt pro Quelltext. Für eigene Belegungen von Standardaliasen
+über mehrere Editorläufe hinweg muss die Bindung im selben Ausdruck
+stehen oder eine passende Operatortabelle übergeben werden.
 
 ### Eigene Tabellen in der Compiler-API
 
@@ -246,6 +261,6 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [139 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [153 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
 
 Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.

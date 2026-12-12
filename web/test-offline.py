@@ -152,6 +152,13 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     editor.press_sequentially(' !X !== 2)')
     run()
     assert json.loads(result.inner_text()) == [1, 3]
+    run("let({∧ := times}, 3 ∧ 4)")
+    expect(result).to_have_text("12")
+    menu_action("format","to-fjson")
+    assert json.loads(editor.input_value()) == ["@let", {"@∧":"@times"}, ["@∧",3,4]]
+    menu_action("format","to-nice")
+    run()
+    expect(result).to_have_text("12")
     run('do x:=2, x .+. 3 end')
     expect(result).to_have_text('5')
     menu_action('format','format-code')

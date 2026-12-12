@@ -3150,7 +3150,7 @@ function fnTokenize(src) {
 }
 
 class FnParser {
-  constructor(src, operators) { this.operators = niceOperators(operators); this.src = src; this.toks = fnTokenize(src); this.i = 0; }
+  constructor(src, operators) { this.bound = new Set(); this.operators = niceOperators(operators); this.src = src; this.toks = fnTokenize(src); this.i = 0; }
 
   peek(k = 0) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
   at(kind, value) {
@@ -3177,7 +3177,9 @@ class FnParser {
     if (this.at("IDENT") && this.peek(1)[0] === "ASSIGN") {
       const name = this.take("IDENT")[1];
       this.take("ASSIGN");
-      return { ["@" + name]: this.expr(0) };
+      const value = this.expr(0);
+      this.bound.add(name);
+      return { ["@" + name]: value };
     }
     return this.expr(0);
   }
@@ -3191,9 +3193,12 @@ class FnParser {
     } else left = this.postfix(this.primary());
     for (;;) {
       const t = this.peek();
-      let name, bp;
+      let name, bp, reverse = false;
       if (this.operators.has(t[1])) {
         [name, bp] = this.operators.get(t[1]);
+        const local = t[0] === "NAMED" ? t[1].slice(1,-1) : t[1];
+        if (this.bound.has(local)) name = local;
+        else if ((local === "In" || local === "∈") && name === "membero") reverse = true;
       } else if (t[0] === "IDENT" && niceSymbol(t[1])) {
         name = t[1];
         bp = NAMED_BP;
@@ -3213,7 +3218,7 @@ class FnParser {
       if (bp <= minBp) break;
       this.i++;
       const right = this.expr(name === 'pow' ? bp-1 : bp);
-      left = (t[1] === ".In." || t[1] === "∈") && name === "membero"
+      left = reverse
         ? ["@membero", right, left] : ["@" + name, left, right];
     }
     return left;
@@ -3265,6 +3270,31 @@ class FnParser {
     }
   }
 
+  lambdaBody(params) {
+    const outer = this.bound;
+    this.bound = new Set(outer);
+    for (const p of params) this.bound.add(p.slice(1));
+    const body = this.expr(0);
+    this.bound = outer;
+    return ["@function", params, body];
+  }
+
+  reserveRecursiveNames() {
+    // letrec makes every binding visible in every initializer.
+    let depth = 0;
+    for (let j = this.i; j < this.toks.length; j++) {
+      const [kind, val] = this.toks[j];
+      if (kind === "PUNCT" && "([{".includes(val)) depth++;
+      else if (kind === "PUNCT" && ")]}".includes(val)) {
+        if (depth === 0) break;
+        depth--;
+      } else if (kind === "IDENT" && val === "do") depth++;
+      else if (kind === "IDENT" && val === "end") depth--;
+      else if (depth === 0 && kind === "IDENT" && this.toks[j+1][0] === "ASSIGN")
+        this.bound.add(val);
+    }
+  }
+
   // A declaration object is syntax, not an evaluated dictionary.
   bindings() {
     const bindings=Object.create(null);
@@ -3274,6 +3304,7 @@ class FnParser {
         if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
         this.take("ASSIGN");
         bindings[name]=this.expr(0);
+        this.bound.add(name.slice(1));
         if (!this.at("PUNCT",",")) break;
         this.i++;
       }
@@ -3292,13 +3323,19 @@ class FnParser {
         this.i++;
         this.take("PUNCT","(");
         this.take("PUNCT","{");
+        const outer = this.bound;
+        this.bound = new Set(outer);
+        if (val === "letrec") this.reserveRecursiveNames();
         const bindings=this.bindings();
         this.take("PUNCT",",");
         const body=this.expr(0);
         this.take("PUNCT",")");
+        this.bound = outer;
         return ["@"+val,bindings,body];
       }
       if (val === "do") {
+        const outer = this.bound;
+        this.bound = new Set(outer);
         // Lokaler Block in einer parameterlosen Closure; Deklarationen bleiben lokal.
         this.i++;
         const items = [];
@@ -3307,6 +3344,7 @@ class FnParser {
           while (this.at("PUNCT", ",")) { this.i++; items.push(this.item()); }
         }
         this.take("IDENT", "end");
+        this.bound = outer;
         if (!items.length) return null;
         return ["@apply", ["@function", [], ["@get", wrapList(items), items.length - 1]], []];
       }
@@ -3323,7 +3361,7 @@ class FnParser {
       this.i++;
       if (this.at("ARROW")) {
         this.take("ARROW");
-        return ["@function", ["@" + val], this.expr(0)];
+        return this.lambdaBody(["@" + val]);
       }
       if (this.at("PUNCT", "(")) {
         this.i++;
@@ -3337,7 +3375,7 @@ class FnParser {
         }
         this.take("PUNCT", ")");
         if (val === "if" && args.length === 2) args.push(null);
-        return [val === "Query" ? "@run" : "@" + val, ...args];
+        return [val === "Query" && !this.bound.has(val) ? "@run" : "@" + val, ...args];
       }
       return "@" + val;
     }
@@ -3345,7 +3383,7 @@ class FnParser {
       if (this.isLambdaParams()) {
         const params = this.params();
         this.take("ARROW");
-        return ["@function", params, this.expr(0)];
+        return this.lambdaBody(params);
       }
       this.i++;
       const value = this.expr(0);

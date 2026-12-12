@@ -114,6 +114,7 @@ def wrap_list(items: list) -> list:
 class Parser:
     def __init__(self, src: str, operators=None) -> None:
         self.operators = operator_table(operators)
+        self.bound = set()
         self.src = src
         self.toks = tokenize(src)
         self.i = 0
@@ -149,7 +150,9 @@ class Parser:
         if self.at("IDENT") and self.peek(1)[0] == "ASSIGN":
             name = self.take("IDENT")[1]
             self.take("ASSIGN")
-            return {"@" + name: self.expr(0)}
+            value = self.expr(0)
+            self.bound.add(name)
+            return {"@" + name: value}
         return self.expr(0)
 
     def expr(self, min_bp: int) -> Any:
@@ -162,8 +165,14 @@ class Parser:
             left = self.postfix(self.primary())
         while True:
             t = self.peek()
+            reverse = False
             if t[1] in self.operators:
                 name, bp = self.operators[t[1]]
+                local = t[1].strip(".")
+                if local in self.bound:
+                    name = local
+                elif local in ("In", "∈") and name == "membero":
+                    reverse = True
             elif t[0] == "IDENT" and symbol(t[1]):
                 name, bp = t[1], NAMED_BP
             elif t[0] == "ALIAS":
@@ -182,7 +191,7 @@ class Parser:
                 break
             self.i += 1
             right = self.expr(bp-1 if name == 'pow' else bp)
-            if t[1] in (".In.", "∈") and name == "membero":
+            if reverse:
                 left, right = right, left
             left = ["@" + name, left, right]
         return left
@@ -236,6 +245,31 @@ class Parser:
             else:
                 return left
 
+    def lambda_body(self, params):
+        outer = self.bound
+        self.bound = outer.union(p[1:] for p in params)
+        body = self.expr(0)
+        self.bound = outer
+        return ["@function", params, body]
+
+    def reserve_recursive_names(self):
+        # letrec makes every binding visible in every initializer.
+        depth = 0
+        for j in range(self.i, len(self.toks)):
+            kind, val, _ = self.toks[j]
+            if kind == "PUNCT" and val in "([{":
+                depth += 1
+            elif kind == "PUNCT" and val in ")]}":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif kind == "IDENT" and val == "do":
+                depth += 1
+            elif kind == "IDENT" and val == "end":
+                depth -= 1
+            elif depth == 0 and kind == "IDENT" and self.toks[j+1][0] == "ASSIGN":
+                self.bound.add(val)
+
     def bindings(self):
         """Read a declaration object, preserving source order."""
         bindings = {}
@@ -246,6 +280,7 @@ class Parser:
                     raise ParseError("Doppelte Bindung: " + name)
                 self.take("ASSIGN")
                 bindings[name] = self.expr(0)
+                self.bound.add(name[1:])
                 if not self.at("PUNCT", ","):
                     break
                 self.i += 1
@@ -274,12 +309,19 @@ class Parser:
                 self.i += 1
                 self.take("PUNCT", "(")
                 self.take("PUNCT", "{")
+                outer = self.bound
+                self.bound = outer.copy()
+                if val == "letrec":
+                    self.reserve_recursive_names()
                 bindings = self.bindings()
                 self.take("PUNCT", ",")
                 body = self.expr(0)
                 self.take("PUNCT", ")")
+                self.bound = outer
                 return ["@" + val, bindings, body]
             if val == "do":
+                outer = self.bound
+                self.bound = outer.copy()
                 self.i += 1
                 items = []
                 if not self.at("IDENT", "end"):
@@ -288,6 +330,7 @@ class Parser:
                         self.i += 1
                         items.append(self.item())
                 self.take("IDENT", "end")
+                self.bound = outer
                 if not items:
                     return None
                 return ["@apply", ["@function", [], ["@get", wrap_list(items), len(items)-1]], []]
@@ -303,7 +346,7 @@ class Parser:
             self.i += 1
             if self.at("ARROW"):
                 self.take("ARROW")
-                return ["@function", ["@" + val], self.expr(0)]
+                return self.lambda_body(["@" + val])
             if self.at("PUNCT", "("):
                 # Aufruf mit beliebig vielen Argumenten: name(a, b) -> ["@name", a, b]
                 self.i += 1
@@ -316,13 +359,13 @@ class Parser:
                 self.take("PUNCT", ")")
                 if val == "if" and len(args) == 2:
                     args.append(None)
-                return ["@run" if val == "Query" else "@" + val, *args]
+                return ["@run" if val == "Query" and val not in self.bound else "@" + val, *args]
             return "@" + val
         if kind == "PUNCT" and val == "(":
             if self.is_lambda_params():
                 params = self.params()
                 self.take("ARROW")
-                return ["@function", params, self.expr(0)]
+                return self.lambda_body(params)
             self.i += 1
             value = self.expr(0)
             self.take("PUNCT", ")")
