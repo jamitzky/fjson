@@ -9,6 +9,7 @@ import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
+import { createJArrayExecutor } from '../compiler/wasm/j-auto.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
 import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, makeGpuDecoder, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
 
@@ -46,6 +47,8 @@ const splitter = byId('splitter');
 let interpreter = new Interpreter();
 let wasmOriginal = new Map(interpreter.global.values), executionBackend='interpreter';
 let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
+let jHeatOriginal = null, jStencilOriginal = null;
+let jArrayExecutor = createJArrayExecutor({minCells:64,cacheSize:8});
 let tabs = [];
 let active = null;
 let visibleTabs = [];
@@ -1543,6 +1546,39 @@ function evaluateStudio(source, language) {
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
+  // Compile only the canonical J functions under unchanged core numeric bindings.
+  // Never accelerate a shadowed name or a nested expression with possible effects.
+  if(jHeatOriginal&&jStencilOriginal&&
+      interpreter.global.values.get('@heatStep2d@j')===jHeatOriginal&&
+      interpreter.global.values.get('@stencil2d@j')===jStencilOriginal&&
+      ['@map','@range','@get','@plus','@minus','@times','@mod','@divide',
+       '@floor','@eq','@and','@gte','@lt'].every(name=>
+        interpreter.global.values.get(name)===wasmOriginal.get(name))) {
+    const cells=Array.isArray(ast)&&Array.isArray(ast[1])&&ast[1][0]==='@quote'&&
+      Array.isArray(ast[1][1])?ast[1][1].length:0;
+    // Conservative budget for compiled kernels. If insufficient, the ordinary
+    // evaluator enforces its exact resource budget instead.
+    const charge=cells*256;
+    const validLiteral=Array.isArray(ast)&&ast.length===7&&ast[0]==='@heatStep2d@j'&&
+      ast[1][0]==='@quote'&&Number.isSafeInteger(ast[2])&&Number.isSafeInteger(ast[3])&&
+      ast[2]>=3&&ast[3]>=3&&ast[2]*ast[3]===cells&&cells<=1_000_000&&
+      ast[1][1].every(n=>typeof n==='number'&&Number.isFinite(n))&&
+      typeof ast[4]==='number'&&Number.isFinite(ast[4])&&ast[4]>0&&ast[4]<=0.25&&
+      ['periodic','dirichlet'].includes(ast[5])&&
+      typeof ast[6]==='number'&&Number.isFinite(ast[6]);
+    if(validLiteral&&cells>=64&&Number.isSafeInteger(charge)&&
+        interpreter.steps+charge<=interpreter.maxSteps){
+      const accelerated=jArrayExecutor.execute(ast,{backend:'auto'});
+      if(accelerated.backend==='wasm-f64-scalar'){
+        interpreter.steps+=charge;
+        info.textContent='FJSON/J WebAssembly stencil · '+accelerated.shape.join('×')+
+          ' · compile '+accelerated.compileMs.toFixed(3)+' ms · execute '+accelerated.runMs.toFixed(3)+
+          ' ms · cache '+(accelerated.cacheHit?'hit':'miss');
+        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 scalar stencil (native loop).';
+        return accelerated.value;
+      }
+    }
+  }
   info.textContent='Interpreter fallback';
   const r=runWasmExpression(ast,interpreter,wasmOriginal);
   if(r.backend==='wasm'){
@@ -1587,8 +1623,11 @@ function runActive() {
       interpreter.eval({[tab.binding]: ['@quote', result]});
       setStatus(tab.binding + ' validiert und gebunden');
     } else {
-      if (tab.module === 'j' && !moduleLoader.loaded.has('j'))
+      if (tab.module === 'j' && !moduleLoader.loaded.has('j')) {
         moduleLoader.load('["@import","j"]');
+        jHeatOriginal=interpreter.global.values.get('@heatStep2d@j');
+        jStencilOriginal=interpreter.global.values.get('@stencil2d@j');
+      }
       bindDataTabs();
       result = evaluateStudio(tab.content, tab.language);
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
@@ -1930,7 +1969,7 @@ fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
   for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
-  closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
+  closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
