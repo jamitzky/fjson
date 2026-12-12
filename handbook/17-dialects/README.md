@@ -15,3 +15,7 @@
 ## Algebra Registry
 
 Die [Algebra Registry](../../dialects/algebra.json) dokumentiert Signaturen, mathematische Gesetze und Gültigkeitsbereiche jedes definierten Unicode-Operators. Sie ist ausdrücklich **kein** Beweis und aktiviert keine Optimierung. Beispielsweise ist die Matrizenmultiplikation im mathematischen Modell assoziativ, in IEEE-754-Arithmetik aber nicht automatisch exakt umgruppierbar.
+
+## Algebra Inspector (experimentell)
+
+Der Inspector liest den übersetzten AST, **führt ihn aber nicht aus**. Er dokumentiert formale Kommutatorentwicklungen, überprüft kleine ganzzahlige 2D-Geometriebeispiele und kontrolliert Dimensionsexponenten literaler SI-Größen. Jeder Befund nennt Voraussetzungen. Insbesondere sind formale Entwicklungen keine erlaubten AST-Rewrites bei veränderlichen Bindungen oder Seiteneffekten. Ergebnisse erscheinen im einklappbaren Dialektbereich von FJ@Studio.

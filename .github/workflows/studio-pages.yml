@@ -37,6 +37,7 @@ jobs:
           node js/test-fjnice-shared.mjs
           node handbook/test-examples.mjs
           node dialects/test.mjs
+          node dialects/test-inspector.mjs
           python -m unittest discover -s tests -p test_dialects.py
           node handbook/test-dom.mjs
           node handbook/test-compute.mjs

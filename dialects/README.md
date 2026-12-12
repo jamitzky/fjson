@@ -207,3 +207,7 @@ Run node dialects/test.mjs and python -m unittest discover -s tests -p test_dial
 ## Algebra Registry
 
 [algebra.json](algebra.json) documents operator signatures, ideal mathematical laws, and explicit domain limits. The registry is **documentation-only**: it never authorizes floating-point reassociation, rewriting through effects, closure substitution or automatic optimization. Studio symbol tooltips display these contracts for built-in profiles. Extend them only with stated assumptions and new tests.
+
+## Algebra Inspector
+
+The Studio panel offers **Inspect algebra**. This performs bounded, read-only inspection on the translated AST and returns a report without evaluating source, modifying bindings, or applying rewrites. Initial cases: formal commutator/anticommutator expansion (not executable equivalence); exact small integer two-dimensional Euclidean wedge/inner/geometric products; and literal SI quantity dimension checks. Quoted data is excluded. Its results require the explicitly stated assumptions. Use `node dialects/test-inspector.mjs` for regression tests.

@@ -4,6 +4,7 @@ import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
 import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } from './dialect-library.mjs';
+import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 
@@ -1375,11 +1376,14 @@ function makeDialectControls(tab,pane,view){
  const load=document.createElement('button');load.type='button';load.textContent='Use custom JSON';
  const save=document.createElement('button');save.type='button';save.textContent='Export profile JSON';
  const copy=document.createElement('button');copy.type='button';copy.textContent='Edit current profile';
- controls.append(summary,select,palette,note,copy,edit,load,save);pane.append(controls);
+ const inspect=document.createElement('button');inspect.type='button';inspect.textContent='Inspect algebra';
+ const inspection=document.createElement('pre');inspection.className='dialect-inspection';inspection.setAttribute('aria-label','Algebra inspection report');inspection.hidden=true;
+ controls.append(summary,select,palette,note,copy,edit,load,save,inspect,inspection);pane.append(controls);
  Object.assign(view,{dialectSelect:select,dialectPalette:palette,dialectNote:note});
  select.addEventListener('change',()=>{tab.dialect=select.value;refreshDialectControls(tab);setStatus('Dialect: '+selectedDialect(tab).title);});
  copy.addEventListener('click',()=>{edit.textContent=JSON.stringify(selectedDialect(tab),null,2);});
  load.addEventListener('click',()=>{try{if(customDialectProfiles.size>=32)throw Error('Custom dialect limit');const p=validateCustomDialect(edit.textContent);const id='custom-'+(customDialectProfiles.size+1);customDialectProfiles.set(id,p);tab.dialect=id;for(const t of tabs)refreshDialectControls(t);setStatus('Dialect: '+p.title);}catch(e){setStatus(e.message,true);}});
+ inspect.addEventListener('click',()=>{try{const ast=translateNice(tab.content,dialectOperators(tab));const report=inspectAlgebra(ast,tab.dialect,studioAlgebraRegistry);inspection.textContent=JSON.stringify(report,null,2);inspection.hidden=false;setStatus('Algebra Inspector: '+report.findings.length+' findings');}catch(e){inspection.textContent=e.name+': '+e.message;inspection.hidden=false;setStatus(e.message,true);}});
  save.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(selectedDialect(tab),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dialect.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  refreshDialectControls(tab);
 }
