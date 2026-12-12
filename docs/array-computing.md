@@ -73,3 +73,20 @@ The J namespace now provides the **pure FJSON** functions:
 See `benchmarks/diffusion-j.fjsonl` for executable scientific application code authored entirely in FJSON/J. The separate `compiler/array/stencil.mjs` reference kernel accepts FP64 tensors (including transpose views), checks arguments, and emits `stencilPlan2d` metadata including radius-one halo, boundary type and independent-cell dependencies.
 
 **Important:** this milestone is a reference implementation only. There is no fused stencil code generation, GPU launch, MPI exchange or automatic backend selection. Differential conformance compares FJSON/J, Typed Tensor IR and an independent scalar JavaScript implementation, with both boundary conditions and rectangular grids.
+
+## Experimental automatic J stencil dispatcher
+
+`compiler/wasm/j-auto.mjs` now exports `createJArrayExecutor({minCells=64,cacheSize=8,maxSteps=2_000_000})`. This is an **opt-in execution API**; the normal FJSON evaluator and Studio execution selector have not been replaced.
+
+```js
+import { createJArrayExecutor } from './compiler/wasm/j-auto.mjs';
+const execute = createJArrayExecutor({minCells:64});
+const ast = ['@heatStep2d@j', ['@quote', Array(144).fill(1)], 12, 12, .1, 'periodic', 0];
+const result = execute.execute(ast); // {value,backend,compileMs,runMs,cacheHit,...}
+```
+
+The dispatcher specializes only an *exact* root `heatStep2d@j` AST whose grid is a quoted, rectangular-compatible flat numeric array and all parameters are finite literals. The kernel supports 3×3 up to 1 million cells. Nonliteral expressions, dynamic function definitions, operator shadowing and unsupported tensor shapes fall back to a **fresh standalone interpreter** in `auto` mode (or reject in forced `wasm` mode). A small-array threshold avoids unnecessary compilation. Shape and boundary mode key a bounded LRU cache; repeated calls reuse the compiled WASM memory.
+
+The interpreter fallback uses the library in an isolated fresh session; this is **not** yet a semantics-preserving plug-in for an arbitrary existing interpreter with shared globals. No claim is made for dynamic Studio user sessions or automatic WebGPU selection.
+
+`node benchmarks/diffusion-j-auto.mjs 24 5` measures the same FJSON/J AST with interpreter and opt-in automatic dispatcher, reporting compilation separately from execution and numerical deviation.
