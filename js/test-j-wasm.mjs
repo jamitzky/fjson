@@ -13,7 +13,7 @@ const evaluate=ast=>{
 };
 const square=['@function',['@x'],['@plus',['@times','@x','@x'],1]];
 test('J each specializes into SIMD-capable FJSON map',()=>{
- const ast=[['@each@j',square],['@range',64]];
+ const ast=['@let',{'@f':['@each@j',square]},['@f',['@range',64]]];
  const plan=specializeJWasm(ast);
  assert.equal(plan.lowered[0],'@map');
  assert.ok(plan.optimizations.some(o=>o.kind==='J array specialization'));
