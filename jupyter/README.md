@@ -1,16 +1,48 @@
 # FJSON für IPython und Jupyter
 
-Die Erweiterung 0.1 verwendet den Python-Interpreter aus diesem Repository.
-FJSON und FJ@nice teilen sich eine Sitzung pro IPython-Shell. Ein Python-Kernel
-genügt, auch ohne JupyterLab-Frontend. Ein eigener Kernel ist noch nicht enthalten.
+Version 0.2 enthält zwei eigenständige Jupyter-Kernel und die IPython-Magics.
+Alle drei nutzen den Python-Interpreter aus diesem Repository. Für gemischte
+Notebooks mit NumPy bleiben die Magics im Python-Kernel die richtige Wahl.
 
 ## Installation
 
-Im Repository-Stamm mit Python ab 3.10 in der Umgebung des Notebook-Kernels ausführen.
+Im Repository-Stamm mit Python ab 3.10 in der Jupyter-Umgebung ausführen.
+Das Paket benötigt ipykernel 7 und installiert beide Kernelspecs im selben Präfix.
 
 ```sh
 python -m pip install . ./jupyter
 ```
+
+Mit `jupyter kernelspec list` prüfen, dass `fjnice` und `fjson` sichtbar sind.
+JupyterLab anschließend neu öffnen. Bei getrennten Server- und Kernel-Umgebungen
+müssen die Kernelspecs für den Server auffindbar sein und ihr erster argv-Eintrag
+auf das Python der Kernel-Umgebung zeigen.
+
+## Eigenständige Notebooks
+
+Im Launcher **FJ@nice** oder **FJSON** auswählen. Jede Zelle enthält einen Ausdruck.
+Definitionen gelten im jeweiligen Kernel bis zum Neustart. Die beiden Sprachen
+haben separate Sitzungen. Ein Wechsel des Kernels übersetzt vorhandene Zellen nicht.
+
+| Notebook | Erste Zelle | Nächste Zelle |
+| --- | --- | --- |
+| [FJ@nice](examples/02-FJnice.ipynb) | `square := x -> x × x` | `square(7)` |
+| [FJSON](examples/03-FJSON.ipynb) | `{"@square":["@function",["@x"],["@times","@x","@x"]]}` | `["@square",7]` |
+
+Beide Aufrufe liefern 49. Die verlinkten Notebooks berechnen jeweils die Summe
+der Quadrate von 0 bis 9 und liefern 285.
+
+- Tab ergänzt Namen aus der Registry und eigene Definitionen. FJSON verwendet
+  `@ma` im JSON-String, FJ@nice verwendet `ma`.
+- In FJ@nice ergänzen `\times`, `\div`, `\in`, `\equiv`, `\ne`, `\land` und `\lor`
+  die Operatoren ×, ÷, ∈, ≡, ≠, ∧ und ∨ über die Kernel-Vervollständigung.
+  Vor der Ausführung die vorgeschlagene Ersetzung übernehmen.
+- Shift+Tab fragt die Hilfe für einen Namen ab. Für eigene Funktionen
+  zeigt der Kernel die Parameter an.
+- Die History hält bis zu 1000 Eingaben im Arbeitsspeicher. Ergebnisse
+  erscheinen als Text, Listen und Objekte zusätzlich als JSON.
+
+## Python-Notebook mit Magics
 
 Für das [Beispiel mit Quadratzahlen](examples/01-Quadratzahlen.ipynb) zusätzlich
 NumPy installieren. Nach einem Upgrade den Kernel neu starten. Jede der folgenden
@@ -83,4 +115,6 @@ python -m unittest discover -s jupyter/tests -v
 ```
 
 Wenn lokale Sockets gesperrt sind, führt `FJSON_INPROCESS_TEST=1` die Zellen
-direkt in IPython aus. Dabei wird der Jupyter-Transport nicht getestet.
+des Python-Beispiels direkt in IPython aus. Die Tests der beiden neuen Kernel
+verwenden dann ausschließlich ZeroMQ im selben Prozess. Der separate
+Prozessstart mit nbclient entfällt.

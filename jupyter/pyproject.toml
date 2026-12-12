@@ -4,15 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fjson-jupyter"
-version = "0.1.0"
-description = "FJSON and FJ@nice cell magics for IPython"
+version = "0.2.0"
+description = "FJSON and FJ@nice kernels and IPython magics"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "GPL-3.0-only"}
-dependencies = ["fjson>=0.8.0", "ipython>=8.12"]
+dependencies = ["fjson>=0.8.0", "ipython>=8.12", "ipykernel>=7,<8"]
 
 [project.optional-dependencies]
-test = ["nbclient", "nbformat", "ipykernel", "numpy"]
+test = ["nbclient", "nbformat", "numpy"]
 
 [tool.setuptools]
 packages = ["fjson_jupyter"]
+
+[tool.setuptools.data-files]
+"share/jupyter/kernels/fjnice" = ["kernels/fjnice/kernel.json"]
+"share/jupyter/kernels/fjson" = ["kernels/fjson/kernel.json"]

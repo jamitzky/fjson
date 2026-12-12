@@ -2,7 +2,7 @@
 
 ![Overview](https://github.com/jamitzky/fjson/blob/main/images/image_adc1486f.jpg)
 
-**Jupyter** · [FJSON und FJ@nice im Python-Notebook](jupyter/README.md) · [Beispiel mit NumPy](jupyter/examples/01-Quadratzahlen.ipynb)
+**Jupyter** · [FJSON- und FJ@nice-Kernel sowie IPython-Magics](jupyter/README.md) · [Beispiel mit NumPy](jupyter/examples/01-Quadratzahlen.ipynb)
 
 **Sprachdesign:** [FJ@-Manifest für FJSON und FJ@nice](MANIFEST.md).
 

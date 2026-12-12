@@ -1,0 +1,12 @@
+{
+  "display_name": "FJSON",
+  "language": "fjson",
+  "argv": [
+    "python",
+    "-m",
+    "fjson_jupyter.kernel",
+    "fjson",
+    "-f",
+    "{connection_file}"
+  ]
+}
