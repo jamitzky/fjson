@@ -559,6 +559,86 @@ const agentToolSpecs=[
  ['fjson_eval','Evaluate pure FJSON or FJ@nice in a fresh bounded interpreter',{language:{type:'string',enum:['fjson','fjnice']},source:{type:'string'}},['language','source']]
 ];
 // Minimal declarative application adapter: isolated pure evaluation, text-only output.
+// User apps are pure, declarative programs. No HTML, native bindings or implicit I/O.
+function appJson(value,depth=0,budget={n:0}){
+ if(++budget.n>4096||depth>32)throw Error('App data complexity limit');
+ if(value===null||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value))return value;
+ if(typeof value==='string'&&value.length<=8192)return value;
+ if(Array.isArray(value))return value.map(v=>appJson(v,depth+1,budget));
+ if(value&&typeof value==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(value)))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,appJson(v,depth+1,budget)]));
+ throw Error('App state and view must contain only bounded JSON data');
+}
+function compileUserApp(source,language){
+ if(typeof source!=='string'||source.length>32768||!['json','nice'].includes(language))throw Error('Invalid app source');
+ const vm=new Interpreter({maxSteps:20000,maxDepth:100});
+ const def=vm.eval(language==='nice'?translateNice(source):parseJson(source));
+ if(!def||typeof def!=='object'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
+ const state=appJson(def.initialState);
+ const call=(fn,args)=>{vm.steps=0;return appJson(vm.invoke(fn,args,0));};
+ const view=state=>call(def.view,[state]),update=(state,event)=>call(def.update,[state,event]);
+ validateAppView(view(state));
+ return {id:def.id,name:def.name,version:def.version,kind:'app',singleton:false,user:true,source,language,state,view,update};
+}
+function validateAppView(node,depth=0,budget={n:0}){
+ if(++budget.n>256||depth>16||!node||typeof node!=='object'||Array.isArray(node))throw Error('Invalid UI tree');
+ if(!['column','row','text','button','input'].includes(node.type))throw Error('Unsupported UI component: '+node.type);
+ if(['column','row'].includes(node.type)){
+   if(!Array.isArray(node.children))throw Error('Container requires children');
+   node.children.forEach(n=>validateAppView(n,depth+1,budget));
+ }else{
+   if(node.type==='text'&&!['string','number','boolean'].includes(typeof node.text))throw Error('Text requires scalar');
+   if(node.type==='button'&&(typeof node.text!=='string'||typeof node.action!=='string'||node.action.length>100))throw Error('Button requires text and action');
+   if(node.type==='input'&&(typeof node.action!=='string'||node.action.length>100||typeof node.value!=='string'||node.value.length>2048))throw Error('Input requires action and value');
+ }
+}
+function makeUserAppView(tab,pane){
+ const root=document.createElement('article');root.className='help-body';
+ const ui=document.createElement('div'),status=document.createElement('p');status.dataset.app='status';
+ root.append(ui,status);pane.append(root);
+ let runtime,state;
+ function render(node){
+   const el=document.createElement(node.type==='button'?'button':node.type==='input'?'input':'div');
+   if(node.type==='column'||node.type==='row'){el.style.display='flex';el.style.flexDirection=node.type;el.style.gap='8px';node.children.forEach(n=>el.append(render(n)));}
+   else if(node.type==='text')el.textContent=String(node.text);
+   else if(node.type==='button'){el.type='button';el.textContent=node.text;el.addEventListener('click',()=>dispatch({action:node.action}));}
+   else{el.value=node.value;el.setAttribute('aria-label',node.action);el.addEventListener('change',()=>dispatch({action:node.action,value:el.value.slice(0,2048)}));}
+   return el;
+ }
+ function dispatch(event){try{const next=runtime.update(appJson(state),event),tree=runtime.view(appJson(next));validateAppView(tree);const rendered=render(tree);state=next;ui.replaceChildren(rendered);status.textContent='';}catch(e){status.textContent=e.message;}}
+ try{runtime=compileUserApp(tab.app.source,tab.app.language);state=runtime.state;ui.append(render(runtime.view(appJson(state))));}catch(e){status.textContent=e.message;}
+}
+async function appDirectory(){
+ if(!globalThis.navigator?.storage?.getDirectory)throw Error('OPFS unavailable');
+ const root=await navigator.storage.getDirectory();return root.getDirectoryHandle('fjson-studio-apps',{create:true});
+}
+function refreshUserAppMenu(){
+ const menu=byId('user-apps');menu.replaceChildren();
+ for(const app of studioApps.values())if(app.user){const b=document.createElement('button');b.type='button';b.textContent=app.name;b.dataset.appId=app.id;b.addEventListener('click',()=>launchStudioApp(app.id));menu.append(b);}
+}
+async function loadUserApps(){
+ try{const dir=await appDirectory();let count=0;for await(const [name,handle] of dir.entries()){
+   if(++count>128)break;
+   if(handle.kind!=='file'||!name.endsWith('.json'))continue;
+   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;studioApps.set(app.id,app);}catch{}
+ }refreshUserAppMenu();}catch{} 
+}
+let appRegistrationBusy=false;
+async function registerEditorApp(preview=false){
+ closeAllMenus();
+ if(appRegistrationBusy)return;
+ try{
+   if(!active||active.kind!=='code')throw Error('Select a FJSON or FJ@nice editor');
+   const app=compileUserApp(active.content,active.language);
+   if(preview){addTab('app',false,'json',app);return;}
+   if(studioApps.has(app.id))throw Error('App ID already registered; use a new ID');
+   if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
+   appRegistrationBusy=true;
+   // Persist source, not closures or executable host code.
+   try{const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}
+   catch(e){setStatus('App registered for this session only: '+e.message,true);studioApps.set(app.id,app);refreshUserAppMenu();return;}
+   studioApps.set(app.id,app);refreshUserAppMenu();setStatus('App installed: '+app.name);
+ }catch(e){setStatus('App: '+e.message,true);}finally{appRegistrationBusy=false;}
+}
 function makeFjsonAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent=tab.app.name;
@@ -1012,7 +1092,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1359,6 +1439,8 @@ function launchStudioApp(id){
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
 for(const id of ['smollm','agent','docs','function-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
+byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
@@ -1763,3 +1845,4 @@ addTab('code', false, 'json');
 activateTab(tabs[0]);
 renderDefinitions();
 setStatus('Bereit');
+loadUserApps();
