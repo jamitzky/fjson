@@ -823,12 +823,12 @@ function makeAgentView(tab,pane){
  cfg.append(el('p','Only the configured endpoint receives messages and tool results. Existing tabs are private unless permitted. No host files, arbitrary network tools, DOM or native Studio bindings.'));
  const log=el('div',null,'log');log.className='llm-history';log.setAttribute('role','log');
  const trace=el('details',null,'trace');trace.append(el('summary','Tool trace'));const traceBody=el('pre',null,'trace-body');trace.append(traceBody);
- const prompt=field(root,'Message','textarea','prompt','');prompt.rows=4;
+ const composer=el('div');const prompt=field(composer,'Message','textarea','prompt','');prompt.rows=4;
  const status=el('p','Configure endpoint and model, then send.','status');status.setAttribute('role','status');
  const btn=(label,role,fn)=>{const b=el('button',label,role);b.type='button';b.addEventListener('click',fn);return b;};
  const send=btn('Send','send',()=>runAgent(tab)),stop=btn('Stop','stop',()=>a.controller?.abort()),clear=btn('New conversation','clear',()=>{a.messages=[];a.scope=null;log.replaceChildren();traceBody.textContent='';});
  stop.disabled=true;const row=el('div');row.className='docs-controls';row.append(send,stop,clear);
- root.append(cfg,log,row,status,trace);pane.append(root);
+ root.append(cfg,log,composer,row,status,trace);for(const child of [cfg,log,composer,row,status,trace])child.style.flexShrink='0';pane.append(root);
  Object.assign(a,{endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,developApps,log,traceBody,prompt,status,send,stop,clear,cfg});
 }
 function agentLog(a,role,value){const d=document.createElement('div');d.className='llm-message '+(role==='You'?'llm-user':'llm-assistant');const h=document.createElement('strong');h.textContent=role;const b=document.createElement('div');b.textContent=value;d.append(h,b);a.log.append(d);a.log.scrollTop=a.log.scrollHeight;}
@@ -933,7 +933,7 @@ async function runAgent(tab){
  const controls=[a.endpoint,a.key,a.model,a.system,a.existing,a.edit,a.evaluate,a.fsRead,a.fsWrite,a.developApps,a.send,a.clear,a.prompt];controls.forEach(c=>c.disabled=true);a.stop.disabled=false;
  const tools=agentToolSpecs.filter(([name])=>name.startsWith('app_')?permissions.developApps:name==='fjson_eval'?permissions.evaluate:['fs_list','fs_read','project_context'].includes(name)?permissions.fsRead:['fs_write','fs_mkdir'].includes(name)?permissions.fsWrite:true).map(([name,description,properties,required])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}}));
  const current=()=>!controller.signal.aborted&&tabs.includes(tab);
- const messages=[...a.messages,{role:'user',content:prompt}];a.prompt.value='';agentLog(a,'You',prompt);
+ const messages=[...a.messages,{role:'user',content:prompt}];a.prompt.value='';a.cfg.open=false;agentLog(a,'You',prompt);
  let calls=0;
  try{
    for(let round=0;round<12;round++){
