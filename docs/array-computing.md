@@ -60,3 +60,16 @@ An `arrayPlan` entry documents *potential* parallelism, not proven GPU execution
 3. Interpreter-versus-WASM numerical conformance, including NaN policy and deterministic reductions.
 4. Dense tensor buffer views in the worker protocol and zero-copy transfers.
 5. WebGPU kernels with explicit FP32/FP64 capability negotiation.
+
+## Reference 2D stencil and diffusion (implemented)
+
+The J namespace now provides the **pure FJSON** functions:
+
+- `stencil2d@j(grid,width,height,mode,fill)` — five-point discrete Laplacian on a flattened row-major 2D grid.
+- `heatStep2d@j(grid,width,height,alpha,mode,fill)` — forward-Euler explicit diffusion `u + alpha * Laplacian(u)`.
+
+`mode` is `"periodic"` (wraparound) or `"dirichlet"` (constant exterior **ghost-cell** values); `fill` is the ghost-cell value. This does **not** forcibly clamp boundary cells in the evolved state. Width and height must each be >= 3, input length must equal width times height, and explicit stability for unit-spacing 2D diffusion requires `0 < alpha <= 0.25`. These preconditions are checked by the JavaScript Tensor-IR reference; the pure FJSON versions currently trust the calling application, so do not feed arbitrary dimensions, modes or alpha values.
+
+See `benchmarks/diffusion-j.fjsonl` for executable scientific application code authored entirely in FJSON/J. The separate `compiler/array/stencil.mjs` reference kernel accepts FP64 tensors (including transpose views), checks arguments, and emits `stencilPlan2d` metadata including radius-one halo, boundary type and independent-cell dependencies.
+
+**Important:** this milestone is a reference implementation only. There is no fused stencil code generation, GPU launch, MPI exchange or automatic backend selection. Differential conformance compares FJSON/J, Typed Tensor IR and an independent scalar JavaScript implementation, with both boundary conditions and rectangular grids.
