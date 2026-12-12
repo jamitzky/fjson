@@ -235,6 +235,10 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 174. [Differential Forms and Geometric Algebra](16-mathematical-programming/174.md)
 175. [Operators, Hilbert Spaces and Quantum Mechanics](16-mathematical-programming/175.md)
 176. [Dynamical Systems and Chaos](16-mathematical-programming/176.md)
+177. [Declarative HTML and Tree Algebra](16-mathematical-programming/177.md)
+178. [Scientific Visualization as Composition](16-mathematical-programming/178.md)
+179. [Building Your Own Mathematical Language](16-mathematical-programming/179.md)
+180. [The Art of Programmable Mathematics](16-mathematical-programming/180.md)
 
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
@@ -261,4 +265,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Alle 176 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
+Alle 180 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.

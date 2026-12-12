@@ -1,0 +1,36 @@
+let({
+  → := (a,b) -> [a,b],
+  edges := [0 → 0, 0 → 1, 1 → 1, 1 → 2, 2 → 2, 2 → 0],
+  incoming := j -> Query(length(edges),!I,[!I,j] ∈ edges),
+  step := p -> map(j ->
+    reduce(plus,map(i -> p[i]/2,incoming(j)),0),range(3)),
+  labels := ["A","B","C"],
+  bars := ["","█","██","███","████","█████","██████","███████",
+           "████████","█████████","██████████","███████████",
+           "████████████","█████████████","██████████████",
+           "███████████████","████████████████"],
+  row := (p,j) -> [labels[j],p[j],bars[round(16*p[j])]],
+  initial := {"n":0,"p":[1,0,0]}
+}, {
+  "id":"handbook-walk",
+  "name":"Ringlabor",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"A → B → C → A · 50 % bleiben am Ort"},
+      {"type":"row","children":[
+        {"type":"button","action":"step","text":"Ein Schritt"},
+        {"type":"button","action":"reset","text":"Neustart"}
+      ]},
+      {"type":"table","headers":["Knoten","Anteil","Skala 0–16"],
+       "rows":map(j -> row(s["p"],j),range(3))},
+      {"type":"table","headers":["Schritt","Summe"],
+       "rows":[[s["n"],reduce(plus,s["p"],0)]]}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="step",
+    {"n":s["n"]+1,"p":step(s["p"])},initial)
+})

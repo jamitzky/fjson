@@ -10862,5 +10862,756 @@
     "moduleSources": {
       "dynamics": "[\"@namespace\",\"dynamics\",{\"iterate\":[\"@function\",[\"@f\",\"@x\",\"@n\"],[\"@reduce\",[\"@function\",[\"@state\",\"@i\"],[\"@f\",\"@state\"]],[\"@range\",\"@n\"],\"@x\"]]}]"
     }
+  },
+  {
+    "id": "177-leaves",
+    "chapter": 177,
+    "nice": "let({node := (tag,kids) -> {\"tag\":tag,\"attrs\":{},\"children\":kids},\n     item := x -> node(\"li\",[x])},\n    node(\"ul\",map(item,[\"A\",\"B\"])))",
+    "ast": [
+      "@let",
+      {
+        "@node": [
+          "@function",
+          [
+            "@tag",
+            "@kids"
+          ],
+          {
+            "tag": "@tag",
+            "attrs": {},
+            "children": "@kids"
+          }
+        ],
+        "@item": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@node",
+            "li",
+            [
+              "@list",
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@node",
+        "ul",
+        [
+          "@map",
+          "@item",
+          [
+            "A",
+            "B"
+          ]
+        ]
+      ]
+    ],
+    "expected": {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "A"
+          ]
+        },
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "B"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "177-fold",
+    "chapter": 177,
+    "nice": "letrec({leaves := t -> if(type(t)==\"string\",1,\n    reduce(plus,map(leaves,t[\"children\"]),0))},\n    leaves({\"tag\":\"p\",\"attrs\":{},\"children\":[\"A\",\n      {\"tag\":\"b\",\"attrs\":{},\"children\":[\"B\"]},\"C\"]}))",
+    "ast": [
+      "@letrec",
+      {
+        "@leaves": [
+          "@function",
+          [
+            "@t"
+          ],
+          [
+            "@if",
+            [
+              "@eq",
+              [
+                "@type",
+                "@t"
+              ],
+              "string"
+            ],
+            1,
+            [
+              "@reduce",
+              "@plus",
+              [
+                "@map",
+                "@leaves",
+                [
+                  "@get",
+                  "@t",
+                  "children"
+                ]
+              ],
+              0
+            ]
+          ]
+        ]
+      },
+      [
+        "@leaves",
+        {
+          "tag": "p",
+          "attrs": {},
+          "children": [
+            "A",
+            {
+              "tag": "b",
+              "attrs": {},
+              "children": [
+                "B"
+              ]
+            },
+            "C"
+          ]
+        }
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "178-coordinates",
+    "chapter": 178,
+    "nice": "let({scale := x -> round(16*x)},\n    map(scale,[0,0.25,0.49,0.51,1]))",
+    "ast": [
+      "@let",
+      {
+        "@scale": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@round",
+            [
+              "@times",
+              16,
+              "@x"
+            ]
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@scale",
+        [
+          0,
+          0.25,
+          0.49,
+          0.51,
+          1
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      4,
+      8,
+      8,
+      16
+    ]
+  },
+  {
+    "id": "178-table",
+    "chapter": 178,
+    "nice": "let({names := [\"A\",\"B\",\"C\"], p := [0.25,0.5,0.25],\n     row := j -> [names[j],p[j],round(16*p[j])]},\n    map(row,range(length(p))))",
+    "ast": [
+      "@let",
+      {
+        "@names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "@p": [
+          0.25,
+          0.5,
+          0.25
+        ],
+        "@row": [
+          "@function",
+          [
+            "@j"
+          ],
+          [
+            [
+              "@get",
+              "@names",
+              "@j"
+            ],
+            [
+              "@get",
+              "@p",
+              "@j"
+            ],
+            [
+              "@round",
+              [
+                "@times",
+                16,
+                [
+                  "@get",
+                  "@p",
+                  "@j"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@row",
+        [
+          "@range",
+          [
+            "@length",
+            "@p"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        "A",
+        0.25,
+        4
+      ],
+      [
+        "B",
+        0.5,
+        8
+      ],
+      [
+        "C",
+        0.25,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "178-local",
+    "chapter": 178,
+    "nice": "let({bins := (xs,n) -> map(x -> round(n*x),xs)},\n    bins([1/3,1/3,1/3],16))",
+    "ast": [
+      "@let",
+      {
+        "@bins": [
+          "@function",
+          [
+            "@xs",
+            "@n"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@x"
+              ],
+              [
+                "@round",
+                [
+                  "@times",
+                  "@n",
+                  "@x"
+                ]
+              ]
+            ],
+            "@xs"
+          ]
+        ]
+      },
+      [
+        "@bins",
+        [
+          [
+            "@divide",
+            1,
+            3
+          ],
+          [
+            "@divide",
+            1,
+            3
+          ],
+          [
+            "@divide",
+            1,
+            3
+          ]
+        ],
+        16
+      ]
+    ],
+    "expected": [
+      5,
+      5,
+      5
+    ]
+  },
+  {
+    "id": "178-module",
+    "chapter": 178,
+    "nice": "bins@visual([1/3,1/3,1/3],16)",
+    "ast": [
+      "@bins@visual",
+      [
+        [
+          "@divide",
+          1,
+          3
+        ],
+        [
+          "@divide",
+          1,
+          3
+        ],
+        [
+          "@divide",
+          1,
+          3
+        ]
+      ],
+      16
+    ],
+    "expected": [
+      5,
+      5,
+      5
+    ],
+    "modules": [
+      "visual"
+    ],
+    "moduleSources": {
+      "visual": "[\"@namespace\",\"visual\",{\"bins\":[\"@function\",[\"@xs\",\"@n\"],[\"@map\",[\"@function\",[\"@x\"],[\"@round\",[\"@times\",\"@n\",\"@x\"]]],\"@xs\"]]}]"
+    }
+  },
+  {
+    "id": "179-incoming",
+    "chapter": 179,
+    "nice": "let({→ := (a,b) -> [a,b], E := [0 → 0,0 → 1,1 → 1,1 → 2,2 → 2,2 → 0]},\n    Query(length(E),!I,[!I,1] ∈ E))",
+    "ast": [
+      "@let",
+      {
+        "@→": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@list",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@E": [
+          [
+            "@→",
+            0,
+            0
+          ],
+          [
+            "@→",
+            0,
+            1
+          ],
+          [
+            "@→",
+            1,
+            1
+          ],
+          [
+            "@→",
+            1,
+            2
+          ],
+          [
+            "@→",
+            2,
+            2
+          ],
+          [
+            "@→",
+            2,
+            0
+          ]
+        ]
+      },
+      [
+        "@run",
+        [
+          "@length",
+          "@E"
+        ],
+        "!I",
+        [
+          "@membero",
+          "@E",
+          [
+            "!I",
+            1
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      1
+    ]
+  },
+  {
+    "id": "179-composition",
+    "chapter": 179,
+    "nice": "let({step := p -> [(p[0]+p[2])/2,(p[1]+p[0])/2,(p[2]+p[1])/2],\n     compose := (f,g) -> x -> f(g(x)), ∘ := compose,\n     twice := step ∘ step}, twice([1,0,0]))",
+    "ast": [
+      "@let",
+      {
+        "@step": [
+          "@function",
+          [
+            "@p"
+          ],
+          [
+            [
+              "@divide",
+              [
+                "@plus",
+                [
+                  "@get",
+                  "@p",
+                  0
+                ],
+                [
+                  "@get",
+                  "@p",
+                  2
+                ]
+              ],
+              2
+            ],
+            [
+              "@divide",
+              [
+                "@plus",
+                [
+                  "@get",
+                  "@p",
+                  1
+                ],
+                [
+                  "@get",
+                  "@p",
+                  0
+                ]
+              ],
+              2
+            ],
+            [
+              "@divide",
+              [
+                "@plus",
+                [
+                  "@get",
+                  "@p",
+                  2
+                ],
+                [
+                  "@get",
+                  "@p",
+                  1
+                ]
+              ],
+              2
+            ]
+          ]
+        ],
+        "@compose": [
+          "@function",
+          [
+            "@f",
+            "@g"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@f",
+              [
+                "@g",
+                "@x"
+              ]
+            ]
+          ]
+        ],
+        "@∘": "@compose",
+        "@twice": [
+          "@∘",
+          "@step",
+          "@step"
+        ]
+      },
+      [
+        "@twice",
+        [
+          1,
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      0.25,
+      0.5,
+      0.25
+    ]
+  },
+  {
+    "id": "180-matrix",
+    "chapter": 180,
+    "nice": "let({T := [[0.5,0,0.5],[0.5,0.5,0],[0,0.5,0.5]],\n     step := p -> map(row -> reduce(plus,map(i -> row[i]*p[i],range(3)),0),T)},\n    step(step([1,0,0])))",
+    "ast": [
+      "@let",
+      {
+        "@T": [
+          [
+            0.5,
+            0,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0.5
+          ]
+        ],
+        "@step": [
+          "@function",
+          [
+            "@p"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@row"
+              ],
+              [
+                "@reduce",
+                "@plus",
+                [
+                  "@map",
+                  [
+                    "@function",
+                    [
+                      "@i"
+                    ],
+                    [
+                      "@times",
+                      [
+                        "@get",
+                        "@row",
+                        "@i"
+                      ],
+                      [
+                        "@get",
+                        "@p",
+                        "@i"
+                      ]
+                    ]
+                  ],
+                  [
+                    "@range",
+                    3
+                  ]
+                ],
+                0
+              ]
+            ],
+            "@T"
+          ]
+        ]
+      },
+      [
+        "@step",
+        [
+          "@step",
+          [
+            1,
+            0,
+            0
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      0.25,
+      0.5,
+      0.25
+    ]
+  },
+  {
+    "id": "180-walk",
+    "chapter": 180,
+    "nice": "let({E := [[0,0],[0,1],[1,1],[1,2],[2,2],[2,0]],\n     incoming := j -> run(length(E),!I,membero(E,[!I,j])),\n     step := p -> map(j -> reduce(plus,map(i -> p[i]/2,incoming(j)),0),range(3))},\n    reduce((p,k) -> step(p),range(3),[1,0,0]))",
+    "ast": [
+      "@let",
+      {
+        "@E": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "@incoming": [
+          "@function",
+          [
+            "@j"
+          ],
+          [
+            "@run",
+            [
+              "@length",
+              "@E"
+            ],
+            "!I",
+            [
+              "@membero",
+              "@E",
+              [
+                "!I",
+                "@j"
+              ]
+            ]
+          ]
+        ],
+        "@step": [
+          "@function",
+          [
+            "@p"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@j"
+              ],
+              [
+                "@reduce",
+                "@plus",
+                [
+                  "@map",
+                  [
+                    "@function",
+                    [
+                      "@i"
+                    ],
+                    [
+                      "@divide",
+                      [
+                        "@get",
+                        "@p",
+                        "@i"
+                      ],
+                      2
+                    ]
+                  ],
+                  [
+                    "@incoming",
+                    "@j"
+                  ]
+                ],
+                0
+              ]
+            ],
+            [
+              "@range",
+              3
+            ]
+          ]
+        ]
+      },
+      [
+        "@reduce",
+        [
+          "@function",
+          [
+            "@p",
+            "@k"
+          ],
+          [
+            "@step",
+            "@p"
+          ]
+        ],
+        [
+          "@range",
+          3
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": [
+      0.25,
+      0.375,
+      0.375
+    ]
   }
 ]
