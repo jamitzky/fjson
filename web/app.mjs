@@ -580,7 +580,7 @@ function appJson(value,depth=0,budget={n:0}){
 }
 function compileUserApp(source,language){
  if(typeof source!=='string'||source.length>32768||!['json','nice'].includes(language))throw Error('Invalid app source');
- const vm=new Interpreter({maxSteps:20000,maxDepth:100});
+ const vm=new Interpreter({maxSteps:100000,maxDepth:100});
  const def=vm.eval(language==='nice'?translateNice(source):parseJson(source));
  if(!def||typeof def!=='object'||typeof def.id!=='string'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
  const state=appJson(def.initialState);
@@ -1306,7 +1306,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1639,7 +1639,11 @@ function newTab(kind, language = 'json') {
 byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
+// Built-in scientific examples use the same declarative runtime as user apps.
+const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","points":["@concat",["@get","@acc","points"],[[["@at","@p",0],["@at","@p",2]]]]}]],["@range",160],{"p":[1,1,1],"points":[]}]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 160 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":["@get","@trajectory","points"]}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]},"mandel":{"id":"mandelbrot-explorer","name":"Mandelbrot Explorer","version":"1.0","permissions":[],"initialState":1,"view":["@function",["@zoom"],["@let",{"@pixels":["@map",["@function",["@idx"],["@let",{"@a":["@plus",-0.65,["@divide",["@times",["@minus",["@mod","@idx",12],5.5],0.25],"@zoom"]],"@b":["@divide",["@times",["@minus",["@floor",["@divide","@idx",12]],5.5],0.25],"@zoom"],"@result":["@reduce",["@function",["@p","@i"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@n":["@at","@p",2],"@r":["@plus",["@times","@x","@x"],["@times","@y","@y"]]},["@if",["@lt","@r",4],[["@plus",["@minus",["@times","@x","@x"],["@times","@y","@y"]],"@a"],["@plus",["@times",2,["@times","@x","@y"]],"@b"],["@plus","@n",1]],"@p"]]],["@range",8],[0,0,0]]},["@if",["@eq",["@at","@result",2],8],0,["@times",30,["@at","@result",2]]]]],["@range",144]]},{"type":"column","children":[{"type":"text","text":"Mandelbrot preview: 12 x 12, 8 iterations"},{"type":"slider","action":"zoom","min":1,"max":4,"step":0.5,"value":"@zoom"},{"type":"canvas","width":12,"height":12,"pixels":"@pixels"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
 const studioApps=new Map([
+ ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
+ ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
  ['workspace',{id:'workspace',name:'File Explorer',kind:'app',singleton:true}],
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
@@ -1654,7 +1658,7 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
