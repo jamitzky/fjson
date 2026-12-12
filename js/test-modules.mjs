@@ -39,3 +39,4 @@ test('namespace closures share an environment and imports use an explicit regist
 await import('./test-j.mjs');
 await import('./test-tensor-ir.mjs');
 await import('./test-j-wasm.mjs');
+await import('./test-j-language-spec.mjs');
