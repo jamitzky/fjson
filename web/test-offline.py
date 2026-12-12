@@ -28,7 +28,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
     def create(kind):
-        page.locator('#new-menu-button').click()
+        page.locator('#'+('apps' if kind.startswith('app-') else 'new')+'-menu-button').click()
         page.locator('#'+kind).click()
     def run(text=None):
         if text is not None:
@@ -36,7 +36,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#run').click()
     expect(editor).to_be_visible()
     expect(tabs).to_have_count(3)
-    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','File','New','Format','Misc','Help']
+    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','File','New','Format','Apps','Misc','Help']
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     run()
     expect(result).to_have_text('42')
@@ -94,7 +94,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(7)
+        expect(page.locator('#new-menu-content button')).to_have_count(3)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
@@ -135,20 +135,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#definitions [data-name="@n"]')).to_contain_text('41')
     page.locator('#lower-results').click()
     # Directly edit a non-active pane without rearranging visible panes.
-    side = page.locator('.editor-pane[data-type="fjson-shell"]:visible textarea')
+    side = page.locator('.editor-pane[data-type="fjson"]:visible textarea').last
     side.fill('["@plus","@n",1]')
     page.locator('#run').click()
     expect(result).to_have_text('42')
     menu_action('misc','reset')
     expect(page.locator('#definitions [data-name="@n"]')).to_have_count(0)
     page.set_viewport_size({'width':390,'height':844})
-    create('new-nice-shell')
+    create('new-nice')
     run('do x:=2, x .+. 3 end')
     expect(result).to_have_text('5')
     menu_action('format','format-code')
     expect(editor).to_have_value('do\n  x := 2,\n  x .+. 3\nend')
     menu_action('format','to-fjson')
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjson-shell')
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjson')
     run()
     expect(result).to_have_text('5')
     menu_action('format','to-nice')
@@ -170,7 +170,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     menu_action('format','to-fjson')
     run()
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
-    create('new-docs')
+    create('app-docs')
     expect(page.locator('.editor-pane.active')).to_have_attribute('data-type','Doku')
     expect(page.locator('#run')).to_be_disabled()
     page.locator('.editor-pane.active .docs-search').fill('map')
@@ -184,7 +184,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
     # Dedicated local LLM workspace, without downloading a model.
-    create('new-llm')
+    create('app-smollm')
     llm = page.locator('.editor-pane.active[data-type="LLM"]')
     expect(llm).to_be_visible()
     expect(llm.locator('[data-llm="generate"]')).to_be_disabled()
@@ -214,7 +214,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     llm.locator('[data-llm="model"]').select_option('base')
     llm.locator('[data-llm="load"]').click()
     expect(llm.locator('[data-llm="status"]')).to_contain_text('Select exactly')
-    create('new-llm')
+    create('app-smollm')
     expect(page.locator('.tab-slot[data-type="LLM"]')).to_have_count(1)
     page.locator('.tab-slot.active .tab-close').click()
     # Dedicated data actions also work when Doku is active.

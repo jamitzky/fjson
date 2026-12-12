@@ -95,7 +95,7 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, value); }
   append(...children) { for(const child of children){child.parent=this;this.children.push(child);} }
   remove() { if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this); }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...children) { this.children = []; this.append(...children); }
   click() { this.clicked = true; return this.listeners.get('click')?.(); }
   getBoundingClientRect() {
     return { height: this.tag === 'workarea' ? 600 : 230,
@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#new-shell','#new-nice-shell','#new-docs','#new-llm',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-smollm','#app-agent','#app-docs','#app-function-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager',
   '#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -176,7 +176,7 @@ async function checkIde(elements) {
   const type=()=>tabs.children.find(s=>s.children[0].attributes.get('aria-selected')==='true')?.dataset.type;
   const edit=text=>{editor().value=text;editor().listeners.get('input')();};
   const run=()=>get('run').click();
-  const create=id=>{get('new-menu-button').click();assert.equal(get('new-menu-content').hidden,false);get(id).click();assert.equal(get('new-menu-content').hidden,true);};
+  const create=id=>{const menu=id.startsWith('app-')?'apps':'new';get(menu+'-menu-button').click();assert.equal(get(menu+'-menu-content').hidden,false);get(id).click();assert.equal(get(menu+'-menu-content').hidden,true);};
   const choose=(menu,id)=>{
     get('help-menu-button').click();
     get(menu+'-menu-button').click();
@@ -185,14 +185,14 @@ async function checkIde(elements) {
     const button=content.children.flatMap(s=>s.children).find(c=>c.dataset.example===id);
     assert.ok(button,id);button.click();assert.equal(content.hidden,true);
   };
-  assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','json-data','fjson-shell']);
+  assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','json-data','fjson']);
   assert.equal(type(),'fjson');run();assert.equal(result(),'42');
-  create('new-llm');assert.equal(type(),'LLM');assert.equal(get('run').disabled,true);
+  create('app-smollm');assert.equal(type(),'LLM');assert.equal(get('run').disabled,true);
   const findLlm=(root,role)=>root.dataset.llm===role?root:root.children.map(c=>findLlm(c,role)).find(Boolean);
   assert.equal(findLlm(pane(),'generate').disabled,true);
   await findLlm(pane(),'load').click();
   assert.match(findLlm(pane(),'status').textContent,/Select exactly/);
-  create('new-llm');assert.equal(tabs.children.filter(t=>t.dataset.type==='LLM').length,1);
+  create('app-smollm');assert.equal(tabs.children.filter(t=>t.dataset.type==='LLM').length,1);
   tabs.children.find(t=>t.dataset.type==='LLM').children[1].click();select(0);
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
@@ -229,10 +229,10 @@ async function checkIde(elements) {
   select(0);run();assert.equal(result(),'12');
   tabs.children[3].children[1].click();run();assert.match(result(),/ResolutionError/);
   create('new-code');assert.equal(type(),'fjson');edit('{"@n":9}');run();
-  create('new-nice-shell');assert.equal(type(),'fjnice-shell');edit('n .+. 1');run();assert.equal(result(),'10');
-  get('to-fjson').click();assert.equal(type(),'fjson-shell');run();assert.equal(result(),'10');
-  get('to-nice').click();assert.equal(type(),'fjnice-shell');run();assert.equal(result(),'10');
-  create('new-shell');assert.equal(type(),'fjson-shell');edit('["@plus","@n",2]');
+  create('new-nice');assert.equal(type(),'fjnice');edit('n .+. 1');run();assert.equal(result(),'10');
+  get('to-fjson').click();assert.equal(type(),'fjson');run();assert.equal(result(),'10');
+  get('to-nice').click();assert.equal(type(),'fjnice');run();assert.equal(result(),'10');
+  create('new-code');assert.equal(type(),'fjson');edit('["@plus","@n",2]');
   editor().listeners.get('keydown')({key:'Enter',ctrlKey:true,preventDefault(){}});assert.equal(result(),'11');
   create('new-nice');assert.equal(type(),'fjnice');edit('sq := x -> x .*. x');run();
   edit('map(sq, range(5))');get('format-code').click();run();assert.deepEqual(JSON.parse(result()),[0,1,4,9,16]);
@@ -251,8 +251,8 @@ async function checkIde(elements) {
   get('tutorial-prev').click();get('tutorial-run').click();assert.equal(result(),'"Hallo fjson!"');
   choose('tutorial','tour_modules');get('tutorial-run').click();assert.equal(result(),'42');
   choose('tutorial','tour_j_mean');get('tutorial-run').click();assert.equal(result(),'4');
-  choose('shell','Quadratwurzel');assert.equal(type(),'fjson-shell');assert.equal(editor().value,'["@sqrt",144]');run();assert.equal(result(),'12');
-  create('new-docs');assert.equal(type(),'Doku');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
+  choose('shell','Quadratwurzel');assert.equal(type(),'fjson');assert.equal(editor().value,'["@sqrt",144]');run();assert.equal(result(),'12');
+  create('app-docs');assert.equal(type(),'Doku');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
   get('docs-open').click();assert.match(helpBody().innerHTML,/@map/);
   helpSearch().value='Unifikation';helpSearch().listeners.get('input')();assert.match(helpBody().innerHTML,/@unify/);
   get('handbook-open').click();assert.match(helpBody().innerHTML,/https:\/\/jamitzky\.github\.io\/fjson\/handbook\//);
@@ -263,7 +263,7 @@ async function checkIde(elements) {
   assert.equal(handbookFrame.src,'https://jamitzky.github.io/fjson/handbook/');
   assert.equal(handbookFrame.attributes.get('sandbox'),'allow-popups allow-popups-to-escape-sandbox');
   choose('code','nice_Grundlagen_1');run();assert.equal(result(),'3');
-  create('new-nice-shell');edit('doku("map")');run();assert.equal(JSON.parse(result()).name,'@map');
+  create('new-nice');edit('doku("map")');run();assert.equal(JSON.parse(result()).name,'@map');
   edit('doku("render@dom")');run();assert.equal(JSON.parse(result()).name,'@render@dom');
   edit('node@dom("p",{},["hello"])');run();assert.equal(JSON.parse(result()).tag,'p');
   edit('node@dom("script",{},[])');run();assert.match(result(),/EvaluationError/);
@@ -278,8 +278,33 @@ async function checkIde(elements) {
   get('clear-output').click();assert.equal(get('output-count').textContent,'0 Einträge');
   while(tabs.children.length)tabs.children[0].children[1].click();
   assert.equal(get('run').disabled,true);assert.equal(pane(),undefined);
-  create('new-shell');assert.equal(type(),'fjson-shell');run();assert.equal(result(),'3');
+  create('new-code');assert.equal(type(),'fjson');run();assert.equal(result(),'3');
+  const appSource=JSON.stringify({
+    id:'test-counter',name:'Test Counter',version:'1.0',permissions:[],initialState:0,
+    view:['@function',['@s'],{type:'column',children:[{type:'text',text:'@s'},{type:'button',text:'Increment',action:'inc'}]}],
+    update:['@function',['@s','@event'],['@plus','@s',1]]
+  });
+  edit(appSource);
+  create('app-preview-editor');assert.equal(type(),'App');
+  const find=(node,predicate)=>predicate(node)?node:node.children.map(c=>find(c,predicate)).find(Boolean);
+  assert.equal(find(pane(),n=>n.textContent==='0').textContent,'0');
+  find(pane(),n=>n.tag==='button'&&n.textContent==='Increment').click();
+  assert.ok(find(pane(),n=>n.textContent==='1'));
+  tabs.children.at(-1).children[1].click();assert.equal(type(),'fjson');
+  await get('app-register-editor').click();
+  assert.equal(get('user-apps').children.length,1);
+  get('user-apps').children[0].click();assert.equal(type(),'App');
+  assert.ok(find(pane(),n=>n.textContent==='0'));
+  create('app-app-manager');
+  find(pane(),n=>n.tag==='button'&&n.textContent==='Edit source').click();
+  assert.equal(type(),'fjson');edit(appSource.replace('Test Counter','Counter v2'));
+  await get('app-update-editor').click();assert.equal(get('user-apps').children[0].textContent,'Counter v2');
+  create('app-app-manager');find(pane(),n=>n.tag==='button'&&n.textContent==='Remove…').click();
+  await find(pane(),n=>n.tag==='button'&&n.textContent==='Confirm removal').click();
+  assert.equal(get('user-apps').children.length,0);
 }
+
+
 
 const modular = documentFor(ideIds);
 await import('../web/app.mjs');
