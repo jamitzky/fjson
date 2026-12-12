@@ -316,7 +316,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     heat = json.dumps(["@heatStep2d@j", ["@quote", grid], 8, 8, 0.1, "periodic", 0])
     run(heat)
     wasm_heat = json.loads(result.inner_text())
-    assert len(wasm_heat) == 64
+    assert len(wasm_heat) == 64, repr(wasm_heat)
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
     run(heat)
