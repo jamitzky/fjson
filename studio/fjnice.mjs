@@ -5,14 +5,14 @@ import { parseJson } from '../js/fjson.mjs';
 const FN_TOKENS = [
   ["WS", /\s+/y],
   ["ALIAS", /\.[+\-*/]\./y],
-  ["NAMED", /\.[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*\./y],
+  ["NAMED", /\.[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*\./uy],
   ["NUMBER", /(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y],
   ["STRING", /"(?:[^"\\]|\\.)*"/y],
   ["LOGIC", /![A-Z][A-Za-z0-9_]*/y],
-  ["IDENT", /[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*/y],
+  ["IDENT", /[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*|(?=[^\x00-\x7f])[\p{Sm}\p{So}]/uy],
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
-  ["OP", /==|!=|<=|>=|[+*/^<>-]/y],
+  ["OP", /===|!==|==|!=|<=|>=|[+*/^<>-]/y],
   ["PUNCT", /[{}:\[\](),|]/y],
 ];
 const FN_ALIASES = {"+":"plus","-":"minus","*":"times","/":"divide","^":"pow","==":"eq","!=":"ne","<":"lt","<=":"le",">":"gt",">=":"gte"};
@@ -24,6 +24,29 @@ class NiceParseError extends Error { constructor(message) { super(message); this
 // Liste: beginnt das erste Element mit "@", wird daraus Daten (@list).
 function wrapList(items) {
   return items.length && typeof items[0] === "string" && items[0].startsWith("@") ? ["@list", ...items] : items;
+}
+
+const niceSymbol = s => /^(?=[^\x00-\x7f])[\p{Sm}\p{So}]$/u.test(s);
+const niceWord = s => /^[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*$/u.test(s);
+
+function niceOperators(extra) {
+  const table = new Map(Object.entries({
+    "===":["unify",4], "≡":["unify",4], "!==":["neqo",4], "≠":["neqo",4],
+    ".And.":["conj",2], "∧":["conj",2], ".Or.":["choice",1], "∨":["choice",1],
+    ".In.":["membero",6], "∈":["membero",6], ".Match.":["matcho",6],
+    ".Ge.":["ge",6], "×":["times",20], "÷":["divide",20]
+  }));
+  if (extra == null) return table;
+  if (typeof extra !== "object" || Array.isArray(extra))
+    throw new NiceParseError("Operatortabelle muss ein Objekt sein");
+  for (const [key, entry] of Object.entries(extra)) {
+    if (!niceSymbol(key) || !Array.isArray(entry) || entry.length !== 2 ||
+        typeof entry[0] !== "string" || !(niceWord(entry[0]) || niceSymbol(entry[0])) ||
+        !Number.isInteger(entry[1]) || entry[1]<1 || entry[1]>100)
+      throw new NiceParseError("Ungültiger Operator: "+key);
+    table.set(key, entry);
+  }
+  return table;
 }
 
 function fnTokenize(src) {
@@ -48,7 +71,7 @@ function fnTokenize(src) {
 }
 
 class FnParser {
-  constructor(src) { this.src = src; this.toks = fnTokenize(src); this.i = 0; }
+  constructor(src, operators) { this.bound = new Set(); this.operators = niceOperators(operators); this.src = src; this.toks = fnTokenize(src); this.i = 0; }
 
   peek(k = 0) { return this.toks[Math.min(this.i + k, this.toks.length - 1)]; }
   at(kind, value) {
@@ -75,7 +98,9 @@ class FnParser {
     if (this.at("IDENT") && this.peek(1)[0] === "ASSIGN") {
       const name = this.take("IDENT")[1];
       this.take("ASSIGN");
-      return { ["@" + name]: this.expr(0) };
+      const value = this.expr(0);
+      this.bound.add(name);
+      return { ["@" + name]: value };
     }
     return this.expr(0);
   }
@@ -89,8 +114,16 @@ class FnParser {
     } else left = this.postfix(this.primary());
     for (;;) {
       const t = this.peek();
-      let name, bp;
-      if (t[0] === "ALIAS") {
+      let name, bp, reverse = false;
+      if (this.operators.has(t[1])) {
+        [name, bp] = this.operators.get(t[1]);
+        const local = t[0] === "NAMED" ? t[1].slice(1,-1) : t[1];
+        if (this.bound.has(local)) name = local;
+        else if ((local === "In" || local === "∈") && name === "membero") reverse = true;
+      } else if (t[0] === "IDENT" && niceSymbol(t[1])) {
+        name = t[1];
+        bp = NAMED_BP;
+      } else if (t[0] === "ALIAS") {
         const op = t[1][1];
         name = FN_ALIASES[op];
         bp = nicePrecedence(name);
@@ -106,7 +139,8 @@ class FnParser {
       if (bp <= minBp) break;
       this.i++;
       const right = this.expr(name === 'pow' ? bp-1 : bp);
-      left = ["@" + name, left, right];
+      left = reverse
+        ? ["@membero", right, left] : ["@" + name, left, right];
     }
     return left;
   }
@@ -157,6 +191,31 @@ class FnParser {
     }
   }
 
+  lambdaBody(params) {
+    const outer = this.bound;
+    this.bound = new Set(outer);
+    for (const p of params) this.bound.add(p.slice(1));
+    const body = this.expr(0);
+    this.bound = outer;
+    return ["@function", params, body];
+  }
+
+  reserveRecursiveNames() {
+    // letrec makes every binding visible in every initializer.
+    let depth = 0;
+    for (let j = this.i; j < this.toks.length; j++) {
+      const [kind, val] = this.toks[j];
+      if (kind === "PUNCT" && "([{".includes(val)) depth++;
+      else if (kind === "PUNCT" && ")]}".includes(val)) {
+        if (depth === 0) break;
+        depth--;
+      } else if (kind === "IDENT" && val === "do") depth++;
+      else if (kind === "IDENT" && val === "end") depth--;
+      else if (depth === 0 && kind === "IDENT" && this.toks[j+1][0] === "ASSIGN")
+        this.bound.add(val);
+    }
+  }
+
   // A declaration object is syntax, not an evaluated dictionary.
   bindings() {
     const bindings=Object.create(null);
@@ -166,6 +225,7 @@ class FnParser {
         if (Object.hasOwn(bindings,name)) throw new NiceParseError("Doppelte Bindung: "+name);
         this.take("ASSIGN");
         bindings[name]=this.expr(0);
+        this.bound.add(name.slice(1));
         if (!this.at("PUNCT",",")) break;
         this.i++;
       }
@@ -184,13 +244,19 @@ class FnParser {
         this.i++;
         this.take("PUNCT","(");
         this.take("PUNCT","{");
+        const outer = this.bound;
+        this.bound = new Set(outer);
+        if (val === "letrec") this.reserveRecursiveNames();
         const bindings=this.bindings();
         this.take("PUNCT",",");
         const body=this.expr(0);
         this.take("PUNCT",")");
+        this.bound = outer;
         return ["@"+val,bindings,body];
       }
       if (val === "do") {
+        const outer = this.bound;
+        this.bound = new Set(outer);
         // Lokaler Block in einer parameterlosen Closure; Deklarationen bleiben lokal.
         this.i++;
         const items = [];
@@ -199,6 +265,7 @@ class FnParser {
           while (this.at("PUNCT", ",")) { this.i++; items.push(this.item()); }
         }
         this.take("IDENT", "end");
+        this.bound = outer;
         if (!items.length) return null;
         return ["@apply", ["@function", [], ["@get", wrapList(items), items.length - 1]], []];
       }
@@ -215,7 +282,7 @@ class FnParser {
       this.i++;
       if (this.at("ARROW")) {
         this.take("ARROW");
-        return ["@function", ["@" + val], this.expr(0)];
+        return this.lambdaBody(["@" + val]);
       }
       if (this.at("PUNCT", "(")) {
         this.i++;
@@ -229,7 +296,7 @@ class FnParser {
         }
         this.take("PUNCT", ")");
         if (val === "if" && args.length === 2) args.push(null);
-        return ["@" + val, ...args];
+        return [val === "Query" && !this.bound.has(val) ? "@run" : "@" + val, ...args];
       }
       return "@" + val;
     }
@@ -237,7 +304,7 @@ class FnParser {
       if (this.isLambdaParams()) {
         const params = this.params();
         this.take("ARROW");
-        return ["@function", params, this.expr(0)];
+        return this.lambdaBody(params);
       }
       this.i++;
       const value = this.expr(0);
@@ -309,14 +376,14 @@ class FnParser {
   }
 }
 
-export function translateNice(src) {
+export function translateNice(src, operators) {
   if (typeof src !== "string" || src.length > 200000) throw new NiceParseError("Ungültiger oder zu großer Quelltext");
-  return new FnParser(src).program();
+  return new FnParser(src, operators).program();
 }
 
 // Lossless fallback for arbitrary core JSON (including special forms and records).
 export function coreToNice(value) {
-  const name = x => typeof x === "string" && /^@[A-Za-z_][A-Za-z0-9_]*(?:@[A-Za-z_][A-Za-z0-9_]*)*$/.test(x);
+  const name = x => typeof x === "string" && x.startsWith("@") && (niceWord(x.slice(1)) || niceSymbol(x.slice(1)));
   const reserved = x => ["@do","@end","@let","@letrec","@core","@true","@false","@null"].includes(x);
   const fallback = v => "core(" + JSON.stringify(JSON.stringify(v)) + ")";
   const render = v => {
@@ -407,15 +474,15 @@ export function formatFjson(source, width = 88) {
 }
 
 /** Token-based formatting preserves the source language, including pipe sugar. */
-export function formatNice(source, width = 88) {
-  const before=JSON.stringify(translateNice(source));
+export function formatNice(source, width = 88, operators) {
+  const before=JSON.stringify(translateNice(source, operators));
   const ts=fnTokenize(source).slice(0,-1), stack=[];
   let out="", depth=0, line=true, prev=null, prefixMinus=false;
   const newline=()=>{if(!line){out+="\n";line=true;}};
   const put=t=>{
     const v=t[1], p=prev?.[1];
     const joinNegative=prefixMinus && (t[0]!=="NUMBER" || t[2]===prev[2]+1);
-    const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","do"].includes(p));
+    const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||niceSymbol(p)||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","do"].includes(p));
     if(line){out+="  ".repeat(depth);line=false;}
     else if(prev && !joinNegative && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
@@ -449,6 +516,6 @@ export function formatNice(source, width = 88) {
     else if(t[0]==="PUNCT"&&v===","){put(t);if(stack.at(-1)?.block)newline();}
     else put(t);
   }
-  if(JSON.stringify(translateNice(out))!==before) throw new NiceParseError("Formatierung würde den Ausdruck ändern");
+  if(JSON.stringify(translateNice(out, operators))!==before) throw new NiceParseError("Formatierung würde den Ausdruck ändern");
   return out;
 }

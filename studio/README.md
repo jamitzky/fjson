@@ -49,6 +49,93 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 
 Operatorpräzedenz (stark nach schwach): Aufruf/Index/Pipe, Potenz `^` (rechtsassoziativ), unäres Minus, Multiplikation/Division, Addition/Subtraktion, sonstige benannte Dyaden, Vergleiche, `and`, `or`. Alle anderen Infixoperatoren assoziieren links. `-2^2` ergibt -4, `(-2)^2` ergibt 4. Ein unmittelbar vor einer Zahl stehendes Minus ohne stärkeren Folgeoperator ergibt ein negatives JSON-Literal; `negate(x)` bzw. `- x` ruft die unäre Funktion auf. Strings mit `@`-Präfix oder logischem Variablennamen werden als Literale quotiert; unquotierte Namen sind Referenzen. `core` ist syntaktischer Zucker und keine neue Kernfunktion. Die Rückübersetzung versucht lesbare Syntax und prüft den strukturellen Roundtrip; komplexe Kernformen bleiben eingebettetes JSON. JSONL-Moduldirektiven werden nicht als neue fjnice-Syntax eingeführt.
 
+## Unicode und relationale Operatoren
+
+Die folgenden drei Ausdrücke erzeugen denselben FJSON-AST und liefern
+jeweils `[1,2]`. Jede Zeile ist ein eigenes Programm.
+
+```text
+run(10, !X, choice(unify(!X, 1), conj(unify(!X, 2), neqo(!X, 1))))
+Query(10, !X, !X === 1 .Or. !X === 2 .And. !X !== 1)
+Query(10, !X, !X ≡ 1 ∨ !X ≡ 2 ∧ !X ≠ 1)
+```
+
+Der direkte Aufruf `Query(n, term, goal)` steht für `run(n, term, goal)`.
+Für eine Funktionsreferenz oder Pipe verwende `run`. Lokale Bindungen für `Query` und
+die Namen der Punktoperatoren haben Vorrang. Bei gleichnamigen Funktionen
+aus anderen Übersetzungseinheiten verwende qualifizierte Namen. `==` und `!=` vergleichen Werte.
+Unifikation und Ungleichheitsconstraints erzeugen Goals für die Suche.
+
+| Infix | Übersetzung | Bindungsstärke |
+| --- | --- | ---: |
+| `×`, `÷` | `times`, `divide` | 20 |
+| `x ∈ xs`, `x .In. xs` | `membero(xs,x)` | 6 |
+| `.Match.`, `.Ge.` | `matcho`, `ge` | 6 |
+| `≡`, `===` | `unify` | 4 |
+| `≠`, `!==` | `neqo` | 4 |
+| `∧`, `.And.` | `conj` | 2 |
+| `∨`, `.Or.` | `choice` | 1 |
+
+Höhere Zahlen binden stärker. Die Reihenfolge bei der Mitgliedschaft
+berücksichtigt die Signatur der Bibliothek. Ein Beispiel mit Ergebnis `[2,3]` ist
+
+```text
+Query(5, !X, !X ∈ [1,2,3] ∧ !X .Ge. 2)
+```
+
+Wortnamen beginnen mit einem Buchstaben oder Unterstrich. Danach sind auch
+Dezimalziffern und kombinierende Zeichen erlaubt. Namen bleiben exakt wie
+eingegeben. Logikvariablen behalten die ASCII-Regel für `!X`.
+Ein einzelnes Nicht-ASCII-Symbol der Unicode-Kategorie Sm oder So kann
+selbst ein Name sein. Zusammengesetzte Emoji-Sequenzen sind ausgenommen.
+Freie Symbole funktionieren als Präfix und als Infix mit Bindungsstärke 6.
+
+```text
+let({🔥 := φ -> φ^2}, 🔥(4))
+let({⊕ := (x,y) -> x+y+1}, 3 ⊕ 4)
+```
+
+Im Studio ersetzt Tab im FJ@nice-Editor z. B. `\alpha`, `\equiv`, `\neq`,
+`\in`, `\wedge`, `\vee`, `\oplus` oder `\otimes` direkt vor dem Cursor.
+Die Eingabe eines Symbols definiert noch keine Funktion.
+
+### Lokale Algebren
+
+In `let({∧ := times}, 3 ∧ 4)` wird der Aufruf zu `["@∧",3,4]`.
+Die lokale Bindung bestimmt die Funktion. Die Bindungsstärke bleibt 2.
+Klammern machen die Gruppierung unabhängig von der gewählten Algebra.
+Auch `∈ := minus` erhält seine Argumente in Quellreihenfolge. Nur der
+Standardalias für Mitgliedschaft dreht die Argumente für `membero` um.
+
+In `let` sind frühere Deklarationen sichtbar, in `letrec` alle lokalen
+Namen. Lambdaparameter und Deklarationen in `do` gelten im jeweiligen
+Bereich. Nach dessen Ende gilt wieder die äußere Belegung. Diese
+Auflösung erfolgt pro Quelltext. Für eigene Belegungen von Standardaliasen
+über mehrere Editorläufe hinweg muss die Bindung im selben Ausdruck
+stehen oder eine passende Operatortabelle übergeben werden.
+
+### Eigene Tabellen in der Compiler-API
+
+Ein optionales JSON-Objekt ordnet einem einzelnen Unicode-Infixsymbol einen
+Funktionsnamen und eine ganzzahlige Bindungsstärke von 1 bis 100 zu.
+Die Konfiguration gilt nur für die jeweilige Übersetzung. Sie kann auch
+vordefinierte Unicode-Infixaliase überschreiben. ASCII-Syntax bleibt geschützt.
+
+```python
+from fjson.fjnice import translate
+translate("1 + 2 ⊗ 3", {"⊗": ["times", 20]})
+```
+
+```js
+import {translateNice, formatNice} from "./fjnice.mjs";
+const operators = {"⊗": ["times", 20]};
+translateNice("1 + 2 ⊗ 3", operators);
+formatNice("1+2⊗3", 88, operators);
+```
+
+Beide Übersetzer erzeugen `["@plus",1,["@times",2,3]]`. Die Rückübersetzung
+aus FJSON kann die ursprüngliche Symbolwahl nicht rekonstruieren.
+
 ## Lokale Algebren und Multiple Dispatch
 
 ```text
@@ -174,6 +261,6 @@ node js/test-fjnice-shared.mjs
 python -m unittest discover -s tests -p test_fjnice_shared.py
 ```
 
-Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [120 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
+Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [153 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
 
 Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.

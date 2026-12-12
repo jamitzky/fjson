@@ -326,7 +326,8 @@
           "examples": [
             "24-order",
             "24-named",
-            "24-power"
+            "24-power",
+            "24-unicode"
           ]
         },
         {
@@ -637,7 +638,8 @@
           "editorialStage": "expanded",
           "examples": [
             "47-tropical",
-            "47-scope"
+            "47-scope",
+            "47-local"
           ]
         },
         {
@@ -805,7 +807,8 @@
           "editorialStage": "expanded",
           "examples": [
             "60-choice",
-            "60-conj"
+            "60-conj",
+            "60-unicode"
           ]
         },
         {
