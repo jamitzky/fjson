@@ -342,8 +342,9 @@ button[hidden], [hidden] { display: none !important; }
     <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
       <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights (eager)</button><button id="open-stream-weights" type="button">Open streamed weights</button><button id="open-tokenizer" type="button">Load tokenizer</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button><button id="close-weights" type="button">Close model weights</button></div></div>
-      <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button><button id="new-shell" type="button">fjson-shell</button><button id="new-nice-shell" type="button">fjnice-shell</button><button id="new-docs" type="button">Doku</button><button id="new-llm" type="button">LLM</button><button id="new-agent" type="button">Agent</button></div></div>
+      <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
+      <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-docs" type="button">Documentation</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="webgpu-check" type="button">WebGPU compute test</button><button id="gpu-transformer-check" type="button">WebGPU transformer self-test</button><button id="gpu-init" type="button">Initialize WebGPU arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close WebGPU arena</button><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Examples ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><button id="docs-open" type="button">Doku</button><button id="handbook-open" type="button">Handbook</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
@@ -5640,7 +5641,7 @@ const editorGrid = byId('editor-grid');
 const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
-const rootMenus = ['file','new','format','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const rootMenus = ['file','new','format','apps','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const helpMenus = ['code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
@@ -5967,8 +5968,8 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
-    (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
+  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+    (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
 
 function paneCapacity() {
@@ -5978,7 +5979,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && !['docs','llm','agent'].includes(active.kind);
+  const executable = !!active && !['docs','llm','agent','app'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -6180,6 +6181,39 @@ const agentToolSpecs=[
  ['studio_edit_tab','Replace an accessible tab using its exact previous content',{id:{type:'integer'},previous:{type:'string'},content:{type:'string'}},['id','previous','content']],
  ['fjson_eval','Evaluate pure FJSON or FJ@nice in a fresh bounded interpreter',{language:{type:'string',enum:['fjson','fjnice']},source:{type:'string'}},['language','source']]
 ];
+// Minimal declarative application adapter: isolated pure evaluation, text-only output.
+function makeFjsonAppView(tab,pane){
+ const root=document.createElement('article');root.className='help-body';
+ const heading=document.createElement('h3');heading.textContent=tab.app.name;
+ const source=document.createElement('textarea');source.value=tab.app.source;source.rows=4;source.setAttribute('aria-label','App FJSON source');
+ const controls=document.createElement('div');controls.className='docs-controls';
+ const field=(label,value,min,max,step)=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement('input');n.type='number';n.value=String(value);n.min=String(min);n.max=String(max);n.step=String(step);l.append(n);controls.append(l);return n;};
+ const amplitude=field('Amplitude',1,-10,10,0.1),scale=field('Scale',1,-10,10,0.1);
+ amplitude.dataset.app='amplitude';scale.dataset.app='scale';
+ const run=document.createElement('button');run.type='button';run.textContent='Run app';run.dataset.app='run';
+ const plot=document.createElement('div');plot.dataset.app='plot';
+ const output=document.createElement('pre');output.dataset.app='result';
+ const execute=()=>{try{
+   plot.replaceChildren();
+   const amp=Number(amplitude.value),factor=Number(scale.value);
+   if(!Number.isFinite(amp)||!Number.isFinite(factor)||Math.abs(amp)>10||Math.abs(factor)>10||source.value.length>8192)throw Error('App input limit');
+   const vm=new Interpreter({maxSteps:20000,maxDepth:100});
+   const xs=Array.from({length:101},(_,i)=>(i-50)/10);
+   vm.eval({'@xs':['@quote',xs],'@amplitude':amp,'@scale':factor});
+   const ast=tab.app.language==='nice'?translateNice(source.value):parseJson(source.value);
+   const result=vm.eval(ast);
+   output.textContent=JSON.stringify(displayValue(result),null,2);
+   if(!Array.isArray(result)||result.length!==xs.length||!result.every(Number.isFinite))return;
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 360 200');svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','Function plot');
+   const lo=Math.min(0,...result),hi=Math.max(0,...result),span=hi-lo||1;
+   const y=v=>180-160*(v-lo)/span;
+   const line=(x1,y1,x2,y2)=>{const n=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1,y1,x2,y2,stroke:'currentColor','stroke-opacity':0.3}))n.setAttribute(k,String(v));svg.append(n);};
+   line(20,y(0),340,y(0));line(180,20,180,180);
+   const path=document.createElementNS(ns,'path');path.setAttribute('d',result.map((v,i)=>(i?'L':'M')+(20+320*i/100)+' '+y(v)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#0d9488');path.setAttribute('stroke-width','2');svg.append(path);plot.append(svg);
+ }catch(e){output.textContent=e.name+': '+e.message;}};
+ run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
+ root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
+}
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set()};
  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.agent=role;return n;};
@@ -6601,7 +6635,8 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='agent'){makeAgentView(tab,pane);}
+  if(tab.kind==='app'){makeFjsonAppView(tab,pane);}
+  else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
@@ -6685,16 +6720,17 @@ function activateTab(tab) {
   syncToolbar();
 }
 
-function addTab(kind, initial = false, language = 'json') {
+function addTab(kind, initial = false, language = 'json', app = null) {
+  if(kind==='shell')kind='code';
   const type = tabType({kind,language});
   const number = (tabCounts.get(type) ?? 0) + 1;
   tabCounts.set(type,number);
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
-    id: nextId++, kind, language: kind === 'data' ? 'json' : language,
-    label: type + (number === 1 ? '' : ' ' + number),
+    id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
+    label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
-    content: ['docs','llm','agent'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+    content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
@@ -6812,7 +6848,7 @@ function renderDefinitions() {
 function runActive() {
   if(generationActive){setStatus('Stop text generation before running code',true);return;}
   const tab = active;
-  if (!tab || ['docs','llm','agent'].includes(tab.kind)) return;
+  if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   selectLower('results');
   try {
@@ -6838,7 +6874,7 @@ function runActive() {
 }
 
 function saveActive(tab = active) {
-  if (!tab || ['docs','llm','agent'].includes(tab.kind)) return;
+  if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
       tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
@@ -6859,7 +6895,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||['docs','llm','agent'].includes(tab.kind)||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||['docs','llm','agent','app'].includes(tab.kind)||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -6932,17 +6968,26 @@ function newTab(kind, language = 'json') {
 byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
-byId('new-shell').addEventListener('click', () => newTab('shell'));
-byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
-byId('new-docs').addEventListener('click', () => newTab('docs'));
-byId('new-llm').addEventListener('click',()=>{closeMenu(newMenuContent,newMenuButton);const existing=tabs.find(t=>t.kind==='llm');if(existing)activateTab(existing);else addTab('llm');});
-byId('new-agent').addEventListener('click',()=>newTab('agent'));
+const studioApps=new Map([
+ ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
+ ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
+ ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
+ ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
+   source:'map(x -> amplitude * (scale * x)^2, xs)',language:'nice'}]
+]);
+function launchStudioApp(id){
+ const app=studioApps.get(id);if(!app)throw Error('Unknown app');
+ closeAllMenus();
+ const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
+ return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
+}
+for(const id of ['smollm','agent','docs','function-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || ['data','docs','llm','agent'].includes(from.kind)) return;
+    if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -6957,7 +7002,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||['docs','llm','agent'].includes(tab.kind)||tab.language!==language)return;
+    if(!tab||['docs','llm','agent','app'].includes(tab.kind)||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -7257,15 +7302,13 @@ function loadLesson(item) {
 }
 
 function loadSnippet(item) {
-  const shell = active?.kind === 'shell' ? active :
-    tabs.find(tab => tab.kind === 'shell' && tab.language === (active?.language ?? 'json')) ??
-    addTab('shell',false,active?.language ?? 'json');
+  const shell = addTab('code',false,active?.language ?? 'json');
   loadDemoData(item.data);
   shell.content = shell.language === 'nice' ? coreToNice(item.source) : formatExample(item.source);
   shell.dirty = true;
   activateTab(shell);
   closeMenu(shellMenuContent, shellMenuButton);
-  setStatus(item.title + ' in die Shell eingefügt' + (item.data ? ' · @data ersetzt' : ''));
+  setStatus(item.title + ' in den Editor eingefügt' + (item.data ? ' · @data ersetzt' : ''));
   shell.view.source.focus?.();
 }
 
@@ -7294,7 +7337,7 @@ const niceLessonGroups = niceExamples.map(group => ({title:'fjnice · '+group.ti
   lessons:group.items.map((item,i)=>({title:item.name,id:'nice_'+group.title+'_'+i,niceSource:item.code,niceData:item.data}))}));
 fillMenu(codeMenuContent, [...showcaseGroups,...niceLessonGroups], 'lessons', loadLesson);
 function showHelp(handbook = false) {
-  const tab=active?.kind==='docs'?active:tabs.find(t=>t.kind==='docs')??addTab('docs');
+  const tab=active?.kind==='docs'?active:tabs.find(t=>t.kind==='docs')??launchStudioApp('docs');
   tab.handbook=handbook;
   activateTab(tab);
   renderHelp(tab);
@@ -7339,7 +7382,7 @@ else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes
 setLayout('auto');
 addTab('code', true);
 addTab('data', true);
-addTab('shell', true);
+addTab('code', false, 'json');
 activateTab(tabs[0]);
 renderDefinitions();
 setStatus('Bereit');
