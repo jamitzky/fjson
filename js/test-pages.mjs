@@ -295,7 +295,15 @@ async function checkIde(elements) {
   assert.equal(get('user-apps').children.length,1);
   get('user-apps').children[0].click();assert.equal(type(),'App');
   assert.ok(find(pane(),n=>n.textContent==='0'));
+  create('app-app-manager');
+  find(pane(),n=>n.tag==='button'&&n.textContent==='Edit source').click();
+  assert.equal(type(),'fjson');edit(appSource.replace('Test Counter','Counter v2'));
+  await get('app-update-editor').click();assert.equal(get('user-apps').children[0].textContent,'Counter v2');
+  create('app-app-manager');find(pane(),n=>n.tag==='button'&&n.textContent==='Remove…').click();
+  await find(pane(),n=>n.tag==='button'&&n.textContent==='Confirm removal').click();
+  assert.equal(get('user-apps').children.length,0);
 }
+
 
 
 const modular = documentFor(ideIds);
