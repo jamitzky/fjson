@@ -310,7 +310,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     menu_action('misc','reset')
     page.locator('#help-menu-button').click()
     page.locator('#code-menu-button').click()
-    page.locator('#code-menu-content [data-example="j_identity"]').click()
+    page.locator('#code-menu-content [data-example="j_identity"]').evaluate('(node) => node.click()')
     run()
     grid = [1 + (i % 8) * 0.1 for i in range(64)]
     heat = json.dumps(["@heatStep2d@j", ["@quote", grid], 8, 8, 0.1, "periodic", 0])
