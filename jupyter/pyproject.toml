@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fjson-jupyter"
-version = "0.3.0"
+version = "0.4.0"
 description = "FJSON and FJ@nice kernels, IPython magics and JupyterLab extension"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "GPL-3.0-only"}
-dependencies = ["fjson>=0.8.0", "ipython>=8.12", "ipykernel>=7,<8"]
+dependencies = ["fjson>=0.8.0", "ipython>=8.22", "ipykernel>=7,<8"]
 
 [project.optional-dependencies]
 test = ["nbclient", "nbformat", "numpy"]

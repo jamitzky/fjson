@@ -1,6 +1,5 @@
 """IPython bindings. The cell body always goes directly to the chosen parser."""
 from functools import wraps
-from time import perf_counter
 
 from IPython.core.error import UsageError
 from IPython.core.magic import (Magics, cell_magic, line_cell_magic, line_magic,
@@ -51,10 +50,9 @@ class FjsonMagics(Magics):
         if args.output:
             check_name(args.output)
         self._import(args.input)
-        start = perf_counter()
         result = execute(cell)
         if args.time:
-            print(f"{(perf_counter()-start)*1000:.3f} ms, "
+            print(f"{self.session.last['ms']:.3f} ms, "
                   f"{self.session.interpreter.steps} steps")
         if args.output:
             self.shell.user_ns[args.output] = data_copy(result)

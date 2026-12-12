@@ -1,3 +1,4 @@
+import { Inspector } from './inspector';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ICommandPalette, MainAreaWidget, showErrorMessage } from '@jupyterlab/apputils';
@@ -155,6 +156,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
         model.setSource(header + result);
       });
     }
+    const inspector = new Inspector(app, books, target);
+    shell.add(inspector, 'right', {rank: 850});
+    add('inspector', 'Show FJSON Inspector', () => shell.activateById(inspector.id));
     const symbols = new Menu({commands});
     symbols.title.label = 'Insert Unicode Operator';
     for (const [id, symbol] of Object.entries({times:'×',div:'÷',equiv:'≡',ne:'≠',in:'∈',and:'∧',or:'∨'})) {

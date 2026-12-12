@@ -15,5 +15,6 @@ declare module '*.mjs' {
     href: string;
     verified?: boolean;
   }
+  export function syntaxTree(source: string, nice: boolean): unknown;
   export function transform(text: string, nice: boolean, convert: boolean): string;
 }

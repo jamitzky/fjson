@@ -12,6 +12,7 @@ from fjson.fjnice import operator_table
 from fjson.interpreter import Closure, Native
 from fjson.registry import lookup_doku
 from .session import FjsonSession
+from .inspector import MIME, snapshot
 
 OPERATORS = operator_table(None)
 SHORTCUTS = {r"\times": "×", r"\div": "÷", r"\in": "∈", r"\equiv": "≡",
@@ -58,7 +59,7 @@ def completeness(code, nice):
 
 class FjsonKernel(Kernel):
     implementation = "fjson-jupyter"
-    implementation_version = "0.3.0"
+    implementation_version = "0.4.0"
     banner = "FJSON • Core 0.3"
     language = "fjson"
     language_info = {"name": language, "mimetype": "application/json",
@@ -127,6 +128,9 @@ class FjsonKernel(Kernel):
                     cursor_end=cursor_pos, metadata={})
 
     async def do_inspect(self, code, cursor_pos, detail_level=0, omit_sections=()):
+        if code == "%fjvars":
+            return dict(status="ok", found=True, metadata={},
+                        data={MIME: snapshot(self.runtime), "text/plain": "FJSON Inspector"})
         before = code[:cursor_pos].rstrip()
         left = re.search(r"[@\w]+$|[×÷∈≡≠∧∨]$", before.removesuffix("("))
         right = re.match(r"[\w@]*", code[cursor_pos:]).group()

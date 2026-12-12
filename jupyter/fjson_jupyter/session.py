@@ -2,9 +2,11 @@
 import keyword
 import math
 import sys
+from time import perf_counter
 
 from fjson import Interpreter
 from fjson.fjnice import translate
+from .inspector import preview
 
 
 def check_name(name):
@@ -34,14 +36,30 @@ class FjsonSession:
         self.reset()
 
     def reset(self):
+        self.last = None
         self.interpreter = Interpreter()
         self._builtins = dict(self.interpreter.global_env.values)
 
     def execute_nice(self, source):
-        return self.interpreter(translate(source))
+        return self._execute(source, True)
 
     def execute_json(self, source):
-        return self.interpreter.run(source)
+        return self._execute(source, False)
+
+    def _execute(self, source, nice):
+        start = perf_counter()
+        self.interpreter.steps = 0
+        self.last = {"language": "FJ@nice" if nice else "FJSON"}
+        try:
+            result = self.interpreter(translate(source)) if nice else self.interpreter.run(source)
+        except (Exception, KeyboardInterrupt) as exc:
+            self.last["error"] = f"{type(exc).__name__}: {exc}"[:512]
+            raise
+        finally:
+            self.last.update(ms=round((perf_counter() - start) * 1000, 4),
+                             steps=self.interpreter.steps)
+        self.last["result"] = preview(result)
+        return result
 
     def import_data(self, values):
         declarations = {}

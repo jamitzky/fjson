@@ -1,6 +1,6 @@
 {
   "name": "fjson-jupyterlab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "FJSON Studio tools for JupyterLab",
   "license": "GPL-3.0-only",
   "main": "lib/index.js",

@@ -80,3 +80,18 @@ class KernelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(msg["execute_reply"]["user_expressions"]["a"]["data"]["text/plain"], "6")
         result = await self.request("history", hist_access_type="tail", raw=True, output=False, n=5)
         self.assertEqual([r[2] for r in result["history_reply"]["history"]], ["2 +", "range(n)"])
+
+    async def test_inspector_is_read_only(self):
+        from fjson_jupyter.inspector import MIME
+        for cls, src in [(FjniceKernel, "x := 6 × 7"), (FjsonKernel, '{"@x": 42}')]:
+            self.kernel = self.make_kernel(cls)
+            await self.request("execute", code=src, silent=False)
+            for _ in range(2):
+                reply = await self.request("inspect", code="%fjvars", cursor_pos=7)
+                self.assertEqual(list(reply), ["inspect_reply"])
+                snap = reply["inspect_reply"]["data"][MIME]
+                self.assertEqual(snap["bindings"][0]["value"], 42)
+                self.assertEqual(snap["last"]["result"], 42)
+                self.assertGreater(snap["last"]["steps"], 0)
+            self.assertEqual(self.kernel.execution_count, 1)
+            self.assertEqual(len(self.kernel.history), 1)

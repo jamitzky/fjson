@@ -63,3 +63,14 @@ class MagicsTest(unittest.TestCase):
         self.assertEqual(self.cell("fjcompile", "", "n := 2"), {"@n": 2})
         self.assertNotIn("n", self.line("fjvars", ""))
         self.assertEqual(self.line("fjhelp", "map")["name"], "@map")
+
+    def test_inspector_only_reports_the_fjson_session(self):
+        from fjson_jupyter.inspector import MIME
+        self.ip.user_ns["private_python_name"] = "secret"
+        self.cell("fjnice", "", "x := 6 × 7")
+        data = self.ip.object_inspect_mime("fjvars")[MIME]
+        self.assertEqual(data["last"]["result"], 42)
+        self.assertEqual([r["name"] for r in data["bindings"]], ["x"])
+        self.assertNotIn(MIME, self.ip.object_inspect_mime("len"))
+        self.line("fjreset", "")
+        self.assertIsNone(self.ip.object_inspect_mime("fjvars")[MIME]["last"])

@@ -1,6 +1,6 @@
 # FJSON für IPython und Jupyter
 
-Version 0.3 enthält die JupyterLab-Erweiterung, zwei eigenständige Jupyter-Kernel und IPython-Magics.
+Version 0.4 enthält die JupyterLab-Erweiterung, zwei eigenständige Jupyter-Kernel und IPython-Magics.
 Kernel und Magics nutzen den Python-Interpreter aus diesem Repository. Für gemischte
 Notebooks mit NumPy bleiben die Magics im Python-Kernel die richtige Wahl.
 
@@ -44,6 +44,32 @@ Mit `jupyter labextension list` prüfen, ob `fjson-jupyterlab` aktiviert ist.
 Die Befehle sind auch über die Befehlspalette unter FJSON erreichbar.
 Formatierung und Konvertierung verwenden die Studio-Module im Browser.
 Dabei wird kein Programm ausgeführt.
+
+## FJSON Inspector
+
+**FJSON → Show FJSON Inspector** öffnet die rechte Seitenleiste. Zum Ausprobieren
+[02-FJnice.ipynb](examples/02-FJnice.ipynb) öffnen und die ersten drei Codezellen
+ausführen. Unter **Bindings** die Funktion `square` und die Liste `ys` aufklappen.
+Die Suche akzeptiert Namen und Typen, etwa `Closure`.
+
+- **Current source** zeigt den FJSON-Syntaxbaum der aktiven Zelle oder Datei.
+  Änderungen und Syntaxfehler sind vor der Ausführung sichtbar. Bei Magics wird
+  die Kopfzeile übersprungen. Die Vorschau verwendet den Studio-Parser und ist
+  auf 200.000 Zeichen begrenzt.
+- **Last FJSON evaluation** zeigt die letzte Auswertung der Sitzung mit Ergebnis
+  oder Fehler. Die Zeit umfasst Einlesen bzw. Übersetzen und Auswertung.
+  Die Schrittzahl stammt vom Interpreter. Ändere zum Vergleich den Ausdruck
+  in der letzten Zelle, ohne ihn auszuführen. Nur der Syntaxbaum ändert sich.
+- **Bindings** enthält bis zu 64 FJSON-Bindungen. Funktionen zeigen Parameter,
+  Standardwerte und Rumpf. Die Vorschau kürzt große Datenstrukturen und lange Texte.
+  In Python erscheinen nur FJSON-Bindungen einschließlich expliziter Importe.
+
+Der Inspector fordert bei sichtbarer Seitenleiste nach der Ausführung über
+`inspect_request` eine Vorschau an. **Refresh** aktualisiert sie manuell.
+Es werden weder Zellen erneut ausgeführt noch zusätzliche Ausgaben im Notebook
+gespeichert. In Python zuerst `%load_ext fjson_jupyter` ausführen. `%fjreset`
+leert dort die FJSON-Sitzung. Nach einem Upgrade auch den Kernel neu starten.
+Die IPython-Integration benötigt IPython ab 8.22.
 
 ## Eigenständige Notebooks
 

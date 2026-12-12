@@ -11,3 +11,7 @@ export function transform(text, nice, convert) {
   }
   return source;
 }
+
+export function syntaxTree(source, nice) {
+  return nice ? translateNice(source) : parseJson(source);
+}
