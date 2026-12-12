@@ -95,7 +95,7 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, value); }
   append(...children) { for(const child of children){child.parent=this;this.children.push(child);} }
   remove() { if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this); }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...children) { this.children = []; this.append(...children); }
   click() { this.clicked = true; return this.listeners.get('click')?.(); }
   getBoundingClientRect() {
     return { height: this.tag === 'workarea' ? 600 : 230,
