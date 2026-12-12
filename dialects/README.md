@@ -203,3 +203,7 @@ Pure reference matrix/vector kernels and unary composition; GPU and WASM handles
 Expected: `[[13,16]]`.
 
 Run node dialects/test.mjs and python -m unittest discover -s tests -p test_dialects.py. Studio code tabs now expose a collapsible Mathematical dialect panel, with profile selection, clickable operator symbols, notes, JSON editing and export. Profile choice is per tab; imports remain qualified in the shared interpreter. Custom profiles can only load bundled modules, never arbitrary URLs or code. Ordinary source file export does not embed profile metadata; export the profile separately.
+
+## Algebra Registry
+
+[algebra.json](algebra.json) documents operator signatures, ideal mathematical laws, and explicit domain limits. The registry is **documentation-only**: it never authorizes floating-point reassociation, rewriting through effects, closure substitution or automatic optimization. Studio symbol tooltips display these contracts for built-in profiles. Extend them only with stated assumptions and new tests.

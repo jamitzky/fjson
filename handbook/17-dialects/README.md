@@ -11,3 +11,7 @@
 - [189. FJ@Logic – logic](189.md)
 - [190. FJ@Math – math](190.md)
 - [191. FJ@Neural – neural](191.md)
+
+## Algebra Registry
+
+Die [Algebra Registry](../../dialects/algebra.json) dokumentiert Signaturen, mathematische Gesetze und Gültigkeitsbereiche jedes definierten Unicode-Operators. Sie ist ausdrücklich **kein** Beweis und aktiviert keine Optimierung. Beispielsweise ist die Matrizenmultiplikation im mathematischen Modell assoziativ, in IEEE-754-Arithmetik aber nicht automatisch exakt umgruppierbar.

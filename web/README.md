@@ -106,3 +106,5 @@ Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt glo
 ## Mathematical dialects
 
 FJ@nice code tabs offer a collapsible Mathematical dialect panel. Select one of the bundled profiles, insert its symbols via buttons, or edit and import a custom profile as JSON text and export it separately. The selected profile is used for Run, formatting, file validation and conversion; converted tabs retain the profile. Modules are loaded on Run, including after Reset. Qualified imports share the existing interpreter; profile syntax does not isolate global values. No additional capabilities are granted. The standalone embeds the small profile and module catalog, not the online Handbook. Custom profiles are session-local and can only reference bundled modules. See [dialects](../dialects/README.md).
+
+The Algebra Registry is embedded in the Studio build and used for operator hover descriptions only. Properties are idealized and conditional; they do not enable AST rewriting or alter Core semantics.

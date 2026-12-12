@@ -3,7 +3,7 @@ import { fredData, refsData, showcaseGroups, shellGroups, lessonSource } from '.
 import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
-import { studioDialectProfiles, studioDialectSources } from './dialect-library.mjs';
+import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } from './dialect-library.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 
@@ -1321,8 +1321,9 @@ function refreshDialectControls(tab){
  v.dialectSelect.value=tab.dialect??'math';
  const p=selectedDialect(tab);v.dialectPalette.replaceChildren();
  const symbols=Object.keys(p.operators).length?Object.keys(p.operators):['×','÷','≡','≠','∈','∧','∨'];
- for(const symbol of symbols){const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=p.operators[symbol]?.join(' · ')??'Standard Unicode alias';b.addEventListener('click',()=>{const s=v.source;s.setRangeText(symbol,s.selectionStart,s.selectionEnd,'end');s.dispatchEvent(new Event('input',{bubbles:true}));s.focus();});v.dialectPalette.append(b);}
- v.dialectNote.textContent=p.notes??'';
+ for(const symbol of symbols){const b=document.createElement('button');b.type='button';b.textContent=symbol;const law=studioAlgebraRegistry.dialects[tab.dialect]?.operators[symbol];b.title=law?law.signature+'; '+law.laws.join('; ')+'; '+law.constraints:p.operators[symbol]?.join(' · ')??'Standard Unicode alias';b.addEventListener('click',()=>{const s=v.source;s.setRangeText(symbol,s.selectionStart,s.selectionEnd,'end');s.dispatchEvent(new Event('input',{bubbles:true}));s.focus();});v.dialectPalette.append(b);}
+ const entries=studioAlgebraRegistry.dialects[tab.dialect]?.operators??{};
+ v.dialectNote.textContent=(p.notes??'')+(Object.keys(entries).length?' · Algebra Registry: '+Object.keys(entries).length+' documented operators (no automatic rewrites)':'');
 }
 function makeDialectControls(tab,pane,view){
  const controls=document.createElement('details');controls.className='dialect-controls';
