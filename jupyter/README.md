@@ -1,7 +1,7 @@
 # FJSON für IPython und Jupyter
 
-Version 0.2 enthält zwei eigenständige Jupyter-Kernel und die IPython-Magics.
-Alle drei nutzen den Python-Interpreter aus diesem Repository. Für gemischte
+Version 0.3 enthält die JupyterLab-Erweiterung, zwei eigenständige Jupyter-Kernel und IPython-Magics.
+Kernel und Magics nutzen den Python-Interpreter aus diesem Repository. Für gemischte
 Notebooks mit NumPy bleiben die Magics im Python-Kernel die richtige Wahl.
 
 ## Installation
@@ -17,6 +17,33 @@ Mit `jupyter kernelspec list` prüfen, dass `fjnice` und `fjson` sichtbar sind.
 JupyterLab anschließend neu öffnen. Bei getrennten Server- und Kernel-Umgebungen
 müssen die Kernelspecs für den Server auffindbar sein und ihr erster argv-Eintrag
 auf das Python der Kernel-Umgebung zeigen.
+
+## FJSON-Menü in JupyterLab
+
+Die vorgebaute Erweiterung ist im Wheel enthalten. Für die grafische Oberfläche
+JupyterLab 4.6 in derselben Umgebung starten. Node.js wird dafür nicht benötigt.
+Bei getrennten Umgebungen das Paket auch beim JupyterLab-Server installieren.
+Mit `jupyter labextension list` prüfen, ob `fjson-jupyterlab` aktiviert ist.
+
+- **New FJ@nice File** und **New FJSON File** öffnen neue Dateien im aktuellen
+  Verzeichnis. Der Editor erkennt `.fjn`, `.fjnice` und `.fjson`.
+- **Format Cell or File** formatiert den gesamten aktiven Quelltext. In
+  Python-Notebooks bleibt die Kopfzeile von `%%fjnice`, `%%fjson` oder
+  `%%fjcompile` mit allen Optionen erhalten.
+- **Convert to Other Language in New File** übersetzt in die jeweils andere
+  Sprache. Jupyter legt eine neue Datei an. Das Ergebnis im neuen Tab mit
+  Strg+S speichern. Die Quellzelle oder Quelldatei bleibt unverändert.
+- **Insert Unicode Operator** setzt einen der sieben Standardoperatoren an der
+  Cursorposition in FJ@nice ein.
+- **Function Reference** durchsucht den lokal gebündelten Studio-Katalog mit
+  Beispielen, Syntax und Operatoren. Er enthält auch optionale Studio-Module.
+  Die Verfügbarkeit im Python-Kernel ist davon unabhängig.
+- **Handbook** lädt das Online-Handbuch erst beim Öffnen. Wenn der Browser
+  die Einbettung blockiert, öffnet der Link darüber das Handbuch separat.
+
+Die Befehle sind auch über die Befehlspalette unter FJSON erreichbar.
+Formatierung und Konvertierung verwenden die Studio-Module im Browser.
+Dabei wird kein Programm ausgeführt.
 
 ## Eigenständige Notebooks
 
@@ -118,3 +145,17 @@ Wenn lokale Sockets gesperrt sind, führt `FJSON_INPROCESS_TEST=1` die Zellen
 des Python-Beispiels direkt in IPython aus. Die Tests der beiden neuen Kernel
 verwenden dann ausschließlich ZeroMQ im selben Prozess. Der separate
 Prozessstart mit nbclient entfällt.
+
+## Frontend entwickeln
+
+Im Verzeichnis `jupyter/lab` mit Node.js 22 oder neuer ausführen.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+Der Build übernimmt Compiler, Formatter und Referenzkatalog aus dem Repository.
+Nach Änderungen daran auch die vorgebauten Dateien in `jupyter/labextension`
+aktualisieren und das Wheel neu installieren.

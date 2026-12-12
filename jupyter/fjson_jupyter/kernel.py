@@ -58,7 +58,7 @@ def completeness(code, nice):
 
 class FjsonKernel(Kernel):
     implementation = "fjson-jupyter"
-    implementation_version = "0.2.0"
+    implementation_version = "0.3.0"
     banner = "FJSON • Core 0.3"
     language = "fjson"
     language_info = {"name": language, "mimetype": "application/json",

@@ -1,0 +1,32 @@
+{
+  "name": "fjson-jupyterlab",
+  "version": "0.3.0",
+  "description": "FJSON Studio tools for JupyterLab",
+  "license": "GPL-3.0-only",
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc && node prepare.mjs && build-labextension --core-path lib/core .",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@codemirror/language": "^6.10.0",
+    "@codemirror/view": "^6.30.0",
+    "@jupyterlab/application": "^4.4.0",
+    "@jupyterlab/apputils": "^4.5.0",
+    "@jupyterlab/codemirror": "^4.4.0",
+    "@jupyterlab/filebrowser": "^4.4.0",
+    "@jupyterlab/fileeditor": "^4.4.0",
+    "@jupyterlab/mainmenu": "^4.4.0",
+    "@jupyterlab/notebook": "^4.4.0",
+    "@lumino/widgets": "^2.5.0"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "^4.4.0",
+    "@jupyterlab/core-meta": "4.6.7",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "../labextension"
+  }
+}
