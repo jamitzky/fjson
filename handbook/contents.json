@@ -2130,6 +2130,82 @@
           ]
         }
       ]
+    },
+    {
+      "part": 16,
+      "title": "The Art of Mathematical Programming",
+      "path": "16-mathematical-programming/README.md",
+      "sources": [
+        "MANIFEST.md",
+        "studio/README.md",
+        "LOGIC.md",
+        "web/app.mjs"
+      ],
+      "chapters": [
+        {
+          "number": 161,
+          "title": "Unicode as a Programming Language",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/161.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "161-ascii",
+            "161-delta",
+            "161-literal"
+          ]
+        },
+        {
+          "number": 162,
+          "title": "Designing Your Own Operators",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/162.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "162-capped",
+            "162-symbol",
+            "162-signed"
+          ]
+        },
+        {
+          "number": 163,
+          "title": "Mathematical Notation and Operator Precedence",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/163.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "163-loose",
+            "163-tight"
+          ]
+        },
+        {
+          "number": 164,
+          "title": "Programming with Algebras",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/164.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "164-costs",
+            "164-counts",
+            "164-parameter"
+          ]
+        },
+        {
+          "number": 165,
+          "title": "Multiple Dispatch and Mathematical Structures",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/165.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "165-methods",
+            "165-shape"
+          ]
+        }
+      ]
     }
   ],
   "appendices": [
