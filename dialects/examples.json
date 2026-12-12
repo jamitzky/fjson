@@ -2,7 +2,7 @@
   {
     "profile": "tensor",
     "id": "dot",
-    "nice": "[1,2,3] · [4,5,6]",
+    "nice": "[1,2,3] ⋅ [4,5,6]",
     "ast": [
       "@dot@dialecttensor",
       [

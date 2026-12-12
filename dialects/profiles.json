@@ -7,7 +7,7 @@
         "dialecttensor"
       ],
       "operators": {
-        "·": [
+        "⋅": [
           "dot@dialecttensor",
           20
         ],

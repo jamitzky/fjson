@@ -6,6 +6,10 @@ import {translateNice} from '../studio/fjnice.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const {profiles}=JSON.parse(read('./profiles.json'));
 const cases=JSON.parse(read('./examples.json'));
+const {studioDialectProfiles,studioDialectSources}=await import('../web/dialect-library.mjs');
+assert.deepEqual(studioDialectProfiles,profiles);
+for(const [n,s] of Object.entries(studioDialectSources))assert.equal(s,read('../modules/'+n+'.fjsonl'));
+for(const p of Object.values(profiles))for(const n of p.modules)assert.ok(Object.hasOwn(studioDialectSources,n));
 for(const c of cases){
  const p=profiles[c.profile], ast=translateNice(c.nice,p.operators);
  assert.deepEqual(JSON.parse(JSON.stringify(ast)),c.ast,c.id);

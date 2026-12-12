@@ -6,7 +6,7 @@ Explicit per-translation Unicode operator profiles for Core 0.3. No new special 
 
 Finite equal-length vectors and compatible nonempty rectangular matrices; no automatic shape validation in these reference closures.
 
-- `·`: dot@dialecttensor (precedence 20)
+- `⋅`: dot@dialecttensor (precedence 20)
 - `×`: cross@dialecttensor (precedence 20)
 - `⊙`: hadamard@dialecttensor (precedence 20)
 - `⊗`: outer@dialecttensor (precedence 20)
@@ -14,7 +14,7 @@ Finite equal-length vectors and compatible nonempty rectangular matrices; no aut
 - `⋆`: matmul@dialecttensor (precedence 20)
 
 ```text
-[1,2,3] · [4,5,6]
+[1,2,3] ⋅ [4,5,6]
 ```
 Expected: `32`.
 
@@ -202,4 +202,4 @@ Pure reference matrix/vector kernels and unary composition; GPU and WASM handles
 ```
 Expected: `[[13,16]]`.
 
-Run node dialects/test.mjs and python -m unittest discover -s tests -p test_dialects.py. Studio profile picker and automatic module loading are separate UI integration work.
+Run node dialects/test.mjs and python -m unittest discover -s tests -p test_dialects.py. Studio code tabs now expose a collapsible Mathematical dialect panel, with profile selection, clickable operator symbols, notes, JSON editing and export. Profile choice is per tab; imports remain qualified in the shared interpreter. Custom profiles can only load bundled modules, never arbitrary URLs or code. Ordinary source file export does not embed profile metadata; export the profile separately.
