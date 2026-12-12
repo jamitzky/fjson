@@ -1,0 +1,25 @@
+let({
+  rows := n -> let({items := map(i -> {"type":"text","text":i},range(n+1))}, [["UI-Knoten",length(items)],["erster Text",items[0]["text"]],["letzter Text",items[n]["text"]]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-10",
+  "name":"Webbäume",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Deklarative UI aus Daten"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])},
+      {"type":"column","children":map(i -> {"type":"text","text":i},range(s["n"]+1))}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

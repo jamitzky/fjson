@@ -1,0 +1,24 @@
+let({
+  rows := n -> let({xs := range(n+1), squares := xs|map(x -> x*x,_)}, [["Anzahl",length(xs)],["Summe Quadrate",reduce(plus,squares,0)],["größtes Quadrat",squares[n]]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-04",
+  "name":"Funktionen",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Map, Filter und Reduce"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

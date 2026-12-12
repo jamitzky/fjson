@@ -15,3 +15,9 @@
 
 - [MANIFEST.md](../../MANIFEST.md)
 - [README.md](../../README.md)
+
+## Interaktive App zum Teil 1
+
+[App-Quelltext](../examples/apps/01.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 1** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

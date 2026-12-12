@@ -24,3 +24,9 @@
 - [SEMANTICS.md](../../SEMANTICS.md)
 - [GRAMMAR.ebnf](../../GRAMMAR.ebnf)
 - [studio/README.md](../../studio/README.md)
+
+## Interaktive App zum Teil 3
+
+[App-Quelltext](../examples/apps/03.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 3** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

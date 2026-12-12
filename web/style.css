@@ -341,3 +341,8 @@ button[hidden], [hidden] { display: none !important; }
 .reference-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem;margin:.5rem 0}
 .reference-entry p{margin:.35rem 0}.reference-hint{opacity:.7;font-size:.75rem}
 .docs-controls select{max-width:180px;min-width:110px}
+.handbook-app-gallery { overflow:auto; }
+.handbook-app-gallery > input { width:100%; box-sizing:border-box; margin:0 0 0.75rem; padding:0.5rem; }
+.handbook-app-card { border:1px solid var(--border,#9aa); border-radius:0.4rem; padding:0.6rem; margin:0.5rem 0; }
+.handbook-app-card h3 { font-size:0.95rem; margin:0 0 0.35rem; }
+.handbook-app-card .docs-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; }

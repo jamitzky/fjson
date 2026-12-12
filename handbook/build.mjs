@@ -56,7 +56,7 @@ function render(md,source){
   return out.join('\n');
 }
 const toc=index.parts.map(p=>'<li><a href="#part-'+p.part+'">'+esc(p.title)+'</a><ol start="'+p.chapters[0].number+'">'+p.chapters.map(c=>'<li><a href="#chapter-'+c.number+'">'+esc(c.title)+'</a></li>').join('')+'</ol></li>').join('');
-const chapters=index.parts.map(p=>'<section><h2 id="part-'+p.part+'">Teil '+p.part+' – '+esc(p.title)+'</h2>'+p.chapters.map(c=>{
+const chapters=index.parts.map(p=>'<section><h2 id="part-'+p.part+'">Teil '+p.part+' – '+esc(p.title)+'</h2><p><a href="https://jamitzky.github.io/fjson/web/?handbook-app='+p.part+'" target="_blank" rel="noopener noreferrer">Interaktive App zu Teil '+p.part+' im Studio öffnen</a></p>'+p.chapters.map(c=>{
   if(!c.path)throw Error('Missing chapter path '+c.number);
   const md=readFileSync(resolve(root,c.path),'utf8');
   return '<article id="chapter-'+c.number+'"><h2>'+c.number+'. '+esc(c.title)+'</h2>'+render(md,c.path)+'<p><a href="#contents">Zum Inhaltsverzeichnis</a></p></article>';

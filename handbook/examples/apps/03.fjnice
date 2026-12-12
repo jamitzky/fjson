@@ -1,0 +1,25 @@
+let({
+  rows := n -> let({⊕ := plus}, [["2 ⊕ n * 3",2 ⊕ n*3],["(2 ⊕ n) * 3",(2 ⊕ n)*3]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-03",
+  "name":"Sprache und Klammern",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Präzedenz und Unicode-Infix"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])},
+      {"type":"plot","mode":"line","points":let({⊕ := plus},map(x -> [x,2 ⊕ x*3],range(1,9))) }
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

@@ -1,0 +1,24 @@
+let({
+  rows := n -> let({solution := Query(10,!X,(!X ∈ range(n+2) ∧ !X ≠ 0) ∧ !X .Ge. n)}, [["Lösungen",length(solution)],["erste",solution[0]],["letzte",solution[length(solution)-1]]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-07",
+  "name":"Logiksuche",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Unifikation, Alternative und Mitgliedschaft"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

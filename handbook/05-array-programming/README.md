@@ -22,3 +22,9 @@
 - [J_MODULE.md](../../J_MODULE.md)
 - [J_PRIMER_FJSON.md](../../J_PRIMER_FJSON.md)
 - [modules/j.fjsonl](../../modules/j.fjsonl)
+
+## Interaktive App zum Teil 5
+
+[App-Quelltext](../examples/apps/05.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 5** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

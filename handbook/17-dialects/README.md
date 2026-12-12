@@ -19,3 +19,9 @@ Die [Algebra Registry](../../dialects/algebra.json) dokumentiert Signaturen, mat
 ## Algebra Inspector (experimentell)
 
 Der Inspector liest den übersetzten AST, **führt ihn aber nicht aus**. Er dokumentiert formale Kommutatorentwicklungen, überprüft kleine ganzzahlige 2D-Geometriebeispiele und kontrolliert Dimensionsexponenten literaler SI-Größen. Jeder Befund nennt Voraussetzungen. Insbesondere sind formale Entwicklungen keine erlaubten AST-Rewrites bei veränderlichen Bindungen oder Seiteneffekten. Ergebnisse erscheinen im einklappbaren Dialektbereich von FJ@Studio.
+
+## Interaktive App zum Teil 17
+
+[App-Quelltext](../examples/apps/17.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 17** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

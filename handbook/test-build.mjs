@@ -8,6 +8,7 @@ for(const c of index.parts.flatMap(p=>p.chapters)){
   assert.equal(html.split('id="chapter-'+c.number+'"').length,2);
   assert.ok(html.includes('href="#chapter-'+c.number+'"'));
 }
+for(const p of index.parts)assert.ok(html.includes('https://jamitzky.github.io/fjson/web/?handbook-app='+p.part+'"'),p.title);
 for(const a of index.appendices){
   assert.equal(html.split('id="appendix-'+a.letter+'"').length,2);
   assert.ok(html.includes('href="#appendix-'+a.letter+'"'));
