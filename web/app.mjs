@@ -552,6 +552,10 @@ function exportLlmInspection(tab){
 
 // Remote model tools are capability-scoped; no Studio native bindings in evaluation.
 const agentToolSpecs=[
+ ['fs_list','List a directory in the private workspace (empty path is root)',{path:{type:'string'}},['path']],
+ ['fs_read','Read a UTF-8 text file in the private workspace',{path:{type:'string'}},['path']],
+ ['fs_write','Create a workspace text file with previous:null, or replace it with exact previous contents',{path:{type:'string'},content:{type:'string'},previous:{type:['string','null']}},['path','content','previous']],
+ ['fs_mkdir','Create a directory in the private workspace',{path:{type:'string'}},['path']],
  ['studio_list_tabs','List accessible code and JSON tabs',{},[]],
  ['studio_read_tab','Read an accessible tab',{id:{type:'integer'}},['id']],
  ['studio_create_tab','Create a code or data tab',{kind:{type:'string',enum:['fjson','fjnice','json-data']},title:{type:'string'},content:{type:'string'}},['kind','title','content']],
@@ -806,6 +810,8 @@ function makeAgentView(tab,pane){
  const existing=field(cfg,'Allow reading existing code/data tabs (sent to endpoint if requested)','input','existing','');existing.type='checkbox';
  const edit=field(cfg,'Allow editing existing tabs','input','edit','');edit.type='checkbox';
  const evaluate=field(cfg,'Allow bounded pure FJSON evaluation','input','evaluate','');evaluate.type='checkbox';
+ const fsRead=field(cfg,'Allow workspace listing and reading (contents sent to endpoint)','input','fs-read','');fsRead.type='checkbox';
+ const fsWrite=field(cfg,'Allow workspace creation and writing','input','fs-write','');fsWrite.type='checkbox';
  cfg.append(el('p','Only the configured endpoint receives messages and tool results. Existing tabs are private unless permitted. No host files, arbitrary network tools, DOM or native Studio bindings.'));
  const log=el('div',null,'log');log.className='llm-history';log.setAttribute('role','log');
  const trace=el('details',null,'trace');trace.append(el('summary','Tool trace'));const traceBody=el('pre',null,'trace-body');trace.append(traceBody);
@@ -815,10 +821,21 @@ function makeAgentView(tab,pane){
  const send=btn('Send','send',()=>runAgent(tab)),stop=btn('Stop','stop',()=>a.controller?.abort()),clear=btn('New conversation','clear',()=>{a.messages=[];log.replaceChildren();traceBody.textContent='';});
  stop.disabled=true;const row=el('div');row.className='docs-controls';row.append(send,stop,clear);
  root.append(cfg,log,row,status,trace);pane.append(root);
- Object.assign(a,{endpoint,key,model,system,existing,edit,evaluate,log,traceBody,prompt,status,send,stop,clear,cfg});
+ Object.assign(a,{endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,log,traceBody,prompt,status,send,stop,clear,cfg});
 }
 function agentLog(a,role,value){const d=document.createElement('div');d.className='llm-message '+(role==='You'?'llm-user':'llm-assistant');const h=document.createElement('strong');h.textContent=role;const b=document.createElement('div');b.textContent=value;d.append(h,b);a.log.append(d);a.log.scrollTop=a.log.scrollHeight;}
-function agentTool(tab,name,args,permissions){
+async function agentTool(tab,name,args,permissions){
+ if(name==='fs_list'||name==='fs_read'){
+   if(!permissions.fsRead)throw Error('Workspace read permission disabled');
+   return name==='fs_list'?{items:await workspaceList(args.path)}:{path:args.path,content:await workspaceRead(args.path)};
+ }
+ if(name==='fs_write'||name==='fs_mkdir'){
+   if(!permissions.fsWrite)throw Error('Workspace write permission disabled');
+   if(name==='fs_write'&&!Object.hasOwn(args,'previous'))throw Error('Previous content or null required');
+   const result=name==='fs_write'?await workspaceWrite(args.path,args.content,args.previous):await workspaceMkdir(args.path);
+   for(const t of tabs)t.view?.refreshWorkspace?.();
+   return result;
+ }
  const a=tab.agent,allowed=t=>['code','data'].includes(t.kind)&&(a.owned.has(t.id)||permissions.existing);
  const get=id=>{const t=tabs.find(t=>t.id===id&&allowed(t));if(!t)throw Error('Tab unavailable or not permitted');return t;};
  const str=(v,max=32768)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or oversized text');return v;};
@@ -853,10 +870,10 @@ async function runAgent(tab){
  let url;try{url=new URL(a.endpoint.value);if(url.username||url.password||url.search||url.hash||!(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))))throw Error('Use HTTPS or HTTP loopback only');}catch(e){a.status.textContent=e.message;return;}
  const endpoint=url.href.replace(/\/+$/,'')+'/chat/completions';
  const controller=new AbortController();a.controller=controller;
- const permissions={existing:a.existing.checked,edit:a.edit.checked,evaluate:a.evaluate.checked};
+ const permissions={existing:a.existing.checked,edit:a.edit.checked,evaluate:a.evaluate.checked,fsRead:a.fsRead.checked,fsWrite:a.fsWrite.checked};
  const key=a.key.value,model=a.model.value.trim(),system=a.system.value;
- const controls=[a.endpoint,a.key,a.model,a.system,a.existing,a.edit,a.evaluate,a.send,a.clear,a.prompt];controls.forEach(c=>c.disabled=true);a.stop.disabled=false;
- const tools=agentToolSpecs.filter(([name])=>name!=='fjson_eval'||permissions.evaluate).map(([name,description,properties,required])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}}));
+ const controls=[a.endpoint,a.key,a.model,a.system,a.existing,a.edit,a.evaluate,a.fsRead,a.fsWrite,a.send,a.clear,a.prompt];controls.forEach(c=>c.disabled=true);a.stop.disabled=false;
+ const tools=agentToolSpecs.filter(([name])=>name==='fjson_eval'?permissions.evaluate:['fs_list','fs_read'].includes(name)?permissions.fsRead:['fs_write','fs_mkdir'].includes(name)?permissions.fsWrite:true).map(([name,description,properties,required])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}}));
  const current=()=>!controller.signal.aborted&&tabs.includes(tab);
  const messages=[...a.messages,{role:'user',content:prompt}];a.prompt.value='';agentLog(a,'You',prompt);
  let calls=0;
@@ -880,8 +897,8 @@ async function runAgent(tab){
      if(!tc.length){a.messages=messages;a.status.textContent='Complete · '+calls+' tool calls';return;}
      for(const t of tc){
        if(!current())throw Error('Stopped');calls++;
-       let result;try{const args=JSON.parse(t.function.arguments);if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Invalid arguments');result=agentTool(tab,t.function.name,args,permissions);}catch(e){result={error:e.message};}
-       const out=JSON.stringify(result);a.traceBody.textContent+=(a.traceBody.textContent?'\n':'')+t.function.name+' → '+out.slice(0,1000);messages.push({role:'tool',tool_call_id:t.id,content:out});
+       let result;try{const args=JSON.parse(t.function.arguments);if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Invalid arguments');result=await agentTool(tab,t.function.name,args,permissions);}catch(e){result={error:e.message};}
+       if(!current())throw Error('Stopped');const out=JSON.stringify(result);a.traceBody.textContent+=(a.traceBody.textContent?'\n':'')+t.function.name+' → '+out.slice(0,1000);messages.push({role:'tool',tool_call_id:t.id,content:out});
      }
    }
    throw Error('Agent round limit reached');
