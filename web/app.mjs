@@ -675,7 +675,7 @@ function workspaceParts(path,root=false){
 async function workspaceDirectory(path='',create=false){
  const parts=workspaceParts(path,true);
  if(!globalThis.navigator?.storage?.getDirectory)throw Error('OPFS unavailable; use a supported secure browser origin');
- const root=await navigator.storage.getDirectory();
+ let root;try{root=await navigator.storage.getDirectory();}catch(e){throw Error('OPFS unavailable on this origin: '+e.message);}
  let dir=await root.getDirectoryHandle('fjson-workspace',{create:true});
  for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});
  return dir;
@@ -714,6 +714,7 @@ function makeWorkspaceView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent='Workspace · OPFS';
  const current=document.createElement('p'),list=document.createElement('div'),status=document.createElement('p');
+ status.dataset.workspace='status';status.setAttribute('role','status');
  const name=document.createElement('input');name.placeholder='File or folder name';name.setAttribute('aria-label','Workspace name');
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>act(fn));return b;};
  let path='',revision=0;
