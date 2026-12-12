@@ -306,8 +306,69 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#backend-info')).to_contain_text('Interpreter fallback')
     run('1/0')
     expect(result).to_contain_text('EvaluationError')
+    # file:// may expose the API but reject actual storage operations.
+    create('app-workspace')
+    explorer = page.locator('.editor-pane.active[data-type="App"]')
+    expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+    probe = page.evaluate("""async () => {
+        try {
+            const root = await navigator.storage.getDirectory();
+            const dir = await root.getDirectoryHandle('fjson-workspace', {create:true});
+            const p = await dir.getDirectoryHandle('ci-probe', {create:true});
+            const h = await p.getFileHandle('probe.txt', {create:true});
+            const w = await h.createWritable(); await w.write('probe'); await w.close();
+            if ((await (await h.getFile()).text()) !== 'probe') throw Error('readback mismatch');
+            await dir.removeEntry('ci-probe', {recursive:true}); return {ok:true};
+        } catch(e) { return {ok:false, error:String(e)}; }
+    }""")
+    print('file:// OPFS capability probe:', probe)
+    if probe['ok']:
+        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+    else:
+        expect(explorer.locator('[data-workspace="status"]')).not_to_be_empty()
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
     context.close()
+
+    # Mandatory persistence test on a secure loopback origin, independent of file://.
+    from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+    from functools import partial
+    from threading import Thread
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=tmp))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        context = browser.new_context(viewport={'width':1280,'height':800})
+        page = context.new_page()
+        editor = page.locator('.editor-pane.active textarea')
+        result = page.locator('#output .output-value').last
+        page.goto(f'http://127.0.0.1:{server.server_port}/fjson-studio.html', wait_until='load')
+        create('app-workspace')
+        explorer = page.locator('.editor-pane.active[data-type="App"]')
+        expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+        explorer.get_by_label('Workspace name').fill('regression')
+        explorer.get_by_role('button',name='New folder',exact=True).click()
+        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
+        explorer.get_by_label('Workspace name').fill('sample.fjn')
+        explorer.get_by_role('button',name='New text file',exact=True).click()
+        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        expect(editor).to_have_value('')
+        editor.fill('2+3')
+        create('app-save-workspace')
+        expect(page.locator('#status')).to_contain_text('Saved workspace: regression/sample.fjn')
+        page.reload(wait_until='load')
+        create('app-workspace')
+        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
+        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        expect(editor).to_have_value('2+3')
+        run()
+        expect(result).to_have_text('5')
+        print('OPFS workspace round trip across reload passed')
+    
+        context.close()
+    finally:
+        server.shutdown()
+        server.server_close()
     browser.close()
