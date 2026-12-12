@@ -253,7 +253,7 @@ async function checkIde(elements) {
   choose('tutorial','tour_modules');get('tutorial-run').click();assert.equal(result(),'42');
   choose('tutorial','tour_j_mean');get('tutorial-run').click();assert.equal(result(),'4');
   choose('shell','Quadratwurzel');assert.equal(type(),'fjson');assert.equal(editor().value,'["@sqrt",144]');run();assert.equal(result(),'12');
-  create('app-docs');assert.equal(type(),'Doku');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
+  create('app-docs');assert.equal(type(),'Reference');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
   get('docs-open').click();assert.match(helpBody().innerHTML,/@map/);
   helpSearch().value='Unifikation';helpSearch().listeners.get('input')();assert.match(helpBody().innerHTML,/@unify/);
   get('handbook-open').click();assert.match(helpBody().innerHTML,/https:\/\/jamitzky\.github\.io\/fjson\/handbook\//);

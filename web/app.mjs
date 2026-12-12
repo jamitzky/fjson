@@ -357,7 +357,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
 
@@ -376,7 +376,7 @@ function syncToolbar() {
   byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
-  else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Dokumentation' : 'Kein Tab';
+  else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Reference' : 'Kein Tab';
 }
 
 function applyPaneWidths() {
@@ -1812,7 +1812,7 @@ const studioApps=new Map([
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
  ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
- ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
+ ['docs',{id:'docs',name:'Reference',kind:'docs',singleton:true}],
  ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
    source:'map(x -> amplitude * (scale * x)^2, xs)',language:'nice'}]
 ]);
