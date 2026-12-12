@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {referenceCatalog as catalog} from './reference-catalog.mjs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const registry=JSON.parse(read('../fjson/function_registry.json')),profiles=JSON.parse(read('../dialects/profiles.json')).profiles;
+for(const key of Object.keys(registry))assert.equal(catalog.entries.filter(e=>e.id===key).length,1,key);
+for(const row of read('../modules/j.fjsonl').trim().split('\n').map(JSON.parse))for(const name of Object.keys(row[2]))assert.ok(catalog.entries.some(e=>e.id==='@'+name+'@j'),name);
+for(const [id,p] of Object.entries(profiles))for(const [symbol,[fn,precedence]] of Object.entries(p.operators))assert.ok(catalog.operators.some(e=>e.symbol===symbol&&e.fn===fn&&e.precedence===precedence&&e.library==='FJ@nice / '+p.title),id+' '+symbol);
+for(const module of new Set(Object.values(profiles).flatMap(p=>p.modules)))for(const name of Object.keys(JSON.parse(read('../modules/'+module+'.fjsonl'))[2]))assert.ok(catalog.entries.some(e=>e.id==='@'+name+'@'+module),module+' '+name);
+assert.ok(catalog.entries.every(e=>e.signature&&e.example&&e.href.startsWith('#')));assert.ok(catalog.operators.every(e=>e.example&&e.href.startsWith('#')));assert.ok(catalog.syntax.length>=8);
+console.log('Reference catalog:',catalog.entries.length,'functions,',catalog.operators.length,'infixes,',catalog.syntax.length,'syntax patterns');

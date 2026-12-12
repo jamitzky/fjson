@@ -64,6 +64,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(3)
     editor.fill('{"answer":7}')
     page.locator('#help-menu-button').click()
+    page.locator('#examples-menu-button').click()
     page.locator('#tutorial-menu-button').click()
     lesson = page.locator('#tutorial-menu-content [data-example="tour_hello"]')
     lesson.locator('..').locator('summary').click()
@@ -187,7 +188,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     run()
     assert json.loads(result.inner_text()) == {"x":2,"nested":{"y":12}}
     create('app-docs')
-    expect(page.locator('.editor-pane.active')).to_have_attribute('data-type','Doku')
+    expect(page.locator('.editor-pane.active')).to_have_attribute('data-type','Reference')
     expect(page.locator('#run')).to_be_disabled()
     page.locator('.editor-pane.active .docs-search').fill('map')
     expect(page.locator('.editor-pane.active .help-body')).to_contain_text('@map')
@@ -198,7 +199,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane.active iframe')).to_have_count(0)
     page.set_viewport_size({'width':1280,'height':800})
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
-    expect(page.locator('.editor-pane[data-type="Doku"]:visible')).to_have_count(1)
+    expect(page.locator('.editor-pane[data-type="Reference"]:visible')).to_have_count(1)
     # Dedicated local LLM workspace, without downloading a model.
     create('app-smollm')
     llm = page.locator('.editor-pane.active[data-type="LLM"]')
@@ -309,6 +310,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     # Verify a J example enables the numeric WASM path in the standalone IDE.
     menu_action('misc','reset')
     page.locator('#help-menu-button').click()
+    page.locator('#examples-menu-button').click()
     page.locator('#code-menu-button').click()
     page.locator('#code-menu-content [data-example="j_identity"]').evaluate('(node) => node.click()')
     run()

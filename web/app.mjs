@@ -4,6 +4,7 @@ import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
 import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } from './dialect-library.mjs';
+import { referenceCatalog } from './reference-catalog.mjs';
 import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
@@ -22,7 +23,7 @@ const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
 const rootMenus = ['file','new','format','apps','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
-const helpMenus = ['code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const helpMenus = ['examples','code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -356,7 +357,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
 
@@ -375,7 +376,7 @@ function syncToolbar() {
   byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
-  else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Dokumentation' : 'Kein Tab';
+  else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Reference' : 'Kein Tab';
 }
 
 function applyPaneWidths() {
@@ -425,32 +426,43 @@ function refreshVerticalSplitters() {
   applyPaneWidths();
 }
 function renderHelp(tab) {
-  const {search,body,reference,handbook} = tab.view;
-  search.hidden = !!tab.handbook;
+  const {search,body,reference,handbook,refFilter} = tab.view;
+  search.hidden=refFilter.hidden=!!tab.handbook;
   reference.setAttribute('aria-pressed',String(!tab.handbook));
   handbook.setAttribute('aria-pressed',String(!!tab.handbook));
-  if (tab.handbook) {
-    // Only an explicit reader action starts a network request; never FJ@ code.
-    body.innerHTML = '<p>Das aktuelle FJ@ Handbook wird separat veröffentlicht. Zum Lesen ist eine Internetverbindung erforderlich.</p><p><a href="https://jamitzky.github.io/fjson/handbook/" target="_blank" rel="noopener noreferrer">Handbook im Browser öffnen</a></p>';
-    const open = document.createElement('button');
-    open.type='button'; open.textContent='Handbook hier lesen'; open.className='handbook-load';
-    open.addEventListener('click',()=>{
-      if (body.dataset.loaded === 'true') return;
-      const frame=document.createElement('iframe');
-      frame.title='FJ@ Handbook'; frame.className='handbook-frame';
-      frame.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');
-      frame.setAttribute('referrerpolicy','no-referrer');
-      frame.src='https://jamitzky.github.io/fjson/handbook/';
-      body.dataset.loaded='true'; body.append(frame);
-    });
-    body.dataset.loaded='false'; body.append(open);
-    return;
+  if(tab.handbook){
+    body.innerHTML='<p>Das aktuelle FJ@ Handbook wird separat veröffentlicht. Zum Lesen ist eine Internetverbindung erforderlich.</p><p><a href="'+referenceCatalog.handbook+'" target="_blank" rel="noopener noreferrer">Handbook im Browser öffnen</a></p>';
+    const open=document.createElement('button');open.type='button';open.textContent='Handbook hier lesen';open.className='handbook-load';
+    open.addEventListener('click',()=>{if(body.dataset.loaded==='true')return;
+      const frame=document.createElement('iframe');frame.title='FJ@ Handbook';frame.className='handbook-frame';
+      frame.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('referrerpolicy','no-referrer');
+      frame.src=referenceCatalog.handbook;body.dataset.loaded='true';body.append(frame);
+    });body.dataset.loaded='false';body.append(open);return;
   }
-  const q = search.value.trim().toLowerCase();
-  body.innerHTML = Object.entries({...niceDocs,...Object.fromEntries(tensorBindings.map(([name,arity,desc])=>['@'+name+'@wasm',{args:String(arity)+' args',desc,returns:'Tensor / JSON',beispiel:name+'@wasm(...)'}])),'@matmul@linalg':{args:'A, B',desc:studioMatrixDoc.desc,returns:'Matrix',beispiel:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])'},...Object.fromEntries(domAdapter.functions.map(([name,arity,desc])=>['@'+name+'@dom',{args:String(arity)+' args',desc,returns:'JSON',beispiel:name+'@dom(...)'}]))}).sort(([a],[b])=>a.localeCompare(b))
-    .filter(([name,d])=>!q || (name+' '+Object.values(d).join(' ')).toLowerCase().includes(q))
-    .map(([name,d])=>'<details><summary><code>'+escapeHtml(name)+'</code> '+escapeHtml(d.args)+'</summary><p>'+escapeHtml(d.desc)+'</p><p>Ergebnis: '+escapeHtml(d.returns)+'</p><pre>'+escapeHtml(d.beispiel)+'</pre></details>').join('')
-    || '<p>Keine Treffer.</p>';
+  const q=search.value.trim().toLowerCase(),mode=refFilter.value||'all',grouped=new Map();
+  const native=[
+    ...tensorBindings.map(([name,arity,desc])=>({id:'@'+name+'@wasm',library:'WASM / Tensor',kind:'host',signature:name+'@wasm('+Array.from({length:arity},(_,i)=>'arg'+(i+1)).join(', ')+')',example:name+'@wasm(...)',verified:false,desc,href:'#studio-'+name+'@wasm'})),
+    ...domAdapter.functions.map(([name,arity,desc])=>({id:'@'+name+'@dom',library:'DOM / Web',kind:'host',signature:name+'@dom('+Array.from({length:arity},(_,i)=>'arg'+(i+1)).join(', ')+')',example:name+'@dom(...)',verified:false,desc,href:'#appendix-H'})),
+    {id:'@matmul@linalg',library:'Linear algebra / Studio',kind:'host',signature:'matmul@linalg(A, B)',example:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])',verified:true,desc:studioMatrixDoc.desc,href:'#chapter-109'}
+  ];
+  const add=(category,markup)=>{if(!grouped.has(category))grouped.set(category,[]);grouped.get(category).push(markup);};
+  const link=href=>'<a href="'+escapeHtml(referenceCatalog.handbook+href)+'" target="_blank" rel="noopener noreferrer">Handbook ↗</a>';
+  if(mode==='all'||mode==='functions')for(const e of [...referenceCatalog.entries,...native]){
+    if(q&&!(e.id+' '+e.library+' '+e.desc+' '+e.signature+' '+e.example).toLowerCase().includes(q))continue;
+    add(e.library,'<details class="reference-entry"><summary><code>'+escapeHtml(e.id)+'</code> <small>'+escapeHtml(e.kind)+'</small></summary><p>'+escapeHtml(e.desc)+'</p><pre>'+escapeHtml(e.example)+'</pre><p class="reference-hint">'+(e.verified?'Kurzbeispiel':'Aufrufschema – Argumente anpassen / Modul ggf. importieren')+'</p><p>'+link(e.href)+'</p></details>');
+  }
+  if(mode==='all'||mode==='operators'){
+    for(const e of referenceCatalog.operators){
+      if(q&&!(e.symbol+' '+e.fn+' '+e.library+' '+e.example).toLowerCase().includes(q))continue;
+      add(e.library,'<details class="reference-entry"><summary><code>'+escapeHtml(e.symbol)+'</code> → '+escapeHtml(e.fn)+'</summary><p>Präzedenz: '+e.precedence+(e.note?' · '+escapeHtml(e.note):'')+'</p><pre>'+escapeHtml(e.example)+'</pre><p>'+link(e.href)+'</p></details>');
+    }
+    for(const e of referenceCatalog.syntax){
+      if(q&&!(e.symbol+' '+e.desc+' '+e.example).toLowerCase().includes(q))continue;
+      add(e.library,'<details class="reference-entry"><summary><code>'+escapeHtml(e.symbol)+'</code> '+escapeHtml(e.desc)+'</summary><pre>'+escapeHtml(e.example)+'</pre><p>'+link(e.href)+'</p></details>');
+    }
+  }
+  const sections=[...grouped].sort(([x],[y])=>x.localeCompare(y)).map(([category,items])=>'<details class="reference-library" open><summary>'+escapeHtml(category)+' <small>('+items.length+')</small></summary>'+items.join('')+'</details>');
+  body.innerHTML='<h3>Function &amp; Operator Reference</h3><p>Bibliotheken, Funktionen, FJ@nice-Syntax und Unicode-Infixe. Jeder Eintrag führt zu einem passenden Handbook-Kapitel oder Anhang.</p><p>'+grouped.size+' Kategorien · '+[...grouped.values()].reduce((s,x)=>s+x.length,0)+' Einträge</p>'+(sections.join('')||'<p>Keine Treffer.</p>');
 }
 
 // Canonical decoder source, checked against compiler/wasm/llama-decoder.fjnice by test-pages.
@@ -1409,16 +1421,19 @@ function makeView(tab) {
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
-    const reference = document.createElement('button'); reference.type='button'; reference.textContent='Doku';
+    const reference = document.createElement('button'); reference.type='button'; reference.textContent='Reference';
     const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbook (online)';
     const search = document.createElement('input'); search.type='search'; search.className='docs-search';
-    search.placeholder='Funktionen suchen'; search.setAttribute('aria-label','Funktionen suchen');
+    search.placeholder='Funktionen und Infixe suchen'; search.setAttribute('aria-label','Funktionen suchen');
+    const refFilter=document.createElement('select');refFilter.setAttribute('aria-label','Reference category');
+    for(const [value,name] of [['all','All'],['functions','Functions & libraries'],['operators','FJ@nice & infixes']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;refFilter.append(opt);}refFilter.value='all';
     const body = document.createElement('article'); body.className='help-body';
-    controls.append(reference,handbook,search);pane.append(controls,body);
-    Object.assign(view,{search,body,reference,handbook});
+    controls.append(reference,handbook,search,refFilter);pane.append(controls,body);
+    Object.assign(view,{search,body,reference,handbook,refFilter});
     reference.addEventListener('click',()=>{tab.handbook=false;renderHelp(tab);});
     handbook.addEventListener('click',()=>{tab.handbook=true;renderHelp(tab);});
     search.addEventListener('input',()=>renderHelp(tab));
+    refFilter.addEventListener('change',()=>renderHelp(tab));
     renderHelp(tab);
   } else {
     const wrap = document.createElement('div'); wrap.className='editor-wrap';
@@ -1797,7 +1812,7 @@ const studioApps=new Map([
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
  ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
- ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
+ ['docs',{id:'docs',name:'Reference',kind:'docs',singleton:true}],
  ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
    source:'map(x -> amplitude * (scale * x)^2, xs)',language:'nice'}]
 ]);
@@ -2069,6 +2084,7 @@ function toggleMenu(content,button){
   if(helpMenus.some(([c])=>c===content)){
     for(const [c,b] of helpMenus)closeMenu(c,b);
     const parent=content===byId('layout-menu-content')?'misc':'help';
+    if(['code-menu-content','shell-menu-content','tutorial-menu-content'].some(id=>content===byId(id))){byId('examples-menu-content').hidden=false;byId('examples-menu-button').setAttribute('aria-expanded','true');}
     byId(parent+'-menu-content').hidden=false;
     byId(parent+'-menu-button').setAttribute('aria-expanded','true');
   }else{
@@ -2190,6 +2206,7 @@ byId('about-close').addEventListener('click',()=>closeAbout());
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 byId('layout-menu-button').addEventListener('click',()=>toggleMenu(byId('layout-menu-content'),byId('layout-menu-button')));
+byId('examples-menu-button').addEventListener('click',()=>toggleMenu(byId('examples-menu-content'),byId('examples-menu-button')));
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
 shellMenuButton.addEventListener('click', () => toggleMenu(shellMenuContent, shellMenuButton));
 tutorialMenuButton.addEventListener('click', () => toggleMenu(tutorialMenuContent, tutorialMenuButton));
