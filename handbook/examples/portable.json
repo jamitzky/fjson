@@ -8331,5 +8331,1295 @@
       ],
       null
     ]
+  },
+  {
+    "id": "166-reshape",
+    "chapter": 166,
+    "nice": "let({a := [10,11,12,20,21,22], width := 3,\n     cell := (i,j) -> a[i*width+j]},\n    map(i -> map(j -> cell(i,j),range(width)),range(2)))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          10,
+          11,
+          12,
+          20,
+          21,
+          22
+        ],
+        "@width": 3,
+        "@cell": [
+          "@function",
+          [
+            "@i",
+            "@j"
+          ],
+          [
+            "@get",
+            "@a",
+            [
+              "@plus",
+              [
+                "@times",
+                "@i",
+                "@width"
+              ],
+              "@j"
+            ]
+          ]
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@i"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@j"
+              ],
+              [
+                "@cell",
+                "@i",
+                "@j"
+              ]
+            ],
+            [
+              "@range",
+              "@width"
+            ]
+          ]
+        ],
+        [
+          "@range",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        10,
+        11,
+        12
+      ],
+      [
+        20,
+        21,
+        22
+      ]
+    ]
+  },
+  {
+    "id": "166-contract",
+    "chapter": 166,
+    "nice": "let({A := [[10,11,12],[20,21,22]], w := [0.5,0,0.5],\n     dot := (x,y) -> reduce(plus,map(j -> x[j]*y[j],range(length(x))),0),\n     ⋅ := dot}, map(row -> row ⋅ w,A))",
+    "ast": [
+      "@let",
+      {
+        "@A": [
+          [
+            10,
+            11,
+            12
+          ],
+          [
+            20,
+            21,
+            22
+          ]
+        ],
+        "@w": [
+          0.5,
+          0,
+          0.5
+        ],
+        "@dot": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@j"
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    "@x",
+                    "@j"
+                  ],
+                  [
+                    "@get",
+                    "@y",
+                    "@j"
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                [
+                  "@length",
+                  "@x"
+                ]
+              ]
+            ],
+            0
+          ]
+        ],
+        "@⋅": "@dot"
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@row"
+          ],
+          [
+            "@⋅",
+            "@row",
+            "@w"
+          ]
+        ],
+        "@A"
+      ]
+    ],
+    "expected": [
+      11,
+      21
+    ]
+  },
+  {
+    "id": "167-predicates",
+    "chapter": 167,
+    "nice": "let({even := x -> mod(x,2)==0, nonnegative := x -> x>=0,\n     ∩ := (p,q) -> x -> p(x) .and. q(x)},\n    filter(even ∩ nonnegative,range(-3,6)))",
+    "ast": [
+      "@let",
+      {
+        "@even": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@eq",
+            [
+              "@mod",
+              "@x",
+              2
+            ],
+            0
+          ]
+        ],
+        "@nonnegative": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@gte",
+            "@x",
+            0
+          ]
+        ],
+        "@∩": [
+          "@function",
+          [
+            "@p",
+            "@q"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@and",
+              [
+                "@p",
+                "@x"
+              ],
+              [
+                "@q",
+                "@x"
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@filter",
+        [
+          "@∩",
+          "@even",
+          "@nonnegative"
+        ],
+        [
+          "@range",
+          -3,
+          6
+        ]
+      ]
+    ],
+    "expected": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "id": "167-duplicates",
+    "chapter": 167,
+    "nice": "filter(x -> mod(x,2)==0,[2,2,3,4])",
+    "ast": [
+      "@filter",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@eq",
+          [
+            "@mod",
+            "@x",
+            2
+          ],
+          0
+        ]
+      ],
+      [
+        2,
+        2,
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      2,
+      2,
+      4
+    ]
+  },
+  {
+    "id": "167-local",
+    "chapter": 167,
+    "nice": "let({intersection := (p,q) -> x -> p(x) .and. q(x)},\n    filter(intersection(x -> x>0,x -> mod(x,2)==0),range(6)))",
+    "ast": [
+      "@let",
+      {
+        "@intersection": [
+          "@function",
+          [
+            "@p",
+            "@q"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@and",
+              [
+                "@p",
+                "@x"
+              ],
+              [
+                "@q",
+                "@x"
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@filter",
+        [
+          "@intersection",
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@gt",
+              "@x",
+              0
+            ]
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@eq",
+              [
+                "@mod",
+                "@x",
+                2
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "@range",
+          6
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      4
+    ]
+  },
+  {
+    "id": "167-module",
+    "chapter": 167,
+    "nice": "filter(intersection@sets(x -> x>0,x -> mod(x,2)==0),range(6))",
+    "ast": [
+      "@filter",
+      [
+        "@intersection@sets",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@gt",
+            "@x",
+            0
+          ]
+        ],
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@eq",
+            [
+              "@mod",
+              "@x",
+              2
+            ],
+            0
+          ]
+        ]
+      ],
+      [
+        "@range",
+        6
+      ]
+    ],
+    "expected": [
+      2,
+      4
+    ],
+    "modules": [
+      "sets"
+    ],
+    "moduleSources": {
+      "sets": "[\"@namespace\",\"sets\",{\"intersection\":[\"@function\",[\"@p\",\"@q\"],[\"@function\",[\"@x\"],[\"@and\",[\"@p\",\"@x\"],[\"@q\",\"@x\"]]]]}]"
+    }
+  },
+  {
+    "id": "168-twice",
+    "chapter": 168,
+    "nice": "Query(4,!X,(!X ≡ 2) ∨ (!X ≡ 2))",
+    "ast": [
+      "@run",
+      4,
+      "!X",
+      [
+        "@choice",
+        [
+          "@unify",
+          "!X",
+          2
+        ],
+        [
+          "@unify",
+          "!X",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      2,
+      2
+    ]
+  },
+  {
+    "id": "168-selection",
+    "chapter": 168,
+    "nice": "run(10,!X,conj(membero([1,2,3],!X),neqo(!X,2)))",
+    "ast": [
+      "@run",
+      10,
+      "!X",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            1,
+            2,
+            3
+          ],
+          "!X"
+        ],
+        [
+          "@neqo",
+          "!X",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "168-notation",
+    "chapter": 168,
+    "nice": "Query(10,!X,!X ∈ [1,2,3] ∧ !X ≠ 2)",
+    "ast": [
+      "@run",
+      10,
+      "!X",
+      [
+        "@conj",
+        [
+          "@membero",
+          [
+            1,
+            2,
+            3
+          ],
+          "!X"
+        ],
+        [
+          "@neqo",
+          "!X",
+          2
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "169-join",
+    "chapter": 169,
+    "nice": "let({people := [[1,\"Ada\"],[2,\"Emil\"]], jobs := [[1,\"Welle\"],[1,\"Licht\"],[3,\"Wind\"]]},\n    Query(20,[!Name,!Job],\n        [!ID,!Name] ∈ people ∧ [!ID,!Job] ∈ jobs))",
+    "ast": [
+      "@let",
+      {
+        "@people": [
+          [
+            1,
+            "Ada"
+          ],
+          [
+            2,
+            "Emil"
+          ]
+        ],
+        "@jobs": [
+          [
+            1,
+            "Welle"
+          ],
+          [
+            1,
+            "Licht"
+          ],
+          [
+            3,
+            "Wind"
+          ]
+        ]
+      },
+      [
+        "@run",
+        20,
+        [
+          "!Name",
+          "!Job"
+        ],
+        [
+          "@conj",
+          [
+            "@membero",
+            "@people",
+            [
+              "!ID",
+              "!Name"
+            ]
+          ],
+          [
+            "@membero",
+            "@jobs",
+            [
+              "!ID",
+              "!Job"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        "Ada",
+        "Welle"
+      ],
+      [
+        "Ada",
+        "Licht"
+      ]
+    ]
+  },
+  {
+    "id": "169-selected",
+    "chapter": 169,
+    "nice": "let({jobs := [[1,\"Welle\"],[1,\"Licht\"],[3,\"Wind\"]]},\n    Query(10,!Job,[1,!Job] ∈ jobs ∧ !Job ≠ \"Welle\"))",
+    "ast": [
+      "@let",
+      {
+        "@jobs": [
+          [
+            1,
+            "Welle"
+          ],
+          [
+            1,
+            "Licht"
+          ],
+          [
+            3,
+            "Wind"
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        "!Job",
+        [
+          "@conj",
+          [
+            "@membero",
+            "@jobs",
+            [
+              1,
+              "!Job"
+            ]
+          ],
+          [
+            "@neqo",
+            "!Job",
+            "Welle"
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      "Licht"
+    ]
+  },
+  {
+    "id": "169-local",
+    "chapter": 169,
+    "nice": "let({join := (a,b,n) -> run(n,[!X,!Y],conj(membero(a,[!K,!X]),membero(b,[!K,!Y])))},\n    join([[1,\"Ada\"]],[[1,\"Licht\"],[2,\"Wind\"]],10))",
+    "ast": [
+      "@let",
+      {
+        "@join": [
+          "@function",
+          [
+            "@a",
+            "@b",
+            "@n"
+          ],
+          [
+            "@run",
+            "@n",
+            [
+              "!X",
+              "!Y"
+            ],
+            [
+              "@conj",
+              [
+                "@membero",
+                "@a",
+                [
+                  "!K",
+                  "!X"
+                ]
+              ],
+              [
+                "@membero",
+                "@b",
+                [
+                  "!K",
+                  "!Y"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@join",
+        [
+          [
+            1,
+            "Ada"
+          ]
+        ],
+        [
+          [
+            1,
+            "Licht"
+          ],
+          [
+            2,
+            "Wind"
+          ]
+        ],
+        10
+      ]
+    ],
+    "expected": [
+      [
+        "Ada",
+        "Licht"
+      ]
+    ]
+  },
+  {
+    "id": "169-module",
+    "chapter": 169,
+    "nice": "join@relations([[1,\"Ada\"]],[[1,\"Licht\"],[2,\"Wind\"]],10)",
+    "ast": [
+      "@join@relations",
+      [
+        [
+          1,
+          "Ada"
+        ]
+      ],
+      [
+        [
+          1,
+          "Licht"
+        ],
+        [
+          2,
+          "Wind"
+        ]
+      ],
+      10
+    ],
+    "expected": [
+      [
+        "Ada",
+        "Licht"
+      ]
+    ],
+    "modules": [
+      "relations"
+    ],
+    "moduleSources": {
+      "relations": "[\"@namespace\",\"relations\",{\"join\":[\"@function\",[\"@a\",\"@b\",\"@n\"],[\"@run\",\"@n\",[\"!X\",\"!Y\"],[\"@conj\",[\"@membero\",\"@a\",[\"!K\",\"!X\"]],[\"@membero\",\"@b\",[\"!K\",\"!Y\"]]]]]}]"
+    }
+  },
+  {
+    "id": "170-witnesses",
+    "chapter": 170,
+    "nice": "let({→ := (a,b) -> [a,b],\n     E := [\"A\" → \"B\",\"A\" → \"C\",\"B\" → \"D\",\"C\" → \"D\"]},\n    Query(10,[!Via,!End],[\"A\",!Via] ∈ E ∧ [!Via,!End] ∈ E))",
+    "ast": [
+      "@let",
+      {
+        "@→": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@list",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@E": [
+          [
+            "@→",
+            "A",
+            "B"
+          ],
+          [
+            "@→",
+            "A",
+            "C"
+          ],
+          [
+            "@→",
+            "B",
+            "D"
+          ],
+          [
+            "@→",
+            "C",
+            "D"
+          ]
+        ]
+      },
+      [
+        "@run",
+        10,
+        [
+          "!Via",
+          "!End"
+        ],
+        [
+          "@conj",
+          [
+            "@membero",
+            "@E",
+            [
+              "A",
+              "!Via"
+            ]
+          ],
+          [
+            "@membero",
+            "@E",
+            [
+              "!Via",
+              "!End"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        "B",
+        "D"
+      ],
+      [
+        "C",
+        "D"
+      ]
+    ]
+  },
+  {
+    "id": "170-cell",
+    "chapter": 170,
+    "nice": "let({A := [[0,1,1,0],[0,0,0,1],[0,0,0,1],[0,0,0,0]]},\n    reduce(plus,map(k -> A[0][k]*A[k][3],range(4)),0))",
+    "ast": [
+      "@let",
+      {
+        "@A": [
+          [
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      [
+        "@reduce",
+        "@plus",
+        [
+          "@map",
+          [
+            "@function",
+            [
+              "@k"
+            ],
+            [
+              "@times",
+              [
+                "@get",
+                [
+                  "@get",
+                  "@A",
+                  0
+                ],
+                "@k"
+              ],
+              [
+                "@get",
+                [
+                  "@get",
+                  "@A",
+                  "@k"
+                ],
+                3
+              ]
+            ]
+          ],
+          [
+            "@range",
+            4
+          ]
+        ],
+        0
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "id": "170-local",
+    "chapter": 170,
+    "nice": "let({twoSteps := (edges,start,n) -> run(n,[!V,!Z],conj(membero(edges,[start,!V]),membero(edges,[!V,!Z])))},\n    twoSteps([[0,1],[1,0]],0,10))",
+    "ast": [
+      "@let",
+      {
+        "@twoSteps": [
+          "@function",
+          [
+            "@edges",
+            "@start",
+            "@n"
+          ],
+          [
+            "@run",
+            "@n",
+            [
+              "!V",
+              "!Z"
+            ],
+            [
+              "@conj",
+              [
+                "@membero",
+                "@edges",
+                [
+                  "@list",
+                  "@start",
+                  "!V"
+                ]
+              ],
+              [
+                "@membero",
+                "@edges",
+                [
+                  "!V",
+                  "!Z"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@twoSteps",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        0,
+        10
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "170-module",
+    "chapter": 170,
+    "nice": "twoSteps@graphs([[0,1],[1,0]],0,10)",
+    "ast": [
+      "@twoSteps@graphs",
+      [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      0,
+      10
+    ],
+    "expected": [
+      [
+        1,
+        0
+      ]
+    ],
+    "modules": [
+      "graphs"
+    ],
+    "moduleSources": {
+      "graphs": "[\"@namespace\",\"graphs\",{\"twoSteps\":[\"@function\",[\"@edges\",\"@start\",\"@n\"],[\"@run\",\"@n\",[\"!V\",\"!Z\"],[\"@conj\",[\"@membero\",\"@edges\",[\"@list\",\"@start\",\"!V\"]],[\"@membero\",\"@edges\",[\"!V\",\"!Z\"]]]]]}]"
+    }
+  },
+  {
+    "id": "171-arithmetic",
+    "chapter": 171,
+    "nice": "let({A := [[1,1]], B := [[1],[1]],\n     cell := (i,j) -> reduce(plus,map(k -> A[i][k]*B[k][j],range(2)),0)},\n    [[cell(0,0)]])",
+    "ast": [
+      "@let",
+      {
+        "@A": [
+          [
+            1,
+            1
+          ]
+        ],
+        "@B": [
+          [
+            1
+          ],
+          [
+            1
+          ]
+        ],
+        "@cell": [
+          "@function",
+          [
+            "@i",
+            "@j"
+          ],
+          [
+            "@reduce",
+            "@plus",
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@k"
+                ],
+                [
+                  "@times",
+                  [
+                    "@get",
+                    [
+                      "@get",
+                      "@A",
+                      "@i"
+                    ],
+                    "@k"
+                  ],
+                  [
+                    "@get",
+                    [
+                      "@get",
+                      "@B",
+                      "@k"
+                    ],
+                    "@j"
+                  ]
+                ]
+              ],
+              [
+                "@range",
+                2
+              ]
+            ],
+            0
+          ]
+        ]
+      },
+      [
+        [
+          [
+            "@cell",
+            0,
+            0
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        2
+      ]
+    ]
+  },
+  {
+    "id": "171-minplus",
+    "chapter": 171,
+    "nice": "let({a := [2,5], b := [7,1], ⊗ := plus, ⊕ := min},\n    (a[0] ⊗ b[0]) ⊕ (a[1] ⊗ b[1]))",
+    "ast": [
+      "@let",
+      {
+        "@a": [
+          2,
+          5
+        ],
+        "@b": [
+          7,
+          1
+        ],
+        "@⊗": "@plus",
+        "@⊕": "@min"
+      },
+      [
+        "@⊕",
+        [
+          "@⊗",
+          [
+            "@get",
+            "@a",
+            0
+          ],
+          [
+            "@get",
+            "@b",
+            0
+          ]
+        ],
+        [
+          "@⊗",
+          [
+            "@get",
+            "@a",
+            1
+          ],
+          [
+            "@get",
+            "@b",
+            1
+          ]
+        ]
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "171-local",
+    "chapter": 171,
+    "nice": "let({multiply := (A,B,add,mul) -> map(i -> map(j -> fold1(add,map(k -> mul(A[i][k],B[k][j]),range(length(B)))),range(length(B[0]))),range(length(A)))},\n    multiply([[2,5],[1,1]],[[7,3],[1,6]],min,plus))",
+    "ast": [
+      "@let",
+      {
+        "@multiply": [
+          "@function",
+          [
+            "@A",
+            "@B",
+            "@add",
+            "@mul"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@i"
+              ],
+              [
+                "@map",
+                [
+                  "@function",
+                  [
+                    "@j"
+                  ],
+                  [
+                    "@fold1",
+                    "@add",
+                    [
+                      "@map",
+                      [
+                        "@function",
+                        [
+                          "@k"
+                        ],
+                        [
+                          "@mul",
+                          [
+                            "@get",
+                            [
+                              "@get",
+                              "@A",
+                              "@i"
+                            ],
+                            "@k"
+                          ],
+                          [
+                            "@get",
+                            [
+                              "@get",
+                              "@B",
+                              "@k"
+                            ],
+                            "@j"
+                          ]
+                        ]
+                      ],
+                      [
+                        "@range",
+                        [
+                          "@length",
+                          "@B"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "@range",
+                  [
+                    "@length",
+                    [
+                      "@get",
+                      "@B",
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "@range",
+              [
+                "@length",
+                "@A"
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@multiply",
+        [
+          [
+            2,
+            5
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        [
+          [
+            7,
+            3
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "@min",
+        "@plus"
+      ]
+    ],
+    "expected": [
+      [
+        6,
+        5
+      ],
+      [
+        2,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "171-module",
+    "chapter": 171,
+    "nice": "multiply@semiring([[2,5],[1,1]],[[7,3],[1,6]],min,plus)",
+    "ast": [
+      "@multiply@semiring",
+      [
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      [
+        [
+          7,
+          3
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "@min",
+      "@plus"
+    ],
+    "expected": [
+      [
+        6,
+        5
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "modules": [
+      "semiring"
+    ],
+    "moduleSources": {
+      "semiring": "[\"@namespace\",\"semiring\",{\"multiply\":[\"@function\",[\"@A\",\"@B\",\"@add\",\"@mul\"],[\"@map\",[\"@function\",[\"@i\"],[\"@map\",[\"@function\",[\"@j\"],[\"@fold1\",\"@add\",[\"@map\",[\"@function\",[\"@k\"],[\"@mul\",[\"@get\",[\"@get\",\"@A\",\"@i\"],\"@k\"],[\"@get\",[\"@get\",\"@B\",\"@k\"],\"@j\"]]],[\"@range\",[\"@length\",\"@B\"]]]]],[\"@range\",[\"@length\",[\"@get\",\"@B\",0]]]]],[\"@range\",[\"@length\",\"@A\"]]]]}]"
+    }
   }
 ]

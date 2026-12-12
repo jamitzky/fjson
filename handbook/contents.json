@@ -2204,6 +2204,87 @@
             "165-methods",
             "165-shape"
           ]
+        },
+        {
+          "number": 166,
+          "title": "Arrays, Tensors and Index Notation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/166.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "166-reshape",
+            "166-contract"
+          ]
+        },
+        {
+          "number": 167,
+          "title": "Sets as Data and Functions",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/167.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "167-predicates",
+            "167-duplicates",
+            "167-local",
+            "167-module"
+          ]
+        },
+        {
+          "number": 168,
+          "title": "Logic as Algebra",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/168.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "168-twice",
+            "168-selection",
+            "168-notation"
+          ]
+        },
+        {
+          "number": 169,
+          "title": "Relational Algebra and Databases",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/169.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "169-join",
+            "169-selected",
+            "169-local",
+            "169-module"
+          ]
+        },
+        {
+          "number": 170,
+          "title": "Graphs as Relations and Matrices",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/170.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "170-witnesses",
+            "170-cell",
+            "170-local",
+            "170-module"
+          ]
+        },
+        {
+          "number": 171,
+          "title": "Semirings and Generalized Matrix Multiplication",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/171.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "171-arithmetic",
+            "171-minplus",
+            "171-local",
+            "171-module"
+          ]
         }
       ]
     }
