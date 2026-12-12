@@ -1636,12 +1636,13 @@ function evaluateStudio(source, language, operators) {
     if(validLiteral&&cells>=64&&Number.isSafeInteger(charge)&&
         interpreter.steps+charge<=interpreter.maxSteps){
       const accelerated=jArrayExecutor.execute(ast,{backend:'auto'});
-      if(accelerated.backend==='wasm-f64-scalar'){
+      if(['wasm-f64-scalar','wasm-f64-simd'].includes(accelerated.backend)){
+        const variant=accelerated.backend==='wasm-f64-simd'?'SIMD f64x2':'scalar';
         interpreter.steps+=charge;
-        info.textContent='FJSON/J WebAssembly stencil · '+accelerated.shape.join('×')+
+        info.textContent='FJSON/J WebAssembly stencil · '+variant+' · '+accelerated.shape.join('×')+
           ' · compile '+accelerated.compileMs.toFixed(3)+' ms · execute '+accelerated.runMs.toFixed(3)+
           ' ms · cache '+(accelerated.cacheHit?'hit':'miss');
-        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 scalar stencil (native loop).';
+        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 '+variant+' stencil (native loop).';
         return accelerated.value;
       }
     }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Shape-specialized scalar FP64 WebAssembly code generation for a pure FJSON/J
+// Shape-specialized scalar and SIMD FP64 WebAssembly code generation for a pure FJSON/J
 // five-point heat-step operation. No JS per-cell arithmetic in the WASM path.
 // The generated module has its own memory; no host imports or filesystem access.
 import { makeTensor, tensorContiguous } from '../array/tensor-ir.mjs';
@@ -24,10 +24,40 @@ const neighbor=(boundary,cond,wrap,direct)=>{
  const c=cond(),d=indexLoad(direct()),w=indexLoad(wrap());
  return boundary==='periodic'?indexLoad(select(c,wrap(),direct())):ifF64(c,get(1),d);
 };
-export function compileHeatStencil2d(width,height,{boundary='periodic'}={}){
+// Probe f64x2.splat once. A failed feature probe leaves scalar WASM available.
+let simdAvailable;
+function stencilSimdSupported(){
+ return simdAvailable ??= WebAssembly.validate(new Uint8Array([
+  0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,
+  10,10,1,8,0,65,0,183,253,20,26,11
+ ]));
+}
+function interiorPairs(width,total,outputAddr){
+ const op=n=>[0xfd,...unsigned(n)];
+ const load=offset=>[...mul8(add(get(2),k(offset))),...op(0),3,0];
+ const splat=a=>[...a,...op(20)];
+ const lap=[...load(-1),...load(1),...op(240),...load(-width),...op(240),
+  ...load(width),...op(240),...splat([...k(4),0xb7]),...load(0),...op(242),...op(241)];
+ // Enter at column one, after the scalar left edge. Both lanes and all
+ // neighbours must be in bounds. Continue scalar processing at the tail.
+ return [
+  ...eq(get(3),k(1)),...greaterEq(get(2),k(width)),0x71,
+  ...less(get(2),k(total-width)),0x71,0x04,0x40,
+   0x03,0x40,
+    ...outputAddr,...load(0),...splat(get(0)),...lap,...op(242),...op(240),...op(11),3,0,
+    ...add(get(2),k(2)),...set(2),...add(get(3),k(2)),...set(3),
+    ...less(get(3),k(width-2)),0x0d,0,
+   0x0b,
+  0x0b
+ ];
+}
+export function compileHeatStencil2d(width,height,{boundary='periodic',simd=false}={}){
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>MAX_CELLS)throw new RangeError('WASM stencil requires 3x3 to 1 million cells');
  if(!['periodic','dirichlet'].includes(boundary))throw new TypeError('Unknown stencil boundary');
  if(typeof WebAssembly==='undefined')throw new Error('WebAssembly unavailable');
+ if(typeof simd!=='boolean')throw new TypeError('Expected boolean simd');
+ const vectorized=simd && width>=4 && stencilSimdSupported();
+ const backend=vectorized?'wasm-f64-simd':'wasm-f64-scalar';
  const total=width*height,bytes=total*8,pages=Math.ceil((bytes*2)/65536);
  const left=neighbor(boundary,()=>eq(get(3),k(0)),()=>add(get(2),k(width-1)),()=>sub(get(2),k(1)));
  const right=neighbor(boundary,()=>eq(get(3),k(width-1)),()=>sub(get(2),k(width-1)),()=>add(get(2),k(1)));
@@ -44,6 +74,7 @@ export function compileHeatStencil2d(width,height,{boundary='periodic'}={}){
   0x03,0x40, // loop
   ...greaterEq(get(2),k(total)),0x0d,1,
   ...get(2),...k(width),0x70,...set(3), // x = index % width
+  ...(vectorized?interiorPairs(width,total,outputAddr):[]),
   ...outputAddr,...next,0x39,3,0, // store f64
   ...add(get(2),k(1)),...set(2),0x0c,0,
   0x0b,0x0b,0x0b
@@ -58,7 +89,7 @@ export function compileHeatStencil2d(width,height,{boundary='periodic'}={}){
   ...section(10,[1,...unsigned(body.length),...body])
  ]);
  const module=new WebAssembly.Module(binary);
- return Object.freeze({width,height,boundary,binary,module,backend:'wasm-f64-scalar',
+ return Object.freeze({width,height,boundary,binary,module,backend,
   cells:total,requiredBytes:2*bytes,halo:{top:1,bottom:1,left:1,right:1},
   instantiate(){
    const instance=new WebAssembly.Instance(module,{}),memory=instance.exports.memory;
@@ -74,6 +105,6 @@ export function compileHeatStencil2d(width,height,{boundary='periodic'}={}){
     const result=new Float64Array(output);
     if(!result.every(Number.isFinite))throw new RangeError('Non-finite WASM stencil result');
     return makeTensor(result,[height,width]);
-   },memory,backend:'wasm-f64-scalar'});
+   },memory,backend});
   }});
 }

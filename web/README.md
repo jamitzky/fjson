@@ -112,3 +112,12 @@ The Algebra Registry is embedded in the Studio build and used for operator hover
 ## Help: Handbook · Examples · Reference
 
 The Help menu now provides an online Handbook reader, **Examples** (Programs, Tutorials and Shell snippets) and an offline **Reference** tab. Reference groups Core and standard-library functions, J functions, dialect functions, live WASM/DOM bindings, FJ@nice syntax and Unicode operator profiles. Each entry links to an existing Handbook anchor. Callable examples are labeled separately from argument schemas; imported modules and host capabilities are not implicitly available. The catalog is source-validated with `node web/test-reference.mjs`.
+
+### FJSON/J heat stencil SIMD
+
+Studio Auto uses WASM f64x2 for eligible literal heatStep2d@j calls on SIMD
+engines when width is at least four. Edges and odd tails use scalar FP64.
+The scalar kernel remains available on older engines. Compare both paths
+with `node benchmarks/diffusion-wasm.mjs 128 30` and the same command with
+`--simd`. Check the reported backend and maxError. Timing includes tensor
+copies and finite-value checks.

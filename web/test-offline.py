@@ -322,6 +322,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert len(wasm_heat) == 64, repr(wasm_heat)
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
+    expect(page.locator('#backend-info')).to_contain_text('SIMD f64x2')
     run(heat)
     assert json.loads(result.inner_text()) == wasm_heat
     page.locator('#lower-info').click()
