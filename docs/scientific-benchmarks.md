@@ -10,7 +10,7 @@ The first actual FJSON computation solves a 2D heat equation with a five-point s
 
 - `benchmarks/diffusion-2d.mjs`: **FJSON AST evaluated in the real interpreter**, independent JavaScript scalar reference, elapsed times.
 - Initial field: `1 + 0.25(sin(2πx/n)+sin(2πy/n))`.
-- Analytical amplification per timestep for that mode: `g = 1 - 4 alpha (1 - cos(2π/n))`.
+- Analytical amplification per timestep for that mode: `g = 1 - 2 alpha (1 - cos(2π/n))`.
 - Verification: maximum field deviation from reference, mean conservation, RMS deviation from `g^steps`.
 - Fixed parameters in regression tests: `n = 5,8,12`, four steps, `alpha=0.1`; stable explicit 2D diffusion requires `alpha <= 1/4`.
 - Run: `node benchmarks/diffusion-2d.mjs 12 6`. Output JSON includes `interpreterMs`, `referenceMs`, `maxError`, `massDrift`, `rmsError`, `cellsPerSecond`.
