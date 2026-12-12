@@ -240,6 +240,20 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 179. [Building Your Own Mathematical Language](16-mathematical-programming/179.md)
 180. [The Art of Programmable Mathematics](16-mathematical-programming/180.md)
 
+### [Teil 17 – Mathematical Dialects and Domain-Specific Languages](17-dialects/README.md)
+
+181. [FJ@Tensor – tensor](17-dialects/181.md)
+182. [FJ@Geo – geo](17-dialects/182.md)
+183. [FJ@Quantum – quantum](17-dialects/183.md)
+184. [FJ@Stat – stat](17-dialects/184.md)
+185. [FJ@Category – category](17-dialects/185.md)
+186. [FJ@DSP – dsp](17-dialects/186.md)
+187. [FJ@Flow – flow](17-dialects/187.md)
+188. [FJ@Units – units](17-dialects/188.md)
+189. [FJ@Logic – logic](17-dialects/189.md)
+190. [FJ@Math – math](17-dialects/190.md)
+191. [FJ@Neural – neural](17-dialects/191.md)
+
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
 - [A. FJSON Core 0.3 – normative Spezifikation](appendices/A.md)

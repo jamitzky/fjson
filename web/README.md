@@ -102,3 +102,9 @@ Die Syntax ist `let({x := 1, y := 2}, x+y)`. Deklarationsobjekte sind auch eigen
 The lower HTML tab shows a constrained local JSON DOM preview. See [DOM module](DOM.md) for bindings, examples and security limits. External libraries and SQLite are not enabled.
 
 Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.
+
+## Mathematical dialects
+
+FJ@nice code tabs offer a collapsible Mathematical dialect panel. Select one of the bundled profiles, insert its symbols via buttons, or edit and import a custom profile as JSON text and export it separately. The selected profile is used for Run, formatting, file validation and conversion; converted tabs retain the profile. Modules are loaded on Run, including after Reset. Qualified imports share the existing interpreter; profile syntax does not isolate global values. No additional capabilities are granted. The standalone embeds the small profile and module catalog, not the online Handbook. Custom profiles are session-local and can only reference bundled modules. See [dialects](../dialects/README.md).
+
+The Algebra Registry is embedded in the Studio build and used for operator hover descriptions only. Properties are idealized and conditional; they do not enable AST rewriting or alter Core semantics.

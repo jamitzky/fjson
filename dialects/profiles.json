@@ -1,0 +1,231 @@
+{
+  "coreVersion": "0.3",
+  "profiles": {
+    "tensor": {
+      "title": "FJ@Tensor",
+      "modules": [
+        "dialecttensor"
+      ],
+      "operators": {
+        "⋅": [
+          "dot@dialecttensor",
+          20
+        ],
+        "×": [
+          "cross@dialecttensor",
+          20
+        ],
+        "⊙": [
+          "hadamard@dialecttensor",
+          20
+        ],
+        "⊗": [
+          "outer@dialecttensor",
+          20
+        ],
+        "⊕": [
+          "add@dialecttensor",
+          10
+        ],
+        "⋆": [
+          "matmul@dialecttensor",
+          20
+        ]
+      },
+      "notes": "Finite equal-length vectors and compatible nonempty rectangular matrices; no automatic shape validation in these reference closures."
+    },
+    "geo": {
+      "title": "FJ@Geo",
+      "modules": [
+        "dialectgeo"
+      ],
+      "operators": {
+        "∧": [
+          "wedge@dialectgeo",
+          15
+        ],
+        "⋅": [
+          "inner@dialectgeo",
+          20
+        ],
+        "⋆": [
+          "geometric@dialectgeo",
+          20
+        ]
+      },
+      "notes": "Euclidean two-dimensional vector products only; geometric returns [scalar,bivector coefficient], not a general multivector algebra."
+    },
+    "quantum": {
+      "title": "FJ@Quantum",
+      "modules": [
+        "dialectquantum"
+      ],
+      "operators": {
+        "⋆": [
+          "product@dialectquantum",
+          20
+        ],
+        "⋄": [
+          "commutator@dialectquantum",
+          10
+        ],
+        "⊛": [
+          "anticommutator@dialectquantum",
+          10
+        ]
+      },
+      "notes": "Real square matrix operators; complex Hilbert spaces, adjoints and SUSY representations are later extensions."
+    },
+    "stat": {
+      "title": "FJ@Stat",
+      "modules": [
+        "dialectstat"
+      ],
+      "operators": {
+        "⋅": [
+          "expectation@dialectstat",
+          20
+        ],
+        "⋄": [
+          "variation@dialectstat",
+          10
+        ]
+      },
+      "notes": "Finite discrete normalized probability vectors with common support; total variation, not KL divergence."
+    },
+    "category": {
+      "title": "FJ@Category",
+      "modules": [
+        "dialectcategory"
+      ],
+      "operators": {
+        "∘": [
+          "compose@dialectcategory",
+          20
+        ],
+        "⨟": [
+          "then@dialectcategory",
+          20
+        ],
+        "⊗": [
+          "product@dialectcategory",
+          20
+        ],
+        "↦": [
+          "mapped@dialectcategory",
+          10
+        ]
+      },
+      "notes": "Unary functions and product pairs; no general categorical type checker."
+    },
+    "dsp": {
+      "title": "FJ@DSP",
+      "modules": [
+        "dialectdsp"
+      ],
+      "operators": {
+        "⊛": [
+          "convolution@dialectdsp",
+          20
+        ],
+        "⊕": [
+          "mix@dialectdsp",
+          10
+        ],
+        "⊙": [
+          "modulate@dialectdsp",
+          20
+        ],
+        "∘": [
+          "compose@dialectdsp",
+          20
+        ]
+      },
+      "notes": "Finite nonempty sample arrays, full zero-padded linear convolution; not a realtime audio engine."
+    },
+    "flow": {
+      "title": "FJ@Flow",
+      "modules": [
+        "dialectflow"
+      ],
+      "operators": {
+        "≫": [
+          "sequence@dialectflow",
+          5
+        ],
+        "∥": [
+          "parallel@dialectflow",
+          20
+        ],
+        "⊕": [
+          "alternative@dialectflow",
+          10
+        ],
+        "⇢": [
+          "message@dialectflow",
+          20
+        ]
+      },
+      "notes": "Constructs inert JSON workflow trees only. No scheduler, agent call, network or process execution."
+    },
+    "units": {
+      "title": "FJ@Units",
+      "modules": [
+        "dialectunits"
+      ],
+      "operators": {
+        "×": [
+          "multiply@dialectunits",
+          20
+        ],
+        "÷": [
+          "divide@dialectunits",
+          20
+        ],
+        "⊕": [
+          "add@dialectunits",
+          10
+        ]
+      },
+      "notes": "SI base exponent vector [kg,m,s,A,K,mol,cd], values in coherent SI units; mismatch returns an explicit error record."
+    },
+    "logic": {
+      "title": "FJ@Logic",
+      "modules": [],
+      "operators": {},
+      "notes": "Uses the existing relational Unicode aliases and Query; ∧ and ∨ construct goals."
+    },
+    "math": {
+      "title": "FJ@Math",
+      "modules": [],
+      "operators": {},
+      "notes": "Standard FJ@nice arithmetic and relational aliases."
+    },
+    "neural": {
+      "title": "FJ@Neural",
+      "modules": [
+        "dialecttensor",
+        "dialectcategory"
+      ],
+      "operators": {
+        "⋆": [
+          "matmul@dialecttensor",
+          20
+        ],
+        "⊙": [
+          "hadamard@dialecttensor",
+          20
+        ],
+        "⊕": [
+          "add@dialecttensor",
+          10
+        ],
+        "∘": [
+          "compose@dialectcategory",
+          20
+        ]
+      },
+      "notes": "Pure reference matrix/vector kernels and unary composition; GPU and WASM handles require separate Studio bindings."
+    }
+  }
+}

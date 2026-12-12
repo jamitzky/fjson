@@ -3,6 +3,8 @@ import { fredData, refsData, showcaseGroups, shellGroups, lessonSource } from '.
 import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
+import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } from './dialect-library.mjs';
+import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 
@@ -46,7 +48,7 @@ const splitter = byId('splitter');
 
 let interpreter = new Interpreter();
 let wasmOriginal = new Map(interpreter.global.values), executionBackend='interpreter';
-let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource });
+let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource, ...studioDialectSources });
 let jHeatOriginal = null, jStencilOriginal = null;
 let jArrayExecutor = createJArrayExecutor({minCells:64,cacheSize:8});
 let tabs = [];
@@ -1342,6 +1344,53 @@ async function generateLlm(tab){
   finally{if(s.vm===vm){s.traceLayers=false;s.traceLens=false;s.arena?.setAttentionTrace(false);s.layerRecords=[];s.busy=null;syncLlmControls(tab);}}
 }
 
+
+const customDialectProfiles=new Map();
+function selectedDialect(tab){return customDialectProfiles.get(tab?.dialect)??studioDialectProfiles[tab?.dialect??'math']??studioDialectProfiles.math;}
+function dialectOperators(tab){return selectedDialect(tab).operators;}
+function installDialect(tab){for(const name of selectedDialect(tab).modules)if(!moduleLoader.loaded.has(name))moduleLoader.load(JSON.stringify(['@import',name]));}
+function validateCustomDialect(text){
+ if(text.length>32768)throw Error('Dialect JSON too large');
+ const p=parseJson(text);
+ if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.title!=='string'||p.title.length<1||p.title.length>80||!Array.isArray(p.modules)||p.modules.some(n=>typeof n!=='string'||!Object.hasOwn(studioDialectSources,n))||!p.operators||typeof p.operators!=='object'||Array.isArray(p.operators)||Object.keys(p.operators).length>64)throw Error('Invalid dialect profile');
+ translateNice('0',p.operators);
+ return {title:p.title,modules:[...new Set(p.modules)],operators:p.operators,notes:typeof p.notes==='string'?p.notes.slice(0,1000):''};
+}
+function refreshDialectControls(tab){
+ const v=tab.view;if(!v?.dialectSelect)return;
+ v.dialectSelect.replaceChildren();
+ for(const [id,p] of [...Object.entries(studioDialectProfiles),...customDialectProfiles]){
+  const o=document.createElement('option');o.value=id;o.textContent=p.title;v.dialectSelect.append(o);
+ }
+ v.dialectSelect.value=tab.dialect??'math';
+ const p=selectedDialect(tab);v.dialectPalette.replaceChildren();
+ const symbols=Object.keys(p.operators).length?Object.keys(p.operators):['×','÷','≡','≠','∈','∧','∨'];
+ for(const symbol of symbols){const b=document.createElement('button');b.type='button';b.textContent=symbol;const law=studioAlgebraRegistry.dialects[tab.dialect]?.operators[symbol];b.title=law?law.signature+'; '+law.laws.join('; ')+'; '+law.constraints:p.operators[symbol]?.join(' · ')??'Standard Unicode alias';b.addEventListener('click',()=>{const s=v.source;s.setRangeText(symbol,s.selectionStart,s.selectionEnd,'end');s.dispatchEvent(new Event('input',{bubbles:true}));s.focus();});v.dialectPalette.append(b);}
+ const entries=studioAlgebraRegistry.dialects[tab.dialect]?.operators??{};
+ v.dialectNote.textContent=(p.notes??'')+(Object.keys(entries).length?' · Algebra Registry: '+Object.keys(entries).length+' documented operators (no automatic rewrites)':'');
+}
+function makeDialectControls(tab,pane,view){
+ const controls=document.createElement('details');controls.className='dialect-controls';
+ const summary=document.createElement('summary');summary.textContent='Mathematical dialect';
+ const select=document.createElement('select');select.setAttribute('aria-label','Mathematical dialect');
+ const palette=document.createElement('div');palette.className='dialect-palette';
+ const note=document.createElement('p');note.className='dialect-note';
+ const edit=document.createElement('pre');edit.setAttribute('role','textbox');edit.setAttribute('aria-label','Custom dialect JSON');edit.setAttribute('contenteditable','true');edit.setAttribute('spellcheck','false');
+ const load=document.createElement('button');load.type='button';load.textContent='Use custom JSON';
+ const save=document.createElement('button');save.type='button';save.textContent='Export profile JSON';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Edit current profile';
+ const inspect=document.createElement('button');inspect.type='button';inspect.textContent='Inspect algebra';
+ const inspection=document.createElement('pre');inspection.className='dialect-inspection';inspection.setAttribute('aria-label','Algebra inspection report');inspection.hidden=true;
+ controls.append(summary,select,palette,note,copy,edit,load,save,inspect,inspection);pane.append(controls);
+ Object.assign(view,{dialectSelect:select,dialectPalette:palette,dialectNote:note});
+ select.addEventListener('change',()=>{tab.dialect=select.value;refreshDialectControls(tab);setStatus('Dialect: '+selectedDialect(tab).title);});
+ copy.addEventListener('click',()=>{edit.textContent=JSON.stringify(selectedDialect(tab),null,2);});
+ load.addEventListener('click',()=>{try{if(customDialectProfiles.size>=32)throw Error('Custom dialect limit');const p=validateCustomDialect(edit.textContent);const id='custom-'+(customDialectProfiles.size+1);customDialectProfiles.set(id,p);tab.dialect=id;for(const t of tabs)refreshDialectControls(t);setStatus('Dialect: '+p.title);}catch(e){setStatus(e.message,true);}});
+ inspect.addEventListener('click',()=>{try{const ast=translateNice(tab.content,dialectOperators(tab));const report=inspectAlgebra(ast,tab.dialect,studioAlgebraRegistry);inspection.textContent=JSON.stringify(report,null,2);inspection.hidden=false;setStatus('Algebra Inspector: '+report.findings.length+' findings');}catch(e){inspection.textContent=e.name+': '+e.message;inspection.hidden=false;setStatus(e.message,true);}});
+ save.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(selectedDialect(tab),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dialect.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ refreshDialectControls(tab);
+}
+
 function makeView(tab) {
   const pane = document.createElement('section');
   pane.className = 'editor-pane';
@@ -1378,8 +1427,10 @@ function makeView(tab) {
     source.setAttribute('autocapitalize','off');source.setAttribute('autocomplete','off');source.setAttribute('autocorrect','off');
     source.setAttribute('aria-label',tab.label);
     source.value=tab.content;
-    wrap.append(highlight,source);pane.append(wrap);
     Object.assign(view,{source,highlight});
+    wrap.append(highlight,source);pane.append(wrap);
+    // Keep the editor as pane.children[1] for existing layout and accessibility contracts.
+    if(tab.kind==='code'&&tab.language==='nice')makeDialectControls(tab,pane,view);
     source.addEventListener('input',()=>{
       focusTab(tab);tab.content=source.value;tab.dirty=true;updateCode(tab);renderTabs();
     });
@@ -1413,6 +1464,7 @@ function refreshView(tab) {
   view.title.textContent=tab.label;
   view.hint.textContent=tab.binding ? tab.binding+' · JSON' : tabType(tab);
   if(view.source){
+    refreshDialectControls(tab);
     view.source.setAttribute('aria-label',tab.label);
     if(view.source.value!==tab.content) view.source.value=tab.content;
     updateCode(tab);
@@ -1465,7 +1517,7 @@ function addTab(kind, initial = false, language = 'json', app = null) {
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
-    filename: null, dirty: false, module: null,
+    filename: null, dirty: false, module: null, dialect:'math',
   };
   tabs.push(tab);
   activateTab(tab);
@@ -1541,8 +1593,8 @@ function appendOutput(tab, result, failed) {
   output.scrollTop = output.scrollHeight;
 }
 
-function evaluateStudio(source, language) {
-  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source))):parseJson(source);
+function evaluateStudio(source, language, operators) {
+  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source,operators))):parseJson(source);
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
@@ -1628,8 +1680,9 @@ function runActive() {
         jHeatOriginal=interpreter.global.values.get('@heatStep2d@j');
         jStencilOriginal=interpreter.global.values.get('@stencil2d@j');
       }
+      installDialect(tab);
       bindDataTabs();
-      result = evaluateStudio(tab.content, tab.language);
+      result = evaluateStudio(tab.content, tab.language, dialectOperators(tab));
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
     }
     appendOutput(tab, format(result), false);
@@ -1670,7 +1723,7 @@ async function openFile() {
       if(!tab||tab.kind!=='data'||!tabs.includes(tab))tab=addTab('data');
     } else {
       if(!tabs.includes(tab))return;
-      if (tab.language === 'nice') translateNice(text); else parseJson(text);
+      if (tab.language === 'nice') translateNice(text,dialectOperators(tab)); else parseJson(text);
     }
     tab.module = null;
     tab.content = text;
@@ -1767,10 +1820,11 @@ function convertCode(target) {
     if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
-    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
+    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content,dialectOperators(from))),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth,dialectOperators(from));
     const tab = addTab(from.kind, false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
+    tab.dialect = from.dialect;
     tab.dirty = true;
     activateTab(tab);
     setStatus('Übersetzung in neuem Tab geöffnet');
@@ -1780,7 +1834,7 @@ function formatActive(language) {
   try {
     const tab=active;
     if(!tab||['docs','llm','agent','app'].includes(tab.kind)||tab.language!==language)return;
-    tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
+    tab.content=language==='nice'?formatNice(tab.content,formatWidth,dialectOperators(tab)):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
 }
@@ -1970,7 +2024,7 @@ byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('
 action('reset',()=>{
   for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
-  renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
+  renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource,...studioDialectSources});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
 function setLayout(value){
   requestedLayout=value;

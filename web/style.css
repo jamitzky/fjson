@@ -327,3 +327,7 @@ button[hidden], [hidden] { display: none !important; }
 .llm-console pre:empty,.llm-history:empty { display:none; }
 .llm-console [data-llm="context-info"] { font-size:.75rem; opacity:.8; }
 .llm-body details:not([open]) > :not(summary) { display:none; }
+
+.dialect-controls{flex:none;padding:.25rem .5rem;border-bottom:1px solid var(--border,#8885);max-height:40%;overflow:auto;font-size:.85rem}.dialect-controls summary{cursor:pointer}.dialect-controls select{max-width:100%;margin:.25rem}.dialect-palette{display:flex;flex-wrap:wrap;gap:.2rem}.dialect-palette button{min-width:2rem}.dialect-note{margin:.25rem 0}.dialect-controls pre[contenteditable]{display:block;width:100%;min-height:4rem;max-height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace;border:1px solid currentColor;padding:.5rem}.dialect-controls>button{margin:.2rem}
+
+.dialect-inspection{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;background:var(--surface,#8881);border:1px solid #8885;padding:.5rem;font-size:.8rem}
