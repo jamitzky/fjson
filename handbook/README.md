@@ -217,6 +217,14 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 159. [Eigene Backends entwickeln](15-internals/159.md) *(Ausblick / zu prüfen)*
 160. [Die Weiterentwicklung der Sprache](15-internals/160.md)
 
+### [Teil 16 – The Art of Mathematical Programming](16-mathematical-programming/README.md)
+
+161. [Unicode as a Programming Language](16-mathematical-programming/161.md)
+162. [Designing Your Own Operators](16-mathematical-programming/162.md)
+163. [Mathematical Notation and Operator Precedence](16-mathematical-programming/163.md)
+164. [Programming with Algebras](16-mathematical-programming/164.md)
+165. [Multiple Dispatch and Mathematical Structures](16-mathematical-programming/165.md)
+
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
 - [A. FJSON Core 0.3 – normative Spezifikation](appendices/A.md)
@@ -242,4 +250,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Alle 160 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
+Alle 165 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.

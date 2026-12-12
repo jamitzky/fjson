@@ -7776,5 +7776,560 @@
       ]
     ],
     "expected": 27
+  },
+  {
+    "id": "161-ascii",
+    "chapter": 161,
+    "nice": "let({change := (before,after) -> after-before},\n    change(21,18))",
+    "ast": [
+      "@let",
+      {
+        "@change": [
+          "@function",
+          [
+            "@before",
+            "@after"
+          ],
+          [
+            "@minus",
+            "@after",
+            "@before"
+          ]
+        ]
+      },
+      [
+        "@change",
+        21,
+        18
+      ]
+    ],
+    "expected": -3
+  },
+  {
+    "id": "161-delta",
+    "chapter": 161,
+    "nice": "let({Δ := (α,β) -> β-α}, Δ(21,18))",
+    "ast": [
+      "@let",
+      {
+        "@Δ": [
+          "@function",
+          [
+            "@α",
+            "@β"
+          ],
+          [
+            "@minus",
+            "@β",
+            "@α"
+          ]
+        ]
+      },
+      [
+        "@Δ",
+        21,
+        18
+      ]
+    ],
+    "expected": -3
+  },
+  {
+    "id": "161-literal",
+    "chapter": 161,
+    "nice": "let({Δ := 3}, [\"Δ\",Δ])",
+    "ast": [
+      "@let",
+      {
+        "@Δ": 3
+      },
+      [
+        "Δ",
+        "@Δ"
+      ]
+    ],
+    "expected": [
+      "Δ",
+      3
+    ]
+  },
+  {
+    "id": "162-capped",
+    "chapter": 162,
+    "nice": "let({cap := (x,y) -> min(10,x+y)}, 7 .cap. 6)",
+    "ast": [
+      "@let",
+      {
+        "@cap": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          [
+            "@min",
+            10,
+            [
+              "@plus",
+              "@x",
+              "@y"
+            ]
+          ]
+        ]
+      },
+      [
+        "@cap",
+        7,
+        6
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "162-symbol",
+    "chapter": 162,
+    "nice": "let({⊕ := (x,y) -> min(10,x+y)},\n    [7 ⊕ 6, (3 ⊕ 4) ⊕ 6, 3 ⊕ (4 ⊕ 6)])",
+    "ast": [
+      "@let",
+      {
+        "@⊕": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          [
+            "@min",
+            10,
+            [
+              "@plus",
+              "@x",
+              "@y"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@⊕",
+          7,
+          6
+        ],
+        [
+          "@⊕",
+          [
+            "@⊕",
+            3,
+            4
+          ],
+          6
+        ],
+        [
+          "@⊕",
+          3,
+          [
+            "@⊕",
+            4,
+            6
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "id": "162-signed",
+    "chapter": 162,
+    "nice": "let({⊕ := (x,y) -> min(10,x+y)},\n    [(8 ⊕ 5) ⊕ (-3), 8 ⊕ (5 ⊕ (-3))])",
+    "ast": [
+      "@let",
+      {
+        "@⊕": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          [
+            "@min",
+            10,
+            [
+              "@plus",
+              "@x",
+              "@y"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@⊕",
+          [
+            "@⊕",
+            8,
+            5
+          ],
+          -3
+        ],
+        [
+          "@⊕",
+          8,
+          [
+            "@⊕",
+            5,
+            -3
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      7,
+      10
+    ]
+  },
+  {
+    "id": "163-loose",
+    "chapter": 163,
+    "nice": "let({⊕ := plus}, [2 ⊕ 3 * 4, (2 ⊕ 3) * 4])",
+    "ast": [
+      "@let",
+      {
+        "@⊕": "@plus"
+      },
+      [
+        [
+          "@⊕",
+          2,
+          [
+            "@times",
+            3,
+            4
+          ]
+        ],
+        [
+          "@times",
+          [
+            "@⊕",
+            2,
+            3
+          ],
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      14,
+      20
+    ]
+  },
+  {
+    "id": "163-tight",
+    "chapter": 163,
+    "nice": "let({× := plus}, [2 × 3 * 2, 2 × (3 * 2)])",
+    "ast": [
+      "@let",
+      {
+        "@×": "@plus"
+      },
+      [
+        [
+          "@times",
+          [
+            "@×",
+            2,
+            3
+          ],
+          2
+        ],
+        [
+          "@×",
+          2,
+          [
+            "@times",
+            3,
+            2
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      10,
+      8
+    ]
+  },
+  {
+    "id": "164-costs",
+    "chapter": 164,
+    "nice": "let({⊕ := min, ⊗ := plus}, (2 ⊕ 5) ⊗ 7)",
+    "ast": [
+      "@let",
+      {
+        "@⊕": "@min",
+        "@⊗": "@plus"
+      },
+      [
+        "@⊗",
+        [
+          "@⊕",
+          2,
+          5
+        ],
+        7
+      ]
+    ],
+    "expected": 9
+  },
+  {
+    "id": "164-counts",
+    "chapter": 164,
+    "nice": "let({⊕ := plus, ⊗ := times}, (2 ⊕ 5) ⊗ 7)",
+    "ast": [
+      "@let",
+      {
+        "@⊕": "@plus",
+        "@⊗": "@times"
+      },
+      [
+        "@⊗",
+        [
+          "@⊕",
+          2,
+          5
+        ],
+        7
+      ]
+    ],
+    "expected": 49
+  },
+  {
+    "id": "164-parameter",
+    "chapter": 164,
+    "nice": "let({route := (choose,follow) -> follow(choose(2,5),7)},\n    [route(min,plus),route(plus,times)])",
+    "ast": [
+      "@let",
+      {
+        "@route": [
+          "@function",
+          [
+            "@choose",
+            "@follow"
+          ],
+          [
+            "@follow",
+            [
+              "@choose",
+              2,
+              5
+            ],
+            7
+          ]
+        ]
+      },
+      [
+        [
+          "@route",
+          "@min",
+          "@plus"
+        ],
+        [
+          "@route",
+          "@plus",
+          "@times"
+        ]
+      ]
+    ],
+    "expected": [
+      9,
+      49
+    ]
+  },
+  {
+    "id": "165-methods",
+    "chapter": 165,
+    "nice": "let({add := plus, pair := (a,b) -> [add(a[0],b[0]),add(a[1],b[1])],\n     ⊕ := dispatch([[\"number\",\"number\",add],[\"array\",\"array\",pair]])},\n    [3 ⊕ 4, [1,2] ⊕ [3,4]])",
+    "ast": [
+      "@let",
+      {
+        "@add": "@plus",
+        "@pair": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            [
+              "@add",
+              [
+                "@get",
+                "@a",
+                0
+              ],
+              [
+                "@get",
+                "@b",
+                0
+              ]
+            ],
+            [
+              "@add",
+              [
+                "@get",
+                "@a",
+                1
+              ],
+              [
+                "@get",
+                "@b",
+                1
+              ]
+            ]
+          ]
+        ],
+        "@⊕": [
+          "@dispatch",
+          [
+            [
+              "number",
+              "number",
+              "@add"
+            ],
+            [
+              "array",
+              "array",
+              "@pair"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@⊕",
+          3,
+          4
+        ],
+        [
+          "@⊕",
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      7,
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "id": "165-shape",
+    "chapter": 165,
+    "nice": "let({pair := (a,b) -> if((length(a)==2) .and. (length(b)==2),\n        [a[0]+b[0],a[1]+b[1]],null)},\n    [pair([1,2],[3,4]),pair([1,2,9],[3,4])])",
+    "ast": [
+      "@let",
+      {
+        "@pair": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@if",
+            [
+              "@and",
+              [
+                "@eq",
+                [
+                  "@length",
+                  "@a"
+                ],
+                2
+              ],
+              [
+                "@eq",
+                [
+                  "@length",
+                  "@b"
+                ],
+                2
+              ]
+            ],
+            [
+              [
+                "@plus",
+                [
+                  "@get",
+                  "@a",
+                  0
+                ],
+                [
+                  "@get",
+                  "@b",
+                  0
+                ]
+              ],
+              [
+                "@plus",
+                [
+                  "@get",
+                  "@a",
+                  1
+                ],
+                [
+                  "@get",
+                  "@b",
+                  1
+                ]
+              ]
+            ],
+            null
+          ]
+        ]
+      },
+      [
+        [
+          "@pair",
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        [
+          "@pair",
+          [
+            1,
+            2,
+            9
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        4,
+        6
+      ],
+      null
+    ]
   }
 ]
