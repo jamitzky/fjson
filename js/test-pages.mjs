@@ -279,7 +279,24 @@ async function checkIde(elements) {
   while(tabs.children.length)tabs.children[0].children[1].click();
   assert.equal(get('run').disabled,true);assert.equal(pane(),undefined);
   create('new-code');assert.equal(type(),'fjson');run();assert.equal(result(),'3');
+  const appSource=JSON.stringify({
+    id:'test-counter',name:'Test Counter',version:'1.0',permissions:[],initialState:0,
+    view:['@function',['@s'],{type:'column',children:[{type:'text',text:'@s'},{type:'button',text:'Increment',action:'inc'}]}],
+    update:['@function',['@s','@event'],['@plus','@s',1]]
+  });
+  edit(appSource);
+  create('app-preview-editor');assert.equal(type(),'App');
+  const find=(node,predicate)=>predicate(node)?node:node.children.map(c=>find(c,predicate)).find(Boolean);
+  assert.equal(find(pane(),n=>n.textContent==='0').textContent,'0');
+  find(pane(),n=>n.tag==='button'&&n.textContent==='Increment').click();
+  assert.ok(find(pane(),n=>n.textContent==='1'));
+  tabs.children.at(-1).children[1].click();assert.equal(type(),'fjson');
+  await get('app-register-editor').click();
+  assert.equal(get('user-apps').children.length,1);
+  get('user-apps').children[0].click();assert.equal(type(),'App');
+  assert.ok(find(pane(),n=>n.textContent==='0'));
 }
+
 
 const modular = documentFor(ideIds);
 await import('../web/app.mjs');
