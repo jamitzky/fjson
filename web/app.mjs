@@ -571,7 +571,7 @@ const agentToolSpecs=[
 // Minimal declarative application adapter: isolated pure evaluation, text-only output.
 // User apps are pure, declarative programs. No HTML, native bindings or implicit I/O.
 function appJson(value,depth=0,budget={n:0}){
- if(++budget.n>4096||depth>32)throw Error('App data complexity limit');
+ if(++budget.n>8192||depth>32)throw Error('App data complexity limit');
  if(value===null||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value))return value;
  if(typeof value==='string'&&value.length<=8192)return value;
  if(Array.isArray(value))return value.map(v=>appJson(v,depth+1,budget));
@@ -591,7 +591,7 @@ function compileUserApp(source,language){
 }
 function validateAppView(node,depth=0,budget={n:0}){
  if(++budget.n>256||depth>16||!node||typeof node!=='object'||Array.isArray(node))throw Error('Invalid UI tree');
- if(!['column','row','text','button','input','slider','select','table'].includes(node.type))throw Error('Unsupported UI component: '+node.type);
+ if(!['column','row','text','button','input','slider','select','table','plot','canvas'].includes(node.type))throw Error('Unsupported UI component: '+node.type);
  if(['column','row'].includes(node.type)){
    if(!Array.isArray(node.children))throw Error('Container requires children');
    node.children.forEach(n=>validateAppView(n,depth+1,budget));
@@ -601,6 +601,8 @@ function validateAppView(node,depth=0,budget={n:0}){
    if(node.type==='input'&&(typeof node.action!=='string'||node.action.length>100||typeof node.value!=='string'||node.value.length>2048))throw Error('Input requires action and value');
    if(node.type==='slider'&&(![node.min,node.max,node.step,node.value].every(Number.isFinite)||node.max<=node.min||node.step<=0||node.value<node.min||node.value>node.max||typeof node.action!=='string'||node.action.length>100))throw Error('Invalid slider');
    if(node.type==='select'&&(typeof node.action!=='string'||node.action.length>100||typeof node.value!=='string'||!Array.isArray(node.options)||node.options.length>100||!node.options.every(o=>o&&typeof o.label==='string'&&typeof o.value==='string')||!node.options.some(o=>o.value===node.value)))throw Error('Invalid select');
+   if(node.type==='plot'&&(!Array.isArray(node.points)||node.points.length<2||node.points.length>1000||!node.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e100))||!['line','scatter'].includes(node.mode??'line')))throw Error('Invalid plot');
+   if(node.type==='canvas'&&(!Number.isInteger(node.width)||!Number.isInteger(node.height)||node.width<1||node.height<1||node.width>64||node.height>64||!Array.isArray(node.pixels)||node.pixels.length!==node.width*node.height||!node.pixels.every(v=>Number.isInteger(v)&&v>=0&&v<=255)))throw Error('Invalid grayscale canvas');
    if(node.type==='table'&&(!Array.isArray(node.headers)||node.headers.length<1||node.headers.length>20||!node.headers.every(h=>typeof h==='string')||!Array.isArray(node.rows)||node.rows.length>100||!node.rows.every(r=>Array.isArray(r)&&r.length===node.headers.length&&r.every(c=>c===null||['string','number','boolean'].includes(typeof c)))))throw Error('Invalid table');
  }
 }
@@ -614,7 +616,22 @@ function makeUserAppView(tab,pane){
    if(node.type==='column'||node.type==='row'){el.style.display='flex';el.style.flexDirection=node.type;el.style.gap='8px';node.children.forEach(n=>el.append(render(n)));}
    else if(node.type==='text')el.textContent=String(node.text);
    else if(node.type==='button'){el.type='button';el.textContent=node.text;el.addEventListener('click',()=>dispatch({action:node.action}));}
-   else if(node.type==='table'){
+   else if(node.type==='plot'){
+     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+     svg.setAttribute('viewBox','0 0 360 240');svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','Scientific plot');svg.dataset.appPlot='true';
+     const points=node.points,xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+     const x=v=>30+310*(v-xmin)/(xmax-xmin||1),y=v=>210-190*(v-ymin)/(ymax-ymin||1);
+     const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n;};
+     add('rect',{x:30,y:20,width:310,height:190,fill:'none',stroke:'currentColor','stroke-opacity':0.35});
+     if(node.mode==='scatter')for(const [a,b] of points)add('circle',{cx:x(a),cy:y(b),r:2,fill:'#0d9488'});
+     else add('polyline',{points:points.map(p=>x(p[0])+','+y(p[1])).join(' '),fill:'none',stroke:'#0d9488','stroke-width':1.5});
+     for(const [a,b,t] of [[30,228,xmin],[340,228,xmax],[5,210,ymin],[5,20,ymax]]){const label=add('text',{x:a,y:b,'font-size':9,fill:'currentColor','text-anchor':a===340?'end':'start'});label.textContent=Number(t.toPrecision(4)).toString();}
+     el.append(svg);
+   }else if(node.type==='canvas'){
+     const canvas=document.createElement('canvas');canvas.width=node.width;canvas.height=node.height;canvas.style.width='100%';canvas.style.maxWidth='480px';canvas.style.imageRendering='pixelated';canvas.setAttribute('aria-label','Scientific grayscale raster');canvas.dataset.appCanvas='true';
+     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const image=ctx.createImageData(node.width,node.height);
+     node.pixels.forEach((v,i)=>{image.data.set([v,v,v,255],4*i);});ctx.putImageData(image,0,0);el.append(canvas);
+   }else if(node.type==='table'){
      const head=document.createElement('thead'),body=document.createElement('tbody');
      const row=(values,tag)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement(tag);td.textContent=v===null?'':String(v);tr.append(td);}return tr;};
      head.append(row(node.headers,'th'));for(const r of node.rows)body.append(row(r,'td'));el.append(head,body);
