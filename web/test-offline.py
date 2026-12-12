@@ -325,6 +325,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     try:
         context = browser.new_context(viewport={'width':1280,'height':800})
         page = context.new_page()
+        editor = page.locator('.editor-pane.active textarea')
+        result = page.locator('#output .output-value').last
         page.goto(f'http://127.0.0.1:{server.server_port}/fjson-studio.html', wait_until='load')
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
