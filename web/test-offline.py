@@ -477,7 +477,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert len(before.split()) == 100
         science.get_by_label('rho',exact=True).evaluate("(e) => {e.value='10';e.dispatchEvent(new Event('change',{bubbles:true}));}")
         expect(science.get_by_text('10',exact=True)).to_be_visible()
-        assert line.get_attribute('points') != before
+        expect(line).not_to_have_attribute('points',before)
         create('app-mandelbrot-explorer')
         canvas = science.locator('canvas[data-app-canvas]')
         expect(canvas).to_be_visible()
@@ -496,9 +496,26 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             expected.extend([v,v,v,255])
         assert pixels==expected
         science.get_by_label('zoom',exact=True).evaluate("(e) => {e.value='2';e.dispatchEvent(new Event('change',{bubbles:true}));}")
+        expect(science.locator('[data-app="status"]')).to_have_text('')
         after = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")
         assert after != pixels
         print('Pure FJSON scientific apps: Lorenz parameter update and Mandelbrot pixel reference passed')
+        # Worker isolation: stop terminates the runtime; restart restores initial state.
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        expect(canvas).to_be_visible()
+        assert canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)") == pixels
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        # Trigger stop in the same browser task, before the worker reply is delivered.
+        science.evaluate("""pane => {
+            const buttons = [...pane.querySelectorAll('button')];
+            buttons.find(b => b.textContent==='Restart app').click();
+            buttons.find(b => b.textContent==='Stop computation').click();
+        }""")
+        expect(science.locator('[data-app="status"]')).to_contain_text('Stopped')
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        expect(canvas).to_be_visible()
+        print('App worker restart and cancellation passed')
+
 
 
     
