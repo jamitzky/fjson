@@ -572,7 +572,7 @@ function compileUserApp(source,language){
  if(typeof source!=='string'||source.length>32768||!['json','nice'].includes(language))throw Error('Invalid app source');
  const vm=new Interpreter({maxSteps:20000,maxDepth:100});
  const def=vm.eval(language==='nice'?translateNice(source):parseJson(source));
- if(!def||typeof def!=='object'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
+ if(!def||typeof def!=='object'||typeof def.id!=='string'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
  const state=appJson(def.initialState);
  const call=(fn,args)=>{vm.steps=0;return appJson(vm.invoke(fn,args,0));};
  const view=state=>call(def.view,[state]),update=(state,event)=>call(def.update,[state,event]);
@@ -581,7 +581,7 @@ function compileUserApp(source,language){
 }
 function validateAppView(node,depth=0,budget={n:0}){
  if(++budget.n>256||depth>16||!node||typeof node!=='object'||Array.isArray(node))throw Error('Invalid UI tree');
- if(!['column','row','text','button','input'].includes(node.type))throw Error('Unsupported UI component: '+node.type);
+ if(!['column','row','text','button','input','slider','select','table'].includes(node.type))throw Error('Unsupported UI component: '+node.type);
  if(['column','row'].includes(node.type)){
    if(!Array.isArray(node.children))throw Error('Container requires children');
    node.children.forEach(n=>validateAppView(n,depth+1,budget));
@@ -589,6 +589,9 @@ function validateAppView(node,depth=0,budget={n:0}){
    if(node.type==='text'&&!['string','number','boolean'].includes(typeof node.text))throw Error('Text requires scalar');
    if(node.type==='button'&&(typeof node.text!=='string'||typeof node.action!=='string'||node.action.length>100))throw Error('Button requires text and action');
    if(node.type==='input'&&(typeof node.action!=='string'||node.action.length>100||typeof node.value!=='string'||node.value.length>2048))throw Error('Input requires action and value');
+   if(node.type==='slider'&&(![node.min,node.max,node.step,node.value].every(Number.isFinite)||node.max<=node.min||node.step<=0||node.value<node.min||node.value>node.max||typeof node.action!=='string'||node.action.length>100))throw Error('Invalid slider');
+   if(node.type==='select'&&(typeof node.action!=='string'||node.action.length>100||typeof node.value!=='string'||!Array.isArray(node.options)||node.options.length>100||!node.options.every(o=>o&&typeof o.label==='string'&&typeof o.value==='string')||!node.options.some(o=>o.value===node.value)))throw Error('Invalid select');
+   if(node.type==='table'&&(!Array.isArray(node.headers)||node.headers.length<1||node.headers.length>20||!node.headers.every(h=>typeof h==='string')||!Array.isArray(node.rows)||node.rows.length>100||!node.rows.every(r=>Array.isArray(r)&&r.length===node.headers.length&&r.every(c=>c===null||['string','number','boolean'].includes(typeof c)))))throw Error('Invalid table');
  }
 }
 function makeUserAppView(tab,pane){
@@ -597,11 +600,20 @@ function makeUserAppView(tab,pane){
  root.append(ui,status);pane.append(root);
  let runtime,state;
  function render(node){
-   const el=document.createElement(node.type==='button'?'button':node.type==='input'?'input':'div');
+   const el=document.createElement(node.type==='button'?'button':['input','slider'].includes(node.type)?'input':node.type==='select'?'select':node.type==='table'?'table':'div');
    if(node.type==='column'||node.type==='row'){el.style.display='flex';el.style.flexDirection=node.type;el.style.gap='8px';node.children.forEach(n=>el.append(render(n)));}
    else if(node.type==='text')el.textContent=String(node.text);
    else if(node.type==='button'){el.type='button';el.textContent=node.text;el.addEventListener('click',()=>dispatch({action:node.action}));}
-   else{el.value=node.value;el.setAttribute('aria-label',node.action);el.addEventListener('change',()=>dispatch({action:node.action,value:el.value.slice(0,2048)}));}
+   else if(node.type==='table'){
+     const head=document.createElement('thead'),body=document.createElement('tbody');
+     const row=(values,tag)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement(tag);td.textContent=v===null?'':String(v);tr.append(td);}return tr;};
+     head.append(row(node.headers,'th'));for(const r of node.rows)body.append(row(r,'td'));el.append(head,body);
+   }else{
+     if(node.type==='slider'){el.type='range';el.min=String(node.min);el.max=String(node.max);el.step=String(node.step);}
+     if(node.type==='select')for(const o of node.options){const option=document.createElement('option');option.value=o.value;option.textContent=o.label;el.append(option);}
+     el.value=String(node.value);el.setAttribute('aria-label',node.action);
+     el.addEventListener('change',()=>{const value=node.type==='slider'?Number(el.value):el.value.slice(0,2048);if(node.type==='slider'&&(!Number.isFinite(value)||value<node.min||value>node.max))return;if(node.type==='select'&&!node.options.some(o=>o.value===value))return;dispatch({action:node.action,value});});
+   }
    return el;
  }
  function dispatch(event){try{const next=runtime.update(appJson(state),event),tree=runtime.view(appJson(next));validateAppView(tree);const rendered=render(tree);state=next;ui.replaceChildren(rendered);status.textContent='';}catch(e){status.textContent=e.message;}}
@@ -619,25 +631,60 @@ async function loadUserApps(){
  try{const dir=await appDirectory();let count=0;for await(const [name,handle] of dir.entries()){
    if(++count>128)break;
    if(handle.kind!=='file'||!name.endsWith('.json'))continue;
-   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;studioApps.set(app.id,app);}catch{}
+   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;app.persisted=true;studioApps.set(app.id,app);}catch{}
  }refreshUserAppMenu();}catch{} 
 }
 let appRegistrationBusy=false;
-async function registerEditorApp(preview=false){
+async function saveUserApp(app){
+ const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();
+ try{await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ app.persisted=true;
+}
+function refreshAppManagers(){for(const t of tabs)if(t.app?.id==='app-manager')t.view?.refreshApps?.();}
+async function registerEditorApp(preview=false,replace=false){
  closeAllMenus();
  if(appRegistrationBusy)return;
  try{
    if(!active||active.kind!=='code')throw Error('Select a FJSON or FJ@nice editor');
    const app=compileUserApp(active.content,active.language);
    if(preview){addTab('app',false,'json',app);return;}
-   if(studioApps.has(app.id))throw Error('App ID already registered; use a new ID');
-   if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
+   const prior=studioApps.get(app.id);
+   if(prior&&(!replace||!prior.user))throw Error('App ID already registered; use Update app from editor');
+   if(replace&&!prior?.user)throw Error('No installed user app with this ID');
+   if(!prior&&[...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
    appRegistrationBusy=true;
-   // Persist source, not closures or executable host code.
-   try{const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}
-   catch(e){setStatus('App registered for this session only: '+e.message,true);studioApps.set(app.id,app);refreshUserAppMenu();return;}
-   studioApps.set(app.id,app);refreshUserAppMenu();setStatus('App installed: '+app.name);
+   try{await saveUserApp(app);}catch(e){
+     if(prior?.persisted)throw Error('Update not saved; existing app retained: '+e.message);
+     app.persisted=false;studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();setStatus('App registered for this session only: '+e.message,true);return;
+   }
+   studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();setStatus((replace?'App updated: ':'App installed: ')+app.name);
  }catch(e){setStatus('App: '+e.message,true);}finally{appRegistrationBusy=false;}
+}
+function makeAppManagerView(tab,pane){
+ const root=document.createElement('article');root.className='help-body';
+ const heading=document.createElement('h3');heading.textContent='Installed applications';
+ const list=document.createElement('div'),status=document.createElement('p');status.dataset.appManager='status';
+ root.append(heading,list,status);pane.append(root);
+ const btn=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',fn);return b;};
+ const refresh=()=>{
+   list.replaceChildren();
+   for(const app of studioApps.values()){
+     if(!app.user)continue;
+     const row=document.createElement('section'),title=document.createElement('p');title.textContent=app.name+' · '+app.version+' · '+(app.persisted?'OPFS':'session');
+     row.append(title,btn('Open',()=>launchStudioApp(app.id)),btn('Edit source',()=>{const t=addTab('code',false,app.language);t.content=app.source;t.filename=app.id+(app.language==='nice'?'.fjn':'.fjson');t.dirty=false;activateTab(t);}),btn('Export',()=>{
+       const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
+       const a=document.createElement('a');a.href=url;a.download=app.id+'.app.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+     }));
+     const remove=btn('Remove…',()=>{remove.disabled=true;const confirm=btn('Confirm removal',async()=>{
+       if(appRegistrationBusy||studioApps.get(app.id)!==app)return;appRegistrationBusy=true;confirm.disabled=true;
+       try{if(app.persisted){const dir=await appDirectory();await dir.removeEntry(app.id+'.json');}
+         studioApps.delete(app.id);refreshUserAppMenu();refreshAppManagers();status.textContent='Removed '+app.name+'; open instances are unchanged';
+       }catch(e){status.textContent=e.message;confirm.disabled=false;}finally{appRegistrationBusy=false;}
+     });row.append(confirm,btn('Cancel',refresh));});row.append(remove);list.append(row);
+   }
+   if(!list.children.length){const p=document.createElement('p');p.textContent='No user apps installed';list.append(p);}
+ };
+ tab.view.refreshApps=refresh;refresh();
 }
 function makeFjsonAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
@@ -1092,7 +1139,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1426,6 +1473,7 @@ byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 const studioApps=new Map([
+ ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
  ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
  ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
@@ -1438,9 +1486,10 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
+byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
