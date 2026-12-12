@@ -306,6 +306,23 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#backend-info')).to_contain_text('Interpreter fallback')
     run('1/0')
     expect(result).to_contain_text('EvaluationError')
+    # Verify a J example enables the numeric WASM path in the standalone IDE.
+    menu_action('misc','reset')
+    page.locator('#help-menu-button').click()
+    page.locator('#code-menu-button').click()
+    page.locator('#code-menu-content [data-example="j_identity"]').click()
+    run()
+    grid = [1 + (i % 8) * 0.1 for i in range(64)]
+    heat = json.dumps(["@heatStep2d@j", ["@quote", grid], 8, 8, 0.1, "periodic", 0])
+    run(heat)
+    wasm_heat = json.loads(result.inner_text())
+    assert len(wasm_heat) == 64
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
+    run(heat)
+    assert json.loads(result.inner_text()) == wasm_heat
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('cache hit')
     # file:// may expose the API but reject actual storage operations.
     create('app-workspace')
     explorer = page.locator('.editor-pane.active[data-type="App"]')
