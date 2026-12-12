@@ -290,6 +290,33 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#backend-info')).to_contain_text('Interpreter fallback')
     run('1/0')
     expect(result).to_contain_text('EvaluationError')
+    # Real OPFS round trip, including persistence across reload of the same offline origin.
+    create('app-workspace')
+    explorer = page.locator('.editor-pane.active[data-type="App"]')
+    expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+    if page.evaluate('!!navigator.storage?.getDirectory'):
+        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+        explorer.get_by_label('Workspace name').fill('regression')
+        explorer.get_by_role('button',name='New folder',exact=True).click()
+        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
+        explorer.get_by_label('Workspace name').fill('sample.fjn')
+        explorer.get_by_role('button',name='New text file',exact=True).click()
+        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        expect(editor).to_have_value('')
+        editor.fill('2+3')
+        create('app-save-workspace')
+        expect(page.locator('#status')).to_contain_text('Saved workspace: regression/sample.fjn')
+        page.reload(wait_until='load')
+        create('app-workspace')
+        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
+        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        expect(editor).to_have_value('2+3')
+        run()
+        expect(result).to_have_text('5')
+        print('OPFS workspace round trip across reload passed')
+    else:
+        expect(explorer).to_contain_text('OPFS unavailable')
+        print('OPFS unavailable on this origin; fallback verified')
     assert not errors, errors
     assert not requests, requests
     print('Chromium file:// offline: typed tabs, shared Run, bindings, mobile layout, conversion, help, no network requests')
