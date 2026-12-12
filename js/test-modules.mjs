@@ -34,3 +34,12 @@ test('namespace closures share an environment and imports use an explicit regist
   assert.throws(() => cyclic.load('["@import","a"]'), /import cycle/);
   assert.equal(cyclic.loaded.size, 0);
 });
+
+// Ensure CI runs the J standard-library, tensor IR and scientific kernel conformance suites.
+await import('./test-j.mjs');
+await import('./test-tensor-ir.mjs');
+await import('./test-j-wasm.mjs');
+await import('./test-j-language-spec.mjs');
+await import('./test-stencil.mjs');
+await import('./test-stencil-wasm.mjs');
+await import('./test-j-auto.mjs');

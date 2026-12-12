@@ -1,11 +1,720 @@
 [
-  {"name":"identity","program":["@identity@j",42],"expected":42},
-  {"name":"atop","program":["@let",{"@square":["@function",["@x"],["@times","@x","@x"]],"@inc":["@function",["@x"],["@plus","@x",1]],"@f":["@atop@j","@square","@inc"]},["@f",3]],"expected":16},
-  {"name":"hook","program":["@let",{"@square":["@function",["@x"],["@times","@x","@x"]],"@f":["@hook@j","@minus","@square"]},["@f",3]],"expected":-6},
-  {"name":"fork","program":["@let",{"@square":["@function",["@x"],["@times","@x","@x"]],"@double":["@function",["@x"],["@times",2,"@x"]],"@f":["@fork@j","@square","@plus","@double"]},["@f",5]],"expected":35},
-  {"name":"fork2","program":["@let",{"@f":["@fork2@j","@plus","@minus","@times"]},["@f",5,3]],"expected":-7},
-  {"name":"each","program":["@let",{"@square":["@function",["@x"],["@times","@x","@x"]],"@f":["@each@j","@square"]},["@f",[1,2,3]]],"expected":[1,4,9]},
-  {"name":"insert_left_fold","program":["@let",{"@f":["@insert@j","@minus"]},["@f",[10,3,2]]],"expected":5},
-  {"name":"curry_left","program":["@let",{"@f":["@curry@j","@minus","left",10]},["@f",3]],"expected":7},
-  {"name":"curry_right","program":["@let",{"@f":["@curry@j","@minus","right",10]},["@f",3]],"expected":-7}
+  {
+    "name": "identity",
+    "program": [
+      "@identity@j",
+      42
+    ],
+    "expected": 42
+  },
+  {
+    "name": "atop",
+    "program": [
+      "@let",
+      {
+        "@square": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@inc": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@plus",
+            "@x",
+            1
+          ]
+        ],
+        "@f": [
+          "@atop@j",
+          "@square",
+          "@inc"
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": 16
+  },
+  {
+    "name": "hook",
+    "program": [
+      "@let",
+      {
+        "@square": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@f": [
+          "@hook@j",
+          "@minus",
+          "@square"
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": -6
+  },
+  {
+    "name": "fork",
+    "program": [
+      "@let",
+      {
+        "@square": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@double": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            2,
+            "@x"
+          ]
+        ],
+        "@f": [
+          "@fork@j",
+          "@square",
+          "@plus",
+          "@double"
+        ]
+      },
+      [
+        "@f",
+        5
+      ]
+    ],
+    "expected": 35
+  },
+  {
+    "name": "fork2",
+    "program": [
+      "@let",
+      {
+        "@f": [
+          "@fork2@j",
+          "@plus",
+          "@minus",
+          "@times"
+        ]
+      },
+      [
+        "@f",
+        5,
+        3
+      ]
+    ],
+    "expected": -7
+  },
+  {
+    "name": "each",
+    "program": [
+      "@let",
+      {
+        "@square": [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            "@x",
+            "@x"
+          ]
+        ],
+        "@f": [
+          "@each@j",
+          "@square"
+        ]
+      },
+      [
+        "@f",
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9
+    ]
+  },
+  {
+    "name": "insert_left_fold",
+    "program": [
+      "@let",
+      {
+        "@f": [
+          "@insert@j",
+          "@minus"
+        ]
+      },
+      [
+        "@f",
+        [
+          10,
+          3,
+          2
+        ]
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "name": "curry_left",
+    "program": [
+      "@let",
+      {
+        "@f": [
+          "@curry@j",
+          "@minus",
+          "left",
+          10
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "name": "curry_right",
+    "program": [
+      "@let",
+      {
+        "@f": [
+          "@curry@j",
+          "@minus",
+          "right",
+          10
+        ]
+      },
+      [
+        "@f",
+        3
+      ]
+    ],
+    "expected": -7
+  },
+  {
+    "name": "tally",
+    "program": [
+      "@tally@j",
+      [
+        4,
+        5,
+        6
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "name": "reverse",
+    "program": [
+      "@reverse@j",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      4,
+      3,
+      2,
+      1
+    ]
+  },
+  {
+    "name": "reverse_empty",
+    "program": [
+      "@reverse@j",
+      []
+    ],
+    "expected": []
+  },
+  {
+    "name": "take",
+    "program": [
+      "@take@j",
+      2,
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      1,
+      2
+    ]
+  },
+  {
+    "name": "take_clamped",
+    "program": [
+      "@take@j",
+      7,
+      [
+        1,
+        2
+      ]
+    ],
+    "expected": [
+      1,
+      2
+    ]
+  },
+  {
+    "name": "drop",
+    "program": [
+      "@drop@j",
+      2,
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      3,
+      4
+    ]
+  },
+  {
+    "name": "outer",
+    "program": [
+      "@outer@j",
+      "@times",
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "expected": [
+      [
+        4,
+        5
+      ],
+      [
+        8,
+        10
+      ],
+      [
+        12,
+        15
+      ]
+    ]
+  },
+  {
+    "name": "scan",
+    "program": [
+      "@scan@j",
+      "@plus",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "expected": [
+      1,
+      3,
+      6,
+      10
+    ]
+  },
+  {
+    "name": "scan_noncommutative",
+    "program": [
+      "@scan@j",
+      "@minus",
+      [
+        10,
+        3,
+        2
+      ]
+    ],
+    "expected": [
+      10,
+      7,
+      5
+    ]
+  },
+  {
+    "name": "scan_empty",
+    "program": [
+      "@scan@j",
+      "@plus",
+      []
+    ],
+    "expected": []
+  },
+  {
+    "name": "rank_scalar",
+    "program": [
+      "@rank@j",
+      4
+    ],
+    "expected": 0
+  },
+  {
+    "name": "rank_matrix",
+    "program": [
+      "@rank@j",
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "name": "rank_empty",
+    "program": [
+      "@rank@j",
+      []
+    ],
+    "expected": 1
+  },
+  {
+    "name": "ravel_2d",
+    "program": [
+      "@ravel@j",
+      [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "name": "ravel_1d",
+    "program": [
+      "@ravel@j",
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "name": "ravel_empty",
+    "program": [
+      "@ravel@j",
+      []
+    ],
+    "expected": []
+  },
+  {
+    "name": "reshape_vector",
+    "program": [
+      "@reshape@j",
+      [
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "expected": [
+      1,
+      2,
+      1,
+      2
+    ]
+  },
+  {
+    "name": "reshape_matrix",
+    "program": [
+      "@reshape@j",
+      [
+        2,
+        3
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "transpose_matrix",
+    "program": [
+      "@transpose@j",
+      [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "transpose_empty",
+    "program": [
+      "@transpose@j",
+      []
+    ],
+    "expected": []
+  },
+  {
+    "name": "rank_apply_scalar",
+    "program": [
+      "@rankApply@j",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          "@x",
+          1
+        ]
+      ],
+      0,
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "expected": [
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "name": "rank_apply_matrix",
+    "program": [
+      "@rankApply@j",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@plus",
+          "@x",
+          1
+        ]
+      ],
+      0,
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "name": "rank_apply_row",
+    "program": [
+      "@rankApply@j",
+      [
+        "@function",
+        [
+          "@row"
+        ],
+        [
+          "@reduce",
+          "@plus",
+          "@row",
+          0
+        ]
+      ],
+      1,
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      3,
+      7
+    ]
+  },
+  {
+    "name": "inner_dot",
+    "program": [
+      "@inner@j",
+      "@plus",
+      "@times",
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ]
+    ],
+    "expected": 32
+  },
+  {
+    "name": "matmul",
+    "program": [
+      "@matmul@j",
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      [
+        [
+          5,
+          6
+        ],
+        [
+          7,
+          8
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        19,
+        22
+      ],
+      [
+        43,
+        50
+      ]
+    ]
+  }
 ]
