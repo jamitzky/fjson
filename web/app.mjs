@@ -1559,7 +1559,15 @@ function evaluateStudio(source, language) {
     // Conservative budget for compiled kernels. If insufficient, the ordinary
     // evaluator enforces its exact resource budget instead.
     const charge=cells*256;
-    if(cells>=64&&Number.isSafeInteger(charge)&&interpreter.steps+charge<=interpreter.maxSteps){
+    const validLiteral=Array.isArray(ast)&&ast.length===7&&ast[0]==='@heatStep2d@j'&&
+      ast[1][0]==='@quote'&&Number.isSafeInteger(ast[2])&&Number.isSafeInteger(ast[3])&&
+      ast[2]>=3&&ast[3]>=3&&ast[2]*ast[3]===cells&&cells<=1_000_000&&
+      ast[1][1].every(n=>typeof n==='number'&&Number.isFinite(n))&&
+      typeof ast[4]==='number'&&Number.isFinite(ast[4])&&ast[4]>0&&ast[4]<=0.25&&
+      ['periodic','dirichlet'].includes(ast[5])&&
+      typeof ast[6]==='number'&&Number.isFinite(ast[6]);
+    if(validLiteral&&cells>=64&&Number.isSafeInteger(charge)&&
+        interpreter.steps+charge<=interpreter.maxSteps){
       const accelerated=jArrayExecutor.execute(ast,{backend:'auto'});
       if(accelerated.backend==='wasm-f64-scalar'){
         interpreter.steps+=charge;
