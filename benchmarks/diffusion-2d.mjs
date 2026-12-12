@@ -33,7 +33,7 @@ export function runDiffusionBenchmark({size=12,steps=6,alpha=0.1}={}){
  if(!Number.isSafeInteger(steps)||steps<1||steps>100||!Number.isSafeInteger(size)||size<3||size>128)throw new TypeError('Invalid benchmark dimensions');
  const vm=new Interpreter({maxSteps:1_000_000,maxDepth:100});
  let actual=diffusionInitial(size),reference=[...actual];
- const initial=stats(actual),factor=1-4*alpha*(1-Math.cos(2*Math.PI/size));
+ const initial=stats(actual),factor=1-2*alpha*(1-Math.cos(2*Math.PI/size));
  const start=performance.now();
  for(let t=0;t<steps;t++){actual=vm.eval(diffusionAst(size,alpha,actual));}
  const interpreterMs=performance.now()-start;
