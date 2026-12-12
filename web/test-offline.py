@@ -64,6 +64,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(3)
     editor.fill('{"answer":7}')
     page.locator('#help-menu-button').click()
+    page.locator('#examples-menu-button').click()
     page.locator('#tutorial-menu-button').click()
     lesson = page.locator('#tutorial-menu-content [data-example="tour_hello"]')
     lesson.locator('..').locator('summary').click()
@@ -309,6 +310,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     # Verify a J example enables the numeric WASM path in the standalone IDE.
     menu_action('misc','reset')
     page.locator('#help-menu-button').click()
+    page.locator('#examples-menu-button').click()
     page.locator('#code-menu-button').click()
     page.locator('#code-menu-content [data-example="j_identity"]').evaluate('(node) => node.click()')
     run()
