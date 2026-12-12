@@ -30,7 +30,9 @@ sind in [GRAMMAR.ebnf](GRAMMAR.ebnf) und [SEMANTICS.md](SEMANTICS.md)
 festgelegt. Funktionen sind lexikalische Closures und können als Werte
 übergeben und zurückgegeben werden.
 
-Eine Bibliothekserweiterung darf den Kern nicht stillschweigend ändern.
+Jede Erweiterung der Oberflächensyntax muss sich in Core 0.3 und
+gewöhnliche Bibliotheksaufrufe übersetzen lassen. Unicode-Namen und
+Operatortabellen ändern weder den Auswerter noch die Kernversion.
 Eine absichtliche Änderung der Kernsemantik erfordert eine neue,
 ausdrücklich benannte Kernversion.
 
@@ -47,6 +49,8 @@ Jedes akzeptierte Programm wird vor der Ausführung in einen FJSON-AST
 | `{x := 1, y := 2}` | `{"@x":1,"@y":2}` |
 | `f(a,b)` | `["@f",a,b]` |
 | `a .f. b` | `["@f",a,b]` |
+| `!X === 1` oder `!X ≡ 1` | `["@unify","!X",1]` |
+| `a .And. b` oder `a ∧ b` | `["@conj","@a","@b"]` |
 | `a + b` | `["@plus",a,b]` |
 | `x\|f` | `["@f",x]` |
 | `x -> e` | `["@function",["@x"],e]` |

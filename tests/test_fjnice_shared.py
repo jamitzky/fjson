@@ -17,9 +17,9 @@ class SharedFjniceTests(unittest.TestCase):
             with self.subTest(source=case["source"]):
                 if case.get("parse_error"):
                     with self.assertRaises(ParseError):
-                        translate(case["source"])
+                        translate(case["source"], case.get("operators"))
                     continue
-                ast = translate(case["source"])
+                ast = translate(case["source"], case.get("operators"))
                 if "ast" in case:
                     self.assertEqual(ast, case["ast"])
                 vm = Interpreter()

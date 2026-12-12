@@ -231,7 +231,13 @@ function tutorialMarkup(markdown) {
     .join('');
 }
 
-const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[A-Za-z_][\w@]*\.|:=|->|==|!=|<=|>=|[+*/^<>-]|![A-Z]\w*|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b[A-Za-z_][\w@]*\b|[{}:\[\](),|]/g;
+const niceCompletions = new Map(Object.entries({
+  alpha:"α", beta:"β", gamma:"γ", delta:"δ", phi:"φ", psi:"ψ", omega:"ω",
+  wedge:"∧", vee:"∨", equiv:"≡", neq:"≠", in:"∈", otimes:"⊗", oplus:"⊕",
+  times:"×", div:"÷", sum:"∑", sqrt:"√", partial:"∂", nabla:"∇", star:"⋆", infty:"∞"
+}));
+
+const niceTokenPattern = /"(?:\\.|[^"\\])*"|\.[+*/-]\.|\.[\p{L}_][\p{L}\p{M}\p{Nd}_@]*\.|:=|->|===|!==|==|!=|<=|>=|[+*/^<>-]|![A-Z]\w*|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[\p{L}_][\p{L}\p{M}\p{Nd}_@]*|[\p{Sm}\p{So}]|[{}:\[\](),|]/gu;
 const tokenPattern = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\],:]/g;
 function colorize(value, nice = false) {
   let result = '';
@@ -245,8 +251,8 @@ function colorize(value, nice = false) {
         nice ? 'string' : token.startsWith('"@') ? 'name' : token.startsWith('"!') ? 'logic' : 'string';
     } else if (/^\d/.test(token)) kind = 'number';
     else if (/^(true|false|null|do|let|letrec|end)$/.test(token)) kind = 'literal';
-    else if (nice && token.startsWith('!')) kind = 'logic';
-    else if (nice && /^[A-Za-z_.]/.test(token)) kind = 'name';
+    else if (nice && /^![A-Z]/.test(token)) kind = 'logic';
+    else if (nice && /^[\p{L}_.]/u.test(token)) kind = 'name';
     result += '<span class="tok-' + kind + '">' + escapeHtml(token) + '</span>';
     end = match.index + token.length;
   }
@@ -1169,6 +1175,17 @@ function makeView(tab) {
     });
     for(const event of ['scroll','click','keyup']) source.addEventListener(event,()=>updateCode(tab));
     source.addEventListener('keydown',event=>{
+      if(tab.language==='nice' && event.key==='Tab' && !event.shiftKey && !event.ctrlKey &&
+         !event.altKey && !event.metaKey && source.selectionStart===source.selectionEnd) {
+        const end=source.selectionStart;
+        const match=/\\([a-z]+)$/.exec(source.value.slice(0,end));
+        if(match && niceCompletions.has(match[1])) {
+          event.preventDefault();
+          source.setRangeText(niceCompletions.get(match[1]),end-match[0].length,end,'end');
+          source.dispatchEvent(new Event('input',{bubbles:true}));
+          return;
+        }
+      }
       if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){
         event.preventDefault();focusTab(tab);runActive();
       }else if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){
