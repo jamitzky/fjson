@@ -660,6 +660,81 @@ async function registerEditorApp(preview=false,replace=false){
    studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();setStatus((replace?'App updated: ':'App installed: ')+app.name);
  }catch(e){setStatus('App: '+e.message,true);}finally{appRegistrationBusy=false;}
 }
+// Workspace is a dedicated OPFS subtree, never the app registry or host filesystem.
+function workspaceParts(path,root=false){
+ if(root&&path==='')return [];
+ if(typeof path!=='string'||path.length>240)throw Error('Invalid workspace path');
+ const parts=path.split('/');
+ if(parts.length>12||parts.some(p=>!p||p==='.'||p==='..'||!(/^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,79}$/.test(p))))throw Error('Invalid workspace path');
+ return parts;
+}
+async function workspaceDirectory(path='',create=false){
+ const parts=workspaceParts(path,true);
+ if(!globalThis.navigator?.storage?.getDirectory)throw Error('OPFS unavailable; use a supported secure browser origin');
+ const root=await navigator.storage.getDirectory();
+ let dir=await root.getDirectoryHandle('fjson-workspace',{create:true});
+ for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});
+ return dir;
+}
+async function workspaceList(path=''){
+ const dir=await workspaceDirectory(path),items=[];
+ for await(const [name,handle] of dir.entries()){
+   if(items.length>=256)throw Error('Directory listing exceeds 256 entries');
+   items.push({name,kind:handle.kind});
+ }
+ return items.sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name));
+}
+async function workspaceRead(path){
+ const parts=workspaceParts(path),name=parts.pop(),dir=await workspaceDirectory(parts.join('/'));
+ const file=await (await dir.getFileHandle(name)).getFile();
+ if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');
+ return await file.text();
+}
+let workspaceWriting=false;
+async function workspaceWrite(path,content,previous=null){
+ const parts=workspaceParts(path),name=parts.pop();
+ if(typeof content!=='string'||new TextEncoder().encode(content).length>65536)throw Error('Workspace text exceeds 64 KiB');
+ if(previous!==null&&typeof previous!=='string')throw Error('Expected previous content or null');
+ if(workspaceWriting)throw Error('Workspace write already in progress');workspaceWriting=true;
+ try{
+   const dir=await workspaceDirectory(parts.join('/'));
+   let h;try{h=await dir.getFileHandle(name);}catch(e){if(e.name!=='NotFoundError')throw e;}
+   if(h){if(previous===null||await workspaceRead(path)!==previous)throw Error('File exists or changed; read before replacing');}
+   else{if(previous!==null)throw Error('File no longer exists');h=await dir.getFileHandle(name,{create:true});}
+   const w=await h.createWritable();try{await w.write(content);await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ }finally{workspaceWriting=false;}
+ return {path,saved:true};
+}
+async function workspaceMkdir(path){workspaceParts(path);await workspaceDirectory(path,true);return {path,created:true};}
+function makeWorkspaceView(tab,pane){
+ const root=document.createElement('article');root.className='help-body';
+ const heading=document.createElement('h3');heading.textContent='Workspace · OPFS';
+ const current=document.createElement('p'),list=document.createElement('div'),status=document.createElement('p');
+ const name=document.createElement('input');name.placeholder='File or folder name';name.setAttribute('aria-label','Workspace name');
+ const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>act(fn));return b;};
+ let path='',revision=0;
+ const act=async fn=>{try{status.textContent='';await fn();}catch(e){status.textContent=e.message;}};
+ const join=n=>path?path+'/'+n:n;
+ const refresh=async()=>{const token=++revision,dir=path;current.textContent='/'+dir;const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
+   for(const item of items){const p=join(item.name);list.append(btn((item.kind==='directory'?'Folder: ':'File: ')+item.name,async()=>{
+     if(item.kind==='directory'){path=p;await refresh();return;}
+     const content=await workspaceRead(p),language=p.endsWith('.fjn')||p.endsWith('.fjnice')?'nice':'json';
+     const kind=p.endsWith('.json')&&!p.endsWith('.fjson.json')?'data':'code';
+     const t=addTab(kind,false,language);t.content=content;t.filename=item.name;t.workspacePath=p;t.workspacePrevious=content;t.dirty=false;activateTab(t);
+   }));}
+ };
+ root.append(heading,current,btn('Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),name,
+ btn('New folder',async()=>{await workspaceMkdir(join(name.value));name.value='';await refresh();}),
+ btn('New text file',async()=>{await workspaceWrite(join(name.value),'',null);name.value='';await refresh();}),list,status);pane.append(root);act(refresh);
+ tab.view.refreshWorkspace=()=>act(refresh);
+}
+async function saveWorkspaceEditor(){
+ const t=active;if(!t||!['code','data'].includes(t.kind)){setStatus('Select an editor',true);return;}
+ const path=t.workspacePath;if(!path){setStatus('Open a workspace file first',true);return;}
+ const content=t.content;
+ try{await workspaceWrite(path,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=t.content!==content;renderTabs();setStatus('Saved workspace: '+path);}
+ catch(e){setStatus(e.message,true);}
+}
 function makeAppManagerView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent='Installed applications';
@@ -1139,7 +1214,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1473,6 +1548,7 @@ byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 const studioApps=new Map([
+ ['workspace',{id:'workspace',name:'File Explorer',kind:'app',singleton:true}],
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
  ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
@@ -1486,10 +1562,11 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer','app-manager'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
+byId('app-save-workspace').addEventListener('click',()=>{closeAllMenus();saveWorkspaceEditor();});
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
