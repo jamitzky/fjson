@@ -344,6 +344,39 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         editor = page.locator('.editor-pane.active textarea')
         result = page.locator('#output .output-value').last
         page.goto(f'http://127.0.0.1:{server.server_port}/fjson-studio.html', wait_until='load')
+
+        # Chapter 180: use the published source and exercise the real app renderer.
+        walk = (ROOT / 'handbook/examples/walk.fjnice').read_text(encoding='utf-8')
+        chapter = (ROOT / 'handbook/16-mathematical-programming/180.md').read_text(encoding='utf-8')
+        assert '```text\n' + walk + '```' in chapter
+        create('new-nice')
+        editor.fill(walk)
+        create('app-register-editor')
+        expect(page.locator('#status')).to_contain_text('App installed: Ringlabor')
+        page.reload(wait_until='load')
+        page.locator('#apps-menu-button').click()
+        page.locator('#user-apps [data-app-id="handbook-walk"]').click()
+        ui = page.locator('.editor-pane.active[data-type="App"]')
+        values = ui.locator('table').first.locator('tbody td:nth-child(2)')
+        bars = ui.locator('table').first.locator('tbody td:nth-child(3)')
+        totals = ui.locator('table').last.locator('tbody td')
+        p = [1.0, 0.0, 0.0]
+        expect(values).to_have_text(['1', '0', '0'])
+        for n in range(1, 8):
+            ui.get_by_role('button', name='Ein Schritt').click()
+            p = [(p[i] + p[i-1])/2 for i in range(3)]
+            expect(totals).to_have_text([str(n), '1'])
+            assert list(map(float, values.all_text_contents())) == p
+            if n < 7:
+                assert len(set(bars.all_text_contents())) > 1
+            else:
+                expect(bars).to_have_text(['█'*5]*3)
+        ui.get_by_role('button', name='Neustart').click()
+        expect(values).to_have_text(['1', '0', '0'])
+        expect(totals).to_have_text(['0', '1'])
+        print('Ringlabor registration, persistence, seven graph steps and restart passed')
+
+        page.reload(wait_until='load')
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
         expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()

@@ -2354,6 +2354,56 @@
             "176-local",
             "176-module"
           ]
+        },
+        {
+          "number": 177,
+          "title": "Declarative HTML and Tree Algebra",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/177.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "177-leaves",
+            "177-fold"
+          ]
+        },
+        {
+          "number": 178,
+          "title": "Scientific Visualization as Composition",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/178.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "178-coordinates",
+            "178-table",
+            "178-local",
+            "178-module"
+          ]
+        },
+        {
+          "number": 179,
+          "title": "Building Your Own Mathematical Language",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/179.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "179-incoming",
+            "179-composition"
+          ]
+        },
+        {
+          "number": 180,
+          "title": "The Art of Programmable Mathematics",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/180.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "180-matrix",
+            "180-walk"
+          ]
         }
       ]
     }
