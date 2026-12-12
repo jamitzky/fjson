@@ -18,7 +18,7 @@ const editorGrid = byId('editor-grid');
 const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
-const rootMenus = ['file','new','format','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const rootMenus = ['file','new','format','apps','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const helpMenus = ['code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
@@ -345,8 +345,8 @@ function renderTabs() {
 }
 
 function tabType(tab) {
-  return tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
-    (tab.language === 'nice' ? 'fjnice' : 'fjson') + (tab.kind === 'shell' ? '-shell' : '');
+  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Doku' : tab.kind === 'data' ? 'json-data' :
+    (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
 
 function paneCapacity() {
@@ -356,7 +356,7 @@ function paneCapacity() {
 }
 
 function syncToolbar() {
-  const executable = !!active && !['docs','llm','agent'].includes(active.kind);
+  const executable = !!active && !['docs','llm','agent','app'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language === 'nice';
   byId('format-code').disabled = !executable || active.language !== 'nice';
@@ -558,6 +558,20 @@ const agentToolSpecs=[
  ['studio_edit_tab','Replace an accessible tab using its exact previous content',{id:{type:'integer'},previous:{type:'string'},content:{type:'string'}},['id','previous','content']],
  ['fjson_eval','Evaluate pure FJSON or FJ@nice in a fresh bounded interpreter',{language:{type:'string',enum:['fjson','fjnice']},source:{type:'string'}},['language','source']]
 ];
+// Minimal declarative application adapter: isolated pure evaluation, text-only output.
+function makeFjsonAppView(tab,pane){
+ const root=document.createElement('article');root.className='help-body';
+ const heading=document.createElement('h3');heading.textContent=tab.app.name;
+ const source=document.createElement('textarea');source.value=tab.app.source;source.rows=4;source.setAttribute('aria-label','App FJSON source');
+ const run=document.createElement('button');run.type='button';run.textContent='Run app';
+ const output=document.createElement('pre');output.dataset.app='result';
+ const execute=()=>{try{
+   const vm=new Interpreter({maxSteps:20000,maxDepth:100});
+   const ast=tab.app.language==='nice'?translateNice(source.value):parseJson(source.value);
+   output.textContent=JSON.stringify(displayValue(vm.eval(ast)),null,2);
+ }catch(e){output.textContent=e.name+': '+e.message;}};
+ run.addEventListener('click',execute);root.append(heading,source,run,output);pane.append(root);execute();
+}
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set()};
  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.agent=role;return n;};
@@ -979,7 +993,8 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='agent'){makeAgentView(tab,pane);}
+  if(tab.kind==='app'){makeFjsonAppView(tab,pane);}
+  else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
     const controls = document.createElement('div'); controls.className='docs-controls';
@@ -1063,16 +1078,17 @@ function activateTab(tab) {
   syncToolbar();
 }
 
-function addTab(kind, initial = false, language = 'json') {
+function addTab(kind, initial = false, language = 'json', app = null) {
+  if(kind==='shell')kind='code';
   const type = tabType({kind,language});
   const number = (tabCounts.get(type) ?? 0) + 1;
   tabCounts.set(type,number);
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
-    id: nextId++, kind, language: kind === 'data' ? 'json' : language,
-    label: type + (number === 1 ? '' : ' ' + number),
+    id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
+    label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
-    content: ['docs','llm','agent'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
+    content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
@@ -1190,7 +1206,7 @@ function renderDefinitions() {
 function runActive() {
   if(generationActive){setStatus('Stop text generation before running code',true);return;}
   const tab = active;
-  if (!tab || ['docs','llm','agent'].includes(tab.kind)) return;
+  if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   if (tab.kind !== 'data' && !tab.content.trim()) return;
   selectLower('results');
   try {
@@ -1216,7 +1232,7 @@ function runActive() {
 }
 
 function saveActive(tab = active) {
-  if (!tab || ['docs','llm','agent'].includes(tab.kind)) return;
+  if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
       tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
@@ -1237,7 +1253,7 @@ async function openFile() {
   pendingFileMode=null;pendingFileTab=null;
   if (!file) return;
   let tab=mode==='data'?target:(target??active);
-  if (mode!=='data'&&(!tab||['docs','llm','agent'].includes(tab.kind)||!tabs.includes(tab))) return;
+  if (mode!=='data'&&(!tab||['docs','llm','agent','app'].includes(tab.kind)||!tabs.includes(tab))) return;
   try {
     const text = await file.text();
     if (mode==='data') {
@@ -1310,17 +1326,26 @@ function newTab(kind, language = 'json') {
 byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
-byId('new-shell').addEventListener('click', () => newTab('shell'));
-byId('new-nice-shell').addEventListener('click', () => newTab('shell','nice'));
-byId('new-docs').addEventListener('click', () => newTab('docs'));
-byId('new-llm').addEventListener('click',()=>{closeMenu(newMenuContent,newMenuButton);const existing=tabs.find(t=>t.kind==='llm');if(existing)activateTab(existing);else addTab('llm');});
-byId('new-agent').addEventListener('click',()=>newTab('agent'));
+const studioApps=new Map([
+ ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
+ ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
+ ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
+ ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
+   source:'map(x -> x * x, range(16))',language:'nice'}]
+]);
+function launchStudioApp(id){
+ const app=studioApps.get(id);if(!app)throw Error('Unknown app');
+ closeAllMenus();
+ const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
+ return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
+}
+for(const id of ['smollm','agent','docs','function-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
   try {
     const from = active;
-    if (!from || ['data','docs','llm','agent'].includes(from.kind)) return;
+    if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content)),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth);
@@ -1335,7 +1360,7 @@ function convertCode(target) {
 function formatActive(language) {
   try {
     const tab=active;
-    if(!tab||['docs','llm','agent'].includes(tab.kind)||tab.language!==language)return;
+    if(!tab||['docs','llm','agent','app'].includes(tab.kind)||tab.language!==language)return;
     tab.content=language==='nice'?formatNice(tab.content,formatWidth):formatFjson(tab.content,formatWidth);
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
@@ -1635,15 +1660,13 @@ function loadLesson(item) {
 }
 
 function loadSnippet(item) {
-  const shell = active?.kind === 'shell' ? active :
-    tabs.find(tab => tab.kind === 'shell' && tab.language === (active?.language ?? 'json')) ??
-    addTab('shell',false,active?.language ?? 'json');
+  const shell = addTab('code',false,active?.language ?? 'json');
   loadDemoData(item.data);
   shell.content = shell.language === 'nice' ? coreToNice(item.source) : formatExample(item.source);
   shell.dirty = true;
   activateTab(shell);
   closeMenu(shellMenuContent, shellMenuButton);
-  setStatus(item.title + ' in die Shell eingefügt' + (item.data ? ' · @data ersetzt' : ''));
+  setStatus(item.title + ' in den Editor eingefügt' + (item.data ? ' · @data ersetzt' : ''));
   shell.view.source.focus?.();
 }
 
@@ -1717,7 +1740,7 @@ else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes
 setLayout('auto');
 addTab('code', true);
 addTab('data', true);
-addTab('shell', true);
+addTab('code', false, 'nice');
 activateTab(tabs[0]);
 renderDefinitions();
 setStatus('Bereit');
