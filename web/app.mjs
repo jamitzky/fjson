@@ -612,6 +612,16 @@ function validateAppView(node,depth=0,budget={n:0}){
    if(node.type==='table'&&(!Array.isArray(node.headers)||node.headers.length<1||node.headers.length>20||!node.headers.every(h=>typeof h==='string')||!Array.isArray(node.rows)||node.rows.length>100||!node.rows.every(r=>Array.isArray(r)&&r.length===node.headers.length&&r.every(c=>c===null||['string','number','boolean'].includes(typeof c)))))throw Error('Invalid table');
  }
 }
+// The standalone builder injects an offline worker bundle. Modular Studio uses a module worker.
+function createAppWorker(){
+ if(typeof Worker==='undefined')throw Error('Web Worker unavailable');
+ const source=globalThis.FJSON_APP_WORKER_SOURCE;
+ if(typeof source==='string'){
+   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+ }
+ return new Worker(new URL('./app-worker.mjs',document.baseURI),{type:'module'});
+}
 function makeUserAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const ui=document.createElement('div'),status=document.createElement('p');status.dataset.app='status';
@@ -649,8 +659,38 @@ function makeUserAppView(tab,pane){
    }
    return el;
  }
- function dispatch(event){try{const next=runtime.update(appJson(state),event),tree=runtime.view(appJson(next));validateAppView(tree);const rendered=render(tree);state=next;ui.replaceChildren(rendered);status.textContent='';}catch(e){status.textContent=e.message;}}
- try{runtime=compileUserApp(tab.app.source,tab.app.language);state=runtime.state;ui.append(render(runtime.view(appJson(state))));}catch(e){status.textContent=e.message;}
+ let worker=null,pending=false,serial=0,timeout=null,disposed=false;
+ const controls=document.createElement('div'),stop=document.createElement('button'),restart=document.createElement('button');
+ stop.type=restart.type='button';stop.textContent='Stop computation';restart.textContent='Restart app';stop.disabled=true;controls.append(stop,restart);root.append(controls);
+ const finish=()=>{clearTimeout(timeout);timeout=null;pending=false;stop.disabled=true;};
+ const halt=message=>{finish();worker?.terminate();worker=null;runtime=null;status.textContent=message;};
+ tab.view.disposeApp=()=>{disposed=true;halt('Closed');};
+ stop.addEventListener('click',()=>halt('Stopped; restart app to continue'));
+ restart.addEventListener('click',()=>{if(!disposed){halt('Restarting');ui.replaceChildren();start();}});
+ function send(message){
+   if(!worker||pending||disposed)return;pending=true;stop.disabled=false;const id=++serial;
+   status.textContent='Computing…';timeout=setTimeout(()=>halt('Computation timed out; restart app to continue'),10000);
+   try{worker.postMessage({...message,id});}catch(e){halt(e.message);}
+ }
+ function dispatch(event){
+   if(disposed||pending)return;
+   if(worker){send({kind:'event',event:appJson(event)});return;}
+   if(!runtime)return;
+   try{const next=runtime.update(appJson(state),event),tree=runtime.view(appJson(next));validateAppView(tree);const rendered=render(tree);state=next;ui.replaceChildren(rendered);status.textContent='';}catch(e){status.textContent=e.message;}
+ }
+ function start(){
+   // The synchronous fallback is restricted to environments without Worker (including mock DOM tests).
+   if(typeof Worker==='undefined'){
+     try{runtime=compileUserApp(tab.app.source,tab.app.language);state=runtime.state;ui.append(render(runtime.view(appJson(state))));status.textContent='Worker unavailable; synchronous mode';}catch(e){status.textContent=e.message;}return;
+   }
+   try{
+     worker=createAppWorker();const active=worker;
+     worker.onmessage=({data:m})=>{if(disposed||worker!==active||m.id!==serial||!pending)return;finish();if(m.error){status.textContent=m.error;return;}try{const tree=appJson(m.tree);validateAppView(tree);ui.replaceChildren(render(tree));status.textContent='';}catch(e){halt(e.message);}};
+     worker.onerror=e=>{if(worker===active)halt('App worker failed: '+(e.message||'unknown error'));};
+     send({kind:'init',source:tab.app.source,language:tab.app.language});
+   }catch(e){halt(e.message);}
+ }
+ start();
 }
 async function appDirectory(){
  if(!globalThis.navigator?.storage?.getDirectory)throw Error('OPFS unavailable');
@@ -1433,7 +1473,7 @@ function addTab(kind, initial = false, language = 'json', app = null) {
 function closeTab(tab) {
   const index = tabs.indexOf(tab);
   if (index < 0) return;
-  if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();
+  if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   tabs.splice(index, 1);
   recency=recency.filter(t=>t!==tab);
   tab.view?.pane.remove();
@@ -1889,7 +1929,7 @@ byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
-  for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();
+  for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
