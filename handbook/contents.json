@@ -2285,6 +2285,75 @@
             "171-local",
             "171-module"
           ]
+        },
+        {
+          "number": 172,
+          "title": "Symbolic Mathematics",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/172.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "172-tree",
+            "172-interpret",
+            "172-local",
+            "172-module"
+          ]
+        },
+        {
+          "number": 173,
+          "title": "Automatic and Symbolic Differentiation",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/173.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "173-derivative",
+            "173-dual",
+            "173-local",
+            "173-module"
+          ]
+        },
+        {
+          "number": 174,
+          "title": "Differential Forms and Geometric Algebra",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/174.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "174-wedge",
+            "174-curl",
+            "174-local",
+            "174-module"
+          ]
+        },
+        {
+          "number": 175,
+          "title": "Operators, Hilbert Spaces and Quantum Mechanics",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/175.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "175-born",
+            "175-interference",
+            "175-square"
+          ]
+        },
+        {
+          "number": 176,
+          "title": "Dynamical Systems and Chaos",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "path": "16-mathematical-programming/176.md",
+          "editorialStage": "expanded",
+          "examples": [
+            "176-orbit",
+            "176-slopes",
+            "176-local",
+            "176-module"
+          ]
         }
       ]
     }

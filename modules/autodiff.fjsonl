@@ -1,0 +1,1 @@
+["@namespace","autodiff",{"jet":["@function",["@c","@x"],["@reduce",["@function",["@p","@a"],[["@plus",["@times",["@get","@p",0],"@x"],"@a"],["@plus",["@times",["@get","@p",1],"@x"],["@get","@p",0]]]],"@c",[0,0]]]}]

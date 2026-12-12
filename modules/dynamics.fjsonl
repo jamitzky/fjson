@@ -1,0 +1,1 @@
+["@namespace","dynamics",{"iterate":["@function",["@f","@x","@n"],["@reduce",["@function",["@state","@i"],["@f","@state"]],["@range","@n"],"@x"]]}]
