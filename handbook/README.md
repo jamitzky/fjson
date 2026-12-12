@@ -224,6 +224,12 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 163. [Mathematical Notation and Operator Precedence](16-mathematical-programming/163.md)
 164. [Programming with Algebras](16-mathematical-programming/164.md)
 165. [Multiple Dispatch and Mathematical Structures](16-mathematical-programming/165.md)
+166. [Arrays, Tensors and Index Notation](16-mathematical-programming/166.md)
+167. [Sets as Data and Functions](16-mathematical-programming/167.md)
+168. [Logic as Algebra](16-mathematical-programming/168.md)
+169. [Relational Algebra and Databases](16-mathematical-programming/169.md)
+170. [Graphs as Relations and Matrices](16-mathematical-programming/170.md)
+171. [Semirings and Generalized Matrix Multiplication](16-mathematical-programming/171.md)
 
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
@@ -250,4 +256,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Alle 165 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
+Alle 171 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.

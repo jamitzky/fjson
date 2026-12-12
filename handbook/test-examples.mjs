@@ -18,6 +18,12 @@ for(const c of cases){
   const section=md.split('### Beispiel '+c.id+'\n')[1].split('\n##')[0];
   const moduleBlocks=[...section.matchAll(/^```jsonl\n([\s\S]*?)\n```$/gm)].map(m=>m[1]);
   assert.deepEqual(moduleBlocks,Object.values(c.moduleSources??{}),c.id);
+  if(c.chapter>=161 && c.chapter<=180) {
+    for(const [name,source] of Object.entries(c.moduleSources??{})){
+      assert.match(name,/^[a-z]+$/);
+      assert.equal(read('../modules/'+name+'.fjsonl').trimEnd(),source,c.id);
+    }
+  }
   const blocks=[...section.matchAll(/^```(text|json)\n([\s\S]*?)\n```$/gm)];
   assert.equal(blocks.length,2,c.id);
   assert.equal(blocks[0][2],c.nice,c.id);

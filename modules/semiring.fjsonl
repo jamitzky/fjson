@@ -1,0 +1,1 @@
+["@namespace","semiring",{"multiply":["@function",["@A","@B","@add","@mul"],["@map",["@function",["@i"],["@map",["@function",["@j"],["@fold1","@add",["@map",["@function",["@k"],["@mul",["@get",["@get","@A","@i"],"@k"],["@get",["@get","@B","@k"],"@j"]]],["@range",["@length","@B"]]]]],["@range",["@length",["@get","@B",0]]]]],["@range",["@length","@A"]]]]}]
