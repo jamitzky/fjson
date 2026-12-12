@@ -1,0 +1,1 @@
+["@namespace","geometry",{"geometric":["@function",["@a","@b"],[["@plus",["@times",["@get","@a",0],["@get","@b",0]],["@times",["@get","@a",1],["@get","@b",1]]],["@minus",["@times",["@get","@a",0],["@get","@b",1]],["@times",["@get","@a",1],["@get","@b",0]]]]]}]

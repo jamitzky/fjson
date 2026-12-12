@@ -9621,5 +9621,1246 @@
     "moduleSources": {
       "semiring": "[\"@namespace\",\"semiring\",{\"multiply\":[\"@function\",[\"@A\",\"@B\",\"@add\",\"@mul\"],[\"@map\",[\"@function\",[\"@i\"],[\"@map\",[\"@function\",[\"@j\"],[\"@fold1\",\"@add\",[\"@map\",[\"@function\",[\"@k\"],[\"@mul\",[\"@get\",[\"@get\",\"@A\",\"@i\"],\"@k\"],[\"@get\",[\"@get\",\"@B\",\"@k\"],\"@j\"]]],[\"@range\",[\"@length\",\"@B\"]]]]],[\"@range\",[\"@length\",[\"@get\",\"@B\",0]]]]],[\"@range\",[\"@length\",\"@A\"]]]]}]"
     }
+  },
+  {
+    "id": "172-tree",
+    "chapter": 172,
+    "nice": "let({⊕ := (a,b) -> [\"add\",a,b], ⊗ := (a,b) -> [\"mul\",a,b]},\n    (\"x\" ⊗ \"x\") ⊕ 3)",
+    "ast": [
+      "@let",
+      {
+        "@⊕": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "add",
+            "@a",
+            "@b"
+          ]
+        ],
+        "@⊗": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "mul",
+            "@a",
+            "@b"
+          ]
+        ]
+      },
+      [
+        "@⊕",
+        [
+          "@⊗",
+          "x",
+          "x"
+        ],
+        3
+      ]
+    ],
+    "expected": [
+      "add",
+      [
+        "mul",
+        "x",
+        "x"
+      ],
+      3
+    ]
+  },
+  {
+    "id": "172-interpret",
+    "chapter": 172,
+    "nice": "letrec({value := (t,x) -> if(type(t)==\"number\",t,\n    if(t==\"x\",x,let({a := value(t[1],x), b := value(t[2],x)},\n        if(t[0]==\"add\",a+b,if(t[0]==\"mul\",a*b,null))))),\n    tree := [\"add\",[\"mul\",\"x\",\"x\"],3]}, map(x -> value(tree,x),[2,3]))",
+    "ast": [
+      "@letrec",
+      {
+        "@value": [
+          "@function",
+          [
+            "@t",
+            "@x"
+          ],
+          [
+            "@if",
+            [
+              "@eq",
+              [
+                "@type",
+                "@t"
+              ],
+              "number"
+            ],
+            "@t",
+            [
+              "@if",
+              [
+                "@eq",
+                "@t",
+                "x"
+              ],
+              "@x",
+              [
+                "@let",
+                {
+                  "@a": [
+                    "@value",
+                    [
+                      "@get",
+                      "@t",
+                      1
+                    ],
+                    "@x"
+                  ],
+                  "@b": [
+                    "@value",
+                    [
+                      "@get",
+                      "@t",
+                      2
+                    ],
+                    "@x"
+                  ]
+                },
+                [
+                  "@if",
+                  [
+                    "@eq",
+                    [
+                      "@get",
+                      "@t",
+                      0
+                    ],
+                    "add"
+                  ],
+                  [
+                    "@plus",
+                    "@a",
+                    "@b"
+                  ],
+                  [
+                    "@if",
+                    [
+                      "@eq",
+                      [
+                        "@get",
+                        "@t",
+                        0
+                      ],
+                      "mul"
+                    ],
+                    [
+                      "@times",
+                      "@a",
+                      "@b"
+                    ],
+                    null
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "@tree": [
+          "add",
+          [
+            "mul",
+            "x",
+            "x"
+          ],
+          3
+        ]
+      },
+      [
+        "@map",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@value",
+            "@tree",
+            "@x"
+          ]
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      7,
+      12
+    ]
+  },
+  {
+    "id": "172-local",
+    "chapter": 172,
+    "nice": "let({horner := (coeff,x) -> reduce((a,c) -> a*x+c,coeff,0)},\n    horner([1,0,3],2))",
+    "ast": [
+      "@let",
+      {
+        "@horner": [
+          "@function",
+          [
+            "@coeff",
+            "@x"
+          ],
+          [
+            "@reduce",
+            [
+              "@function",
+              [
+                "@a",
+                "@c"
+              ],
+              [
+                "@plus",
+                [
+                  "@times",
+                  "@a",
+                  "@x"
+                ],
+                "@c"
+              ]
+            ],
+            "@coeff",
+            0
+          ]
+        ]
+      },
+      [
+        "@horner",
+        [
+          1,
+          0,
+          3
+        ],
+        2
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "id": "172-module",
+    "chapter": 172,
+    "nice": "horner@symbolic([1,0,3],2)",
+    "ast": [
+      "@horner@symbolic",
+      [
+        1,
+        0,
+        3
+      ],
+      2
+    ],
+    "expected": 7,
+    "modules": [
+      "symbolic"
+    ],
+    "moduleSources": {
+      "symbolic": "[\"@namespace\",\"symbolic\",{\"horner\":[\"@function\",[\"@coeff\",\"@x\"],[\"@reduce\",[\"@function\",[\"@a\",\"@c\"],[\"@plus\",[\"@times\",\"@a\",\"@x\"],\"@c\"]],\"@coeff\",0]]}]"
+    }
+  },
+  {
+    "id": "173-derivative",
+    "chapter": 173,
+    "nice": "let({c := [1,0,2,0], n := length(c)-1,\n     D := a -> map(i -> a[i]*(n-i),range(n))}, D(c))",
+    "ast": [
+      "@let",
+      {
+        "@c": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "@n": [
+          "@minus",
+          [
+            "@length",
+            "@c"
+          ],
+          1
+        ],
+        "@D": [
+          "@function",
+          [
+            "@a"
+          ],
+          [
+            "@map",
+            [
+              "@function",
+              [
+                "@i"
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  "@i"
+                ],
+                [
+                  "@minus",
+                  "@n",
+                  "@i"
+                ]
+              ]
+            ],
+            [
+              "@range",
+              "@n"
+            ]
+          ]
+        ]
+      },
+      [
+        "@D",
+        "@c"
+      ]
+    ],
+    "expected": [
+      3,
+      0,
+      2
+    ]
+  },
+  {
+    "id": "173-dual",
+    "chapter": 173,
+    "nice": "let({⊗ := (a,b) -> [a[0]*b[0],a[0]*b[1]+a[1]*b[0]],\n     x := [3,1]}, (x ⊗ x) ⊗ x)",
+    "ast": [
+      "@let",
+      {
+        "@⊗": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            [
+              "@times",
+              [
+                "@get",
+                "@a",
+                0
+              ],
+              [
+                "@get",
+                "@b",
+                0
+              ]
+            ],
+            [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  0
+                ],
+                [
+                  "@get",
+                  "@b",
+                  1
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  1
+                ],
+                [
+                  "@get",
+                  "@b",
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        "@x": [
+          3,
+          1
+        ]
+      },
+      [
+        "@⊗",
+        [
+          "@⊗",
+          "@x",
+          "@x"
+        ],
+        "@x"
+      ]
+    ],
+    "expected": [
+      27,
+      27
+    ]
+  },
+  {
+    "id": "173-local",
+    "chapter": 173,
+    "nice": "let({jet := (c,x) -> reduce((p,a) -> [p[0]*x+a,p[1]*x+p[0]],c,[0,0])},\n    jet([1,0,2,0],3))",
+    "ast": [
+      "@let",
+      {
+        "@jet": [
+          "@function",
+          [
+            "@c",
+            "@x"
+          ],
+          [
+            "@reduce",
+            [
+              "@function",
+              [
+                "@p",
+                "@a"
+              ],
+              [
+                [
+                  "@plus",
+                  [
+                    "@times",
+                    [
+                      "@get",
+                      "@p",
+                      0
+                    ],
+                    "@x"
+                  ],
+                  "@a"
+                ],
+                [
+                  "@plus",
+                  [
+                    "@times",
+                    [
+                      "@get",
+                      "@p",
+                      1
+                    ],
+                    "@x"
+                  ],
+                  [
+                    "@get",
+                    "@p",
+                    0
+                  ]
+                ]
+              ]
+            ],
+            "@c",
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      [
+        "@jet",
+        [
+          1,
+          0,
+          2,
+          0
+        ],
+        3
+      ]
+    ],
+    "expected": [
+      33,
+      29
+    ]
+  },
+  {
+    "id": "173-module",
+    "chapter": 173,
+    "nice": "jet@autodiff([1,0,2,0],3)",
+    "ast": [
+      "@jet@autodiff",
+      [
+        1,
+        0,
+        2,
+        0
+      ],
+      3
+    ],
+    "expected": [
+      33,
+      29
+    ],
+    "modules": [
+      "autodiff"
+    ],
+    "moduleSources": {
+      "autodiff": "[\"@namespace\",\"autodiff\",{\"jet\":[\"@function\",[\"@c\",\"@x\"],[\"@reduce\",[\"@function\",[\"@p\",\"@a\"],[[\"@plus\",[\"@times\",[\"@get\",\"@p\",0],\"@x\"],\"@a\"],[\"@plus\",[\"@times\",[\"@get\",\"@p\",1],\"@x\"],[\"@get\",\"@p\",0]]]],\"@c\",[0,0]]]}]"
+    }
+  },
+  {
+    "id": "174-wedge",
+    "chapter": 174,
+    "nice": "let({∧ := (a,b) -> a[0]*b[1]-a[1]*b[0],\n     α := [2,1], β := [1,3]}, [α ∧ β, β ∧ α, α ∧ α])",
+    "ast": [
+      "@let",
+      {
+        "@∧": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            "@minus",
+            [
+              "@times",
+              [
+                "@get",
+                "@a",
+                0
+              ],
+              [
+                "@get",
+                "@b",
+                1
+              ]
+            ],
+            [
+              "@times",
+              [
+                "@get",
+                "@a",
+                1
+              ],
+              [
+                "@get",
+                "@b",
+                0
+              ]
+            ]
+          ]
+        ],
+        "@α": [
+          2,
+          1
+        ],
+        "@β": [
+          1,
+          3
+        ]
+      },
+      [
+        [
+          "@∧",
+          "@α",
+          "@β"
+        ],
+        [
+          "@∧",
+          "@β",
+          "@α"
+        ],
+        [
+          "@∧",
+          "@α",
+          "@α"
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      -5,
+      0
+    ]
+  },
+  {
+    "id": "174-curl",
+    "chapter": 174,
+    "nice": "let({P := (x,y) -> -y, Q := (x,y) -> x,\n     dxQ := Q(1,0)-Q(0,0), dyP := P(0,1)-P(0,0)}, dxQ-dyP)",
+    "ast": [
+      "@let",
+      {
+        "@P": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          [
+            "@negate",
+            "@y"
+          ]
+        ],
+        "@Q": [
+          "@function",
+          [
+            "@x",
+            "@y"
+          ],
+          "@x"
+        ],
+        "@dxQ": [
+          "@minus",
+          [
+            "@Q",
+            1,
+            0
+          ],
+          [
+            "@Q",
+            0,
+            0
+          ]
+        ],
+        "@dyP": [
+          "@minus",
+          [
+            "@P",
+            0,
+            1
+          ],
+          [
+            "@P",
+            0,
+            0
+          ]
+        ]
+      },
+      [
+        "@minus",
+        "@dxQ",
+        "@dyP"
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "id": "174-local",
+    "chapter": 174,
+    "nice": "let({geometric := (a,b) -> [a[0]*b[0]+a[1]*b[1],a[0]*b[1]-a[1]*b[0]]},\n    geometric([2,1],[1,3]))",
+    "ast": [
+      "@let",
+      {
+        "@geometric": [
+          "@function",
+          [
+            "@a",
+            "@b"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  0
+                ],
+                [
+                  "@get",
+                  "@b",
+                  0
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  1
+                ],
+                [
+                  "@get",
+                  "@b",
+                  1
+                ]
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  0
+                ],
+                [
+                  "@get",
+                  "@b",
+                  1
+                ]
+              ],
+              [
+                "@times",
+                [
+                  "@get",
+                  "@a",
+                  1
+                ],
+                [
+                  "@get",
+                  "@b",
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@geometric",
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ]
+  },
+  {
+    "id": "174-module",
+    "chapter": 174,
+    "nice": "geometric@geometry([2,1],[1,3])",
+    "ast": [
+      "@geometric@geometry",
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    "expected": [
+      5,
+      5
+    ],
+    "modules": [
+      "geometry"
+    ],
+    "moduleSources": {
+      "geometry": "[\"@namespace\",\"geometry\",{\"geometric\":[\"@function\",[\"@a\",\"@b\"],[[\"@plus\",[\"@times\",[\"@get\",\"@a\",0],[\"@get\",\"@b\",0]],[\"@times\",[\"@get\",\"@a\",1],[\"@get\",\"@b\",1]]],[\"@minus\",[\"@times\",[\"@get\",\"@a\",0],[\"@get\",\"@b\",1]],[\"@times\",[\"@get\",\"@a\",1],[\"@get\",\"@b\",0]]]]]}]"
+    }
+  },
+  {
+    "id": "175-born",
+    "chapter": 175,
+    "nice": "let({prob := v -> let({w := map(x -> x*x,v), z := reduce(plus,w,0)},\n    map(x -> x/z,w))}, [prob([1,1]),prob([1,-1])])",
+    "ast": [
+      "@let",
+      {
+        "@prob": [
+          "@function",
+          [
+            "@v"
+          ],
+          [
+            "@let",
+            {
+              "@w": [
+                "@map",
+                [
+                  "@function",
+                  [
+                    "@x"
+                  ],
+                  [
+                    "@times",
+                    "@x",
+                    "@x"
+                  ]
+                ],
+                "@v"
+              ],
+              "@z": [
+                "@reduce",
+                "@plus",
+                "@w",
+                0
+              ]
+            },
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@divide",
+                  "@x",
+                  "@z"
+                ]
+              ],
+              "@w"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@prob",
+          [
+            1,
+            1
+          ]
+        ],
+        [
+          "@prob",
+          [
+            1,
+            -1
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ]
+  },
+  {
+    "id": "175-interference",
+    "chapter": 175,
+    "nice": "let({H := ψ -> [ψ[0]+ψ[1],ψ[0]-ψ[1]],\n     prob := v -> let({w := map(x -> x*x,v), z := reduce(plus,w,0)},\n         map(x -> x/z,w))}, [prob(H([1,1])),prob(H([1,-1]))])",
+    "ast": [
+      "@let",
+      {
+        "@H": [
+          "@function",
+          [
+            "@ψ"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@get",
+                "@ψ",
+                0
+              ],
+              [
+                "@get",
+                "@ψ",
+                1
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@get",
+                "@ψ",
+                0
+              ],
+              [
+                "@get",
+                "@ψ",
+                1
+              ]
+            ]
+          ]
+        ],
+        "@prob": [
+          "@function",
+          [
+            "@v"
+          ],
+          [
+            "@let",
+            {
+              "@w": [
+                "@map",
+                [
+                  "@function",
+                  [
+                    "@x"
+                  ],
+                  [
+                    "@times",
+                    "@x",
+                    "@x"
+                  ]
+                ],
+                "@v"
+              ],
+              "@z": [
+                "@reduce",
+                "@plus",
+                "@w",
+                0
+              ]
+            },
+            [
+              "@map",
+              [
+                "@function",
+                [
+                  "@x"
+                ],
+                [
+                  "@divide",
+                  "@x",
+                  "@z"
+                ]
+              ],
+              "@w"
+            ]
+          ]
+        ]
+      },
+      [
+        [
+          "@prob",
+          [
+            "@H",
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        [
+          "@prob",
+          [
+            "@H",
+            [
+              1,
+              -1
+            ]
+          ]
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "175-square",
+    "chapter": 175,
+    "nice": "let({H := v -> [v[0]+v[1],v[0]-v[1]],\n     compose := (f,g) -> x -> f(g(x)), ∘ := compose, twice := H ∘ H},\n    twice([3,4]))",
+    "ast": [
+      "@let",
+      {
+        "@H": [
+          "@function",
+          [
+            "@v"
+          ],
+          [
+            [
+              "@plus",
+              [
+                "@get",
+                "@v",
+                0
+              ],
+              [
+                "@get",
+                "@v",
+                1
+              ]
+            ],
+            [
+              "@minus",
+              [
+                "@get",
+                "@v",
+                0
+              ],
+              [
+                "@get",
+                "@v",
+                1
+              ]
+            ]
+          ]
+        ],
+        "@compose": [
+          "@function",
+          [
+            "@f",
+            "@g"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@f",
+              [
+                "@g",
+                "@x"
+              ]
+            ]
+          ]
+        ],
+        "@∘": "@compose",
+        "@twice": [
+          "@∘",
+          "@H",
+          "@H"
+        ]
+      },
+      [
+        "@twice",
+        [
+          3,
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      6,
+      8
+    ]
+  },
+  {
+    "id": "176-orbit",
+    "chapter": 176,
+    "nice": "let({logistic := r -> x -> r*x*(1-x), f := logistic(3),\n     atStep := n -> reduce((x,i) -> f(x),range(n),0.5)},\n    map(atStep,range(4)))",
+    "ast": [
+      "@let",
+      {
+        "@logistic": [
+          "@function",
+          [
+            "@r"
+          ],
+          [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@times",
+              [
+                "@times",
+                "@r",
+                "@x"
+              ],
+              [
+                "@minus",
+                1,
+                "@x"
+              ]
+            ]
+          ]
+        ],
+        "@f": [
+          "@logistic",
+          3
+        ],
+        "@atStep": [
+          "@function",
+          [
+            "@n"
+          ],
+          [
+            "@reduce",
+            [
+              "@function",
+              [
+                "@x",
+                "@i"
+              ],
+              [
+                "@f",
+                "@x"
+              ]
+            ],
+            [
+              "@range",
+              "@n"
+            ],
+            0.5
+          ]
+        ]
+      },
+      [
+        "@map",
+        "@atStep",
+        [
+          "@range",
+          4
+        ]
+      ]
+    ],
+    "expected": [
+      0.5,
+      0.75,
+      0.5625,
+      0.73828125
+    ]
+  },
+  {
+    "id": "176-slopes",
+    "chapter": 176,
+    "nice": "map(r -> 2-r,[2.5,3,3.5])",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@r"
+        ],
+        [
+          "@minus",
+          2,
+          "@r"
+        ]
+      ],
+      [
+        2.5,
+        3,
+        3.5
+      ]
+    ],
+    "expected": [
+      -0.5,
+      -1,
+      -1.5
+    ]
+  },
+  {
+    "id": "176-local",
+    "chapter": 176,
+    "nice": "let({iterate := (f,x,n) -> reduce((state,i) -> f(state),range(n),x)},\n    iterate(x -> 3*x*(1-x),0.5,3))",
+    "ast": [
+      "@let",
+      {
+        "@iterate": [
+          "@function",
+          [
+            "@f",
+            "@x",
+            "@n"
+          ],
+          [
+            "@reduce",
+            [
+              "@function",
+              [
+                "@state",
+                "@i"
+              ],
+              [
+                "@f",
+                "@state"
+              ]
+            ],
+            [
+              "@range",
+              "@n"
+            ],
+            "@x"
+          ]
+        ]
+      },
+      [
+        "@iterate",
+        [
+          "@function",
+          [
+            "@x"
+          ],
+          [
+            "@times",
+            [
+              "@times",
+              3,
+              "@x"
+            ],
+            [
+              "@minus",
+              1,
+              "@x"
+            ]
+          ]
+        ],
+        0.5,
+        3
+      ]
+    ],
+    "expected": 0.73828125
+  },
+  {
+    "id": "176-module",
+    "chapter": 176,
+    "nice": "iterate@dynamics(x -> 3*x*(1-x),0.5,3)",
+    "ast": [
+      "@iterate@dynamics",
+      [
+        "@function",
+        [
+          "@x"
+        ],
+        [
+          "@times",
+          [
+            "@times",
+            3,
+            "@x"
+          ],
+          [
+            "@minus",
+            1,
+            "@x"
+          ]
+        ]
+      ],
+      0.5,
+      3
+    ],
+    "expected": 0.73828125,
+    "modules": [
+      "dynamics"
+    ],
+    "moduleSources": {
+      "dynamics": "[\"@namespace\",\"dynamics\",{\"iterate\":[\"@function\",[\"@f\",\"@x\",\"@n\"],[\"@reduce\",[\"@function\",[\"@state\",\"@i\"],[\"@f\",\"@state\"]],[\"@range\",\"@n\"],\"@x\"]]}]"
+    }
   }
 ]

@@ -17,3 +17,8 @@ Die Beispiele sind unabhängige Programme. Füge jeweils einen FJ@nice-Block in 
 169. [Relational Algebra and Databases](169.md)
 170. [Graphs as Relations and Matrices](170.md)
 171. [Semirings and Generalized Matrix Multiplication](171.md)
+172. [Symbolic Mathematics](172.md)
+173. [Automatic and Symbolic Differentiation](173.md)
+174. [Differential Forms and Geometric Algebra](174.md)
+175. [Operators, Hilbert Spaces and Quantum Mechanics](175.md)
+176. [Dynamical Systems and Chaos](176.md)

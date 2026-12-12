@@ -1,0 +1,1 @@
+["@namespace","symbolic",{"horner":["@function",["@coeff","@x"],["@reduce",["@function",["@a","@c"],["@plus",["@times","@a","@x"],"@c"]],"@coeff",0]]}]

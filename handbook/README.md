@@ -230,6 +230,11 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 169. [Relational Algebra and Databases](16-mathematical-programming/169.md)
 170. [Graphs as Relations and Matrices](16-mathematical-programming/170.md)
 171. [Semirings and Generalized Matrix Multiplication](16-mathematical-programming/171.md)
+172. [Symbolic Mathematics](16-mathematical-programming/172.md)
+173. [Automatic and Symbolic Differentiation](16-mathematical-programming/173.md)
+174. [Differential Forms and Geometric Algebra](16-mathematical-programming/174.md)
+175. [Operators, Hilbert Spaces and Quantum Mechanics](16-mathematical-programming/175.md)
+176. [Dynamical Systems and Chaos](16-mathematical-programming/176.md)
 
 ### [Anhänge – The FJ@ Reference](appendices/README.md)
 
@@ -256,4 +261,4 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 
 ## Status
 
-Alle 171 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
+Alle 176 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
