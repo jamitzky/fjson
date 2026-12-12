@@ -41,3 +41,4 @@ await import('./test-tensor-ir.mjs');
 await import('./test-j-wasm.mjs');
 await import('./test-j-language-spec.mjs');
 await import('./test-stencil.mjs');
+await import('./test-stencil-wasm.mjs');
