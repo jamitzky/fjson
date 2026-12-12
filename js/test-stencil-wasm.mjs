@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Interpreter} from './fjson.mjs';
+import {ModuleLoader} from './modules.mjs';
+import {readFileSync} from 'node:fs';
+import {tensorFromNested,tensorTranspose} from '../compiler/array/tensor-ir.mjs';
+import {heatStep2d} from '../compiler/array/stencil.mjs';
+import {compileHeatStencil2d} from '../compiler/wasm/stencil.mjs';
+
+const jSource=readFileSync(new URL('../modules/j.fjsonl',import.meta.url),'utf8');
+const maxError=(a,b)=>Math.max(0,...a.map((v,i)=>Math.abs(v-b[i])));
+test('Shape-specialized WASM stencil computes all cells and agrees with FJSON/J',()=>{
+ for(const [w,h] of [[3,3],[4,3],[3,5],[8,8],[12,7]]){
+  const grid=Array.from({length:w*h},(_,i)=>1+0.15*Math.sin(i/4)+.02*i);
+  const t=tensorFromNested(Array.from({length:h},(_,j)=>grid.slice(j*w,(j+1)*w)));
+  for(const boundary of ['periodic','dirichlet']){
+   const kernel=compileHeatStencil2d(w,h,{boundary});
+   assert.equal(kernel.backend,'wasm-f64-scalar');
+   assert.ok(kernel.binary.length<4096);
+   const runner=kernel.instantiate();
+   const value=boundary==='dirichlet'?-0.25:0;
+   const wasm=Array.from(runner.run(t,0.1,{value}).data);
+   const reference=Array.from(heatStep2d(t,0.1,{boundary,value}).data);
+   assert.ok(maxError(wasm,reference)<1e-12,[w,h,boundary,maxError(wasm,reference)]);
+   const vm=new Interpreter({maxSteps:1_000_000,maxDepth:100});
+   new ModuleLoader(vm,{j:jSource}).load('["@import","j"]');
+   const j=vm.eval(['@heatStep2d@j',['@quote',grid],w,h,0.1,boundary,value]);
+   assert.ok(maxError(wasm,j)<1e-12,[w,h,boundary,'J mismatch']);
+   const again=Array.from(runner.run(t,0.2,{value}).data);
+   assert.ok(maxError(again,Array.from(heatStep2d(t,0.2,{boundary,value}).data))<1e-12);
+   assert.ok(maxError(wasm,reference)<1e-12,'output aliasing across calls');
+  }
+ }
+});
+test('WASM stencil accepts noncontiguous transpose views and preserves the input',()=>{
+ const t=tensorTranspose(tensorFromNested([[1,2,3,4],[5,6,7,8],[9,10,11,12]]));
+ const before=Array.from(t.data);
+ const output=compileHeatStencil2d(3,4).instantiate().run(t,.125);
+ assert.ok(maxError(Array.from(output.data),Array.from(heatStep2d(t,.125).data))<1e-12);
+ assert.deepEqual(Array.from(t.data),before);
+});
+test('WASM stencil rejects invalid shapes, input values, and boundaries',()=>{
+ assert.throws(()=>compileHeatStencil2d(2,3),/3x3/);
+ assert.throws(()=>compileHeatStencil2d(1001,1001),/million/);
+ assert.throws(()=>compileHeatStencil2d(3,3,{boundary:'unknown'}),/boundary/);
+ const runner=compileHeatStencil2d(3,3).instantiate();
+ const a=tensorFromNested([[1,2,3],[4,5,6],[7,8,9]]);
+ assert.throws(()=>runner.run(a,0),/alpha/);
+ assert.throws(()=>runner.run(a,.3),/alpha/);
+ assert.throws(()=>runner.run(tensorFromNested([[1,2,3,4],[5,6,7,8],[9,10,11,12]]),.1),/shape mismatch/);
+});
