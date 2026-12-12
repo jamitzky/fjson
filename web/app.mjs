@@ -1371,15 +1371,15 @@ function makeDialectControls(tab,pane,view){
  const select=document.createElement('select');select.setAttribute('aria-label','Mathematical dialect');
  const palette=document.createElement('div');palette.className='dialect-palette';
  const note=document.createElement('p');note.className='dialect-note';
- const edit=document.createElement('textarea');edit.setAttribute('aria-label','Custom dialect JSON');edit.rows=4;edit.placeholder='Custom profile JSON';
+ const edit=document.createElement('pre');edit.setAttribute('role','textbox');edit.setAttribute('aria-label','Custom dialect JSON');edit.setAttribute('contenteditable','true');edit.setAttribute('spellcheck','false');
  const load=document.createElement('button');load.type='button';load.textContent='Use custom JSON';
  const save=document.createElement('button');save.type='button';save.textContent='Export profile JSON';
  const copy=document.createElement('button');copy.type='button';copy.textContent='Edit current profile';
  controls.append(summary,select,palette,note,copy,edit,load,save);pane.append(controls);
  Object.assign(view,{dialectSelect:select,dialectPalette:palette,dialectNote:note});
  select.addEventListener('change',()=>{tab.dialect=select.value;refreshDialectControls(tab);setStatus('Dialect: '+selectedDialect(tab).title);});
- copy.addEventListener('click',()=>{edit.value=JSON.stringify(selectedDialect(tab),null,2);});
- load.addEventListener('click',()=>{try{if(customDialectProfiles.size>=32)throw Error('Custom dialect limit');const p=validateCustomDialect(edit.value);const id='custom-'+(customDialectProfiles.size+1);customDialectProfiles.set(id,p);tab.dialect=id;for(const t of tabs)refreshDialectControls(t);setStatus('Dialect: '+p.title);}catch(e){setStatus(e.message,true);}});
+ copy.addEventListener('click',()=>{edit.textContent=JSON.stringify(selectedDialect(tab),null,2);});
+ load.addEventListener('click',()=>{try{if(customDialectProfiles.size>=32)throw Error('Custom dialect limit');const p=validateCustomDialect(edit.textContent);const id='custom-'+(customDialectProfiles.size+1);customDialectProfiles.set(id,p);tab.dialect=id;for(const t of tabs)refreshDialectControls(t);setStatus('Dialect: '+p.title);}catch(e){setStatus(e.message,true);}});
  save.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(selectedDialect(tab),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dialect.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  refreshDialectControls(tab);
 }
