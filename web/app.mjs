@@ -563,14 +563,33 @@ function makeFjsonAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent=tab.app.name;
  const source=document.createElement('textarea');source.value=tab.app.source;source.rows=4;source.setAttribute('aria-label','App FJSON source');
- const run=document.createElement('button');run.type='button';run.textContent='Run app';
+ const controls=document.createElement('div');controls.className='docs-controls';
+ const field=(label,value,min,max,step)=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement('input');n.type='number';n.value=String(value);n.min=String(min);n.max=String(max);n.step=String(step);l.append(n);controls.append(l);return n;};
+ const amplitude=field('Amplitude',1,-10,10,0.1),scale=field('Scale',1,-10,10,0.1);
+ amplitude.dataset.app='amplitude';scale.dataset.app='scale';
+ const run=document.createElement('button');run.type='button';run.textContent='Run app';run.dataset.app='run';
+ const plot=document.createElement('div');plot.dataset.app='plot';
  const output=document.createElement('pre');output.dataset.app='result';
  const execute=()=>{try{
+   plot.replaceChildren();
+   const amp=Number(amplitude.value),factor=Number(scale.value);
+   if(!Number.isFinite(amp)||!Number.isFinite(factor)||Math.abs(amp)>10||Math.abs(factor)>10||source.value.length>8192)throw Error('App input limit');
    const vm=new Interpreter({maxSteps:20000,maxDepth:100});
+   const xs=Array.from({length:101},(_,i)=>(i-50)/10);
+   vm.eval({'@xs':['@quote',xs],'@amplitude':amp,'@scale':factor});
    const ast=tab.app.language==='nice'?translateNice(source.value):parseJson(source.value);
-   output.textContent=JSON.stringify(displayValue(vm.eval(ast)),null,2);
+   const result=vm.eval(ast);
+   output.textContent=JSON.stringify(displayValue(result),null,2);
+   if(!Array.isArray(result)||result.length!==xs.length||!result.every(Number.isFinite))return;
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 360 200');svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','Function plot');
+   const lo=Math.min(0,...result),hi=Math.max(0,...result),span=hi-lo||1;
+   const y=v=>180-160*(v-lo)/span;
+   const line=(x1,y1,x2,y2)=>{const n=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1,y1,x2,y2,stroke:'currentColor','stroke-opacity':0.3}))n.setAttribute(k,String(v));svg.append(n);};
+   line(20,y(0),340,y(0));line(180,20,180,180);
+   const path=document.createElementNS(ns,'path');path.setAttribute('d',result.map((v,i)=>(i?'L':'M')+(20+320*i/100)+' '+y(v)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#0d9488');path.setAttribute('stroke-width','2');svg.append(path);plot.append(svg);
  }catch(e){output.textContent=e.name+': '+e.message;}};
- run.addEventListener('click',execute);root.append(heading,source,run,output);pane.append(root);execute();
+ run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
+ root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
 }
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set()};
@@ -1331,7 +1350,7 @@ const studioApps=new Map([
  ['agent',{id:'agent',name:'Studio Agent',kind:'agent',singleton:false}],
  ['docs',{id:'docs',name:'Documentation',kind:'docs',singleton:true}],
  ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
-   source:'map(x -> x * x, range(16))',language:'nice'}]
+   source:'map(x -> amplitude * (scale * x)^2, xs)',language:'nice'}]
 ]);
 function launchStudioApp(id){
  const app=studioApps.get(id);if(!app)throw Error('Unknown app');
@@ -1695,7 +1714,7 @@ const niceLessonGroups = niceExamples.map(group => ({title:'fjnice · '+group.ti
   lessons:group.items.map((item,i)=>({title:item.name,id:'nice_'+group.title+'_'+i,niceSource:item.code,niceData:item.data}))}));
 fillMenu(codeMenuContent, [...showcaseGroups,...niceLessonGroups], 'lessons', loadLesson);
 function showHelp(handbook = false) {
-  const tab=active?.kind==='docs'?active:tabs.find(t=>t.kind==='docs')??addTab('docs');
+  const tab=active?.kind==='docs'?active:tabs.find(t=>t.kind==='docs')??launchStudioApp('docs');
   tab.handbook=handbook;
   activateTab(tab);
   renderHelp(tab);
@@ -1740,7 +1759,7 @@ else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes
 setLayout('auto');
 addTab('code', true);
 addTab('data', true);
-addTab('code', false, 'nice');
+addTab('code', false, 'json');
 activateTab(tabs[0]);
 renderDefinitions();
 setStatus('Bereit');
