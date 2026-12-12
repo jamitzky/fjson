@@ -2259,6 +2259,30 @@
       "editorialStage": "expanded",
       "path": "appendices/P.md",
       "generated": "chapter-index"
+    },
+    {
+      "letter": "Q",
+      "title": "WASM- und Tensor-Funktionsreferenz",
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/Q.md",
+      "generated": "tensor-reference"
+    },
+    {
+      "letter": "R",
+      "title": "Transformer, LLM-Inference und LLM-Inspector",
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/R.md",
+      "generated": "llm-reference"
+    },
+    {
+      "letter": "S",
+      "title": "WebGPU und Hardware-Backends",
+      "status": "draft",
+      "editorialStage": "expanded",
+      "path": "appendices/S.md",
+      "generated": "gpu-reference"
     }
   ]
 }

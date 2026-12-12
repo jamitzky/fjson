@@ -236,6 +236,10 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 - [O. Glossar](appendices/O.md)
 - [P. Literaturverzeichnis und Index](appendices/P.md)
 
+- [Q. WASM- und Tensor-Funktionsreferenz](appendices/Q.md)
+- [R. Transformer, LLM-Inference und LLM-Inspector](appendices/R.md)
+- [S. WebGPU und Hardware-Backends](appendices/S.md)
+
 ## Status
 
-Alle 160 Hauptkapitel und 16 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.
+Alle 160 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.

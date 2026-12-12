@@ -1,6 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { studioReference } from './studio-reference.mjs';
 const root=dirname(fileURLToPath(import.meta.url));
 const index=JSON.parse(readFileSync(resolve(root,'contents.json'),'utf8'));
 const dest=resolve(process.argv[2]||'dist/handbook');
@@ -62,6 +63,8 @@ const chapters=index.parts.map(p=>'<section><h2 id="part-'+p.part+'">Teil '+p.pa
 }).join('')+'</section>').join('');
 const registry=JSON.parse(readFileSync(resolve(root,'../fjson/function_registry.json'),'utf8'));
 const registryHtml=()=>Object.entries(registry).map(([name,entry])=>'<section class="reference-entry" id="fn-'+esc(name.slice(1))+'"><h3>'+esc(name)+'</h3><p>'+esc(entry.desc??'')+'</p><dl>'+Object.entries(entry).filter(([k])=>!['name','desc'].includes(k)).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd><code>'+esc(JSON.stringify(v))+'</code></dd>').join('')+'</dl></section>').join('');
+const studioRows=studioReference(readFileSync(resolve(root,'../web/app.mjs'),'utf8'));
+const studioHtml=group=>studioRows.filter(r=>r.group===group).map(r=>'<section class="reference-entry" id="studio-'+esc(r.name)+'"><h3>'+esc(r.name)+'</h3><p>'+esc(r.desc)+'</p><p>Arity: '+r.arity+' · Studio host binding</p></section>').join('');
 const appendixToc='<ul>'+index.appendices.map(a=>'<li><a href="#appendix-'+a.letter+'">'+esc(a.letter+'. '+a.title)+'</a></li>').join('')+'</ul>';
 const appendixHtml='<section><h2 id="appendices">Anhänge</h2>'+index.appendices.map(a=>{
   const md=readFileSync(resolve(root,a.path),'utf8');
@@ -72,6 +75,7 @@ const appendixHtml='<section><h2 id="appendices">Anhänge</h2>'+index.appendices
     extra+=src.format==='code'?'<pre><code>'+esc(content)+'</code></pre>':render(content,src.path);
   }
   if(a.generated==='registry')extra+=registryHtml();
+  if(['tensor-reference','llm-reference','gpu-reference'].includes(a.generated))extra+=studioHtml(a.generated);
   if(a.generated==='chapter-index')extra+='<ul>'+index.parts.flatMap(p=>p.chapters).sort((a,b)=>a.title.localeCompare(b.title,'de')).map(c=>'<li><a href="#chapter-'+c.number+'">'+esc(c.title)+' ('+c.number+')</a></li>').join('')+'</ul>';
   return '<article id="appendix-'+a.letter+'"><h2>'+esc(a.letter+'. '+a.title)+'</h2>'+render(md,a.path)+extra+'<p><a href="#contents">Zum Inhaltsverzeichnis</a></p></article>';
 }).join('')+'</section>';

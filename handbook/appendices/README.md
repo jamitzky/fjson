@@ -19,4 +19,8 @@
 - [O. Glossar](O.md)
 - [P. Literaturverzeichnis und Index](P.md)
 
+- [Q. WASM- und Tensor-Funktionsreferenz](Q.md)
+- [R. Transformer, LLM-Inference und LLM-Inspector](R.md)
+- [S. WebGPU und Hardware-Backends](S.md)
+
 Die Online-Ausgabe ergänzt die normativen Dokumente und generierte Referenzen beim Build.
