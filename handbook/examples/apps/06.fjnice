@@ -1,0 +1,24 @@
+let({
+  rows := n -> let({normal := let({⊕ := plus, ⊗ := times},(n ⊕ 3) ⊗ 2), tropical := let({⊕ := min, ⊗ := plus},(n ⊕ 3) ⊗ 2)}, [["(n+3)*2",normal],["min-plus",tropical],["Formel", "(n ⊕ 3) ⊗ 2"]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-06",
+  "name":"Lokale Algebra",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Dieselbe Formel in zwei Algebren"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

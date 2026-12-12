@@ -1,0 +1,24 @@
+let({
+  rows := n -> let({wedge := (a,b) -> a[0]*b[1]-a[1]*b[0], det := let({∧ := wedge},[n,1] ∧ [1,2]), goals := Query(2,!X,!X ≡ n ∨ !X ≡ n+1)}, [["Flächenform",det],["Logische Lösungen",length(goals)],["erste Lösung",goals[0]]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-17",
+  "name":"Dialekte",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Dasselbe Zeichen in Logik und Geometrie"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

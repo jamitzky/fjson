@@ -36,6 +36,8 @@ jobs:
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjnice-shared.mjs
+          node web/build-handbook-apps.mjs --check
+          node web/test-handbook-apps.mjs
           node handbook/test-examples.mjs
           node dialects/test.mjs
           node dialects/test-inspector.mjs
@@ -67,6 +69,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           python web/test-offline.py
+          python web/test-handbook-apps.py
       - name: Test WebGPU shaders when an adapter is available
         run: python web/test-gpu.py
       - name: Upload standalone IDE

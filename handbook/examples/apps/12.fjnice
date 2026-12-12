@@ -1,0 +1,24 @@
+let({
+  initial := {"n":1,"query":"<script>"}
+}, {
+  "id":"handbook-part-12",
+  "name":"Sicherheit",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Daten bleiben Daten"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"input","action":"query","value":s["query"]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":[["Eingabe",s["query"]],["Zeichen",textlength(s["query"])],["Darstellung","textContent"],["Wert",s["n"]]]}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(e["action"]=="next",if(s["n"]==8,1,s["n"]+1),s["n"])),"query":if(e["action"]=="query",e["value"],s["query"])})
+})

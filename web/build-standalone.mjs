@@ -17,6 +17,7 @@ export function buildStandalone() {
   const showcase = read('showcase.mjs');
   const tutorial = read('tutorial.mjs');
   const app = read('app.mjs');
+  const handbookApps = read('handbook-apps.mjs');
   const appWorker = read('app-worker.mjs');
   const nice = read('../studio/fjnice.mjs');
   const help = read('../studio/help.mjs');
@@ -72,6 +73,7 @@ if (/^(?:import|export)\s/m.test(inlineTutorial)) {
 }
 const inlineApp = app.replace(/^import \{ Closure, Goal, Interpreter, LogicVar, parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\nimport \{ fredData, refsData, showcaseGroups, shellGroups, lessonSource \} from '\.\/showcase\.mjs';\r?\n/, '');
 const inlineAppWithTutorial = inlineApp.replace(/^import \{ tutorialGroups, tutorialSteps \} from '\.\/tutorial\.mjs';\r?\nimport \{ ModuleLoader \} from '\.\.\/js\/modules\.mjs';\r?\nimport \{ jModuleSource \} from '\.\/j-library\.mjs';\r?\n/, '');
+const inlineHandbookApps = handbookApps.replace(/^export const /gm, 'const ');
 const inlineNice = nice.replace(/^import \{ parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\n/m, '').replace(/^export function /gm, 'function ');
 const inlineHelp = help.replace(/^import \{ lookupDoku \} from '\.\.\/js\/registry\.mjs';\r?\n/m, '').replace(/^export (const|function) /gm, '$1 ');
 const inlineTensor = tensor.replace(/^import .* from '\.\/(?:matrix|compiler)\.mjs';\r?\n/gm,'').replace(/^export (async )?function /gm,'$1function ');
@@ -92,8 +94,8 @@ const inlineWasmStencil='const fjsonWasmStencil = '+bundleModule(wasmStencil,
   'const {makeTensor,tensorContiguous}=fjsonArrayIr; const {stencilPlan2d}=fjsonArrayStencil;', ['compileHeatStencil2d'])+';';
 const inlineJAuto='const {createJArrayExecutor} = '+bundleModule(jAuto,
   'const {tensorFromNested}=fjsonArrayIr; const {compileHeatStencil2d}=fjsonWasmStencil;', ['createJArrayExecutor'])+';';
-const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\/reference-catalog\.mjs';\r?\n/m,'').replace(/^import \{ createJArrayExecutor \} from '\.\.\/compiler\/wasm\/j-auto\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/dialects\/inspector\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dialect-library\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/tensor\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '');
-if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
+const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\/reference-catalog\.mjs';\r?\n/m,'').replace(/^import \{ createJArrayExecutor \} from '\.\.\/compiler\/wasm\/j-auto\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/dialects\/inspector\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dialect-library\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/tensor\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '').replace(/^import \{ handbookApps \} from '\.\/handbook-apps\.mjs';\r?\n/m, '');
+if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineHandbookApps + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
   const inlineWorker=appWorker.replace(/^import .*;\r?\n/gm,'');
   if (/^(?:import|export)\s/m.test(inlineWorker)) throw new Error('Unsupported app worker import');
   const workerSource=JSON.stringify("'use strict';\n"+inlineRegistry+"\n"+inlineRuntime+"\n"+inlineNice+"\n"+inlineWorker).replace(/</g,'\\u003c');
@@ -101,7 +103,7 @@ if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineF
   .replace('<link rel="stylesheet" href="./style.css">', `<style>\n${style}</style>`)
   .replace('<script type="module" src="./app.mjs"></script>', '')
   .replace(/\s*<nav aria-label="Projektlinks">[\s\S]*?<\/nav>/, '')
-    .replace('</body>', () => `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineReferenceData}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\n${inlineArrayIr}\n${inlineArrayStencil}\n${inlineWasmStencil}\n${inlineJAuto}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
+    .replace('</body>', () => `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineReferenceData}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineHandbookApps}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\n${inlineArrayIr}\n${inlineArrayStencil}\n${inlineWasmStencil}\n${inlineJAuto}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -20,3 +20,9 @@
 - [README.md](../../README.md)
 - [SECURITY.md](../../SECURITY.md)
 - [fjson/function_registry.json](../../fjson/function_registry.json)
+
+## Interaktive App zum Teil 6
+
+[App-Quelltext](../examples/apps/06.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 6** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

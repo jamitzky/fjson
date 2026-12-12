@@ -22,3 +22,9 @@
 - [SEMANTICS.md](../../SEMANTICS.md)
 - [web/DOM.md](../../web/DOM.md)
 - [web/DESIGN-MANIFEST.md](../../web/DESIGN-MANIFEST.md)
+
+## Interaktive App zum Teil 12
+
+[App-Quelltext](../examples/apps/12.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 12** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

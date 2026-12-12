@@ -24,3 +24,9 @@ Dieser Teil beschreibt Forschungsrichtungen, keine fertige KI-Plattform.
 - [MANIFEST.md](../../MANIFEST.md)
 - [SECURITY.md](../../SECURITY.md)
 - [README.md](../../README.md)
+
+## Interaktive App zum Teil 13
+
+[App-Quelltext](../examples/apps/13.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 13** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.
