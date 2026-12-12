@@ -2406,6 +2406,116 @@
           ]
         }
       ]
+    },
+    {
+      "part": 17,
+      "title": "Mathematical Dialects and Domain-Specific Languages",
+      "path": "17-dialects/README.md",
+      "sources": [
+        "dialects/README.md",
+        "dialects/profiles.json"
+      ],
+      "chapters": [
+        {
+          "number": 181,
+          "title": "FJ@Tensor – tensor",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/181.md",
+          "examples": []
+        },
+        {
+          "number": 182,
+          "title": "FJ@Geo – geo",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/182.md",
+          "examples": []
+        },
+        {
+          "number": 183,
+          "title": "FJ@Quantum – quantum",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/183.md",
+          "examples": []
+        },
+        {
+          "number": 184,
+          "title": "FJ@Stat – stat",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/184.md",
+          "examples": []
+        },
+        {
+          "number": 185,
+          "title": "FJ@Category – category",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/185.md",
+          "examples": []
+        },
+        {
+          "number": 186,
+          "title": "FJ@DSP – dsp",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/186.md",
+          "examples": []
+        },
+        {
+          "number": 187,
+          "title": "FJ@Flow – flow",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/187.md",
+          "examples": []
+        },
+        {
+          "number": 188,
+          "title": "FJ@Units – units",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/188.md",
+          "examples": []
+        },
+        {
+          "number": 189,
+          "title": "FJ@Logic – logic",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/189.md",
+          "examples": []
+        },
+        {
+          "number": 190,
+          "title": "FJ@Math – math",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/190.md",
+          "examples": []
+        },
+        {
+          "number": 191,
+          "title": "FJ@Neural – neural",
+          "status": "draft",
+          "scope": "document-or-tutorial",
+          "editorialStage": "expanded",
+          "path": "17-dialects/191.md",
+          "examples": []
+        }
+      ]
     }
   ],
   "appendices": [

@@ -36,6 +36,8 @@ jobs:
           node js/sync-registry.mjs --check
           node js/test-fjnice-shared.mjs
           node handbook/test-examples.mjs
+          node dialects/test.mjs
+          python -m unittest discover -s tests -p test_dialects.py
           node handbook/test-dom.mjs
           node handbook/test-compute.mjs
           node handbook/test-internals.mjs

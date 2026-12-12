@@ -1,0 +1,1 @@
+["@namespace","dialectcategory",{"compose":["@function",["@f","@g"],["@function",["@x"],["@f",["@g","@x"]]]],"then":["@function",["@f","@g"],["@function",["@x"],["@g",["@f","@x"]]]],"product":["@function",["@f","@g"],["@function",["@x"],["@list",["@f",["@get","@x",0]],["@g",["@get","@x",1]]]]],"mapped":["@function",["@xs","@f"],["@map","@f","@xs"]]}]
