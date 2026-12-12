@@ -143,6 +143,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('#definitions [data-name="@n"]')).to_have_count(0)
     page.set_viewport_size({'width':390,'height':844})
     create('new-nice')
+    editor.fill(r'Query(5,!X,!X \in')
+    editor.press('Tab')
+    expect(editor).to_have_value('Query(5,!X,!X ∈')
+    editor.press_sequentially(' [1,2,3] ')
+    editor.press_sequentially(r'\wedge')
+    editor.press('Tab')
+    editor.press_sequentially(' !X !== 2)')
+    run()
+    assert json.loads(result.inner_text()) == [1, 3]
+    run("let({∧ := times}, 3 ∧ 4)")
+    expect(result).to_have_text("12")
+    menu_action("format","to-fjson")
+    assert json.loads(editor.input_value()) == ["@let", {"@∧":"@times"}, ["@∧",3,4]]
+    menu_action("format","to-nice")
+    run()
+    expect(result).to_have_text("12")
     run('do x:=2, x .+. 3 end')
     expect(result).to_have_text('5')
     menu_action('format','format-code')
@@ -325,6 +341,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     try:
         context = browser.new_context(viewport={'width':1280,'height':800})
         page = context.new_page()
+        editor = page.locator('.editor-pane.active textarea')
+        result = page.locator('#output .output-value').last
         page.goto(f'http://127.0.0.1:{server.server_port}/fjson-studio.html', wait_until='load')
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
@@ -348,6 +366,76 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         run()
         expect(result).to_have_text('5')
         print('OPFS workspace round trip across reload passed')
+        # Deterministic OpenAI-compatible mock: real browser harness, no external service.
+        create('app-agent')
+        agent = page.locator('.editor-pane[data-type="Agent"]').last
+        app_source = json.dumps({
+            'id':'agent-counter','name':'Agent Counter','version':'1.0','permissions':[],
+            'initialState':0,
+            'view':['@function',['@s'],{'type':'column','children':[
+                {'type':'text','text':'@s'},{'type':'button','text':'Increment','action':'inc'}]}],
+            'update':['@function',['@s','@event'],['@plus','@s',1]]
+        })
+        calls = []
+        mock_errors = []
+        def mock_llm(route):
+            try:
+                payload = route.request.post_data_json
+                calls.append(payload)
+                n = len(calls)
+                names = {t['function']['name'] for t in payload['tools']}
+                assert 'app_propose_install' in names and 'fs_read' not in names and 'fs_write' not in names
+                def tool(name,args):
+                    return {'id':f'call-{n}-{name}','type':'function','function':{'name':name,'arguments':json.dumps(args)}}
+                if n == 1:
+                    tc = [tool('studio_create_tab',{'kind':'fjson','title':'Agent Counter source','content':app_source})]
+                else:
+                    last = json.loads(payload['messages'][-1]['content'])
+                    assert 'error' not in last, last
+                    if n == 2:
+                        tc = [tool('app_validate',{'id':last['id']})]
+                        calls[0]['test_tab_id'] = last['id']
+                    elif n == 3:
+                        assert last['valid']
+                        tc = [tool('app_test',{'id':calls[0]['test_tab_id'],'cases':[{'events':[{'action':'inc'}]*3,'expected':3}]})]
+                    elif n == 4:
+                        assert last['passed'], last
+                        tc = [tool('app_preview',{'id':calls[0]['test_tab_id']})]
+                    elif n == 5:
+                        assert 'tabId' in last
+                        tc = [tool('app_propose_install',{'id':calls[0]['test_tab_id']})]
+                    elif n == 6:
+                        assert last['proposed'] and not last['installed']
+                        tc = []
+                    else:
+                        raise AssertionError('Unexpected model request')
+                message = {'role':'assistant','content':'App ready for approval' if not tc else None}
+                if tc: message['tool_calls'] = tc
+                route.fulfill(json={'choices':[{'message':message}]})
+            except Exception as e:
+                mock_errors.append(str(e))
+                route.fulfill(status=500, body='mock failure')
+        page.route('**/v1/chat/completions', mock_llm)
+        agent.locator('[data-agent="endpoint"]').fill(f'http://127.0.0.1:{server.server_port}/v1')
+        agent.locator('[data-agent="model"]').fill('mock')
+        agent.locator('[data-agent="develop-apps"]').check()
+        agent.locator('[data-agent="prompt"]').fill('Build a counter app')
+        agent.locator('[data-agent="send"]').click()
+        expect(agent.locator('[data-agent="status"]')).to_contain_text('Complete',timeout=15000)
+        assert not mock_errors, mock_errors
+        assert len(calls)==6
+        expect(page.locator('#user-apps [data-app-id="agent-counter"]')).to_have_count(0)
+        agent.get_by_role('button',name='Approve installation',exact=True).click()
+        expect(agent.get_by_text('Installed in OPFS',exact=True)).to_be_visible()
+        expect(page.locator('#user-apps [data-app-id="agent-counter"]')).to_have_count(1)
+        page.reload(wait_until='load')
+        page.locator('#apps-menu-button').click()
+        page.locator('#user-apps [data-app-id="agent-counter"]').click()
+        counter = page.locator('.editor-pane.active[data-type="App"]')
+        counter.get_by_role('button',name='Increment',exact=True).click()
+        expect(counter.get_by_text('1',exact=True)).to_be_visible()
+        print('Agent mock tool calling, functional tests, explicit approval and persistent app reload passed')
+
     
         context.close()
     finally:
