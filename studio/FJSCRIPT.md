@@ -32,3 +32,13 @@ Next milestones: (1) robust lexical scope and SSA validation, (2) break/continue
 ## Validation status
 
 The compiler was syntax-checked and its AST generation smoke-checked for stateful `for`, stateful `while`, and function declarations on 2026-12-13. Node interpreter and Studio regression tests passed in GitHub Actions run 49164777162. The offline Chromium browser step was still running when this documentation was updated; full workflow success is not yet confirmed. The initial prototype had escaped-newline syntax errors and stale loop lowering; these were corrected in the branch. Nested loop bodies and `break`/`continue` remain unsupported.
+
+## Iteration syntax
+
+Prefer standard JavaScript-style `for (item of iterable)` for value iteration. The older `for (item in iterable)` remains accepted as a compatibility alias, but unlike JavaScript it also iterates **values**, not property keys. Both forms compile to the same functional `@letrec` loop. Nested loops and `break`/`continue` remain unsupported.
+
+```js
+let total = 0;
+for (n of range(10)) { total = total + n; }
+total; // 45
+```
