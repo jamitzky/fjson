@@ -76,10 +76,10 @@ export function translateScript(source) {
   let bindingSerial=0;
   // Identity belongs to a declaration, not its spelling. Shadowed names have
   // different IDs even when they share the same source-level identifier.
-  const declare=(name,kind)=>{
+  const declare=(name,kind,hygienic=false)=>{
     const frame=scopes[scopes.length-1];
     if(frame.has(name)) throw new FJScriptSyntaxError('Duplicate declaration: '+name);
-    const shadowed=scopes.slice(0,-1).some(scope=>scope.has(name));
+    const shadowed=hygienic && scopes.slice(0,-1).some(scope=>scope.has(name));
     const id=++bindingSerial;
     let emitted=name;
     if(shadowed) {
@@ -146,7 +146,7 @@ export function translateScript(source) {
     while(peek()!=='}' && peek()!=='<eof>') {
       if(peek()==='let'||peek()==='const') {
         const kind=take(),name=ident();take('=');const value=expr();take(';');
-        const binding=declare(name,kind);items.push({declaration:true,name:binding.emitted,value,bindingId:binding.id});
+        const binding=declare(name,kind,true);items.push({declaration:true,name:binding.emitted,value,bindingId:binding.id});
       } else if(peek()==='for') {
         take();take('(');const variable=ident(),keyword=take();
         if(keyword!=='in'&&keyword!=='of')throw new FJScriptSyntaxError('Expected in or of');
