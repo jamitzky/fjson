@@ -23,13 +23,24 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def select(index):
         tabs.nth(index).click()
     def menu_action(menu, action):
-        if menu == 'layout':
-            page.locator('#misc-menu-button').click()
+        if menu == 'layout' or action in {'theme-light','theme-dark'}:
+            settings = page.locator('#settings-panel')
+            misc = page.locator('#misc-menu-content')
+            if settings.is_hidden():
+                if misc.is_hidden():
+                    page.locator('#misc-menu-button').click()
+                page.locator('#settings-open').click()
+            expect(settings).to_be_visible()
+            section = 'Layout' if menu == 'layout' else 'Appearance'
+            details = settings.locator('details').filter(has_text=section)
+            if not details.evaluate('(node) => node.open'):
+                details.locator('summary').click()
+            page.locator('#'+action).click()
+            page.locator('#settings-close').click()
+            if not misc.is_hidden():
+                page.locator('#misc-menu-button').click()
+            return
         page.locator('#'+menu+'-menu-button').click()
-        if menu == 'misc' and action in {'theme-light','theme-dark'}:
-            appearance = page.locator('#misc-menu-content details').filter(has_text='Appearance')
-            if not appearance.evaluate('(node) => node.open'):
-                appearance.locator('summary').click()
         page.locator('#'+action).click()
     def create(kind):
         menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
@@ -453,7 +464,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
         expect(explorer.get_by_role('heading',name='Workspace')).to_be_visible()
-        expect(explorer.locator('.workspace-breadcrumb')).to_contain_text('Workspace')
+        expect(explorer.locator('.workspace-breadcrumb')).to_have_text('Folder: /')
         explorer.get_by_label('Workspace name').fill('regression')
         explorer.get_by_role('button',name='New folder',exact=True).click()
         explorer.get_by_role('button',name='regression',exact=True).click()
