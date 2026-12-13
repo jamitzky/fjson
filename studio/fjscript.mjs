@@ -230,7 +230,7 @@ export function translateScript(source) {
         const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
         const branchEnd=pos;
-        const hasAssignments=tokens.slice(branchStart,branchEnd).some((t,i,a)=>/^[A-Za-z_$][\\w$]*$/.test(t)&&a[i+1]==='=');
+        const hasAssignments=tokens.slice(branchStart,branchEnd).some((t,i,a)=>/^[A-Za-z_$][\w$]*$/.test(t)&&a[i+1]==='=');
         if(hasAssignments) {
           pos=branchStart;
           const yesItems=loopBlock(states);
