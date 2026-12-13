@@ -141,7 +141,9 @@ export function translateScript(source) {
         take();const value=expr();take(';');items.push({type:'return',value});
         if(peek()!==end)throw new FJScriptSyntaxError('Statements after return are not supported');
       } else if(peek()==='for') {
-        take();take('(');const variable=ident();take('in');const iterable=expr();take(')');
+        take();take('(');const variable=ident();const iteratorKeyword=take();
+        if(iteratorKeyword!=='in' && iteratorKeyword!=='of') throw new FJScriptSyntaxError('Expected in or of, found '+iteratorKeyword);
+        const iterable=expr();take(')');
         const states=mutableNames(),body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
         const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
         const iteration=['@let',{['@'+variable]:['@get',array,index]},lowerLoopBody(body,step)];
