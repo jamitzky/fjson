@@ -152,7 +152,7 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 106. [Arrays als Eingabe und Ausgabe](11-scientific-computing/106.md)
 107. [Matrixmultiplikation](11-scientific-computing/107.md)
 108. [Benchmarks und Performanceanalyse](11-scientific-computing/108.md)
-109. [Ausblick: native Backends, GPU und HPC](11-scientific-computing/109.md) *(Ausblick / zu prüfen)*
+109. [WASM-J, WebGPU-J und HPC-Ausblick](11-scientific-computing/109.md) *(Experimentelle Backends)*
 
 ### [Teil 12 – Security by Design](12-security/README.md)
 

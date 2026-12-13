@@ -1449,7 +1449,7 @@
         },
         {
           "number": 109,
-          "title": "Ausblick: native Backends, GPU und HPC",
+          "title": "WASM-J, WebGPU-J und HPC-Ausblick",
           "status": "draft",
           "scope": "research-or-proposed",
           "path": "11-scientific-computing/109.md",

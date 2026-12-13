@@ -15,7 +15,7 @@
 106. [Arrays als Eingabe und Ausgabe](106.md) *(Erweiterter Lehrtext)*
 107. [Matrixmultiplikation](107.md) *(Erweiterter Lehrtext)*
 108. [Benchmarks und Performanceanalyse](108.md) *(Erweiterter Lehrtext)*
-109. [Ausblick: native Backends, GPU und HPC](109.md) *(Entwurf; Ausblick)*
+109. [WASM-J, WebGPU-J und HPC-Ausblick](109.md) *(Entwurf; experimentelle Backends)*
 
 ## Quellen
 

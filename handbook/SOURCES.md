@@ -26,6 +26,7 @@ Ausgangsbasis: `main` bei Commit [d72e41ee99f0](https://github.com/jamitzky/fjso
 | [web/DOM.md](../web/DOM.md) | 10, 12, 14 |
 | [web/DESIGN-MANIFEST.md](../web/DESIGN-MANIFEST.md) | 10, 12, 15 |
 | [compiler/wasm/README.md](../compiler/wasm/README.md) | 11, 14, 15 |
+| [compiler/wasm/j-auto.mjs](../compiler/wasm/j-auto.mjs), [compiler/wasm/stencil-gpu.mjs](../compiler/wasm/stencil-gpu.mjs), [web/app.mjs](../web/app.mjs) | 11 |
 | [js/README.md](../js/README.md) | 15 |
 
 ## Übersetzungen der Web-README
