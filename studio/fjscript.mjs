@@ -72,7 +72,16 @@ export function translateScript(source) {
   }
   let gensym=0; const mutable=new Set();
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
-  function block() { take('{');const body=statements('}');take('}');return body; }
+  function block() {
+    take('{');
+    const outerMutable = new Set(mutable);
+    try {
+      const body=statements('}');take('}');return body;
+    } finally {
+      mutable.clear();
+      for (const name of outerMutable) mutable.add(name);
+    }
+  }
   function params() {
     take('(');const names=[];
     while(peek()!==')'){names.push('@'+ident());if(peek()!==')')take(',');else break;}
