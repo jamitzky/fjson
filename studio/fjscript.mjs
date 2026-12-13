@@ -139,7 +139,7 @@ export function translateScript(source) {
     while(peek()!=='}' && peek()!=='<eof>') {
       if(peek()==='let'||peek()==='const') {
         const kind=take(),name=ident();take('=');const value=expr();take(';');
-        declare(name,kind);items.push({declaration:true,name,value});
+        const binding=declare(name,kind);items.push({declaration:true,name,value,bindingId:binding.id});
       } else if(peek()==='for') {
         take();take('(');const variable=ident(),keyword=take();
         if(keyword!=='in'&&keyword!=='of')throw new FJScriptSyntaxError('Expected in or of');
@@ -164,7 +164,7 @@ export function translateScript(source) {
         const control=take();take(';');items.push({control});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
-        take('=');const value=expr();take(';');items.push({name,value});
+        take('=');const value=expr();take(';');items.push({name,value,bindingId:resolve(name).id});
       } else {
         const value=expr();take(';');items.push({value});
       }
@@ -203,9 +203,9 @@ export function translateScript(source) {
     const items=[];
     while(peek()!==end && peek()!=='<eof>') {
       if(peek()==='let' || peek()==='const') {
-        const kind=take();const name=ident();take('=');const value=expr();take(';');declare(name,kind);items.push({type:'binding',name,value});
+        const kind=take();const name=ident();take('=');const value=expr();take(';');const binding=declare(name,kind);items.push({type:'binding',name,value,bindingId:binding.id});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek()) && tokens[pos+1]==='=') {
-        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});
+        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value,bindingId:resolve(name).id});
       } else if(peek()==='function') {
         take();const name=ident(),names=params();
         declare(name,'function');
