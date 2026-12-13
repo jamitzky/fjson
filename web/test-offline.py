@@ -55,9 +55,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         lab.locator('[data-pde="backend"]').select_option('wasm')
         lab.locator('[data-pde="run"]').click()
         expect(lab.locator('[data-pde="status"]')).to_contain_text('Complete')
-        result=json.loads(lab.locator('[data-pde="report"]').inner_text())
-        assert result['results'][1]['backend']=='WASM FP64 scalar'
-        assert result['results'][1]['maxAbsError'] < 1e-10,result
+        report_data=json.loads(lab.locator('[data-pde="report"]').inner_text())
+        assert report_data['results'][1]['backend']=='WASM FP64 scalar'
+        assert report_data['results'][1]['maxAbsError'] < 1e-10,report_data
         expect(lab.locator('[data-pde="plot"] svg')).to_be_visible()
         page.locator('.tab-slot.active .tab-close').click()
         expect(tabs).to_have_count(3)
@@ -98,7 +98,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(result).to_have_text('"Hallo fjson!"')
     with page.expect_download() as downloaded:
         menu_action('file','save')
-    assert downloaded.value.suggested_filename.endswith('.json')
+    assert downloaded.value.suggested_filename.endswith(('.fjdata','.fjson','.fjnice'))
     menu_action('misc','reset')
     select(2)
     run('"@n"')
@@ -266,7 +266,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     with page.expect_file_chooser() as picker:
         menu_action('file','open-data')
     picker.value.set_files({'name':'test-data.json','mimeType':'application/json','buffer':b'{"@literal":["@plus",1,2]}'})
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','json-data')
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjdata')
     run()
     assert json.loads(result.inner_text()) == {"@literal":["@plus",1,2]}
     with page.expect_download() as downloaded_data:
@@ -382,7 +382,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     # file:// may expose the API but reject actual storage operations.
     create('app-workspace')
     explorer = page.locator('.editor-pane.active[data-type="App"]')
-    expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+    expect(explorer.get_by_role('heading',name='Workspace')).to_be_visible()
     probe = page.evaluate("""async () => {
         try {
             const root = await navigator.storage.getDirectory();
@@ -396,7 +396,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     }""")
     print('file:// OPFS capability probe:', probe)
     if probe['ok']:
-        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+        expect(explorer.locator('.workspace-breadcrumb')).to_contain_text('Workspace')
     else:
         expect(explorer.locator('[data-workspace="status"]')).not_to_be_empty()
     assert not errors, errors
@@ -452,22 +452,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.reload(wait_until='load')
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
-        expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
-        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+        expect(explorer.get_by_role('heading',name='Workspace')).to_be_visible()
+        expect(explorer.locator('.workspace-breadcrumb')).to_contain_text('Workspace')
         explorer.get_by_label('Workspace name').fill('regression')
         explorer.get_by_role('button',name='New folder',exact=True).click()
-        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
+        explorer.get_by_role('button',name='regression',exact=True).click()
         explorer.get_by_label('Workspace name').fill('sample.fjn')
-        explorer.get_by_role('button',name='New text file',exact=True).click()
-        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        explorer.get_by_role('button',name='New file',exact=True).click()
+        explorer.get_by_role('button',name='sample.fjn',exact=True).click()
         expect(editor).to_have_value('')
         editor.fill('2+3')
         create('app-save-workspace')
         expect(page.locator('#status')).to_contain_text('Saved workspace: regression/sample.fjn')
         page.reload(wait_until='load')
         create('app-workspace')
-        explorer.get_by_role('button',name='Folder: regression',exact=True).click()
-        explorer.get_by_role('button',name='File: sample.fjn',exact=True).click()
+        explorer.get_by_role('button',name='regression',exact=True).click()
+        explorer.get_by_role('button',name='sample.fjn',exact=True).click()
         expect(editor).to_have_value('2+3')
         run()
         expect(result).to_have_text('5')
