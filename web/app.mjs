@@ -13,6 +13,7 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { createJArrayExecutor } from '../compiler/wasm/j-auto.mjs';
+import { runGpuHeatStencil2d } from '../compiler/wasm/stencil-gpu.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
 import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, makeGpuDecoder, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
 
@@ -1902,6 +1903,43 @@ async function checkWebGPU(){
   finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
 }
 action('webgpu-check',()=>checkWebGPU());
+async function checkGpuStencil(){
+  const tab={label:'WebGPU FJSON/J stencil'};let device=null;
+  selectLower('results');
+  try{
+    if(!navigator.gpu)throw Error('WebGPU unavailable; use HTTPS or localhost');
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available');
+    device=await adapter.requestDevice();
+    const cases=[];
+    for(const [width,height,boundary] of [[3,3,'periodic'],[11,7,'periodic'],[11,7,'dirichlet']]){
+      const input=Float32Array.from({length:width*height},(_,i)=>Math.fround(Math.sin(i*.31)+i*.017));
+      const alpha=.125,value=-.75,steps=7;
+      let expected=input;
+      for(let step=0;step<steps;step++){
+        const next=new Float32Array(input.length);
+        const get=(x,y)=>{
+          if(boundary==='periodic')return expected[((y+height)%height)*width+(x+width)%width];
+          return x<0||y<0||x>=width||y>=height?Math.fround(value):expected[y*width+x];
+        };
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=y*width+x,c=expected[i];
+          const lap=Math.fround(Math.fround(Math.fround(get(x-1,y)+get(x+1,y))+get(x,y-1))+get(x,y+1)-Math.fround(4*c));
+          next[i]=Math.fround(c+Math.fround(Math.fround(alpha)*lap));
+        }
+        expected=next;
+      }
+      const actual=await runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value});
+      const maxAbsError=actual.data.reduce((m,x,i)=>Math.max(m,Math.abs(x-expected[i])),0);
+      if(maxAbsError>2e-5)throw Error('WebGPU stencil mismatch for '+boundary+' '+width+'x'+height+': '+maxAbsError);
+      cases.push({width,height,boundary,steps,maxAbsError});
+    }
+    const report={passed:true,backend:'webgpu-f32',adapter:{vendor:adapter.info?.vendor??'',architecture:adapter.info?.architecture??'',isFallbackAdapter:adapter.info?.isFallbackAdapter??null},cases};
+    appendOutput(tab,JSON.stringify(report,null,2),false);setStatus('WebGPU FJSON/J stencil passed');
+  }catch(error){appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{device?.destroy();}
+}
+action('gpu-stencil-check',()=>checkGpuStencil());
 let gpuVerificationActive=false;
 async function checkGpuTransformer(){
   if(gpuVerificationActive)return;
