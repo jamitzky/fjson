@@ -73,21 +73,28 @@ export function translateScript(source) {
   let gensym=0;
   // Lexical scope frames track declarations, including immutable bindings.
   const scopes=[new Map()];
+  let bindingSerial=0;
+  // Identity belongs to a declaration, not its spelling. Shadowed names have
+  // different IDs even when they share the same source-level identifier.
   const declare=(name,kind)=>{
     const frame=scopes[scopes.length-1];
     if(frame.has(name)) throw new FJScriptSyntaxError('Duplicate declaration: '+name);
-    frame.set(name,kind);
+    const binding={id:++bindingSerial,name,kind};
+    frame.set(name,binding);
+    return binding;
   };
-  const canAssign=(name)=>{
+  const resolve=(name)=>{
     for(let i=scopes.length-1;i>=0;i--)
-      if(scopes[i].has(name)) return scopes[i].get(name)==='let';
-    return false;
+      if(scopes[i].has(name)) return scopes[i].get(name);
+    return null;
   };
-  const mutableNames=()=>{
+  const canAssign=(name)=>resolve(name)?.kind==='let';
+  const mutableBindings=()=>{
     const visible=new Map();
-    for(const frame of scopes) for(const [name,kind] of frame) visible.set(name,kind);
-    return [...visible].filter(([,kind])=>kind==='let').map(([name])=>name);
+    for(const frame of scopes) for(const [name,binding] of frame) visible.set(name,binding);
+    return [...visible.values()].filter(binding=>binding.kind==='let');
   };
+  const mutableNames=()=>mutableBindings().map(binding=>binding.name);
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
   let functionDepth=0;
   function block(parameters=[],isFunction=false) {
