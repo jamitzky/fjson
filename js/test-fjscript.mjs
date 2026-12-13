@@ -56,4 +56,9 @@ assert.equal(evaluate('let i = 0; let sum = 0; while (i < 10) { i = i + 1; if (i
 assert.equal(evaluate('let i = 0; let sum = 0; while (i < 5) { i = i + 1; if (i === 3) { continue; } sum = sum + i; } sum;'), 12);
 assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(5)) { if (j === 2) { break; } sum = sum + 1; } } sum;'), 6);
 assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(4)) { if (j === 1) { continue; } sum = sum + 1; } } sum;'), 9);
+assert.equal(evaluate('let sum = 0; for (i of range(4)) { const factor = i + 1; sum = sum + factor; } sum;'), 10);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { let local = i; local = local + 2; sum = sum + local; } sum;'), 9);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { let local = 0; for (j of range(2)) { local = local + j + 1; } sum = sum + local; } sum;'), 9);
+assert.throws(() => translateScript('for (i of range(2)) { const x = 1; x = 2; }'), /non-let/);
+assert.throws(() => translateScript('for (i of range(2)) { let x = 1; let x = 2; }'), /Duplicate declaration/);
 console.log('FJScript compiler and interpreter tests passed');
