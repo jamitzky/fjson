@@ -27,7 +27,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator('#misc-menu-button').click()
         page.locator('#'+menu+'-menu-button').click()
         if menu == 'misc' and action in {'theme-light','theme-dark'}:
-            page.locator('#misc-menu-content details summary',has_text='Appearance').click()
+            appearance = page.locator('#misc-menu-content details').filter(has_text='Appearance')
+            if not appearance.evaluate('(node) => node.open'):
+                appearance.locator('summary').click()
         page.locator('#'+action).click()
     def create(kind):
         menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
