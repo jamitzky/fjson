@@ -64,6 +64,14 @@ und ersetzen dessen Inhalt; andere Tabs bleiben erhalten.
 
 ## Quelldateien und Entwicklung
 
+Der File Explorer verwaltet Dateien im browserlokalen OPFS-Workspace. Die
+Endungen `.fjson`, `.fjnice`, `.fjdata` und `.fjapp` öffnen jeweils einen
+passenden Editor- oder Datentab. `.fjapp` enthält ein JSON-Paket mit
+`format: "fjson.app"`, `version: 1`, `language` (`json` oder `nice`) und
+`source` (die App-Definition). Ältere `.fjn`- und `.json`-Dateien bleiben
+lesbar. Tabs können über **File → Save active to workspace** einer Datei
+zugeordnet und anschließend gesammelt gespeichert werden.
+
 [`index.html`](index.html), [`app.mjs`](app.mjs),
 [`showcase.mjs`](showcase.mjs), [`tutorial.mjs`](tutorial.mjs) und
 [`style.css`](style.css) sind die modulare Variante. Sie verwenden

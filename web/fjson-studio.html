@@ -198,6 +198,21 @@ button[hidden], [hidden] { display: none !important; }
 .help-body summary { cursor: pointer; }
 .help-body pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: #17191e; }
 .help-body code { color: #82c6f4; }
+.workspace-browser { display:block; font-size:.9rem; }
+.workspace-browser h3 { margin:.2rem 0 .65rem; }
+.workspace-breadcrumb { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; margin:.4rem 0 .7rem; color:#aab8c8; }
+.workspace-browser input,.workspace-browser select { min-width:130px; max-width:100%; margin:.2rem; padding:.45rem .55rem; background:#242a33; color:#e4ebf3; border:1px solid #46505d; border-radius:4px; }
+.workspace-browser input[type="search"] { width:min(100%,360px); }
+.workspace-browser > button { margin:.2rem; }
+.workspace-crumb { padding:.15rem .3rem!important; background:transparent!important; border:0!important; color:#82c6f4!important; }
+.workspace-list { margin-top:.75rem; border:1px solid #343a46; border-radius:6px; overflow:hidden; }
+.workspace-row { display:grid; grid-template-columns:30px minmax(100px,1fr) minmax(65px,110px) auto; align-items:center; gap:.45rem; min-height:42px; padding:.2rem .5rem; border-bottom:1px solid #343a46; }
+.workspace-row:last-child { border-bottom:0; }
+.workspace-icon { color:#82c6f4; text-align:center; font-family:monospace; }
+.workspace-name { justify-self:stretch; overflow:hidden; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-meta { color:#9aa8b8; font-size:.78rem; }
+.workspace-row button { white-space:nowrap; }
+@media(max-width:600px){.workspace-row{grid-template-columns:26px minmax(0,1fr) auto}.workspace-meta{display:none}.workspace-row button{font-size:.72rem;padding:.3rem}.workspace-browser input,.workspace-browser select{width:100%;margin:.2rem 0}}
 .help-body table { border-collapse: collapse; width: 100%; }
 .help-body td, .help-body th { border: 1px solid #46505d; padding: .4rem; overflow-wrap: anywhere; }
 @media (max-width: 800px) {
@@ -368,14 +383,14 @@ button[hidden], [hidden] { display: none !important; }
     <div class="toolbar" role="toolbar" aria-label="Studio menu">
       <button id="run" class="run-button" type="button" title="Aktiven Tab ausführen (Strg/⌘+Enter)">▶ Run</button>
       <div id="new-menu" class="showcase-menu new-menu-group"><button id="new-nice-primary" class="new-primary" type="button" title="Create a new FJ@nice file">&gt; New</button><button id="new-menu-button" class="new-more" type="button" aria-label="More new actions" title="More new actions" aria-expanded="false" aria-controls="new-menu-content">▾</button><div id="new-menu-content" class="menu-popup compact-popup new-popup" hidden><button id="app-workspace" type="button">Open File Explorer</button><div class="menu-separator" role="separator"></div><button id="new-nice" type="button">New FJ@nice</button><button id="new-code" type="button">New FJSON</button><button id="new-data" type="button">New JSON Data</button></div></div>
-      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Open from computer…</button><button id="save" type="button">Download active file</button><button id="open-data" type="button">Load data…</button><button id="save-data" type="button">Download data…</button><button id="app-save-workspace" type="button">Save to workspace</button></div></div>
+      <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Open from computer…</button><button id="save" type="button">Download active file</button><button id="open-data" type="button">Load data…</button><button id="save-data" type="button">Download data…</button><div class="menu-separator" role="separator"></div><button id="app-save-workspace" type="button">Save active to workspace</button><button id="app-save-all-workspace" type="button">Save all linked tabs</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
 
       <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-j-diffusion-lab" type="button">FJSON/J Diffusion Lab</button><button id="app-handbook-gallery" type="button">Handbook Apps</button><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><div id="user-apps"></div><div class="menu-separator" role="separator"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><div id="compute-menu" class="help-submenu"><button id="compute-menu-button" type="button" aria-expanded="false" aria-controls="compute-menu-content">Compute ▸</button><div id="compute-menu-content" class="submenu-content" hidden><details><summary>Models</summary><button id="open-weights" type="button">Load model weights (eager)…</button><button id="open-stream-weights" type="button">Open streamed weights…</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="close-weights" type="button">Close model weights</button><button id="open-tokenizer" type="button">Load tokenizer…</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button></details><details><summary>WebGPU</summary><button id="webgpu-check" type="button">Compute test</button><button id="gpu-stencil-check" type="button">WebGPU FJSON/J stencil test</button><button id="gpu-transformer-check" type="button">Transformer self-test</button><button id="gpu-init" type="button">Initialize tensor arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close tensor arena</button></details></div></div><details><summary>Appearance</summary><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></details><button id="settings-open" type="button">Settings…</button><button id="reset" type="button">Reset session</button></div></div>
 
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><button id="handbook-open" type="button">Handbook</button><div id="examples-menu" class="help-submenu"><button id="examples-menu-button" type="button" aria-expanded="false" aria-controls="examples-menu-content">Examples ▸</button><div id="examples-menu-content" class="submenu-content" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Programs ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><a class="menu-handbook-link" href="https://jamitzky.github.io/fjson/handbook/#chapter-132" target="_blank" rel="noopener noreferrer">Cookbook im Handbook</a></div></div><button id="docs-open" type="button">Reference</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
-      <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
+      <input id="file-input" class="sr-only" type="file" accept=".json,.fjson,.fjn,.fjnice,.fjdata,.fjapp,application/json,text/plain">
       <input id="weights-input" class="sr-only" type="file" accept=".safetensors,application/octet-stream">
       <input id="tokenizer-input" class="sr-only" type="file" accept=".json,application/json">
     </div>
@@ -6591,6 +6606,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
+  if(tab.fileType)return tab.fileType;
   return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
@@ -7074,37 +7090,74 @@ async function workspaceWrite(path,content,previous=null){
  return {path,saved:true};
 }
 async function workspaceMkdir(path){workspaceParts(path);await workspaceDirectory(path,true);return {path,created:true};}
+function workspaceFileType(path){
+ const name=path.toLowerCase();
+ if(name.endsWith('.fjapp'))return 'fjapp';
+ if(name.endsWith('.fjdata'))return 'fjdata';
+ if(name.endsWith('.fjnice')||name.endsWith('.fjn'))return 'fjnice';
+ if(name.endsWith('.fjson')||name.endsWith('.fjson.json'))return 'fjson';
+ if(name.endsWith('.json'))return 'fjdata';
+ return 'fjnice';
+}
+function workspaceTabType(path){const type=workspaceFileType(path);return type==='fjdata'?'data':'code';}
+async function readWorkspaceDocument(path){
+ const raw=await workspaceRead(path),fileType=workspaceFileType(path);let content=raw,language=fileType==='fjnice'?'nice':'json';
+ if(fileType==='fjapp'){
+   const app=parseJson(raw);
+   if(!app||app.format!=='fjson.app'||app.version!==1||typeof app.source!=='string'||!['nice','json'].includes(app.language))throw Error('Invalid .fjapp document; expected fjson.app version 1');
+   content=app.source;language=app.language;compileUserApp(content,language);
+ }
+ if(fileType==='fjdata')parseJson(content);
+ if(fileType==='fjnice')translateNice(content,dialectOperators({language:'nice'}));
+ if(fileType==='fjson')parseJson(content);
+ return {raw,content,language,fileType,kind:workspaceTabType(path)};
+}
+async function openWorkspaceFile(path){
+ const doc=await readWorkspaceDocument(path),{content,language,fileType,kind}=doc,t=addTab(kind,false,language);
+ t.content=content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;
+ activateTab(t);return t;
+}
+async function loadWorkspaceIntoActive(path){
+ const t=active;if(!t||!['code','data'].includes(t.kind))throw Error('Select an FJSON, FJ@nice or data tab first');
+ if(t.dirty)throw Error('Save or discard the active tab changes before replacing its contents');
+ const doc=await readWorkspaceDocument(path);if(t.kind!==doc.kind||t.language!==doc.language)throw Error('File type does not match the active tab');
+ t.content=doc.content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=doc.fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;t.module=null;activateTab(t);setStatus(`${path} in aktiven Tab geladen`);
+}
 function makeWorkspaceView(tab,pane){
- const root=document.createElement('article');root.className='help-body';
- const heading=document.createElement('h3');heading.textContent='Workspace · OPFS';
- const current=document.createElement('p'),list=document.createElement('div'),status=document.createElement('p');
+ const root=document.createElement('article');root.className='help-body workspace-browser';
+ const heading=document.createElement('h3');heading.textContent='Workspace';
+ const current=document.createElement('p');current.className='workspace-breadcrumb';
+ const list=document.createElement('div');list.className='workspace-list';const status=document.createElement('p');
  status.dataset.workspace='status';status.setAttribute('role','status');
- const name=document.createElement('input');name.placeholder='File or folder name';name.setAttribute('aria-label','Workspace name');
+ const name=document.createElement('input');name.placeholder='Name';name.setAttribute('aria-label','Workspace name');
+ const search=document.createElement('input');search.placeholder='Filter files';search.setAttribute('aria-label','Filter workspace files');search.type='search';
+ const upload=document.createElement('input');upload.type='file';upload.className='sr-only';upload.setAttribute('aria-label','Upload workspace file');
+ const type=document.createElement('select');type.setAttribute('aria-label','New file type');for(const [v,label] of [['.fjnice','FJ@nice (.fjnice)'],['.fjson','FJSON (.fjson)'],['.fjdata','JSON data (.fjdata)'],['.fjapp','FJSON app (.fjapp)']]){const o=document.createElement('option');o.value=v;o.textContent=label;type.append(o);}
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>act(fn));return b;};
  let path='',revision=0;
  const act=async fn=>{try{status.textContent='';await fn();}catch(e){status.textContent=e.message;}};
  const join=n=>path?path+'/'+n:n;
  const newPath=()=>{const value=name.value.trim();if(!value)throw Error('Enter a file or folder name.');return join(value);};
- const refresh=async()=>{const token=++revision,dir=path;current.textContent='/'+dir;const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
-   for(const item of items){const p=join(item.name);list.append(btn((item.kind==='directory'?'Folder: ':'File: ')+item.name,async()=>{
-     if(item.kind==='directory'){path=p;await refresh();return;}
-     const content=await workspaceRead(p),language=p.endsWith('.fjn')||p.endsWith('.fjnice')?'nice':'json';
-     const kind=p.endsWith('.json')&&!p.endsWith('.fjson.json')?'data':'code';
-     const t=addTab(kind,false,language);t.content=content;t.filename=item.name;t.workspacePath=p;t.workspacePrevious=content;t.dirty=false;activateTab(t);
-   }));}
+ const refresh=async()=>{const token=++revision,dir=path;current.replaceChildren();const crumb=document.createElement('span');crumb.textContent='Workspace';current.append(crumb);let partial='';for(const part of dir.split('/').filter(Boolean)){partial=partial?partial+'/'+part:part;const p=partial;const b=btn(part,async()=>{path=p;await refresh();});b.className='workspace-crumb';current.append(document.createTextNode(' / '),b);}const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
+   const filtered=items.filter(i=>i.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+   for(const item of filtered){const p=join(item.name),row=document.createElement('div');row.className='workspace-row';const icon=document.createElement('span');icon.className='workspace-icon';icon.textContent=item.kind==='directory'?'📁':({fjapp:'▧',fjdata:'▦',fjson:'{}',fjnice:'λ'}[workspaceFileType(item.name)]??'·');const open=btn(item.name,async()=>{if(item.kind==='directory'){path=p;await refresh();return;}await openWorkspaceFile(p);});open.className='workspace-name';const meta=document.createElement('span');meta.className='workspace-meta';meta.textContent=item.kind==='directory'?'Folder':workspaceFileType(item.name);row.append(icon,open,meta);if(item.kind==='file')row.append(btn('In aktiven Tab',async()=>loadWorkspaceIntoActive(p)));list.append(row);}
  };
- root.append(heading,current,btn('Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),name,
- btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),
- btn('New text file',async()=>{await workspaceWrite(newPath(),'',null);name.value='';await refresh();}),list,status);pane.append(root);act(refresh);
+ search.addEventListener('input',()=>act(refresh));
+ upload.addEventListener('change',()=>act(async()=>{const file=upload.files?.[0];if(!file)return;if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');await workspaceWrite(join(file.name),await file.text(),null);upload.value='';await refresh();}));
+ root.append(heading,current,btn('↑ Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),btn('Upload',()=>upload.click()),search,name,
+ btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),type,
+ btn('New file',async()=>{let file=name.value.trim();if(!file)throw Error('Enter a file name.');if(!/\.[a-z0-9]+$/i.test(file))file+=type.value;const p=join(file);const appSource=JSON.stringify({id:'example-app',name:'Example app',version:'1.0',permissions:[],initialState:0,view:['@function',['@state'],{type:'column',children:[{type:'text',text:'Hello from FJSON Studio'}]}],update:['@function',['@state','@event'],['@get','@event','value']]},null,2);const initial=type.value==='.fjapp'?JSON.stringify({format:'fjson.app',version:1,language:'json',source:appSource},null,2):'';await workspaceWrite(p,initial,null);name.value='';await refresh();}),upload,list,status);pane.append(root);act(refresh);
  tab.view.refreshWorkspace=()=>act(refresh);
 }
 async function saveWorkspaceEditor(){
  const t=active;if(!t||!['code','data'].includes(t.kind)){setStatus('Select an editor',true);return;}
- const path=t.workspacePath;if(!path){setStatus('Open a workspace file first',true);return;}
- const content=t.content;
- try{await workspaceWrite(path,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=t.content!==content;renderTabs();setStatus('Saved workspace: '+path);}
+ let path=t.workspacePath,previous=t.workspacePrevious;
+ if(!path){const extension=t.fileType==='fjapp'?'.fjapp':t.fileType==='fjdata'?'.fjdata':t.fileType==='fjnice'?'.fjnice':'.fjson';const suggested=(t.filename??`untitled-${t.id}${extension}`).split('/').pop();const entered=globalThis.prompt?.('Workspace path (relative to /):',suggested);if(!entered)return;path=entered.trim();if(!/\.[a-z0-9]+$/i.test(path))path+=extension;previous=null;}
+ const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;
+ try{await workspaceWrite(path,content,previous);t.workspacePath=path;t.workspacePrevious=content;t.filename=path.split('/').pop();t.label=t.filename;t.dirty=false;renderTabs();setStatus('Saved workspace: '+path);}
  catch(e){setStatus(e.message,true);}
 }
+async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent='Installed applications';
@@ -7875,6 +7928,7 @@ function addTab(kind, initial = false, language = 'json', app = null) {
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
     id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
+    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':'fjson'):null,
     label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
@@ -8123,9 +8177,10 @@ function runActive() {
 function saveActive(tab = active) {
   if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
-    (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
-      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
-  const url = URL.createObjectURL(new Blob([tab.content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
+    (tab.kind === 'data' ? tab.binding.slice(1) + '.fjdata' :
+      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : '.fjson'));
+  const content=tab.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:tab.language,source:tab.content},null,2):tab.content;
+  const url = URL.createObjectURL(new Blob([content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -8246,6 +8301,7 @@ byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true))
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
 byId('app-save-workspace').addEventListener('click',()=>{closeAllMenus();saveWorkspaceEditor();});
+byId('app-save-all-workspace').addEventListener('click',()=>{closeAllMenus();saveAllWorkspace();});
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
