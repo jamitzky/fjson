@@ -70,7 +70,7 @@ export function translateScript(source) {
     }
     return left;
   }
-  let gensym=0;
+  let gensym=0; const mutable=new Set();
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
   function block() { take('{');const body=statements('}');take('}');return body; }
   function params() {
@@ -78,12 +78,33 @@ export function translateScript(source) {
     while(peek()!==')'){names.push('@'+ident());if(peek()!==')')take(',');else break;}
     take(')');return names;
   }
-  function statements(end='<eof>') {
+  function loopBlock() {
+    take('{');const items=[];
+    while(peek()!=='}' && peek()!=='<eof>') {
+      if(/^[A-Za-z_$][\\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
+        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
+        take('=');const value=expr();take(';');items.push({name,value});
+      } else {
+        const value=expr();take(';');items.push({value});
+      }
+    }
+    take('}');return items;
+  }
+  function lowerLoopBody(items,tail) {
+    // Fold from right: each assignment shadows the previous immutable version.
+    let result=tail;
+    for(let i=items.length-1;i>=0;i--) {
+      const item=items[i];
+      result=['@let',{[item.name?'@'+item.name:fresh('effect')]:item.value},result];
+    }
+    return result;
+  }
+  function statements(end='<eof>', loopContext=null) {
     const items=[];
     while(peek()!==end && peek()!=='<eof>') {
-      if(peek()==='const') {
-        take();const name=ident();take('=');const value=expr();take(';');items.push({type:'binding',name,value});
-      } else if(peek()==='function') {
+      if(peek()==='let' || peek()==='const') {
+        const kind=take();const name=ident();take('=');const value=expr();take(';');if(kind==='let')mutable.add(name);items.push({type:'binding',name,value});
+      } else if(/^[A-Za-z_$][\\w$]*$/.test(peek()) && tokens[pos+1]==='=') {\n        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});\n      } else if(peek()==='function') {
         take();const name=ident(),names=params(),body=block();
         items.push({type:'function',name,value:['@function',names,body]});
       } else if(peek()==='return') {
@@ -91,7 +112,7 @@ export function translateScript(source) {
         if(peek()!==end)throw new FJScriptSyntaxError('Statements after return are not supported');
       } else if(peek()==='for') {
         take();take('(');const variable=ident();take('in');const iterable=expr();take(')');
-        const body=block(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
+        const states=[...mutable],body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
         const step=[loop,['@plus',index,1]];
         const iteration=['@let',{['@'+variable]:['@get',array,index]},['@let',{[fresh('effect')]:body},step]];
         const fn=['@function',[index],['@if',['@lt',index,['@length',array]],iteration,null]];
@@ -113,7 +134,7 @@ export function translateScript(source) {
     let body=null;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
+      if(item.type==='loop') {\n        const result=fresh('state');let next=body;\n        for(let j=item.states.length-1;j>=0;j--)next=['@let',{['@'+item.states[j]]:['@get',result,j]},next];\n        body=['@let',{[result]:item.value},next];\n      } else if(item.type==='assign')body=['@let',{['@'+item.name]:item.value},body];\n      else if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
       else if(item.type==='function')body=['@letrec',{['@'+item.name]:item.value},body];
       else if(item.type==='return')body=item.value;
       else if(i===items.length-1)body=item.value;
