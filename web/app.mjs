@@ -7,6 +7,7 @@ import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } fr
 import { referenceCatalog } from './reference-catalog.mjs';
 import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
+import { translateScript } from '../studio/fjscript.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -383,7 +384,7 @@ function renderTabs() {
 function tabType(tab) {
   if(tab.fileType)return tab.fileType;
   return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
-    (tab.language === 'nice' ? 'fjnice' : 'fjson');
+    (tab.language === 'nice' ? 'fjnice' : tab.language === 'script' ? 'fjscript' : 'fjson');
 }
 
 function paneCapacity() {
@@ -395,9 +396,9 @@ function paneCapacity() {
 function syncToolbar() {
   const executable = !!active && !['docs','llm','agent','app'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
-  byId('format-json').disabled = !executable || active.language === 'nice';
+  byId('format-json').disabled = !executable || active.language !== 'json';
   byId('format-code').disabled = !executable || active.language !== 'nice';
-  byId('to-nice').disabled = !executable || active.kind === 'data' || active.language === 'nice';
+  byId('to-nice').disabled = !executable || active.kind === 'data' || active.language !== 'json';
   byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
@@ -1796,12 +1797,13 @@ function addTab(kind, initial = false, language = 'json', app = null) {
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
     id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
-    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':'fjson'):null,
+    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':language==='script'?'fjs':'fjson'):null,
     label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
+      language === 'script' ? 'let sum = 0;\nfor (i in range(10)) { sum = sum + i * i; }\nsum;' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null, dialect:'math',
   };
@@ -1880,7 +1882,7 @@ function appendOutput(tab, result, failed) {
 }
 
 function evaluateStudio(source, language, operators) {
-  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source,operators))):parseJson(source);
+  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source,operators))):language==='script'?parseJson(JSON.stringify(translateScript(source))):parseJson(source);
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
@@ -1948,7 +1950,7 @@ async function runGpuStencilActive(tab){
   jStencilGpuRunning=true;const info=byId('backend-info'),wat=byId('wasm-code');
   let reason='no eligible literal FJSON/J heat stencil';
   try{
-    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):parseJson(tab.content);
+    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):tab.language==='script'?parseJson(JSON.stringify(translateScript(tab.content))):parseJson(tab.content);
     const match=gpuStencilAst(ast);
     if(match){
       if(!navigator.gpu)reason='WebGPU unavailable';
@@ -2046,7 +2048,7 @@ function saveActive(tab = active) {
   if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.fjdata' :
-      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : '.fjson'));
+      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : tab.language === 'script' ? '.fjs' : '.fjson'));
   const content=tab.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:tab.language,source:tab.content},null,2):tab.content;
   const url = URL.createObjectURL(new Blob([content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
@@ -2073,7 +2075,7 @@ async function openFile() {
       if(!tab||tab.kind!=='data'||!tabs.includes(tab))tab=addTab('data');
     } else {
       if(!tabs.includes(tab))return;
-      if (tab.language === 'nice') translateNice(text,dialectOperators(tab)); else parseJson(text);
+      if (tab.language === 'nice') translateNice(text,dialectOperators(tab)); else if(tab.language === 'script')translateScript(text); else parseJson(text);
     }
     tab.module = null;
     tab.content = text;
@@ -2137,6 +2139,7 @@ function newTab(kind, language = 'json') {
 }
 byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
+byId('new-script').addEventListener('click', () => newTab('code','script'));
 byId('new-data').addEventListener('click', () => newTab('data'));
 byId('new-nice-primary').addEventListener('click', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
