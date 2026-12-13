@@ -26,12 +26,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         if menu == 'layout':
             page.locator('#misc-menu-button').click()
             page.locator('#settings-open').click()
+            page.locator('#settings-panel details').filter(has_text='Layout').locator('summary').click()
             page.locator('#'+action).click()
             page.locator('#settings-close').click()
             return
         if action in {'theme-light','theme-dark'}:
             page.locator('#misc-menu-button').click()
             page.locator('#settings-open').click()
+            page.locator('#settings-panel details').filter(has_text='Appearance').locator('summary').click()
             page.locator('#'+action).click()
             page.locator('#settings-close').click()
             return
