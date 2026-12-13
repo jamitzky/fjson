@@ -30,7 +30,7 @@ The distribution is called `fjson-lang`; the Python import package remains `fjso
 Run a FJ@nice expression:
 
 ```bash
-python -m fjson.fjnice '1 .+. 2'
+python -m fjson.fjnice '1 + 2'
 ```
 
 Run a program from a file:
@@ -45,8 +45,8 @@ FJ@nice combines JSON data with expressions:
 
 ```text
 {
-  "x": 1 .+. 1,
-  "values": map(x -> x .*. x, range(5))
+  "x": 1 + 1,
+  "values": map(x -> x * x, range(5))
 }
 ```
 
