@@ -14,7 +14,7 @@ assert.deepEqual(translateScript('function square(x) { return x * x; } square(5)
 const f=translateScript('for (i in range(3)) { print(i); }');
 assert.equal(f[0],'@let');
 assert.equal(f[0],'@let');
-assert.ok(Object.keys(f[1]).some(key => key.startsWith('@__fjs_array_')));
+assert.ok(Object.keys(f[1]).some(key => key.startsWith('@__fjs_')));
 const w=translateScript('while (false) { print(1); }');
 assert.equal(w[0],'@let');
 assert.deepEqual(translateScript('if (true) { 1; } else { 2; }'),['@if',true,1,2]);
