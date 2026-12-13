@@ -25,6 +25,8 @@ with sync_playwright() as pw:
     else:
         print('WebGPU CI adapter: '+json.dumps(adapter))
         page.locator('#misc-menu-button').click()
+        page.locator('#compute-menu-button').click()
+        page.locator('#compute-menu-content summary',has_text='WebGPU').click()
         page.locator('#gpu-transformer-check').click()
         result = page.locator('#output .output-entry').filter(has_text='WebGPU transformer self-test').last.locator('.output-value')
         expect(result).to_be_visible(timeout=60000)

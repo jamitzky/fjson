@@ -1,0 +1,24 @@
+let({
+  rows := n -> let({→ := (a,b) -> [a,b], E := [0 → 1,0 → 2,1 → 2,2 → 3,3 → 0], paths := Query(20,!Z,[0,!Y] ∈ E ∧ [!Y,!Z] ∈ E)}, [["Zweischritt-Pfade",length(paths)],["Ziel bei Index",paths[mod(n,length(paths))]],["von Knoten 0",0]]),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-08",
+  "name":"Graphen",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Kanten als relationale Daten"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Größe","Wert"],"rows":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

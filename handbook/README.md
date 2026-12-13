@@ -277,6 +277,8 @@ Dieses lebende Handbuch verbindet Lehrbuch, Referenz, Cookbook und Architekturha
 - [R. Transformer, LLM-Inference und LLM-Inspector](appendices/R.md)
 - [S. WebGPU und Hardware-Backends](appendices/S.md)
 
+[Interaktive Apps zu allen Handbuchteilen](https://jamitzky.github.io/fjson/web/) öffnen sich im Studio unter **Apps → Handbook Apps**. Ihre [FJ@nice-Quellen](examples/apps/) lassen sich direkt im Editor verändern.
+
 ## Status
 
 Alle 180 Hauptkapitel und 19 Anhänge liegen als vertiefte Entwürfe vor. Beispiele werden in CI geprüft; die normativen Quellen bleiben maßgeblich. Geplante Features sind als solche gekennzeichnet.

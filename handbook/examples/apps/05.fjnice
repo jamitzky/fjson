@@ -1,0 +1,25 @@
+let({
+  rows := n -> let({xs := range(1,n+3), ∑ := xs -> reduce(plus,xs,0), prefix := k -> ∑(range(1,k+2))}, map(i -> [xs[i],prefix(i)],range(length(xs)))),
+  initial := {"n":1}
+}, {
+  "id":"handbook-part-05",
+  "name":"Arrays und J",
+  "version":"1.0",
+  "permissions":[],
+  "initialState":initial,
+  "view":s -> {
+    "type":"column",
+    "children":[
+      {"type":"text","text":"Vektoren und Präfixsummen"},
+      {"type":"row","children":[
+        {"type":"button","action":"next","text":"Nächster Wert"},
+        {"type":"button","action":"reset","text":"Zurücksetzen"}
+      ]},
+      {"type":"slider","action":"value","min":1,"max":8,"step":1,"value":s["n"]},
+      {"type":"table","headers":["Index", "Präfixsumme"],"rows":rows(s["n"])},
+      {"type":"plot","mode":"line","points":rows(s["n"])}
+    ]
+  },
+  "update":(s,e) -> if(e["action"]=="reset",initial,
+     {"n":if(e["action"]=="value",e["value"],if(s["n"]==8,1,s["n"]+1))})
+})

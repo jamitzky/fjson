@@ -22,3 +22,9 @@
 - [LOGIC_JSON.md](../../LOGIC_JSON.md)
 - [FJSON_LOGIC_GRAPH_PRIMER.md](../../FJSON_LOGIC_GRAPH_PRIMER.md)
 - [FJSON_PROLOG_PRIMER.md](../../FJSON_PROLOG_PRIMER.md)
+
+## Interaktive App zum Teil 8
+
+[App-Quelltext](../examples/apps/08.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 8** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

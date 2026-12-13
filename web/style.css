@@ -235,6 +235,11 @@ button[hidden], [hidden] { display: none !important; }
 .toolbar > button, .showcase-menu > button { white-space: nowrap; }
 .toolbar .showcase-menu > button { border: 0; background: transparent; padding: .4rem .55rem; }
 .toolbar .showcase-menu > button[aria-expanded="true"] { background: #3a414e; }
+.toolbar .showcase-menu > .new-primary { border-radius: .35rem 0 0 .35rem; background: #2878b9; color: white; font-weight: 700; }
+.toolbar .showcase-menu > .new-primary:hover { background: #348bd0; color: white; }
+.toolbar .showcase-menu > .new-more { margin-left: 1px; border-radius: 0 .35rem .35rem 0; background: #24699f; color: white; }
+.toolbar .showcase-menu > .new-more:hover,.toolbar .showcase-menu > .new-more[aria-expanded="true"] { background: #348bd0; color: white; }
+.menu-separator { height: 1px; margin: .3rem .55rem; background: #4b5867; }
 .compact-popup { position: fixed; top: 40px; left: var(--menu-x,8px); width: min(210px,calc(100vw - 16px)); max-height: calc(100dvh - 60px); }
 #help-menu-content { width: min(420px,calc(100vw - 16px)); left: min(var(--menu-x,8px),max(8px,calc(100vw - 428px))); }
 .submenu-content { border-left: 1px solid #536675; margin-left: .5rem; padding-left: .25rem; }
@@ -259,6 +264,8 @@ button[hidden], [hidden] { display: none !important; }
 [data-theme="light"] :is(.workbench,.editor-pane,.tabs,.toolbar,.menu-popup,.output-pane,.definitions-pane,.tutorial-panel,.docs-controls,.help-body) { background:#f6f7fa; color:#263344; border-color:#c8d0db; }
 [data-theme="light"] :is(.tab-slot,.tab-select,.tab-close,.toolbar button,.menu-popup button,.output-header button,.pane-header,.editor-title,.editor-hint,.output-title,.output-count,.output-value,.help-body,.tutorial-panel,.tutorial-header,.tutorial-body,.tutorial-body strong) { color:#263344; }
 [data-theme="light"] .toolbar .run-button { color:white; background:#287f65; }
+[data-theme="light"] .toolbar .showcase-menu > .new-primary,[data-theme="light"] .toolbar .showcase-menu > .new-more { color:white; background:#2878b9; }
+[data-theme="light"] .toolbar .showcase-menu > .new-more { background:#24699f; }
 [data-theme="light"] :is(.tab-slot.active,.editor-pane.active .pane-header,.tab-slot.selected,.output-entry,.help-body pre,.tutorial-body code) { background:#e4ebf3; color:#263344; }
 [data-theme="light"] :is(.menu-popup button:hover,.toolbar .showcase-menu > button[aria-expanded="true"],.tab-close:hover) { background:#d9e3ed; color:#263344; }
 [data-theme="light"] :is(.editor-grid,.vertical-splitter,.splitter) { background:#c7d0dc; }
@@ -341,3 +348,8 @@ button[hidden], [hidden] { display: none !important; }
 .reference-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem;margin:.5rem 0}
 .reference-entry p{margin:.35rem 0}.reference-hint{opacity:.7;font-size:.75rem}
 .docs-controls select{max-width:180px;min-width:110px}
+.handbook-app-gallery { overflow:auto; }
+.handbook-app-gallery > input { width:100%; box-sizing:border-box; margin:0 0 0.75rem; padding:0.5rem; }
+.handbook-app-card { border:1px solid var(--border,#9aa); border-radius:0.4rem; padding:0.6rem; margin:0.5rem 0; }
+.handbook-app-card h3 { font-size:0.95rem; margin:0 0 0.35rem; }
+.handbook-app-card .docs-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; }

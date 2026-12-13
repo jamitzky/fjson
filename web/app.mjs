@@ -8,6 +8,7 @@ import { referenceCatalog } from './reference-catalog.mjs';
 import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
+import { handbookApps } from './handbook-apps.mjs';
 
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
@@ -26,7 +27,7 @@ const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
 const rootMenus = ['file','new','format','apps','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
-const helpMenus = ['examples','code','shell','tutorial','layout'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const helpMenus = ['examples','code','shell','tutorial','layout','compute'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -645,6 +646,15 @@ function createAppWorker(){
 function makeUserAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const ui=document.createElement('div'),status=document.createElement('p');status.dataset.app='status';
+ if(tab.app.handbookPart){
+   const controls=document.createElement('div');controls.className='docs-controls';
+   const source=document.createElement('button');source.type='button';source.textContent='FJ@nice-Quelltext';
+   source.addEventListener('click',()=>openHandbookAppSource(tab.app));
+   const link=document.createElement('a');link.textContent='Kapitel im Handbuch';
+   link.href='https://jamitzky.github.io/fjson/handbook/#part-'+tab.app.handbookPart;
+   link.target='_blank';link.rel='noopener noreferrer';
+   controls.append(source,link);root.append(controls);
+ }
  root.append(ui,status);pane.append(root);
  let runtime,state;
  function render(node){
@@ -711,6 +721,39 @@ function makeUserAppView(tab,pane){
    }catch(e){halt(e.message);}
  }
  start();
+}
+function openHandbookAppSource(app){
+ const tab=addTab('code',false,'nice');
+ tab.content=app.source;
+ tab.label=app.name+' · FJ@nice';
+ tab.filename=app.id+'.fjnice';
+ tab.dirty=false;
+ refreshView(tab);
+ renderTabs();
+ return tab;
+}
+function makeHandbookGalleryView(tab,pane){
+ const root=document.createElement('article');root.className='help-body handbook-app-gallery';
+ const heading=document.createElement('h2');heading.textContent='Handbook Apps';
+ const intro=document.createElement('p');intro.textContent='Ein ausführbares Beispiel pro Handbuchteil. Öffne eine App, untersuche ihren FJ@nice-Quelltext und vergleiche ihn mit dem Handbuch.';
+ const search=document.createElement('input');search.type='search';search.placeholder='Teil oder Thema suchen';search.setAttribute('aria-label','Handbook Apps durchsuchen');
+ const list=document.createElement('div');root.append(heading,intro,search,list);pane.append(root);
+ function draw(){
+   const query=search.value.toLocaleLowerCase();list.replaceChildren();
+   for(const entry of handbookApps){
+     const app=studioApps.get(entry.id);
+     if(!(entry.title+' '+entry.name+' '+entry.summary+' '+entry.part).toLocaleLowerCase().includes(query))continue;
+     const card=document.createElement('section');card.className='handbook-app-card';
+     const title=document.createElement('h3');title.textContent='Teil '+entry.part+' · '+entry.title;
+     const summary=document.createElement('p');summary.textContent=entry.name+' · '+entry.summary;
+     const buttons=document.createElement('div');buttons.className='docs-controls';
+     const open=document.createElement('button');open.type='button';open.textContent='App öffnen';open.addEventListener('click',()=>launchStudioApp(entry.id));
+     const source=document.createElement('button');source.type='button';source.textContent='Quelltext';source.addEventListener('click',()=>openHandbookAppSource(app));
+     const link=document.createElement('a');link.textContent='Handbuch';link.href='https://jamitzky.github.io/fjson/handbook/'+entry.anchor;link.target='_blank';link.rel='noopener noreferrer';
+     buttons.append(open,source,link);card.append(title,summary,buttons);list.append(card);
+   }
+ }
+ search.addEventListener('input',draw);draw();
 }
 async function appDirectory(){
  if(!globalThis.navigator?.storage?.getDirectory)throw Error('OPFS unavailable');
@@ -809,6 +852,7 @@ function makeWorkspaceView(tab,pane){
  let path='',revision=0;
  const act=async fn=>{try{status.textContent='';await fn();}catch(e){status.textContent=e.message;}};
  const join=n=>path?path+'/'+n:n;
+ const newPath=()=>{const value=name.value.trim();if(!value)throw Error('Enter a file or folder name.');return join(value);};
  const refresh=async()=>{const token=++revision,dir=path;current.textContent='/'+dir;const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
    for(const item of items){const p=join(item.name);list.append(btn((item.kind==='directory'?'Folder: ':'File: ')+item.name,async()=>{
      if(item.kind==='directory'){path=p;await refresh();return;}
@@ -818,8 +862,8 @@ function makeWorkspaceView(tab,pane){
    }));}
  };
  root.append(heading,current,btn('Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),name,
- btn('New folder',async()=>{await workspaceMkdir(join(name.value));name.value='';await refresh();}),
- btn('New text file',async()=>{await workspaceWrite(join(name.value),'',null);name.value='';await refresh();}),list,status);pane.append(root);act(refresh);
+ btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),
+ btn('New text file',async()=>{await workspaceWrite(newPath(),'',null);name.value='';await refresh();}),list,status);pane.append(root);act(refresh);
  tab.view.refreshWorkspace=()=>act(refresh);
 }
 async function saveWorkspaceEditor(){
@@ -1489,7 +1533,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1933,15 +1977,17 @@ splitter.addEventListener('keydown', event => {
 });
 
 function newTab(kind, language = 'json') {
-  closeMenu(newMenuContent,newMenuButton);
+  closeAllMenus();
   return addTab(kind,false,language);
 }
 byId('new-code').addEventListener('click', () => newTab('code'));
 byId('new-nice').addEventListener('click', () => newTab('code','nice'));
 byId('new-data').addEventListener('click', () => newTab('data'));
+byId('new-nice-primary').addEventListener('click', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
 const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","chain":[["@at","@p",0],["@at","@p",2],["@get","@acc","chain"]]}]],["@range",100],{"p":[1,1,1],"chain":null}],"@points":["@map",["@function",["@i"],["@let",{"@node":["@reduce",["@function",["@node","@j"],["@at","@node",2]],["@range",["@minus",99,"@i"]],["@get","@trajectory","chain"]]},[["@at","@node",0],["@at","@node",1]]]],["@range",100]]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 100 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":"@points"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]},"mandel":{"id":"mandelbrot-explorer","name":"Mandelbrot Explorer","version":"1.0","permissions":[],"initialState":1,"view":["@function",["@zoom"],["@let",{"@pixels":["@map",["@function",["@idx"],["@let",{"@a":["@plus",-0.65,["@divide",["@times",["@minus",["@mod","@idx",12],5.5],0.25],"@zoom"]],"@b":["@divide",["@times",["@minus",["@floor",["@divide","@idx",12]],5.5],0.25],"@zoom"],"@result":["@reduce",["@function",["@p","@i"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@n":["@at","@p",2],"@r":["@plus",["@times","@x","@x"],["@times","@y","@y"]]},["@if",["@lt","@r",4],[["@plus",["@minus",["@times","@x","@x"],["@times","@y","@y"]],"@a"],["@plus",["@times",2,["@times","@x","@y"]],"@b"],["@plus","@n",1]],"@p"]]],["@range",8],[0,0,0]]},["@if",["@eq",["@at","@result",2],8],0,["@times",30,["@at","@result",2]]]]],["@range",144]]},{"type":"column","children":[{"type":"text","text":"Mandelbrot preview: 12 x 12, 8 iterations"},{"type":"slider","action":"zoom","min":1,"max":4,"step":0.5,"value":"@zoom"},{"type":"canvas","width":12,"height":12,"pixels":"@pixels"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
 const studioApps=new Map([
+ ['handbook-gallery',{id:'handbook-gallery',name:'Handbook Apps',kind:'app',singleton:true}],
  ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
  ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
  ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
@@ -1953,13 +1999,17 @@ const studioApps=new Map([
  ['function-explorer',{id:'function-explorer',name:'Function Explorer',kind:'app',singleton:false,
    source:'map(x -> amplitude * (scale * x)^2, xs)',language:'nice'}]
 ]);
+for(const entry of handbookApps){
+ studioApps.set(entry.id,{id:entry.id,name:'Teil '+entry.part+' · '+entry.title,kind:'app',singleton:false,
+   declarative:true,language:'nice',source:entry.source,handbookPart:entry.part});
+}
 function launchStudioApp(id){
  const app=studioApps.get(id);if(!app)throw Error('Unknown app');
  closeAllMenus();
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
@@ -2257,7 +2307,7 @@ function toggleMenu(content,button){
   const opening=content.hidden;
   if(helpMenus.some(([c])=>c===content)){
     for(const [c,b] of helpMenus)closeMenu(c,b);
-    const parent=content===byId('layout-menu-content')?'misc':'help';
+    const parent=['layout-menu-content','compute-menu-content'].some(id=>content===byId(id))?'misc':'help';
     if(['code-menu-content','shell-menu-content','tutorial-menu-content'].some(id=>content===byId(id))){byId('examples-menu-content').hidden=false;byId('examples-menu-button').setAttribute('aria-expanded','true');}
     byId(parent+'-menu-content').hidden=false;
     byId(parent+'-menu-button').setAttribute('aria-expanded','true');
@@ -2380,6 +2430,7 @@ byId('about-close').addEventListener('click',()=>closeAbout());
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
 byId('layout-menu-button').addEventListener('click',()=>toggleMenu(byId('layout-menu-content'),byId('layout-menu-button')));
+byId('compute-menu-button').addEventListener('click',()=>toggleMenu(byId('compute-menu-content'),byId('compute-menu-button')));
 byId('examples-menu-button').addEventListener('click',()=>toggleMenu(byId('examples-menu-content'),byId('examples-menu-button')));
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
 shellMenuButton.addEventListener('click', () => toggleMenu(shellMenuContent, shellMenuButton));
@@ -2409,3 +2460,9 @@ activateTab(tabs[0]);
 renderDefinitions();
 setStatus('Bereit');
 loadUserApps();
+const requestedHandbookPart = typeof URLSearchParams==='undefined' ? null :
+ new URLSearchParams(globalThis.location?.search ?? '').get('handbook-app');
+if(requestedHandbookPart && /^(?:[1-9]|1[0-7])$/.test(requestedHandbookPart)){
+ const entry=handbookApps.find(app=>String(app.part)===requestedHandbookPart);
+ if(entry)launchStudioApp(entry.id);
+}

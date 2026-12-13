@@ -22,3 +22,9 @@
 - [compiler/wasm/README.md](../../compiler/wasm/README.md)
 - [README.md](../../README.md)
 - [SEMANTICS.md](../../SEMANTICS.md)
+
+## Interaktive App zum Teil 11
+
+[App-Quelltext](../examples/apps/11.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 11** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.

@@ -26,17 +26,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         if menu == 'layout':
             page.locator('#misc-menu-button').click()
         page.locator('#'+menu+'-menu-button').click()
+        if menu == 'misc' and action in {'theme-light','theme-dark'}:
+            appearance = page.locator('#misc-menu-content details').filter(has_text='Appearance')
+            if not appearance.evaluate('(node) => node.open'):
+                appearance.locator('summary').click()
         page.locator('#'+action).click()
     def create(kind):
-        page.locator('#'+('apps' if kind.startswith('app-') else 'new')+'-menu-button').click()
-        page.locator('#'+kind).click()
+        menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
+        page.locator('#'+menu+'-menu-button').click()
+        page.locator('#'+('docs-open' if kind == 'app-docs' else kind)).click()
     def run(text=None):
         if text is not None:
             editor.fill(text)
         page.locator('#run').click()
     expect(editor).to_be_visible()
     expect(tabs).to_have_count(3)
-    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','File','New','Format','Apps','Misc','Help']
+    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','> New','▾','File','Format','Apps','Misc','Help']
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     run()
     expect(result).to_have_text('42')
@@ -95,7 +100,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(3)
+        expect(page.locator('#new-menu-content button')).to_have_count(4)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
@@ -118,7 +123,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     menu_action('layout','layout-auto')
     expect(page.locator('.editor-pane:visible')).to_have_count(4)
     page.locator('#misc-menu-button').click()
+    page.locator('#compute-menu-button').click()
+    page.locator('#compute-menu-content summary',has_text='WebGPU').click()
     expect(page.locator('#gpu-transformer-check')).to_be_visible()
+    page.locator('#compute-menu-button').click()
     page.locator('#misc-menu-button').click()
     menu_action('misc','theme-light')
     expect(page.locator('html')).to_have_attribute('data-theme','light')

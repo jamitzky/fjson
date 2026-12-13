@@ -28,3 +28,9 @@ Die Kapitel sind zunächst Projektkonzepte, keine vollständigen getesteten Reze
 - [FJSON_LOGIC_GRAPH_PRIMER.md](../../FJSON_LOGIC_GRAPH_PRIMER.md)
 - [web/DOM.md](../../web/DOM.md)
 - [compiler/wasm/README.md](../../compiler/wasm/README.md)
+
+## Interaktive App zum Teil 14
+
+[App-Quelltext](../examples/apps/14.fjnice) · [FJ@Studio](https://jamitzky.github.io/fjson/web/)
+
+Im Studio **Apps → Handbook Apps → Teil 14** öffnen. Über **FJ@nice-Quelltext** lassen sich die Ausdrücke und Unicode-Operatoren untersuchen und verändern. Die App rechnet lokal und benötigt keine Anmeldung.
