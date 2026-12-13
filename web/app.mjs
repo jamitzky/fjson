@@ -870,8 +870,8 @@ async function readWorkspaceDocument(path){
    content=app.source;language=app.language;compileUserApp(content,language);
  }
  if(fileType==='fjdata')parseJson(content);
- if(fileType==='fjnice')translateNice(content,dialectOperators({language:'nice'}));
- if(fileType==='fjson')parseJson(content);
+ if(content.trim()&&fileType==='fjnice')translateNice(content,dialectOperators({language:'nice'}));
+ if(content.trim()&&fileType==='fjson')parseJson(content);
  return {raw,content,language,fileType,kind:workspaceTabType(path)};
 }
 async function openWorkspaceFile(path){
