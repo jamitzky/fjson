@@ -35,7 +35,7 @@ The compiler was syntax-checked and its AST generation smoke-checked for statefu
 
 ## Iteration syntax
 
-Prefer standard JavaScript-style `for (item of iterable)` for value iteration. `for (key in object)` now iterates over object property keys, while `for (index in array)` yields string indices. The compiler lowers `in` through the new `@keys` primitive, implemented in both JavaScript and Python interpreters. `for...of` continues to iterate over array values. Earlier FJScript versions treated `in` as a value-iteration alias; use `of` when migrating such programs. Nested `for`/`while` loops and `break`/`continue` are implemented on this branch; CI validation for the latest control-flow changes is pending.
+Prefer standard JavaScript-style `for (item of iterable)` for value iteration. `for (key in object)` now iterates over object property keys, while `for (index in array)` yields string indices. The compiler lowers `in` through the new `@keys` primitive, implemented in both JavaScript and Python interpreters. `for...of` continues to iterate over array values. Earlier FJScript versions treated `in` as a value-iteration alias; use `of` when migrating such programs. Nested `for`/`while` loops and `break`/`continue` are implemented on this branch and covered by CI regression tests.
 
 ```js
 let total = 0;
@@ -45,7 +45,7 @@ total; // 45
 
 ## Loop control (experimental)
 
-`break` and `continue` work inside `for` and `while` loop bodies, including conditional branches and nested loops. The compiler lowers each body into a state vector plus a control flag (normal, break, continue). Each loop consumes its own flag, so an inner `break` does not exit an outer loop. This feature is undergoing CI validation.
+`break` and `continue` work inside `for` and `while` loop bodies, including conditional branches and nested loops. The compiler lowers each body into a state vector plus a control flag (normal, break, continue). Each loop consumes its own flag, so an inner `break` does not exit an outer loop. This feature is covered by CI regression tests.
 
 ```js
 let total = 0;
@@ -57,4 +57,27 @@ for (i of range(8)) {
 total; // 9
 ```
 
-Local declarations in loop bodies and structured `return` through nested control-flow blocks are not yet supported. Do not rely on complete JavaScript semantics.
+Local `let`/`const` declarations in loop bodies are supported. Structured `return` through nested loops is not yet supported. Do not rely on complete JavaScript semantics.
+
+## Architecture contract: frozen Core 0.3
+
+**FJScript adapts to FJSON, never the other way around.** The pipeline is
+`FJScript source → FJSON AST → FJSON Core 0.3 interpreter`.
+The Core 0.3 specification is frozen: frontend convenience syntax must not require new core special forms or changes to existing primitive semantics. Ordinary library functions may be registered independently, but must not be confused with new core constructs.
+
+- `let` assignments lower to lexical `@let` rebinding; they do not introduce mutable core cells.
+- `for` and `while` lower to recursive `@letrec` functions with explicitly threaded state.
+- `if/else` lowers to `@if`, threading modified outer bindings where needed.
+- `break` and `continue` lower to compiler-generated control tags consumed by the nearest loop.
+- Future structured `return` lowering will carry state, control tag and optional return value without adding core primitives.
+- The frontend owns lexical binding resolution. Add stable binding identities to the existing scope stack as needed; avoid a wholesale JavaScript-compatible runtime or global AST hygiene pass.
+- Unsupported JavaScript constructs must produce explicit compiler diagnostics, not silent approximations.
+
+FJScript is **JavaScript-like syntax with FJSON semantics**, not an ECMAScript implementation. In particular, prototypes, `this`, `eval`, JavaScript coercion rules, and complete object semantics are not compatibility goals.
+
+### Implementation milestones
+
+1. Attach stable binding IDs to scope entries; resolve assignments by binding identity rather than token-name heuristics. Preserve shadowing and detect mixed local/outer writes.
+2. Use binding identities to select the state vector for `if/else` and nested loops, without changing Core 0.3.
+3. Unify control-flow lowering as `(state, control, value)` for normal execution, `break`, `continue`, and `return`. Keep loop control local and propagate function returns outward.
+4. Add interpreter-level regression tests for shadowing, nested loops, early return, and unsupported syntax; require green CI before merging.
