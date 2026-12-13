@@ -271,6 +271,10 @@ The generated SIMD kernel now loads four contiguous Q8 codes, sign-extends them 
 
 Misc > WebGPU compute test requests the browser's high-performance adapter, reports adapter info, shader-f16 and timestamp-query support and relevant storage/workgroup limits. It executes a fixed FP32 matrix-vector WGSL compute shader, reads the four outputs back and verifies [14,-4,8,0]. All temporary buffers and the diagnostic device are destroyed. No model weights, user text or network request are involved. Use HTTPS or localhost and hardware acceleration. This is a device capability check, not a GPU LLM backend or performance benchmark; FJSON model inference still uses CPU WASM. The actual Radeon device must be tested in a browser on the target machine.
 
+### FJSON/J WebGPU heat stencil
+
+`compileGpuHeatStencil2d(width,height,{boundary})` specializes a WGSL FP32 kernel for periodic or Dirichlet boundaries. `runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value})` uploads one `Float32Array`, dispatches all time steps with two GPU buffers alternating as source and destination, then reads back only the final grid. The current safety cap is one million cells. Settings > Execution backend > WebGPU stencil → WASM fallback enables GPU execution for eligible literal `heatStep2d@j` calls. If WebGPU is unavailable or fails, Studio runs the WASM or interpreter path. Auto mode still chooses the WASM SIMD or interpreter backend. Misc > WebGPU FJSON/J stencil test verifies several shapes and boundaries against an FP32 reference. Run from HTTPS or localhost. GPU results use FP32 and can differ slightly from the FP64 WASM path.
+
 ## Experimental persistent WebGPU tensors
 
 Misc > Initialize WebGPU arena requests a GPU device (HTTPS or localhost). No arbitrary shader text or filesystem access is exposed. With the normal Studio interpreter:

@@ -112,3 +112,32 @@ The Algebra Registry is embedded in the Studio build and used for operator hover
 ## Help: Handbook · Examples · Reference
 
 The Help menu now provides an online Handbook reader, **Examples** (Programs, Tutorials and Shell snippets) and an offline **Reference** tab. Reference groups Core and standard-library functions, J functions, dialect functions, live WASM/DOM bindings, FJ@nice syntax and Unicode operator profiles. Each entry links to an existing Handbook anchor. Callable examples are labeled separately from argument schemas; imported modules and host capabilities are not implicitly available. The catalog is source-validated with `node web/test-reference.mjs`.
+
+### FJSON/J heat stencil SIMD
+
+Studio Auto uses WASM f64x2 for eligible literal heatStep2d@j calls on SIMD
+engines when width is at least four. Edges and odd tails use scalar FP64.
+The scalar kernel remains available on older engines. Compare both paths
+with `node benchmarks/diffusion-wasm.mjs 128 30` and the same command with
+`--simd`. Check the reported backend and maxError. Timing includes tensor
+copies and finite-value checks.
+
+The compiled runner also exposes `runSteps(tensor, alpha, {steps, value})`.
+It alternates source and destination bases in WASM linear memory, so a sequence
+of time steps crosses the JS/WASM boundary once and copies only the final grid.
+The diffusion benchmark reports this path as `wasmMultiStepMs` alongside the
+repeated single-step API. Both timings include the input and final output copy.
+
+In Studio Settings, select **WebGPU stencil → WASM fallback** to run eligible
+literal `heatStep2d@j` calls through the experimental FP32 WGSL kernel. The
+runner caches the compiled pipeline and falls back to WASM or the interpreter
+when GPU execution cannot run. Auto mode continues to select WASM SIMD or the
+interpreter. Use HTTPS or localhost for WebGPU access.
+
+Open **Apps → FJSON/J Diffusion Lab** to change grid size, step count, alpha and
+boundary conditions, then run one backend or compare interpreter, WASM and
+WebGPU with the maximum absolute error reported against the FJSON/J reference.
+The source example is `scripts/j-diffusion.fjsonl`; run
+`node scripts/run-j-diffusion.mjs 12 24` to compare its FJSON/J calculation to
+the WASM FP64 multi-step kernel. The Node runner reports the result and exits
+with an error code if the values diverge.

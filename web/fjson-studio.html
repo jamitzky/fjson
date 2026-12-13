@@ -370,8 +370,10 @@ button[hidden], [hidden] { display: none !important; }
       <div id="new-menu" class="showcase-menu new-menu-group"><button id="new-nice-primary" class="new-primary" type="button" title="Create a new FJ@nice file">&gt; New</button><button id="new-menu-button" class="new-more" type="button" aria-label="More new actions" title="More new actions" aria-expanded="false" aria-controls="new-menu-content">▾</button><div id="new-menu-content" class="menu-popup compact-popup new-popup" hidden><button id="app-workspace" type="button">Open File Explorer</button><div class="menu-separator" role="separator"></div><button id="new-nice" type="button">New FJ@nice</button><button id="new-code" type="button">New FJSON</button><button id="new-data" type="button">New JSON Data</button></div></div>
       <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Open from computer…</button><button id="save" type="button">Download active file</button><button id="open-data" type="button">Load data…</button><button id="save-data" type="button">Download data…</button><button id="app-save-workspace" type="button">Save to workspace</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
-      <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-handbook-gallery" type="button">Handbook Apps</button><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><div id="user-apps"></div><div class="menu-separator" role="separator"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button></div></div>
-      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><div id="compute-menu" class="help-submenu"><button id="compute-menu-button" type="button" aria-expanded="false" aria-controls="compute-menu-content">Compute ▸</button><div id="compute-menu-content" class="submenu-content" hidden><details><summary>Models</summary><button id="open-weights" type="button">Load model weights (eager)…</button><button id="open-stream-weights" type="button">Open streamed weights…</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="close-weights" type="button">Close model weights</button><button id="open-tokenizer" type="button">Load tokenizer…</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button></details><details><summary>WebGPU</summary><button id="webgpu-check" type="button">Compute test</button><button id="gpu-transformer-check" type="button">Transformer self-test</button><button id="gpu-init" type="button">Initialize tensor arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close tensor arena</button></details></div></div><details><summary>Appearance</summary><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></details><button id="settings-open" type="button">Settings…</button><button id="reset" type="button">Reset session</button></div></div>
+
+      <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-handbook-gallery" type="button">Handbook Apps</button><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><button id="app-j-diffusion-lab" type="button">FJSON/J Diffusion Lab</button><div id="user-apps"></div><div class="menu-separator" role="separator"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button></div></div>
+      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><div id="compute-menu" class="help-submenu"><button id="compute-menu-button" type="button" aria-expanded="false" aria-controls="compute-menu-content">Compute ▸</button><div id="compute-menu-content" class="submenu-content" hidden><details><summary>Models</summary><button id="open-weights" type="button">Load model weights (eager)…</button><button id="open-stream-weights" type="button">Open streamed weights…</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="close-weights" type="button">Close model weights</button><button id="open-tokenizer" type="button">Load tokenizer…</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button></details><details><summary>WebGPU</summary><button id="webgpu-check" type="button">Compute test</button><button id="gpu-stencil-check" type="button">WebGPU FJSON/J stencil test</button><button id="gpu-transformer-check" type="button">Transformer self-test</button><button id="gpu-init" type="button">Initialize tensor arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close tensor arena</button></details></div></div><details><summary>Appearance</summary><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></details><button id="settings-open" type="button">Settings…</button><button id="reset" type="button">Reset session</button></div></div>
+
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><button id="handbook-open" type="button">Handbook</button><div id="examples-menu" class="help-submenu"><button id="examples-menu-button" type="button" aria-expanded="false" aria-controls="examples-menu-content">Examples ▸</button><div id="examples-menu-content" class="submenu-content" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Programs ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><a class="menu-handbook-link" href="https://jamitzky.github.io/fjson/handbook/#chapter-132" target="_blank" rel="noopener noreferrer">Cookbook im Handbook</a></div></div><button id="docs-open" type="button">Reference</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
       <input id="weights-input" class="sr-only" type="file" accept=".safetensors,application/octet-stream">
@@ -405,7 +407,7 @@ button[hidden], [hidden] { display: none !important; }
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
-        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (experimental WASM)</option></select>
+        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (WASM SIMD)</option><option value="gpu">WebGPU stencil → WASM fallback</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
         <button id="reset-widths" type="button">Reset pane widths</button>
@@ -5902,7 +5904,7 @@ function arrayPlan(operation,inputs){
 }
 
 return {tensorSize,tensorStrides,inferShape,tensorFromNested,makeTensor,tensorTranspose,tensorContiguous,tensorReshape,broadcastShape,arrayPlan};
-})();
+})(); const {tensorFromNested}=fjsonArrayIr;
 const fjsonArrayStencil = (()=>{
 const {makeTensor,tensorContiguous}=fjsonArrayIr;
 // SPDX-License-Identifier: GPL-3.0-only
@@ -5940,7 +5942,7 @@ return {stencilPlan2d,stencilLaplacian2d,heatStep2d};
 const fjsonWasmStencil = (()=>{
 const {makeTensor,tensorContiguous}=fjsonArrayIr; const {stencilPlan2d}=fjsonArrayStencil;
 // SPDX-License-Identifier: GPL-3.0-only
-// Shape-specialized scalar FP64 WebAssembly code generation for a pure FJSON/J
+// Shape-specialized scalar and SIMD FP64 WebAssembly code generation for a pure FJSON/J
 // five-point heat-step operation. No JS per-cell arithmetic in the WASM path.
 // The generated module has its own memory; no host imports or filesystem access.
 
@@ -5954,8 +5956,8 @@ const get=i=>[0x20,...unsigned(i)],set=i=>[0x21,...unsigned(i)];
 const k=n=>[0x41,...signed(n)];
 const add=(a,b)=>[...a,...b,0x6a],sub=(a,b)=>[...a,...b,0x6b];
 const mul8=a=>[...a,...k(8),0x6c];
-const indexLoad=a=>[...mul8(a),0x2b,3,0];
-const center=()=>indexLoad(get(2));
+const indexLoad=a=>[...add(get(2),mul8(a)),0x2b,3,0];
+const center=()=>indexLoad(get(4));
 const select=(cond,yes,no)=>[...yes,...no,...cond,0x1b];
 const ifF64=(cond,yes,no)=>[...cond,0x04,0x7c,...yes,0x05,...no,0x0b];
 const eq=(a,b)=>[...a,...b,0x46],less=(a,b)=>[...a,...b,0x49],greaterEq=(a,b)=>[...a,...b,0x4f];
@@ -5963,62 +5965,210 @@ const neighbor=(boundary,cond,wrap,direct)=>{
  const c=cond(),d=indexLoad(direct()),w=indexLoad(wrap());
  return boundary==='periodic'?indexLoad(select(c,wrap(),direct())):ifF64(c,get(1),d);
 };
-function compileHeatStencil2d(width,height,{boundary='periodic'}={}){
+// Probe f64x2.splat once. A failed feature probe leaves scalar WASM available.
+let simdAvailable;
+function stencilSimdSupported(){
+ return simdAvailable ??= WebAssembly.validate(new Uint8Array([
+  0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,
+  10,10,1,8,0,65,0,183,253,20,26,11
+ ]));
+}
+function interiorPairs(width,total,outputAddr){
+ const op=n=>[0xfd,...unsigned(n)];
+ const load=offset=>[...add(get(2),mul8(add(get(4),k(offset)))),...op(0),3,0];
+ const splat=a=>[...a,...op(20)];
+ const lap=[...load(-1),...load(1),...op(240),...load(-width),...op(240),
+  ...load(width),...op(240),...splat([...k(4),0xb7]),...load(0),...op(242),...op(241)];
+ // Enter at column one, after the scalar left edge. Both lanes and all
+ // neighbours must be in bounds. Continue scalar processing at the tail.
+ return [
+  ...eq(get(5),k(1)),...greaterEq(get(4),k(width)),0x71,
+  ...less(get(4),k(total-width)),0x71,0x04,0x40,
+   0x03,0x40,
+    ...outputAddr,...load(0),...splat(get(0)),...lap,...op(242),...op(240),...op(11),3,0,
+    ...add(get(4),k(2)),...set(4),...add(get(5),k(2)),...set(5),
+    ...less(get(5),k(width-2)),0x0d,0,
+   0x0b,
+  0x0b
+ ];
+}
+function compileHeatStencil2d(width,height,{boundary='periodic',simd=false}={}){
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>MAX_CELLS)throw new RangeError('WASM stencil requires 3x3 to 1 million cells');
  if(!['periodic','dirichlet'].includes(boundary))throw new TypeError('Unknown stencil boundary');
  if(typeof WebAssembly==='undefined')throw new Error('WebAssembly unavailable');
+ if(typeof simd!=='boolean')throw new TypeError('Expected boolean simd');
+ const vectorized=simd && width>=4 && stencilSimdSupported();
+ const backend=vectorized?'wasm-f64-simd':'wasm-f64-scalar';
  const total=width*height,bytes=total*8,pages=Math.ceil((bytes*2)/65536);
- const left=neighbor(boundary,()=>eq(get(3),k(0)),()=>add(get(2),k(width-1)),()=>sub(get(2),k(1)));
- const right=neighbor(boundary,()=>eq(get(3),k(width-1)),()=>sub(get(2),k(width-1)),()=>add(get(2),k(1)));
- const top=neighbor(boundary,()=>less(get(2),k(width)),()=>add(get(2),k(total-width)),()=>sub(get(2),k(width)));
- const bottom=neighbor(boundary,()=>greaterEq(get(2),k(total-width)),()=>sub(get(2),k(total-width)),()=>add(get(2),k(width)));
+ const left=neighbor(boundary,()=>eq(get(5),k(0)),()=>add(get(4),k(width-1)),()=>sub(get(4),k(1)));
+ const right=neighbor(boundary,()=>eq(get(5),k(width-1)),()=>sub(get(4),k(width-1)),()=>add(get(4),k(1)));
+ const top=neighbor(boundary,()=>less(get(4),k(width)),()=>add(get(4),k(total-width)),()=>sub(get(4),k(width)));
+ const bottom=neighbor(boundary,()=>greaterEq(get(4),k(total-width)),()=>sub(get(4),k(total-width)),()=>add(get(4),k(width)));
  // Preserve the FJSON reference arithmetic tree: (((L+R)+U)+D) - 4*C.
  const lap=[...left,...right,0xa0,...top,0xa0,...bottom,0xa0,
    ...k(4),0xb7,...center(),0xa2,0xa1];
  const next=[...center(),...get(0),...lap,0xa2,0xa0];
- const outputAddr=add(mul8(get(2)),k(bytes));
+ const outputAddr=add(get(3),mul8(get(4)));
  const code=[
-  ...k(0),...set(2),
+  ...k(0),...set(4),
   0x02,0x40, // block
   0x03,0x40, // loop
-  ...greaterEq(get(2),k(total)),0x0d,1,
-  ...get(2),...k(width),0x70,...set(3), // x = index % width
+  ...greaterEq(get(4),k(total)),0x0d,1,
+  ...get(4),...k(width),0x70,...set(5), // x = index % width
+  ...(vectorized?interiorPairs(width,total,outputAddr):[]),
   ...outputAddr,...next,0x39,3,0, // store f64
-  ...add(get(2),k(1)),...set(2),0x0c,0,
+  ...add(get(4),k(1)),...set(4),0x0c,0,
   0x0b,0x0b,0x0b
  ];
  const body=[1,2,0x7f,...code]; // one local group: index and x as i32
+ const stepCode=[
+  ...k(0),...set(3),...k(bytes),...set(4),...k(0),...set(5),
+  0x02,0x40,0x03,0x40,
+   ...greaterEq(get(5),get(2)),0x0d,1,
+   ...get(0),...get(1),...get(3),...get(4),0x10,0,
+   ...get(3),...set(6),...get(4),...set(3),...get(6),...set(4),
+   ...add(get(5),k(1)),...set(5),0x0c,0,
+  0x0b,0x0b,0x0b
+ ];
+ const stepBody=[1,4,0x7f,...stepCode];
  const binary=new Uint8Array([
   0,97,115,109,1,0,0,0,
-  ...section(1,[1,0x60,2,0x7c,0x7c,0]),
-  ...section(3,[1,0]),
+  ...section(1,[2,0x60,4,0x7c,0x7c,0x7f,0x7f,0,0x60,3,0x7c,0x7c,0x7f,0]),
+  ...section(3,[2,0,1]),
   ...section(5,[1,0,...unsigned(pages)]),
-  ...section(7,[2,...exportEntry('memory',2,0),...exportEntry('run',0,0)]),
-  ...section(10,[1,...unsigned(body.length),...body])
+  ...section(7,[3,...exportEntry('memory',2,0),...exportEntry('run',0,0),...exportEntry('runSteps',0,1)]),
+  ...section(10,[2,...unsigned(body.length),...body,...unsigned(stepBody.length),...stepBody])
  ]);
  const module=new WebAssembly.Module(binary);
- return Object.freeze({width,height,boundary,binary,module,backend:'wasm-f64-scalar',
+ return Object.freeze({width,height,boundary,binary,module,backend,
   cells:total,requiredBytes:2*bytes,halo:{top:1,bottom:1,left:1,right:1},
   instantiate(){
    const instance=new WebAssembly.Instance(module,{}),memory=instance.exports.memory;
-   const input=new Float64Array(memory.buffer,0,total),output=new Float64Array(memory.buffer,bytes,total);
-   return Object.freeze({run(t,alpha,{value=0}={}){
+   const input=new Float64Array(memory.buffer,0,total);
+   const output=new Float64Array(memory.buffer,bytes,total);
+   const check=(t,alpha,value)=>{
     const plan=stencilPlan2d(t,{boundary,value});
     if(plan.shape[0]!==height||plan.shape[1]!==width)throw new TypeError('WASM stencil shape mismatch');
     if(!Number.isFinite(alpha)||alpha<=0||alpha>0.25)throw new TypeError('Invalid diffusion alpha');
-    const contiguous=tensorContiguous(t);
-    input.set(contiguous.data);
-    instance.exports.run(alpha,value);
-    // Copy results: the next invocation reuses the WASM memory.
-    const result=new Float64Array(output);
+    input.set(tensorContiguous(t).data);
+   };
+   const copyResult=offset=>{
+    const result=new Float64Array(new Float64Array(memory.buffer,offset,total));
     if(!result.every(Number.isFinite))throw new RangeError('Non-finite WASM stencil result');
     return makeTensor(result,[height,width]);
-   },memory,backend:'wasm-f64-scalar'});
+   };
+   return Object.freeze({run(t,alpha,{value=0}={}){
+    check(t,alpha,value);instance.exports.run(alpha,value,0,bytes);
+    return copyResult(bytes);
+   },runSteps(t,alpha,{steps,value=0}={}){
+    if(!Number.isSafeInteger(steps)||steps<0||steps>1_000_000)throw new RangeError('steps must be an integer from 0 to 1,000,000');
+    check(t,alpha,value);instance.exports.runSteps(alpha,value,steps);
+    return copyResult(steps%2?bytes:0);
+   },memory,backend});
   }});
 }
 
 return {compileHeatStencil2d};
-})();
+})(); const {compileHeatStencil2d}=fjsonWasmStencil;
+const fjsonGpuStencil = (()=>{
+
+// SPDX-License-Identifier: GPL-3.0-only
+// F32 WebGPU implementation of the pure FJSON/J five-point heat stencil.
+const MAX_CELLS=1_000_000;
+const pipelineCaches=new WeakMap();
+async function getPipeline(device,source){
+ let cache=pipelineCaches.get(device);
+ if(!cache){cache=new Map();pipelineCaches.set(device,cache);}
+ if(cache.has(source)){const pipeline=cache.get(source);cache.delete(source);cache.set(source,pipeline);return {pipeline,compileMs:0,cacheHit:true};}
+ const started=performance.now();
+ const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
+ cache.set(source,pipeline);if(cache.size>16)cache.delete(cache.keys().next().value);
+ return {pipeline,compileMs:performance.now()-started,cacheHit:false};
+}
+function compileGpuHeatStencil2d(width,height,{boundary='periodic'}={}){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>MAX_CELLS)
+  throw new RangeError('WebGPU stencil requires 3x3 to 1 million cells');
+ if(!['periodic','dirichlet'].includes(boundary))throw new TypeError('Unknown stencil boundary');
+ const u=n=>`${n}u`;
+ const lines=[
+  'struct Params { width:u32, height:u32, alpha:f32, value:f32, };',
+  '@group(0) @binding(0) var<storage,read> src:array<f32>;',
+  '@group(0) @binding(1) var<storage,read_write> dst:array<f32>;',
+  '@group(0) @binding(2) var<uniform> p:Params;',
+  '@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3<u32>){',
+  ` let i=id.x;if(i>=${u(width*height)}){return;}`,
+  ` let x=i%${u(width)};let y=i/${u(width)};let c=src[i];`,
+ ];
+ if(boundary==='periodic'){
+  lines.push(
+   ` let lx=select(x-1u,${u(width-1)},x==0u);let rx=select(x+1u,0u,x==${u(width-1)});`,
+   ` let uy=select(y-1u,${u(height-1)},y==0u);let dy=select(y+1u,0u,y==${u(height-1)});`,
+   ` let l=src[y*${u(width)}+lx];let r=src[y*${u(width)}+rx];`,
+   ` let u=src[uy*${u(width)}+x];let d=src[dy*${u(width)}+x];`);
+ }else{
+  lines.push(
+   ' var l=f32(p.value);var r=f32(p.value);var u=f32(p.value);var d=f32(p.value);',
+   ` if(x>0u){l=src[i-1u];}if(x+1u<${u(width)}){r=src[i+1u];}`,
+   ` if(y>0u){u=src[i-${u(width)}];}if(y+1u<${u(height)}){d=src[i+${u(width)}];}`);
+ }
+ lines.push(' let lap=((l+r)+u)+d-4.0*c;dst[i]=c+p.alpha*lap;','}');
+ return Object.freeze({width,height,boundary,source:lines.join('\n'),backend:'webgpu-f32',cells:width*height,
+  requiredBytes:width*height*8,halo:{top:1,bottom:1,left:1,right:1}});
+}
+
+async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps=1,boundary='periodic',value=0}={}){
+ const compiled=compileGpuHeatStencil2d(width,height,{boundary}),count=compiled.cells,bytes=count*4;
+ if(!device?.queue||!device?.createBuffer||!device?.createShaderModule)throw new TypeError('WebGPU device required');
+ if(!(input instanceof Float32Array)||input.length!==count||!input.every(Number.isFinite))throw new TypeError('WebGPU stencil input must be a finite Float32Array of the requested shape');
+ if(!Number.isFinite(alpha)||alpha<=0||alpha>0.25||!Number.isFinite(value)||!Number.isFinite(Math.fround(value)))throw new RangeError('Invalid diffusion parameters');
+ if(!Number.isSafeInteger(steps)||steps<0||steps>1_000_000)throw new RangeError('steps must be an integer from 0 to 1,000,000');
+ const usage=globalThis.GPUBufferUsage,mapMode=globalThis.GPUMapMode;
+ if(!usage||!mapMode)throw new Error('WebGPU buffer constants unavailable');
+ const groups=Math.ceil(count/64),limits=device.limits??{};
+ if(bytes>(limits.maxBufferSize??Number.MAX_SAFE_INTEGER)||bytes>(limits.maxStorageBufferBindingSize??Number.MAX_SAFE_INTEGER))throw new RangeError('WebGPU stencil exceeds device buffer limits');
+ if(groups>(limits.maxComputeWorkgroupsPerDimension??65535))throw new RangeError('WebGPU dispatch limit');
+ const storage=usage.STORAGE|usage.COPY_SRC|usage.COPY_DST;
+ const buffers=[];let scope=false;
+ const started=performance.now();
+ const allocate=(size,flags)=>{const b=device.createBuffer({size,usage:flags});buffers.push(b);return b;};
+ try{
+  scope=typeof device.pushErrorScope==='function'&&typeof device.popErrorScope==='function';
+  if(scope)device.pushErrorScope('validation');
+  const a=allocate(bytes,storage),b=allocate(bytes,storage);
+  const params=allocate(16,usage.UNIFORM|usage.COPY_DST);
+  device.queue.writeBuffer(a,0,input);
+  const words=new ArrayBuffer(16),view=new DataView(words);
+  view.setUint32(0,width,true);view.setUint32(4,height,true);
+  view.setFloat32(8,Math.fround(alpha),true);view.setFloat32(12,Math.fround(value),true);
+  device.queue.writeBuffer(params,0,words);
+  const {pipeline,compileMs,cacheHit}=await getPipeline(device,compiled.source);
+  const runStarted=performance.now();
+  const makeBindGroup=(src,dst)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[
+   {binding:0,resource:{buffer:src}},{binding:1,resource:{buffer:dst}},{binding:2,resource:{buffer:params}}
+  ]});
+  const ab=makeBindGroup(a,b),ba=makeBindGroup(b,a);
+  if(steps){
+   const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(pipeline);
+   for(let i=0;i<steps;i++){pass.setBindGroup(0,i%2?ba:ab);pass.dispatchWorkgroups(groups);}
+   pass.end();device.queue.submit([enc.finish()]);
+  }
+  const resultBuffer=steps%2?b:a;
+  const staging=allocate(bytes,usage.MAP_READ|usage.COPY_DST);
+  const enc=device.createCommandEncoder();enc.copyBufferToBuffer(resultBuffer,0,staging,0,bytes);device.queue.submit([enc.finish()]);
+  if(scope){const error=await device.popErrorScope();scope=false;if(error)throw new Error(error.message);}
+  await staging.mapAsync(mapMode.READ);
+  const result=new Float32Array(staging.getMappedRange().slice(0));staging.unmap();
+  if(!result.every(Number.isFinite))throw new RangeError('Non-finite WebGPU stencil result');
+  return Object.freeze({data:result,shape:Object.freeze([height,width]),backend:'webgpu-f32',steps,boundary,
+   compileMs,runMs:performance.now()-runStarted,totalMs:performance.now()-started,cacheHit});
+ }finally{
+  if(scope)try{await device.popErrorScope();}catch{}
+  for(const buffer of buffers)try{buffer.destroy();}catch{}
+ }
+}
+
+return {compileGpuHeatStencil2d,runGpuHeatStencil2d};
+})(); const {compileGpuHeatStencil2d,runGpuHeatStencil2d}=fjsonGpuStencil;
 const {createJArrayExecutor} = (()=>{
 const {tensorFromNested}=fjsonArrayIr; const {compileHeatStencil2d}=fjsonWasmStencil;
 // SPDX-License-Identifier: GPL-3.0-only
@@ -6073,7 +6223,7 @@ function createJArrayExecutor({minCells=64, cacheSize=8, maxSteps=2_000_000}={})
   let runner=cache.get(key),compileMs=0,cacheHit=!!runner;
   if (!runner) {
    const start=now();
-   try {runner=compileHeatStencil2d(width,height,{boundary}).instantiate();}
+   try {runner=compileHeatStencil2d(width,height,{boundary,simd:true}).instantiate();}
    catch (error) {
     // Invalid compiled programs are surfaced: do not mask compiler bugs.
     if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
@@ -6088,7 +6238,7 @@ function createJArrayExecutor({minCells=64, cacheSize=8, maxSteps=2_000_000}={})
   if (cache.size>cacheSize) cache.delete(cache.keys().next().value);
   const input=tensorFromNested(Array.from({length:height},(_,y)=>data.slice(y*width,(y+1)*width)));
   const start=now(),out=runner.run(input,alpha,{value});
-  return {value:Array.from(out.data),backend:'wasm-f64-scalar',reason:'pure literal heatStep2d@j',compileMs,runMs:now()-start,cacheHit,
+  return {value:Array.from(out.data),backend:runner.backend,reason:'pure literal heatStep2d@j',compileMs,runMs:now()-start,cacheHit,
    shape:[height,width],halo:{top:1,bottom:1,left:1,right:1}};
  }
  return Object.freeze({execute, clearCache(){cache.clear();}, getStats(){return Object.freeze({...stats,cacheEntries:cache.size});}});
@@ -6197,9 +6347,9 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-let gpuArena=null,gpuVersion=0;
+let gpuArena=null,gpuVersion=0,jStencilGpuDevice=null,jStencilGpuRunning=false;
 function requireGpu(){if(!gpuArena)throw Error('Initialize WebGPU arena first');return gpuArena;}
-function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;}
+function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;jStencilGpuDevice?.destroy();jStencilGpuDevice=null;}
 let localTokenizer=null,tokenizerVersion=0,generationActive=false,generationVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
@@ -7011,6 +7161,76 @@ function makeFjsonAppView(tab,pane){
  run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
  root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
 }
+function makeJDiffusionLabView(tab,pane){
+ const root=document.createElement('article');root.className='help-body j-diffusion-lab';
+ const title=document.createElement('h3');title.textContent='FJSON/J Diffusion Lab';
+ const intro=document.createElement('p');intro.textContent='Run one heat-equation stencil through the FJSON/J interpreter, WASM FP64 SIMD, or WebGPU FP32. Compare each result with the interpreter reference.';
+ const controls=document.createElement('div');controls.className='docs-controls';
+ const field=(label,tag,value,attrs={})=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));n.value=String(value);l.append(n);controls.append(l);return n;};
+ const size=field('Grid size', 'input',16,{type:'number',min:3,max:64,step:1,'data-diffusion':'size'});
+ const steps=field('Time steps','input',8,{type:'number',min:1,max:100,step:1,'data-diffusion':'steps'});
+ const alpha=field('Diffusion α','input',0.1,{type:'number',min:0.001,max:0.25,step:0.001,'data-diffusion':'alpha'});
+ const boundary=field('Boundary','select','periodic',{'aria-label':'Boundary condition','data-diffusion':'boundary'});
+ for(const [value,label] of [['periodic','Periodic'],['dirichlet','Dirichlet (zero outside)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;boundary.append(opt);}
+ const backend=field('Backend','select','interpreter',{'aria-label':'Diffusion backend','data-diffusion':'backend'});
+ for(const [value,label] of [['interpreter','FJSON/J interpreter'],['wasm','WASM FP64 SIMD'],['gpu','WebGPU FP32 → WASM fallback']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;backend.append(opt);}
+ const actions=document.createElement('div');actions.className='docs-controls';
+ const run=document.createElement('button');run.type='button';run.textContent='Run selected backend';run.dataset.diffusion='run';
+ const compare=document.createElement('button');compare.type='button';compare.textContent='Compare backends';compare.dataset.diffusion='compare';actions.append(run,compare);
+ const status=document.createElement('p');status.dataset.diffusion='status';status.setAttribute('role','status');
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;canvas.style.width='min(100%, 480px)';canvas.style.imageRendering='pixelated';canvas.setAttribute('aria-label','Diffusion temperature field');canvas.dataset.diffusion='canvas';
+ const report=document.createElement('pre');report.dataset.diffusion='report';
+ const snippet=document.createElement('pre');snippet.textContent='["@heatStep2d@j", ["@quote", grid], width, height, alpha, "periodic", 0]';
+ const note=document.createElement('p');note.textContent='Executable JSONL example and Node comparison runner: scripts/j-diffusion.fjsonl and scripts/run-j-diffusion.mjs.';
+ root.append(title,intro,controls,actions,status,canvas,report,snippet,note);pane.append(root);
+ const initial=n=>Array.from({length:n*n},(_,i)=>1+0.25*(Math.sin(2*Math.PI*(i%n)/n)+Math.sin(2*Math.PI*Math.floor(i/n)/n)));
+ const parameters=()=>{
+  const n=Number(size.value),count=Number(steps.value),a=Number(alpha.value);
+  if(!Number.isSafeInteger(n)||n<3||n>64||!Number.isSafeInteger(count)||count<1||count>100||!Number.isFinite(a)||a<=0||a>0.25)throw Error('Use grid 3–64, steps 1–100, and α in (0, 0.25].');
+  return {n,steps:count,alpha:a,boundary:boundary.value,value:0,input:initial(n)};
+ };
+ const interpreterRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const vm=new Interpreter({maxSteps:12_000_000,maxDepth:128});
+  new ModuleLoader(vm,{j:jModuleSource}).load('["@import","j"]');
+  let data=input;
+  for(let k=0;k<count;k++)data=vm.eval(['@heatStep2d@j',['@quote',data],n,n,a,b,value]);
+  return {data,backend:'fjson-j-interpreter',steps:vm.steps};
+ };
+ const wasmRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const t=tensorFromNested(Array.from({length:n},(_,y)=>input.slice(y*n,(y+1)*n)));
+  const runner=compileHeatStencil2d(n,n,{boundary:b,simd:true}).instantiate();
+  const output=runner.runSteps(t,a,{steps:count,value});
+  return {data:Array.from(output.data),backend:runner.backend};
+ };
+ const gpuRun=async p=>{
+  if(!navigator.gpu)throw Error('WebGPU unavailable');
+  if(!jStencilGpuDevice){const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)throw Error('No WebGPU adapter');const device=await adapter.requestDevice();jStencilGpuDevice=device;device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});}
+  const result=await runGpuHeatStencil2d(jStencilGpuDevice,Float32Array.from(p.input),p.n,p.n,p.alpha,{steps:p.steps,boundary:p.boundary,value:p.value});
+  return {data:Array.from(result.data),backend:result.backend,compileMs:result.compileMs,runMs:result.runMs,cacheHit:result.cacheHit};
+ };
+ const draw=(data,n)=>{
+  canvas.width=n;canvas.height=n;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+  const lo=Math.min(...data),hi=Math.max(...data),span=hi-lo||1,image=ctx.createImageData(n,n);
+  data.forEach((v,i)=>{const t=(v-lo)/span,r=Math.round(255*Math.max(0,Math.min(1,1.5*t))),g=Math.round(220*(1-Math.abs(2*t-1))),b=Math.round(255*Math.max(0,Math.min(1,1.5*(1-t))));image.data.set([r,g,b,255],i*4);});ctx.putImageData(image,0,0);
+ };
+ const measure=async(fn,p)=>{const start=performance.now(),result=await fn(p);return {...result,elapsedMs:performance.now()-start};};
+ const execute=async compareAll=>{
+  if(run.disabled)return;run.disabled=compare.disabled=true;status.textContent='Computing…';
+  try{
+   const p=parameters(),reference=await measure(interpreterRun,p),rows=[{backend:reference.backend,elapsedMs:reference.elapsedMs,maxAbsError:0}];let selected=reference;
+   if(compareAll||backend.value==='wasm'){
+    const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='wasm')selected=result;
+   }
+   if(compareAll||backend.value==='gpu'){
+    try{const result=await measure(gpuRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,compileMs:result.compileMs,cacheHit:result.cacheHit,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+    catch(e){const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend+' fallback',reason:e.message,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+   }
+   draw(selected.data,p.n);report.textContent=JSON.stringify({shape:[p.n,p.n],steps:p.steps,alpha:p.alpha,boundary:p.boundary,results:rows},null,2);status.textContent='Complete · '+rows.length+' backend result'+(rows.length===1?'':'s');
+  }catch(e){status.textContent=e.name+': '+e.message;}finally{run.disabled=compare.disabled=false;}
+ };
+ run.addEventListener('click',()=>execute(false));compare.addEventListener('click',()=>execute(true));
+ execute(false);
+}
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set(),scope:null,proposals:0};
  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.agent=role;return n;};
@@ -7543,7 +7763,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -7763,12 +7983,13 @@ function evaluateStudio(source, language, operators) {
     if(validLiteral&&cells>=64&&Number.isSafeInteger(charge)&&
         interpreter.steps+charge<=interpreter.maxSteps){
       const accelerated=jArrayExecutor.execute(ast,{backend:'auto'});
-      if(accelerated.backend==='wasm-f64-scalar'){
+      if(['wasm-f64-scalar','wasm-f64-simd'].includes(accelerated.backend)){
+        const variant=accelerated.backend==='wasm-f64-simd'?'SIMD f64x2':'scalar';
         interpreter.steps+=charge;
-        info.textContent='FJSON/J WebAssembly stencil · '+accelerated.shape.join('×')+
+        info.textContent='FJSON/J WebAssembly stencil · '+variant+' · '+accelerated.shape.join('×')+
           ' · compile '+accelerated.compileMs.toFixed(3)+' ms · execute '+accelerated.runMs.toFixed(3)+
           ' ms · cache '+(accelerated.cacheHit?'hit':'miss');
-        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 scalar stencil (native loop).';
+        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 '+variant+' stencil (native loop).';
         return accelerated.value;
       }
     }
@@ -7781,6 +8002,67 @@ function evaluateStudio(source, language, operators) {
     wat.textContent=r.compiled.wat;
   }else if(!info.textContent.startsWith('WebAssembly matrix')&&!info.textContent.startsWith('JavaScript matrix'))info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
+}
+function gpuStencilAst(ast){
+  if(!jHeatOriginal||interpreter.global.values.get('@heatStep2d@j')!==jHeatOriginal||
+    !['@map','@range','@get','@plus','@minus','@times','@mod','@divide','@floor','@eq','@and','@gte','@lt'].every(name=>
+      interpreter.global.values.get(name)===wasmOriginal.get(name)))return null;
+  if(!Array.isArray(ast)||ast.length!==7||ast[0]!=='@heatStep2d@j'||!Array.isArray(ast[1])||
+    ast[1][0]!=='@quote'||!Array.isArray(ast[1][1]))return null;
+  const [,quoted,width,height,alpha,boundary,value]=ast,data=quoted[1],cells=data.length;
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height!==cells||
+    cells<64||cells>1_000_000||!data.every(n=>typeof n==='number'&&Number.isFinite(n))||
+    !Number.isFinite(alpha)||alpha<=0||alpha>.25||!['periodic','dirichlet'].includes(boundary)||!Number.isFinite(value))return null;
+  const charge=cells*256;
+  if(!Number.isSafeInteger(charge)||interpreter.steps+charge>interpreter.maxSteps)return null;
+  const input=Float32Array.from(data);
+  if(!input.every(Number.isFinite))return null;
+  return {input,width,height,alpha,boundary,value,cells,charge};
+}
+async function runGpuStencilActive(tab){
+  if(jStencilGpuRunning){setStatus('Wait for the current GPU stencil run',true);return;}
+  jStencilGpuRunning=true;const info=byId('backend-info'),wat=byId('wasm-code');
+  let reason='no eligible literal FJSON/J heat stencil';
+  try{
+    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):parseJson(tab.content);
+    const match=gpuStencilAst(ast);
+    if(match){
+      if(!navigator.gpu)reason='WebGPU unavailable';
+      else{
+        if(!jStencilGpuDevice){
+          const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+          if(!adapter)throw Error('No WebGPU adapter');
+          const device=await adapter.requestDevice();jStencilGpuDevice=device;
+          device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});
+        }
+        const result=await runGpuHeatStencil2d(jStencilGpuDevice,match.input,match.width,match.height,match.alpha,
+          {steps:1,boundary:match.boundary,value:match.value});
+        interpreter.steps+=match.charge;
+        info.textContent='FJSON/J WebGPU FP32 stencil · '+match.height+'×'+match.width+
+          ' · compile '+result.compileMs.toFixed(2)+' ms · execute '+result.runMs.toFixed(2)+' ms · pipeline '+(result.cacheHit?'cached':'new');
+        wat.textContent=compileGpuHeatStencil2d(match.width,match.height,{boundary:match.boundary}).source;
+        appendOutput(tab,format(Array.from(result.data)),false);
+        setStatus(tab.label+' ausgeführt · WebGPU FP32 · '+interpreter.steps+' Schritte');
+        return;
+      }
+    }
+    const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+    appendOutput(tab,format(result),false);
+    const backend=info.textContent;
+    if(reason!=='no eligible literal FJSON/J heat stencil')info.textContent='WebGPU fallback ('+reason+') · '+backend;
+    setStatus(tab.label+' ausgeführt · '+interpreter.steps+' Schritte');
+  }catch(error){
+    // Keep an explicit WebGPU choice usable when a browser lacks an adapter or shader feature.
+    try{
+      const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+      appendOutput(tab,format(result),false);
+      info.textContent='WebGPU fallback ('+error.message+') · '+info.textContent;
+      setStatus(tab.label+' ausgeführt · WASM/interpreter fallback');
+    }catch(fallbackError){
+      appendOutput(tab,fallbackError.name+': '+fallbackError.message,true);
+      setStatus(fallbackError.name+': '+fallbackError.message,true);
+    }
+  }finally{jStencilGpuRunning=false;renderDefinitions();}
 }
 function renderDefinitions() {
   const list=byId('definitions');
@@ -7824,6 +8106,7 @@ function runActive() {
       }
       installDialect(tab);
       bindDataTabs();
+      if(executionBackend==='gpu'){void runGpuStencilActive(tab);return;}
       result = evaluateStudio(tab.content, tab.language, dialectOperators(tab));
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
     }
@@ -7937,6 +8220,7 @@ const studioApps=new Map([
  ['handbook-gallery',{id:'handbook-gallery',name:'Handbook Apps',kind:'app',singleton:true}],
  ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
  ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
+ ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
  ['workspace',{id:'workspace',name:'File Explorer',kind:'app',singleton:true}],
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
@@ -7955,7 +8239,7 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
@@ -8034,6 +8318,43 @@ async function checkWebGPU(){
   finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
 }
 action('webgpu-check',()=>checkWebGPU());
+async function checkGpuStencil(){
+  const tab={label:'WebGPU FJSON/J stencil'};let device=null;
+  selectLower('results');
+  try{
+    if(!navigator.gpu)throw Error('WebGPU unavailable; use HTTPS or localhost');
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available');
+    device=await adapter.requestDevice();
+    const cases=[];
+    for(const [width,height,boundary] of [[3,3,'periodic'],[11,7,'periodic'],[11,7,'dirichlet']]){
+      const input=Float32Array.from({length:width*height},(_,i)=>Math.fround(Math.sin(i*.31)+i*.017));
+      const alpha=.125,value=-.75,steps=7;
+      let expected=input;
+      for(let step=0;step<steps;step++){
+        const next=new Float32Array(input.length);
+        const get=(x,y)=>{
+          if(boundary==='periodic')return expected[((y+height)%height)*width+(x+width)%width];
+          return x<0||y<0||x>=width||y>=height?Math.fround(value):expected[y*width+x];
+        };
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=y*width+x,c=expected[i];
+          const lap=Math.fround(Math.fround(Math.fround(get(x-1,y)+get(x+1,y))+get(x,y-1))+get(x,y+1)-Math.fround(4*c));
+          next[i]=Math.fround(c+Math.fround(Math.fround(alpha)*lap));
+        }
+        expected=next;
+      }
+      const actual=await runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value});
+      const maxAbsError=actual.data.reduce((m,x,i)=>Math.max(m,Math.abs(x-expected[i])),0);
+      if(maxAbsError>2e-5)throw Error('WebGPU stencil mismatch for '+boundary+' '+width+'x'+height+': '+maxAbsError);
+      cases.push({width,height,boundary,steps,maxAbsError});
+    }
+    const report={passed:true,backend:'webgpu-f32',adapter:{vendor:adapter.info?.vendor??'',architecture:adapter.info?.architecture??'',isFallbackAdapter:adapter.info?.isFallbackAdapter??null},cases};
+    appendOutput(tab,JSON.stringify(report,null,2),false);setStatus('WebGPU FJSON/J stencil passed');
+  }catch(error){appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{device?.destroy();}
+}
+action('gpu-stencil-check',()=>checkGpuStencil());
 let gpuVerificationActive=false;
 async function checkGpuTransformer(){
   if(gpuVerificationActive)return;
@@ -8168,7 +8489,7 @@ action('prepare-weights',async()=>{
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
-byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
+byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value;setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
   for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';

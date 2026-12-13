@@ -330,10 +330,36 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert len(wasm_heat) == 64, repr(wasm_heat)
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
+    expect(page.locator('#backend-info')).to_contain_text('SIMD f64x2')
     run(heat)
     assert json.loads(result.inner_text()) == wasm_heat
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('cache hit')
+    # Explicit WebGPU selection falls back cleanly when the browser exposes no adapter.
+    page.evaluate("Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined})")
+    menu_action('misc','settings-open')
+    page.locator('#execution-backend').select_option('gpu')
+    page.locator('#settings-close').click()
+    run(heat)
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('WebGPU fallback (WebGPU unavailable)')
+    expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
+    assert len(json.loads(result.inner_text())) == 64
+    create('app-j-diffusion-lab')
+    lab=page.locator('.editor-pane.active .j-diffusion-lab')
+    expect(lab).to_be_visible()
+    lab.locator('[data-diffusion="size"]').fill('8')
+    lab.locator('[data-diffusion="steps"]').fill('3')
+    lab.locator('[data-diffusion="backend"]').select_option('wasm')
+    lab.locator('[data-diffusion="run"]').click()
+    expect(lab.locator('[data-diffusion="status"]')).to_contain_text('Complete')
+    lab_report=json.loads(lab.locator('[data-diffusion="report"]').inner_text())
+    assert lab_report['results'][-1]['backend']=='wasm-f64-simd', lab_report
+    assert lab_report['results'][-1]['maxAbsError']==0, lab_report
+    lab.locator('[data-diffusion="compare"]').click()
+    expect(lab.locator('[data-diffusion="status"]')).to_contain_text('Complete')
+    compared=json.loads(lab.locator('[data-diffusion="report"]').inner_text())
+    assert len(compared['results'])==3 and 'fallback' in compared['results'][-1]['backend'], compared
     # file:// may expose the API but reject actual storage operations.
     create('app-workspace')
     explorer = page.locator('.editor-pane.active[data-type="App"]')

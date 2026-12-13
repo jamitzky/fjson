@@ -14,7 +14,7 @@ test('auto selects WASM for literal FJSON/J heat step and preserves interpreter 
    const ast=heat(grid,w,h,.1,mode,mode==='periodic'?0:-1);
    const accelerated=executor.execute(ast);
    const baseline=executor.execute(ast,{backend:'interpreter'});
-   assert.equal(accelerated.backend,'wasm-f64-scalar');
+   assert.equal(accelerated.backend,w>=4?'wasm-f64-simd':'wasm-f64-scalar');
    assert.equal(baseline.backend,'interpreter');
    assert.ok(err(accelerated.value,baseline.value)<1e-12,[w,h,mode]);
   }
@@ -26,7 +26,7 @@ test('auto threshold falls back, cache reuses compiled module and distinguishes 
  assert.equal(exe.execute(tiny).backend,'interpreter');
  const big=heat(diffusionInitial(12),12,12);
  const first=exe.execute(big),second=exe.execute(big);
- assert.equal(first.backend,'wasm-f64-scalar');
+ assert.equal(first.backend,'wasm-f64-simd');
  assert.equal(first.cacheHit,false);
  assert.equal(second.cacheHit,true);
  assert.equal(exe.getStats().compilations,1);

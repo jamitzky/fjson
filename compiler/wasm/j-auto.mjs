@@ -55,7 +55,7 @@ export function createJArrayExecutor({minCells=64, cacheSize=8, maxSteps=2_000_0
   let runner=cache.get(key),compileMs=0,cacheHit=!!runner;
   if (!runner) {
    const start=now();
-   try {runner=compileHeatStencil2d(width,height,{boundary}).instantiate();}
+   try {runner=compileHeatStencil2d(width,height,{boundary,simd:true}).instantiate();}
    catch (error) {
     // Invalid compiled programs are surfaced: do not mask compiler bugs.
     if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
@@ -70,7 +70,7 @@ export function createJArrayExecutor({minCells=64, cacheSize=8, maxSteps=2_000_0
   if (cache.size>cacheSize) cache.delete(cache.keys().next().value);
   const input=tensorFromNested(Array.from({length:height},(_,y)=>data.slice(y*width,(y+1)*width)));
   const start=now(),out=runner.run(input,alpha,{value});
-  return {value:Array.from(out.data),backend:'wasm-f64-scalar',reason:'pure literal heatStep2d@j',compileMs,runMs:now()-start,cacheHit,
+  return {value:Array.from(out.data),backend:runner.backend,reason:'pure literal heatStep2d@j',compileMs,runMs:now()-start,cacheHit,
    shape:[height,width],halo:{top:1,bottom:1,left:1,right:1}};
  }
  return Object.freeze({execute, clearCache(){cache.clear();}, getStats(){return Object.freeze({...stats,cacheEntries:cache.size});}});

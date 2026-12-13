@@ -49,3 +49,45 @@ test('WASM stencil rejects invalid shapes, input values, and boundaries',()=>{
  assert.throws(()=>runner.run(a,.3),/alpha/);
  assert.throws(()=>runner.run(tensorFromNested([[1,2,3,4],[5,6,7,8],[9,10,11,12]]),.1),/shape mismatch/);
 });
+test('SIMD pairs and scalar tails match scalar FP64 exactly over multiple steps',()=>{
+ for(const w of [3,4,5,6,7,17,32,63,128]){
+  const h=9;
+  const input=tensorFromNested(Array.from({length:h},(_,y)=>
+   Array.from({length:w},(_,x)=>Math.sin(x+y*w)*1e3/(x+1))));
+  for(const boundary of ['periodic','dirichlet']){
+   const scalar=compileHeatStencil2d(w,h,{boundary}).instantiate();
+   const pairs=compileHeatStencil2d(w,h,{boundary,simd:true}).instantiate();
+   assert.equal(pairs.backend,w===3?'wasm-f64-scalar':'wasm-f64-simd');
+   let a=input,b=input;
+   for(const alpha of [.25,.17,.01]){
+    a=scalar.run(a,alpha,{value:-3.125});
+    b=pairs.run(b,alpha,{value:-3.125});
+    assert.deepEqual(b.data,a.data);
+   }
+  }
+ }
+});
+test('WASM runs multiple steps with internal ping-pong buffers for scalar and SIMD kernels',()=>{
+ for(const w of [3,4,5,8,17])for(const boundary of ['periodic','dirichlet']){
+  const h=7,initial=tensorFromNested(Array.from({length:h},(_,y)=>
+   Array.from({length:w},(_,x)=>Math.sin(x+y*w)+x*.1)));
+  for(const simd of [false,true]){
+   const runner=compileHeatStencil2d(w,h,{boundary,simd}).instantiate();
+   for(const steps of [0,1,2,3,8]){
+    let ref=initial;
+    for(let i=0;i<steps;i++)ref=heatStep2d(ref,.125,{boundary,value:-.5});
+    const before=Array.from(initial.data);
+    const got=runner.runSteps(initial,.125,{steps,value:-.5});
+    assert.deepEqual(got.data,ref.data,[w,boundary,simd,steps]);
+    assert.deepEqual(Array.from(initial.data),before);
+   }
+  }
+ }
+});
+test('WASM multi-step runner validates step counts and stencil parameters',()=>{
+ const runner=compileHeatStencil2d(3,3).instantiate();
+ const input=tensorFromNested([[1,2,3],[4,5,6],[7,8,9]]);
+ for(const steps of [-1,1.5,1_000_001,Number.MAX_SAFE_INTEGER])
+  assert.throws(()=>runner.runSteps(input,.1,{steps}),/steps/);
+ assert.throws(()=>runner.runSteps(input,0,{steps:2}),/alpha/);
+});

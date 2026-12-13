@@ -14,6 +14,9 @@ import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression } from '../compiler/wasm/compiler.mjs';
 import { createJArrayExecutor } from '../compiler/wasm/j-auto.mjs';
+import { compileHeatStencil2d } from '../compiler/wasm/stencil.mjs';
+import { tensorFromNested } from '../compiler/array/tensor-ir.mjs';
+import { compileGpuHeatStencil2d, runGpuHeatStencil2d } from '../compiler/wasm/stencil-gpu.mjs';
 import { compileMatrixMultiply, matrixShape, matrixReference } from '../compiler/wasm/matrix.mjs';
 import { createTensorArena, openSafeTensors, openSafeTensorBlob, stageSafeTensorWeights, createByteBPE, smol135Plan, generateTokenSequence, createGpuTensorArena, makeGpuDecoder, verifyGpuTransformer, sampleLogits, inspectLogits, makeLayerObservation, smolConversation } from '../compiler/wasm/tensor.mjs';
 
@@ -114,9 +117,9 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-let gpuArena=null,gpuVersion=0;
+let gpuArena=null,gpuVersion=0,jStencilGpuDevice=null,jStencilGpuRunning=false;
 function requireGpu(){if(!gpuArena)throw Error('Initialize WebGPU arena first');return gpuArena;}
-function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;}
+function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;jStencilGpuDevice?.destroy();jStencilGpuDevice=null;}
 let localTokenizer=null,tokenizerVersion=0,generationActive=false,generationVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
@@ -928,6 +931,76 @@ function makeFjsonAppView(tab,pane){
  run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
  root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
 }
+function makeJDiffusionLabView(tab,pane){
+ const root=document.createElement('article');root.className='help-body j-diffusion-lab';
+ const title=document.createElement('h3');title.textContent='FJSON/J Diffusion Lab';
+ const intro=document.createElement('p');intro.textContent='Run one heat-equation stencil through the FJSON/J interpreter, WASM FP64 SIMD, or WebGPU FP32. Compare each result with the interpreter reference.';
+ const controls=document.createElement('div');controls.className='docs-controls';
+ const field=(label,tag,value,attrs={})=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));n.value=String(value);l.append(n);controls.append(l);return n;};
+ const size=field('Grid size', 'input',16,{type:'number',min:3,max:64,step:1,'data-diffusion':'size'});
+ const steps=field('Time steps','input',8,{type:'number',min:1,max:100,step:1,'data-diffusion':'steps'});
+ const alpha=field('Diffusion α','input',0.1,{type:'number',min:0.001,max:0.25,step:0.001,'data-diffusion':'alpha'});
+ const boundary=field('Boundary','select','periodic',{'aria-label':'Boundary condition','data-diffusion':'boundary'});
+ for(const [value,label] of [['periodic','Periodic'],['dirichlet','Dirichlet (zero outside)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;boundary.append(opt);}
+ const backend=field('Backend','select','interpreter',{'aria-label':'Diffusion backend','data-diffusion':'backend'});
+ for(const [value,label] of [['interpreter','FJSON/J interpreter'],['wasm','WASM FP64 SIMD'],['gpu','WebGPU FP32 → WASM fallback']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;backend.append(opt);}
+ const actions=document.createElement('div');actions.className='docs-controls';
+ const run=document.createElement('button');run.type='button';run.textContent='Run selected backend';run.dataset.diffusion='run';
+ const compare=document.createElement('button');compare.type='button';compare.textContent='Compare backends';compare.dataset.diffusion='compare';actions.append(run,compare);
+ const status=document.createElement('p');status.dataset.diffusion='status';status.setAttribute('role','status');
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;canvas.style.width='min(100%, 480px)';canvas.style.imageRendering='pixelated';canvas.setAttribute('aria-label','Diffusion temperature field');canvas.dataset.diffusion='canvas';
+ const report=document.createElement('pre');report.dataset.diffusion='report';
+ const snippet=document.createElement('pre');snippet.textContent='["@heatStep2d@j", ["@quote", grid], width, height, alpha, "periodic", 0]';
+ const note=document.createElement('p');note.textContent='Executable JSONL example and Node comparison runner: scripts/j-diffusion.fjsonl and scripts/run-j-diffusion.mjs.';
+ root.append(title,intro,controls,actions,status,canvas,report,snippet,note);pane.append(root);
+ const initial=n=>Array.from({length:n*n},(_,i)=>1+0.25*(Math.sin(2*Math.PI*(i%n)/n)+Math.sin(2*Math.PI*Math.floor(i/n)/n)));
+ const parameters=()=>{
+  const n=Number(size.value),count=Number(steps.value),a=Number(alpha.value);
+  if(!Number.isSafeInteger(n)||n<3||n>64||!Number.isSafeInteger(count)||count<1||count>100||!Number.isFinite(a)||a<=0||a>0.25)throw Error('Use grid 3–64, steps 1–100, and α in (0, 0.25].');
+  return {n,steps:count,alpha:a,boundary:boundary.value,value:0,input:initial(n)};
+ };
+ const interpreterRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const vm=new Interpreter({maxSteps:12_000_000,maxDepth:128});
+  new ModuleLoader(vm,{j:jModuleSource}).load('["@import","j"]');
+  let data=input;
+  for(let k=0;k<count;k++)data=vm.eval(['@heatStep2d@j',['@quote',data],n,n,a,b,value]);
+  return {data,backend:'fjson-j-interpreter',steps:vm.steps};
+ };
+ const wasmRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const t=tensorFromNested(Array.from({length:n},(_,y)=>input.slice(y*n,(y+1)*n)));
+  const runner=compileHeatStencil2d(n,n,{boundary:b,simd:true}).instantiate();
+  const output=runner.runSteps(t,a,{steps:count,value});
+  return {data:Array.from(output.data),backend:runner.backend};
+ };
+ const gpuRun=async p=>{
+  if(!navigator.gpu)throw Error('WebGPU unavailable');
+  if(!jStencilGpuDevice){const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)throw Error('No WebGPU adapter');const device=await adapter.requestDevice();jStencilGpuDevice=device;device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});}
+  const result=await runGpuHeatStencil2d(jStencilGpuDevice,Float32Array.from(p.input),p.n,p.n,p.alpha,{steps:p.steps,boundary:p.boundary,value:p.value});
+  return {data:Array.from(result.data),backend:result.backend,compileMs:result.compileMs,runMs:result.runMs,cacheHit:result.cacheHit};
+ };
+ const draw=(data,n)=>{
+  canvas.width=n;canvas.height=n;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+  const lo=Math.min(...data),hi=Math.max(...data),span=hi-lo||1,image=ctx.createImageData(n,n);
+  data.forEach((v,i)=>{const t=(v-lo)/span,r=Math.round(255*Math.max(0,Math.min(1,1.5*t))),g=Math.round(220*(1-Math.abs(2*t-1))),b=Math.round(255*Math.max(0,Math.min(1,1.5*(1-t))));image.data.set([r,g,b,255],i*4);});ctx.putImageData(image,0,0);
+ };
+ const measure=async(fn,p)=>{const start=performance.now(),result=await fn(p);return {...result,elapsedMs:performance.now()-start};};
+ const execute=async compareAll=>{
+  if(run.disabled)return;run.disabled=compare.disabled=true;status.textContent='Computing…';
+  try{
+   const p=parameters(),reference=await measure(interpreterRun,p),rows=[{backend:reference.backend,elapsedMs:reference.elapsedMs,maxAbsError:0}];let selected=reference;
+   if(compareAll||backend.value==='wasm'){
+    const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='wasm')selected=result;
+   }
+   if(compareAll||backend.value==='gpu'){
+    try{const result=await measure(gpuRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,compileMs:result.compileMs,cacheHit:result.cacheHit,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+    catch(e){const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend+' fallback',reason:e.message,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+   }
+   draw(selected.data,p.n);report.textContent=JSON.stringify({shape:[p.n,p.n],steps:p.steps,alpha:p.alpha,boundary:p.boundary,results:rows},null,2);status.textContent='Complete · '+rows.length+' backend result'+(rows.length===1?'':'s');
+  }catch(e){status.textContent=e.name+': '+e.message;}finally{run.disabled=compare.disabled=false;}
+ };
+ run.addEventListener('click',()=>execute(false));compare.addEventListener('click',()=>execute(true));
+ execute(false);
+}
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set(),scope:null,proposals:0};
  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.agent=role;return n;};
@@ -1460,7 +1533,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -1680,12 +1753,13 @@ function evaluateStudio(source, language, operators) {
     if(validLiteral&&cells>=64&&Number.isSafeInteger(charge)&&
         interpreter.steps+charge<=interpreter.maxSteps){
       const accelerated=jArrayExecutor.execute(ast,{backend:'auto'});
-      if(accelerated.backend==='wasm-f64-scalar'){
+      if(['wasm-f64-scalar','wasm-f64-simd'].includes(accelerated.backend)){
+        const variant=accelerated.backend==='wasm-f64-simd'?'SIMD f64x2':'scalar';
         interpreter.steps+=charge;
-        info.textContent='FJSON/J WebAssembly stencil · '+accelerated.shape.join('×')+
+        info.textContent='FJSON/J WebAssembly stencil · '+variant+' · '+accelerated.shape.join('×')+
           ' · compile '+accelerated.compileMs.toFixed(3)+' ms · execute '+accelerated.runMs.toFixed(3)+
           ' ms · cache '+(accelerated.cacheHit?'hit':'miss');
-        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 scalar stencil (native loop).';
+        wat.textContent='FJSON/J heatStep2d@j specialized to WASM FP64 '+variant+' stencil (native loop).';
         return accelerated.value;
       }
     }
@@ -1698,6 +1772,67 @@ function evaluateStudio(source, language, operators) {
     wat.textContent=r.compiled.wat;
   }else if(!info.textContent.startsWith('WebAssembly matrix')&&!info.textContent.startsWith('JavaScript matrix'))info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
+}
+function gpuStencilAst(ast){
+  if(!jHeatOriginal||interpreter.global.values.get('@heatStep2d@j')!==jHeatOriginal||
+    !['@map','@range','@get','@plus','@minus','@times','@mod','@divide','@floor','@eq','@and','@gte','@lt'].every(name=>
+      interpreter.global.values.get(name)===wasmOriginal.get(name)))return null;
+  if(!Array.isArray(ast)||ast.length!==7||ast[0]!=='@heatStep2d@j'||!Array.isArray(ast[1])||
+    ast[1][0]!=='@quote'||!Array.isArray(ast[1][1]))return null;
+  const [,quoted,width,height,alpha,boundary,value]=ast,data=quoted[1],cells=data.length;
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height!==cells||
+    cells<64||cells>1_000_000||!data.every(n=>typeof n==='number'&&Number.isFinite(n))||
+    !Number.isFinite(alpha)||alpha<=0||alpha>.25||!['periodic','dirichlet'].includes(boundary)||!Number.isFinite(value))return null;
+  const charge=cells*256;
+  if(!Number.isSafeInteger(charge)||interpreter.steps+charge>interpreter.maxSteps)return null;
+  const input=Float32Array.from(data);
+  if(!input.every(Number.isFinite))return null;
+  return {input,width,height,alpha,boundary,value,cells,charge};
+}
+async function runGpuStencilActive(tab){
+  if(jStencilGpuRunning){setStatus('Wait for the current GPU stencil run',true);return;}
+  jStencilGpuRunning=true;const info=byId('backend-info'),wat=byId('wasm-code');
+  let reason='no eligible literal FJSON/J heat stencil';
+  try{
+    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):parseJson(tab.content);
+    const match=gpuStencilAst(ast);
+    if(match){
+      if(!navigator.gpu)reason='WebGPU unavailable';
+      else{
+        if(!jStencilGpuDevice){
+          const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+          if(!adapter)throw Error('No WebGPU adapter');
+          const device=await adapter.requestDevice();jStencilGpuDevice=device;
+          device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});
+        }
+        const result=await runGpuHeatStencil2d(jStencilGpuDevice,match.input,match.width,match.height,match.alpha,
+          {steps:1,boundary:match.boundary,value:match.value});
+        interpreter.steps+=match.charge;
+        info.textContent='FJSON/J WebGPU FP32 stencil · '+match.height+'×'+match.width+
+          ' · compile '+result.compileMs.toFixed(2)+' ms · execute '+result.runMs.toFixed(2)+' ms · pipeline '+(result.cacheHit?'cached':'new');
+        wat.textContent=compileGpuHeatStencil2d(match.width,match.height,{boundary:match.boundary}).source;
+        appendOutput(tab,format(Array.from(result.data)),false);
+        setStatus(tab.label+' ausgeführt · WebGPU FP32 · '+interpreter.steps+' Schritte');
+        return;
+      }
+    }
+    const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+    appendOutput(tab,format(result),false);
+    const backend=info.textContent;
+    if(reason!=='no eligible literal FJSON/J heat stencil')info.textContent='WebGPU fallback ('+reason+') · '+backend;
+    setStatus(tab.label+' ausgeführt · '+interpreter.steps+' Schritte');
+  }catch(error){
+    // Keep an explicit WebGPU choice usable when a browser lacks an adapter or shader feature.
+    try{
+      const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+      appendOutput(tab,format(result),false);
+      info.textContent='WebGPU fallback ('+error.message+') · '+info.textContent;
+      setStatus(tab.label+' ausgeführt · WASM/interpreter fallback');
+    }catch(fallbackError){
+      appendOutput(tab,fallbackError.name+': '+fallbackError.message,true);
+      setStatus(fallbackError.name+': '+fallbackError.message,true);
+    }
+  }finally{jStencilGpuRunning=false;renderDefinitions();}
 }
 function renderDefinitions() {
   const list=byId('definitions');
@@ -1741,6 +1876,7 @@ function runActive() {
       }
       installDialect(tab);
       bindDataTabs();
+      if(executionBackend==='gpu'){void runGpuStencilActive(tab);return;}
       result = evaluateStudio(tab.content, tab.language, dialectOperators(tab));
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
     }
@@ -1854,6 +1990,7 @@ const studioApps=new Map([
  ['handbook-gallery',{id:'handbook-gallery',name:'Handbook Apps',kind:'app',singleton:true}],
  ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
  ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
+ ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
  ['workspace',{id:'workspace',name:'File Explorer',kind:'app',singleton:true}],
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
@@ -1872,7 +2009,7 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
@@ -1951,6 +2088,43 @@ async function checkWebGPU(){
   finally{if(scope&&device)try{await device.popErrorScope();}catch{}for(const b of buffers)b.destroy();device?.destroy();}
 }
 action('webgpu-check',()=>checkWebGPU());
+async function checkGpuStencil(){
+  const tab={label:'WebGPU FJSON/J stencil'};let device=null;
+  selectLower('results');
+  try{
+    if(!navigator.gpu)throw Error('WebGPU unavailable; use HTTPS or localhost');
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!adapter)throw Error('No WebGPU adapter available');
+    device=await adapter.requestDevice();
+    const cases=[];
+    for(const [width,height,boundary] of [[3,3,'periodic'],[11,7,'periodic'],[11,7,'dirichlet']]){
+      const input=Float32Array.from({length:width*height},(_,i)=>Math.fround(Math.sin(i*.31)+i*.017));
+      const alpha=.125,value=-.75,steps=7;
+      let expected=input;
+      for(let step=0;step<steps;step++){
+        const next=new Float32Array(input.length);
+        const get=(x,y)=>{
+          if(boundary==='periodic')return expected[((y+height)%height)*width+(x+width)%width];
+          return x<0||y<0||x>=width||y>=height?Math.fround(value):expected[y*width+x];
+        };
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=y*width+x,c=expected[i];
+          const lap=Math.fround(Math.fround(Math.fround(get(x-1,y)+get(x+1,y))+get(x,y-1))+get(x,y+1)-Math.fround(4*c));
+          next[i]=Math.fround(c+Math.fround(Math.fround(alpha)*lap));
+        }
+        expected=next;
+      }
+      const actual=await runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value});
+      const maxAbsError=actual.data.reduce((m,x,i)=>Math.max(m,Math.abs(x-expected[i])),0);
+      if(maxAbsError>2e-5)throw Error('WebGPU stencil mismatch for '+boundary+' '+width+'x'+height+': '+maxAbsError);
+      cases.push({width,height,boundary,steps,maxAbsError});
+    }
+    const report={passed:true,backend:'webgpu-f32',adapter:{vendor:adapter.info?.vendor??'',architecture:adapter.info?.architecture??'',isFallbackAdapter:adapter.info?.isFallbackAdapter??null},cases};
+    appendOutput(tab,JSON.stringify(report,null,2),false);setStatus('WebGPU FJSON/J stencil passed');
+  }catch(error){appendOutput(tab,error.name+': '+error.message,true);setStatus(error.message,true);}
+  finally{device?.destroy();}
+}
+action('gpu-stencil-check',()=>checkGpuStencil());
 let gpuVerificationActive=false;
 async function checkGpuTransformer(){
   if(gpuVerificationActive)return;
@@ -2085,7 +2259,7 @@ action('prepare-weights',async()=>{
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
-byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
+byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value;setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
   for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
