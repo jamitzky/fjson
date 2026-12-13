@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {translateScript, FJScriptSyntaxError} from '../studio/fjscript.mjs';
+assert.deepEqual(translateScript('1 + 2 * 3'), ['@plus',1,['@times',2,3]]);
+assert.deepEqual(translateScript('const x = 5; x * x;'), ['@let',{'@x':5},['@times','@x','@x']]);
+assert.deepEqual(translateScript('x => x + 1'), ['@function',['@x'],['@plus','@x',1]]);
+assert.deepEqual(translateScript('x > 0 ? x : -x'), ['@if',['@gt','@x',0],'@x',['@negate','@x']]);
+assert.deepEqual(translateScript('p.mass'), ['@get','@p','mass']);
+assert.deepEqual(translateScript('range(10)'), ['@range',10]);
+assert.deepEqual(translateScript('[1, 2]'), ['@list',1,2]);
+assert.throws(()=>translateScript('while(true) {}'),FJScriptSyntaxError);
+console.log('FJScript frontend smoke tests passed');
