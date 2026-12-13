@@ -81,7 +81,7 @@ export function translateScript(source) {
   function loopBlock() {
     take('{');const items=[];
     while(peek()!=='}' && peek()!=='<eof>') {
-      if(/^[A-Za-z_$][\\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
+      if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
       } else {
@@ -104,7 +104,9 @@ export function translateScript(source) {
     while(peek()!==end && peek()!=='<eof>') {
       if(peek()==='let' || peek()==='const') {
         const kind=take();const name=ident();take('=');const value=expr();take(';');if(kind==='let')mutable.add(name);items.push({type:'binding',name,value});
-      } else if(/^[A-Za-z_$][\\w$]*$/.test(peek()) && tokens[pos+1]==='=') {\n        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});\n      } else if(peek()==='function') {
+      } else if(/^[A-Za-z_$][\w$]*$/.test(peek()) && tokens[pos+1]==='=') {
+        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});
+      } else if(peek()==='function') {
         take();const name=ident(),names=params(),body=block();
         items.push({type:'function',name,value:['@function',names,body]});
       } else if(peek()==='return') {
@@ -113,14 +115,15 @@ export function translateScript(source) {
       } else if(peek()==='for') {
         take();take('(');const variable=ident();take('in');const iterable=expr();take(')');
         const states=[...mutable],body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
-        const step=[loop,['@plus',index,1]];
-        const iteration=['@let',{['@'+variable]:['@get',array,index]},['@let',{[fresh('effect')]:body},step]];
-        const fn=['@function',[index],['@if',['@lt',index,['@length',array]],iteration,null]];
-        items.push({type:'expression',value:['@let',{[array]:iterable},['@letrec',{[loop]:fn},[loop,0]]]});
+        const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
+        const iteration=['@let',{['@'+variable]:['@get',array,index]},lowerLoopBody(body,step)];
+        const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],iteration,['@list',...states.map(n=>'@'+n)]]];
+        items.push({type:'loop',states,value:['@let',{[array]:iterable},['@letrec',{[loop]:fn},[loop,0,...states.map(n=>'@'+n)]]]});
       } else if(peek()==='while') {
-        take();take('(');const condition=expr();take(')');const body=block(),loop=fresh('loop');
-        const fn=['@function',[],['@if',condition,['@let',{[fresh('effect')]:body},[loop]],null]];
-        items.push({type:'expression',value:['@letrec',{[loop]:fn},[loop]]});
+        take();take('(');const condition=expr();take(')');const states=[...mutable],body=loopBlock(),loop=fresh('loop');
+        const step=[loop,...states.map(n=>'@'+n)];
+        const fn=['@function',states.map(n=>'@'+n),['@if',condition,lowerLoopBody(body,step),['@list',...states.map(n=>'@'+n)]]];
+        items.push({type:'loop',states,value:['@letrec',{[loop]:fn},[loop,...states.map(n=>'@'+n)]]});
       } else if(peek()==='if') {
         take();take('(');const condition=expr();take(')');const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
@@ -134,7 +137,12 @@ export function translateScript(source) {
     let body=null;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if(item.type==='loop') {\n        const result=fresh('state');let next=body;\n        for(let j=item.states.length-1;j>=0;j--)next=['@let',{['@'+item.states[j]]:['@get',result,j]},next];\n        body=['@let',{[result]:item.value},next];\n      } else if(item.type==='assign')body=['@let',{['@'+item.name]:item.value},body];\n      else if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
+      if(item.type==='loop') {
+        const result=fresh('state');let next=body;
+        for(let j=item.states.length-1;j>=0;j--)next=['@let',{['@'+item.states[j]]:['@get',result,j]},next];
+        body=['@let',{[result]:item.value},next];
+      } else if(item.type==='assign')body=['@let',{['@'+item.name]:item.value},body];
+      else if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
       else if(item.type==='function')body=['@letrec',{['@'+item.name]:item.value},body];
       else if(item.type==='return')body=item.value;
       else if(i===items.length-1)body=item.value;
