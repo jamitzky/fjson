@@ -73,4 +73,5 @@ assert.equal(evaluate('let x = 1; if (true) { x = 7; } x;'), 7);
 assert.equal(evaluate('let x = 1; if (false) { x = 7; } else { x = 9; } x;'), 9);
 assert.equal(evaluate('let x = 1; if (false) { x = 7; } x;'), 1);
 assert.equal(evaluate('let x = 0; if (true) { x = 2; } x = x + 3; x;'), 5);
+assert.throws(() => translateScript('let x = 1; let y = 2; if (true) { let x = 4; y = 5; } y;'), /Mixed shadowing/);
 console.log('FJScript compiler and interpreter tests passed');
