@@ -89,10 +89,11 @@ export function translateScript(source) {
     return [...visible].filter(([,kind])=>kind==='let').map(([name])=>name);
   };
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
-  function block() {
+  function block(parameters=[]) {
     take('{');
     scopes.push(new Map());
     try {
+      for(const name of parameters) declare(name,'parameter');
       const body=statements('}');take('}');return body;
     } finally {
       scopes.pop();
@@ -132,7 +133,9 @@ export function translateScript(source) {
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek()) && tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});
       } else if(peek()==='function') {
-        take();const name=ident(),names=params(),body=block();
+        take();const name=ident(),names=params();
+        declare(name,'function');
+        const body=block(names.map(n=>n.slice(1)));
         items.push({type:'function',name,value:['@function',names,body]});
       } else if(peek()==='return') {
         take();const value=expr();take(';');items.push({type:'return',value});
