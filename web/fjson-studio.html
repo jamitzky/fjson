@@ -247,7 +247,7 @@ button[hidden], [hidden] { display: none !important; }
 .editor-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-hint { flex-shrink: 0; }
 .tab-slot[data-kind="docs"] .tab-icon { color: #c69ce1; }
-.results-grid { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:34px minmax(0,1fr); min-width:0; min-height:0; }
+.results-grid { display:grid; grid-template-columns:repeat(var(--lower-pane-count,1),minmax(0,1fr)); grid-template-rows:34px minmax(0,1fr); min-width:0; min-height:0; }
 .output-pane { min-width: 0; }
 .definitions-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #20242b; border-left: 1px solid #343a46; }
 .definitions { overflow: auto; padding: .4rem .65rem; font-size: .78rem; }
@@ -284,6 +284,9 @@ button[hidden], [hidden] { display: none !important; }
 .settings-section > summary { cursor:pointer; font-weight:650; }
 .settings-layout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:.35rem; margin-top:.5rem; }
 .settings-layout-grid button { grid-column:auto; }
+.settings-count-control { display:grid; grid-template-columns:minmax(0,1fr) 5rem; gap:.6rem; align-items:center; margin-top:.65rem; }
+.settings-count-control input { width:100%; }
+.settings-section > p { margin:.5rem 0 0; color:#9aa8b8; font-size:.8rem; }
 @media(max-width:800px){
  .workbench { grid-template-rows:40px 38px minmax(0,1fr) auto; }
  .toolbar { gap:0; padding:0 .2rem; }
@@ -312,12 +315,9 @@ button[hidden], [hidden] { display: none !important; }
 [data-theme="light"] .output-entry.error .output-value { color:#a12535; }
 [data-theme="light"] .menu-popup summary { color:#275675; }
 
-/* Layout is a nested Misc menu; top-level order stays compact. */
-#layout-menu-content { max-height: 65dvh; overflow-y: auto; }
-
 .html-preview { flex:1; min-height:0; overflow:auto; background:white; }
 
-.lower-tabs{display:flex;align-items:stretch;gap:2px;background:#282c34;border-bottom:1px solid #424852;padding:0 6px;min-width:0}.lower-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:5px 16px;font:inherit;cursor:grab}.lower-tabs button.dragging{opacity:.45}.lower-tabs button[aria-selected="true"]{border-bottom-color:#56aa88;background:#343a46;font-weight:600}.lower-tabs button:focus-visible{outline:2px solid #56aa88;outline-offset:-2px}.results-grid > [role="tabpanel"]{grid-row:2;grid-column:1;min-height:0;min-width:0}.definitions-pane{border-left:0}.html-preview>.empty-output{color:#334155;padding:12px}[data-theme="light"] .lower-tabs{background:#e8edf4;color:#263344;border-color:#c8d0db}[data-theme="light"] .lower-tabs button[aria-selected="true"]{background:#fff}
+.lower-tabs{grid-row:1;grid-column:1/-1;display:flex;align-items:stretch;gap:2px;background:#282c34;border-bottom:1px solid #424852;padding:0 6px;min-width:0}.lower-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:5px 16px;font:inherit;cursor:grab}.lower-tabs button.dragging{opacity:.45}.lower-tabs button[aria-selected="true"]{border-bottom-color:#56aa88;background:#343a46;font-weight:600}.lower-tabs button:focus-visible{outline:2px solid #56aa88;outline-offset:-2px}.results-grid > [role="tabpanel"]{grid-row:2;min-height:0;min-width:0}.definitions-pane{border-left:0}.html-preview>.empty-output{color:#334155;padding:12px}[data-theme="light"] .lower-tabs{background:#e8edf4;color:#263344;border-color:#c8d0db}[data-theme="light"] .lower-tabs button[aria-selected="true"]{background:#fff}
 
 .backend-info{padding:6px 12px;font-size:12px;overflow-wrap:anywhere}.wasm-details{padding:4px 12px;max-height:45%;overflow:auto;flex-shrink:0}.wasm-details pre{white-space:pre-wrap;font-size:12px}
 
@@ -436,7 +436,8 @@ button[hidden], [hidden] { display: none !important; }
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
-        <details class="settings-section"><summary>Layout</summary><div id="layout-menu-content" class="settings-layout-grid"><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></details>
+        <details class="settings-section"><summary>Layout Upper</summary><div class="settings-count-control"><label for="upper-pane-count">Visible editor tabs (1–12)</label><input id="upper-pane-count" type="number" min="1" max="12" step="1" value="3"></div><p>Actual count is limited by open tabs and available width.</p></details>
+        <details class="settings-section"><summary>Layout Lower</summary><div class="settings-count-control"><label for="lower-pane-count">Visible lower tabs (1–3)</label><input id="lower-pane-count" type="number" min="1" max="3" step="1" value="1"></div><p>Show Results, Info and HTML side by side.</p></details>
         <details class="settings-section"><summary>Appearance</summary><div class="settings-layout-grid"><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></details>
         <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto" selected>Auto (WASM SIMD)</option><option value="gpu">WebGPU stencil → WASM fallback</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
@@ -6329,7 +6330,8 @@ let outputEntries = 0;
 let outputHeight = 230;
 let drag = null;
 let tutorialIndex = 0;
-let requestedLayout = 'auto';
+let upperPaneLimit = 3;
+let lowerPaneCount = 1;
 let formatWidth = 88;
 const paneWeights = new Map();
 let splitters = [], splitKey = '';
@@ -6337,10 +6339,19 @@ let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
 let lowerSelection='results',draggedLowerTab=null;
+const lowerNames=()=>[...byId('lower-tabs').children].map(button=>button.id.replace('lower-','')).filter(name=>['results','info','html'].includes(name));
 function selectLower(name){
+  const names=lowerNames();
+  if(!names.includes(name))name=names[0]??'results';
   lowerSelection=name;
-  for(const [key,pane] of [['results','output-pane'],['info','definitions-pane'],['html','html-pane']]){
-    byId(pane).hidden=key!==name;
+  const count=Math.max(1,Math.min(names.length,lowerPaneCount));
+  const index=names.indexOf(name),start=Math.min(index,names.length-count),visible=names.slice(start,start+count);
+  byId('results-grid').style.setProperty('--lower-pane-count',String(count));
+  let column=0;
+  for(const key of names){
+    const pane=byId(({results:'output-pane',info:'definitions-pane',html:'html-pane'})[key]);
+    pane.hidden=!visible.includes(key);
+    if(!pane.hidden){pane.style.gridColumn=String(++column);pane.style.gridRow='2';}
     const button=byId('lower-'+key);
     button.setAttribute('aria-selected',String(key===name));
     button.tabIndex=key===name?0:-1;
@@ -6357,12 +6368,12 @@ const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview
 for(const name of ['results','info','html']){
   const button=byId('lower-'+name);
   button.addEventListener('click',()=>selectLower(name));
-  button.addEventListener('keydown',e=>{const names=[...byId('lower-tabs').querySelectorAll('[role="tab"]')].map(x=>x.id.replace('lower-',''));const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
+  button.addEventListener('keydown',e=>{const names=lowerNames(),i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
   button.draggable=true;
   button.addEventListener('dragstart',e=>{draggedLowerTab=name;e.dataTransfer?.setData('text/plain',name);if(e.dataTransfer)e.dataTransfer.effectAllowed='move';button.classList.add('dragging');});
   button.addEventListener('dragend',()=>{draggedLowerTab=null;button.classList.remove('dragging');});
   button.addEventListener('dragover',e=>{if(draggedLowerTab&&draggedLowerTab!==name)e.preventDefault();});
-  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);strip.dispatchEvent(new CustomEvent('tabsreordered'));});
+  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);selectLower(lowerSelection);});
 }
 selectLower('results');
 const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
@@ -6640,7 +6651,7 @@ function tabType(tab) {
 function paneCapacity() {
   const width = editorGrid.getBoundingClientRect().width || 390;
   const max = Math.max(1,Math.floor(width/220));
-  return requestedLayout==='auto'?Math.max(1,Math.floor(width/420)):Math.min(max,Number(requestedLayout));
+  return Math.min(max,upperPaneLimit);
 }
 
 function syncToolbar() {
@@ -8675,13 +8686,10 @@ action('reset',()=>{
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource,...studioDialectSources});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
-function setLayout(value){
-  requestedLayout=value;
-  for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])
-    byId('layout-'+id).setAttribute('aria-pressed',String(id===value));
-  layoutPanes();
-}
-for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])action('layout-'+id,()=>setLayout(id));
+function setUpperPaneLimit(value){upperPaneLimit=Math.max(1,Math.min(12,Math.trunc(Number(value)||1)));byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();}
+function setLowerPaneCount(value){lowerPaneCount=Math.max(1,Math.min(3,Math.trunc(Number(value)||1)));byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);}
+byId('upper-pane-count').addEventListener('change',()=>setUpperPaneLimit(byId('upper-pane-count').value));
+byId('lower-pane-count').addEventListener('change',()=>setLowerPaneCount(byId('lower-pane-count').value));
 function setTheme(theme){
   document.documentElement?.setAttribute('data-theme',theme);
   byId('theme-dark').setAttribute('aria-pressed',String(theme==='dark'));
@@ -8861,7 +8869,8 @@ document.addEventListener?.('keydown',event=>{
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
 else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
 
-setLayout('auto');
+setUpperPaneLimit(upperPaneLimit);
+setLowerPaneCount(lowerPaneCount);
 addTab('code', true);
 addTab('data', true);
 addTab('code', false, 'json');
