@@ -28,7 +28,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
     def create(kind):
-        page.locator('#'+('apps' if kind.startswith('app-') else 'new')+'-menu-button').click()
+        menu = 'new' if kind in {'app-workspace'} else 'file' if kind == 'app-save-workspace' else 'apps' if kind.startswith('app-') else 'new'
+        page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+kind).click()
     def run(text=None):
         if text is not None:
@@ -36,7 +37,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#run').click()
     expect(editor).to_be_visible()
     expect(tabs).to_have_count(3)
-    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','File','New','Format','Apps','Misc','Help']
+    assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','> New','▾','File','Format','Apps','Misc','Help']
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     run()
     expect(result).to_have_text('42')

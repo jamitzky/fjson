@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-handbook-gallery','#app-smollm','#app-agent','#app-docs','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-handbook-gallery','#app-smollm','#app-agent','#app-docs','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
   '#examples-menu','#examples-menu-button','#examples-menu-content','#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -176,7 +176,7 @@ async function checkIde(elements) {
   const type=()=>tabs.children.find(s=>s.children[0].attributes.get('aria-selected')==='true')?.dataset.type;
   const edit=text=>{editor().value=text;editor().listeners.get('input')();};
   const run=()=>get('run').click();
-  const create=id=>{const menu=id.startsWith('app-')?'apps':'new';get(menu+'-menu-button').click();assert.equal(get(menu+'-menu-content').hidden,false);get(id).click();assert.equal(get(menu+'-menu-content').hidden,true);};
+  const create=id=>{const menu=id==='app-workspace'?'new':id==='app-save-workspace'?'file':id.startsWith('app-')?'apps':'new';get(menu+'-menu-button').click();assert.equal(get(menu+'-menu-content').hidden,false);get(id).click();assert.equal(get(menu+'-menu-content').hidden,true);};
   const choose=(menu,id)=>{
     get('help-menu-button').click();
     get('examples-menu-button').click();
@@ -253,8 +253,8 @@ async function checkIde(elements) {
   choose('tutorial','tour_modules');get('tutorial-run').click();assert.equal(result(),'42');
   choose('tutorial','tour_j_mean');get('tutorial-run').click();assert.equal(result(),'4');
   choose('shell','Quadratwurzel');assert.equal(type(),'fjson');assert.equal(editor().value,'["@sqrt",144]');run();assert.equal(result(),'12');
-  create('app-docs');assert.equal(type(),'Reference');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
-  get('docs-open').click();assert.match(helpBody().innerHTML,/@map/);
+  get('docs-open').click();assert.equal(type(),'Reference');assert.equal(get('run').disabled,true);assert.match(helpBody().innerHTML,/@map/);
+  get('docs-open').click();assert.equal(type(),'Reference');assert.match(helpBody().innerHTML,/@map/);
   helpSearch().value='Unifikation';helpSearch().listeners.get('input')();assert.match(helpBody().innerHTML,/@unify/);
   get('handbook-open').click();assert.match(helpBody().innerHTML,/https:\/\/jamitzky\.github\.io\/fjson\/handbook\//);
   assert.equal(helpBody().children.at(-1).textContent,'Handbook hier lesen');
