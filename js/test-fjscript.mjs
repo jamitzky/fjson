@@ -61,4 +61,9 @@ assert.equal(evaluate('let sum = 0; for (i of range(3)) { let local = i; local =
 assert.equal(evaluate('let sum = 0; for (i of range(3)) { let local = 0; for (j of range(2)) { local = local + j + 1; } sum = sum + local; } sum;'), 9);
 assert.throws(() => translateScript('for (i of range(2)) { const x = 1; x = 2; }'), /non-let/);
 assert.throws(() => translateScript('for (i of range(2)) { let x = 1; let x = 2; }'), /Duplicate declaration/);
+assert.throws(() => translateScript('return 42;'), /return outside function/);
+assert.throws(() => translateScript('break;'), /break outside loop/);
+assert.throws(() => translateScript('continue;'), /continue outside loop/);
+assert.throws(() => translateScript('function f() { for (i of range(2)) { return i; } } f();'), /structured return lowering/);
+assert.equal(evaluate('function f() { return 42; } f();'), 42);
 console.log('FJScript compiler and interpreter tests passed');
