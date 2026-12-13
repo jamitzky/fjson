@@ -69,4 +69,8 @@ assert.equal(evaluate('function f() { return 42; } f();'), 42);
 // A terminal conditional is a valid expression-valued function result.
 assert.equal(evaluate('function sign(x) { if (x < 0) { return -1; } else { return 1; } } sign(-5);'), -1);
 assert.equal(evaluate('function sign(x) { if (x < 0) { return -1; } else { return 1; } } sign(5);'), 1);
+assert.equal(evaluate('let x = 1; if (true) { x = 7; } x;'), 7);
+assert.equal(evaluate('let x = 1; if (false) { x = 7; } else { x = 9; } x;'), 9);
+assert.equal(evaluate('let x = 1; if (false) { x = 7; } x;'), 1);
+assert.equal(evaluate('let x = 0; if (true) { x = 2; } x = x + 3; x;'), 5);
 console.log('FJScript compiler and interpreter tests passed');
