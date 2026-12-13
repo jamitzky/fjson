@@ -224,7 +224,7 @@ export function translateScript(source) {
       } else if(peek()==='if') {
         take();take('(');const condition=expr();take(')');const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
-        items.push({type:'expression',value:['@if',condition,yes,no]});
+        items.push({type:'conditional',value:['@if',condition,yes,no]});
       } else {
         const value=expr();if(peek()===';')take(';');
         else if(peek()!==end&&peek()!=='<eof>')throw new FJScriptSyntaxError('Expected semicolon');
@@ -242,6 +242,8 @@ export function translateScript(source) {
       else if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
       else if(item.type==='function')body=['@letrec',{['@'+item.name]:item.value},body];
       else if(item.type==='return')body=item.value;
+      else if(item.type==='conditional' && i===items.length-1)body=item.value;
+      else if(item.type==='conditional')body=['@let',{[fresh('effect')]:item.value},body];
       else if(i===items.length-1)body=item.value;
       else body=['@let',{[fresh('effect')]:item.value},body];
     }
