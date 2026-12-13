@@ -48,7 +48,7 @@ export function translateScript(source) {
       else if(v==='null')left=null;
       else if(v.startsWith('"'))left=['@quote',JSON.parse(v)];
       else if(v.startsWith("'"))left=['@quote',v.slice(1,-1).replace(/\\'/g,"'")];
-      else if(/^[A-Za-z_$][\w$]*$/.test(v))left='@'+v;
+      else if(/^[A-Za-z_$][\w$]*$/.test(v))left='@'+(resolve(v)?.emitted||v);
       else throw new FJScriptSyntaxError('Unexpected token '+v);
     }
     while(true) {
@@ -79,7 +79,14 @@ export function translateScript(source) {
   const declare=(name,kind)=>{
     const frame=scopes[scopes.length-1];
     if(frame.has(name)) throw new FJScriptSyntaxError('Duplicate declaration: '+name);
-    const binding={id:++bindingSerial,name,kind};
+    const shadowed=scopes.slice(0,-1).some(scope=>scope.has(name));
+    const id=++bindingSerial;
+    let emitted=name;
+    if(shadowed) {
+      emitted='__fjs_binding_'+id;
+      while(tokens.includes(emitted)) emitted+='_';
+    }
+    const binding={id,name,kind,emitted};
     frame.set(name,binding);
     return binding;
   };
@@ -94,7 +101,7 @@ export function translateScript(source) {
     for(const frame of scopes) for(const [name,binding] of frame) visible.set(name,binding);
     return [...visible.values()].filter(binding=>binding.kind==='let');
   };
-  const mutableNames=()=>mutableBindings().map(binding=>binding.name);
+  const mutableNames=()=>mutableBindings().map(binding=>binding.emitted);
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
   let functionDepth=0;
   function block(parameters=[],isFunction=false) {
@@ -139,11 +146,7 @@ export function translateScript(source) {
     while(peek()!=='}' && peek()!=='<eof>') {
       if(peek()==='let'||peek()==='const') {
         const kind=take(),name=ident();take('=');const value=expr();take(';');
-        // Until loop state vectors use binding identities, shadowing a carried
-        // variable would silently overwrite the outer value on loop exit.
-        if(states.includes(name))
-          throw new FJScriptSyntaxError('Loop-local shadowing of carried variable is not yet supported: '+name);
-        const binding=declare(name,kind);items.push({declaration:true,name,value,bindingId:binding.id});
+        const binding=declare(name,kind);items.push({declaration:true,name:binding.emitted,value,bindingId:binding.id});
       } else if(peek()==='for') {
         take();take('(');const variable=ident(),keyword=take();
         if(keyword!=='in'&&keyword!=='of')throw new FJScriptSyntaxError('Expected in or of');
@@ -168,7 +171,7 @@ export function translateScript(source) {
         const control=take();take(';');items.push({control});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
-        take('=');const value=expr();take(';');items.push({name,value,bindingId:resolve(name).id});
+        take('=');const value=expr();take(';');const binding=resolve(name);items.push({name:binding.emitted,value,bindingId:binding.id});
       } else {
         const value=expr();take(';');items.push({value});
       }
@@ -207,9 +210,9 @@ export function translateScript(source) {
     const items=[];
     while(peek()!==end && peek()!=='<eof>') {
       if(peek()==='let' || peek()==='const') {
-        const kind=take();const name=ident();take('=');const value=expr();take(';');const binding=declare(name,kind);items.push({type:'binding',name,value,bindingId:binding.id});
+        const kind=take();const name=ident();take('=');const value=expr();take(';');const binding=declare(name,kind);items.push({type:'binding',name:binding.emitted,value,bindingId:binding.id});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek()) && tokens[pos+1]==='=') {
-        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value,bindingId:resolve(name).id});
+        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');const binding=resolve(name);items.push({type:'assign',name:binding.emitted,value,bindingId:binding.id});
       } else if(peek()==='function') {
         take();const name=ident(),names=params();
         declare(name,'function');
