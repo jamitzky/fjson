@@ -1,0 +1,108 @@
+name: Release FJSON 1.0
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify release version
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          v = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          ref = os.environ.get("GITHUB_REF", "")
+          if ref.startswith("refs/tags/") and ref.removeprefix("refs/tags/") != "v" + v:
+              raise SystemExit(f"Tag {ref} does not match package version {v}")
+          print("Building", v)
+          PY
+      - name: Build standalone Studio
+        run: |
+          node web/build-standalone.mjs
+          mkdir -p release
+          cp web/fjson-studio.html release/FJ-Studio.html
+          cp LICENSE release/LICENSE.txt
+      - name: Run Python tests
+        run: python -m unittest discover -s tests
+      - name: Run Studio and WASM regression tests
+        run: |
+          node compiler/wasm/test.mjs
+          node js/test.mjs
+          node js/test-pages.mjs
+          node web/test-reference.mjs
+          node js/sync-registry.mjs --check
+          python web/test-single-file.py
+      - name: Build and verify Python distributions
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build --sdist --wheel
+          python -m twine check dist/*
+          python -m venv /tmp/fjson-release-smoke
+          /tmp/fjson-release-smoke/bin/pip install dist/*.whl
+          /tmp/fjson-release-smoke/bin/python -c "from fjson import Interpreter; print(Interpreter)"
+          cp dist/*.whl dist/*.tar.gz release/
+          sha256sum release/* > release/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fjson-release-files
+          path: release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fjson-pypi-distributions
+          path: dist/
+          if-no-files-found: error
+
+  github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify-and-build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fjson-release-files
+          path: release
+      - name: Publish GitHub release and attach files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "FJSON ${GITHUB_REF_NAME}" \
+            --notes "FJSON 1.0 release: offline FJ-Studio.html and Python sdist/wheel for pip."
+
+  pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify-and-build
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fjson/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fjson-pypi-distributions
+          path: dist/
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
