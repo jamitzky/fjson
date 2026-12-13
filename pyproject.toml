@@ -4,8 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fjson-lang"
-version = "1.0.0"
-description = "A small pure-Python FJ@ JSON interpreter"
+version = "1.0.1"
+description = "A functional programming language built on JSON, with FJ@nice syntax and a browser IDE"
+readme = "PYPI.md"
+keywords = ["json", "functional-programming", "programming-language", "dsl", "interpreter", "scientific-computing"]
 requires-python = ">=3.10"
 license = {text = "GPL-3.0-only"}
 
@@ -14,3 +16,9 @@ include = ["fjson*"]
 
 [tool.setuptools.package-data]
 fjson = ["function_registry.json"]
+
+[project.urls]
+Homepage = "https://github.com/jamitzky/fjson"
+Documentation = "https://jamitzky.github.io/fjson/"
+Repository = "https://github.com/jamitzky/fjson"
+Issues = "https://github.com/jamitzky/fjson/issues"
