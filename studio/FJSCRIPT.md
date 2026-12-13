@@ -35,7 +35,7 @@ The compiler was syntax-checked and its AST generation smoke-checked for statefu
 
 ## Iteration syntax
 
-Prefer standard JavaScript-style `for (item of iterable)` for value iteration. The older `for (item in iterable)` remains accepted as a compatibility alias, but unlike JavaScript it also iterates **values**, not property keys. Both forms compile to the same functional `@letrec` loop. Nested loops and `break`/`continue` remain unsupported.
+Prefer standard JavaScript-style `for (item of iterable)` for value iteration. `for (key in object)` now iterates over object property keys, while `for (index in array)` yields string indices. The compiler lowers `in` through the new `@keys` primitive, implemented in both JavaScript and Python interpreters. `for...of` continues to iterate over array values. Earlier FJScript versions treated `in` as a value-iteration alias; use `of` when migrating such programs. Nested loops and `break`/`continue` remain unsupported.
 
 ```js
 let total = 0;
