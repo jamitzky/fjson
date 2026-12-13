@@ -361,6 +361,7 @@ function renderTabs() {
 }
 
 function tabType(tab) {
+  if(tab.fileType)return tab.fileType;
   return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
     (tab.language === 'nice' ? 'fjnice' : 'fjson');
 }
@@ -844,37 +845,74 @@ async function workspaceWrite(path,content,previous=null){
  return {path,saved:true};
 }
 async function workspaceMkdir(path){workspaceParts(path);await workspaceDirectory(path,true);return {path,created:true};}
+function workspaceFileType(path){
+ const name=path.toLowerCase();
+ if(name.endsWith('.fjapp'))return 'fjapp';
+ if(name.endsWith('.fjdata'))return 'fjdata';
+ if(name.endsWith('.fjnice')||name.endsWith('.fjn'))return 'fjnice';
+ if(name.endsWith('.fjson')||name.endsWith('.fjson.json'))return 'fjson';
+ if(name.endsWith('.json'))return 'fjdata';
+ return 'fjnice';
+}
+function workspaceTabType(path){const type=workspaceFileType(path);return type==='fjdata'?'data':'code';}
+async function readWorkspaceDocument(path){
+ const raw=await workspaceRead(path),fileType=workspaceFileType(path);let content=raw,language=fileType==='fjnice'?'nice':'json';
+ if(fileType==='fjapp'){
+   const app=parseJson(raw);
+   if(!app||app.format!=='fjson.app'||app.version!==1||typeof app.source!=='string'||!['nice','json'].includes(app.language))throw Error('Invalid .fjapp document; expected fjson.app version 1');
+   content=app.source;language=app.language;compileUserApp(content,language);
+ }
+ if(fileType==='fjdata')parseJson(content);
+ if(fileType==='fjnice')translateNice(content,dialectOperators({language:'nice'}));
+ if(fileType==='fjson')parseJson(content);
+ return {raw,content,language,fileType,kind:workspaceTabType(path)};
+}
+async function openWorkspaceFile(path){
+ const doc=await readWorkspaceDocument(path),{content,language,fileType,kind}=doc,t=addTab(kind,false,language);
+ t.content=content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;
+ activateTab(t);return t;
+}
+async function loadWorkspaceIntoActive(path){
+ const t=active;if(!t||!['code','data'].includes(t.kind))throw Error('Select an FJSON, FJ@nice or data tab first');
+ if(t.dirty)throw Error('Save or discard the active tab changes before replacing its contents');
+ const doc=await readWorkspaceDocument(path);if(t.kind!==doc.kind||t.language!==doc.language)throw Error('File type does not match the active tab');
+ t.content=doc.content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=doc.fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;t.module=null;activateTab(t);setStatus(`${path} in aktiven Tab geladen`);
+}
 function makeWorkspaceView(tab,pane){
- const root=document.createElement('article');root.className='help-body';
- const heading=document.createElement('h3');heading.textContent='Workspace · OPFS';
- const current=document.createElement('p'),list=document.createElement('div'),status=document.createElement('p');
+ const root=document.createElement('article');root.className='help-body workspace-browser';
+ const heading=document.createElement('h3');heading.textContent='Workspace';
+ const current=document.createElement('p');current.className='workspace-breadcrumb';
+ const list=document.createElement('div');list.className='workspace-list';const status=document.createElement('p');
  status.dataset.workspace='status';status.setAttribute('role','status');
- const name=document.createElement('input');name.placeholder='File or folder name';name.setAttribute('aria-label','Workspace name');
+ const name=document.createElement('input');name.placeholder='Name';name.setAttribute('aria-label','Workspace name');
+ const search=document.createElement('input');search.placeholder='Filter files';search.setAttribute('aria-label','Filter workspace files');search.type='search';
+ const upload=document.createElement('input');upload.type='file';upload.className='sr-only';upload.setAttribute('aria-label','Upload workspace file');
+ const type=document.createElement('select');type.setAttribute('aria-label','New file type');for(const [v,label] of [['.fjnice','FJ@nice (.fjnice)'],['.fjson','FJSON (.fjson)'],['.fjdata','JSON data (.fjdata)'],['.fjapp','FJSON app (.fjapp)']]){const o=document.createElement('option');o.value=v;o.textContent=label;type.append(o);}
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>act(fn));return b;};
  let path='',revision=0;
  const act=async fn=>{try{status.textContent='';await fn();}catch(e){status.textContent=e.message;}};
  const join=n=>path?path+'/'+n:n;
  const newPath=()=>{const value=name.value.trim();if(!value)throw Error('Enter a file or folder name.');return join(value);};
- const refresh=async()=>{const token=++revision,dir=path;current.textContent='/'+dir;const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
-   for(const item of items){const p=join(item.name);list.append(btn((item.kind==='directory'?'Folder: ':'File: ')+item.name,async()=>{
-     if(item.kind==='directory'){path=p;await refresh();return;}
-     const content=await workspaceRead(p),language=p.endsWith('.fjn')||p.endsWith('.fjnice')?'nice':'json';
-     const kind=p.endsWith('.json')&&!p.endsWith('.fjson.json')?'data':'code';
-     const t=addTab(kind,false,language);t.content=content;t.filename=item.name;t.workspacePath=p;t.workspacePrevious=content;t.dirty=false;activateTab(t);
-   }));}
+ const refresh=async()=>{const token=++revision,dir=path;current.replaceChildren();const crumb=document.createElement('span');crumb.textContent='Workspace';current.append(crumb);let partial='';for(const part of dir.split('/').filter(Boolean)){partial=partial?partial+'/'+part:part;const p=partial;const b=btn(part,async()=>{path=p;await refresh();});b.className='workspace-crumb';current.append(document.createTextNode(' / '),b);}const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
+   const filtered=items.filter(i=>i.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+   for(const item of filtered){const p=join(item.name),row=document.createElement('div');row.className='workspace-row';const icon=document.createElement('span');icon.className='workspace-icon';icon.textContent=item.kind==='directory'?'📁':({fjapp:'▧',fjdata:'▦',fjson:'{}',fjnice:'λ'}[workspaceFileType(item.name)]??'·');const open=btn(item.name,async()=>{if(item.kind==='directory'){path=p;await refresh();return;}await openWorkspaceFile(p);});open.className='workspace-name';const meta=document.createElement('span');meta.className='workspace-meta';meta.textContent=item.kind==='directory'?'Folder':workspaceFileType(item.name);row.append(icon,open,meta);if(item.kind==='file')row.append(btn('In aktiven Tab',async()=>loadWorkspaceIntoActive(p)));list.append(row);}
  };
- root.append(heading,current,btn('Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),name,
- btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),
- btn('New text file',async()=>{await workspaceWrite(newPath(),'',null);name.value='';await refresh();}),list,status);pane.append(root);act(refresh);
+ search.addEventListener('input',()=>act(refresh));
+ upload.addEventListener('change',()=>act(async()=>{const file=upload.files?.[0];if(!file)return;if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');await workspaceWrite(join(file.name),await file.text(),null);upload.value='';await refresh();}));
+ root.append(heading,current,btn('↑ Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),btn('Upload',()=>upload.click()),search,name,
+ btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),type,
+ btn('New file',async()=>{let file=name.value.trim();if(!file)throw Error('Enter a file name.');if(!/\.[a-z0-9]+$/i.test(file))file+=type.value;const p=join(file);const appSource=JSON.stringify({id:'example-app',name:'Example app',version:'1.0',permissions:[],initialState:0,view:['@function',['@state'],{type:'column',children:[{type:'text',text:'Hello from FJSON Studio'}]}],update:['@function',['@state','@event'],['@get','@event','value']]},null,2);const initial=type.value==='.fjapp'?JSON.stringify({format:'fjson.app',version:1,language:'json',source:appSource},null,2):'';await workspaceWrite(p,initial,null);name.value='';await refresh();}),upload,list,status);pane.append(root);act(refresh);
  tab.view.refreshWorkspace=()=>act(refresh);
 }
 async function saveWorkspaceEditor(){
  const t=active;if(!t||!['code','data'].includes(t.kind)){setStatus('Select an editor',true);return;}
- const path=t.workspacePath;if(!path){setStatus('Open a workspace file first',true);return;}
- const content=t.content;
- try{await workspaceWrite(path,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=t.content!==content;renderTabs();setStatus('Saved workspace: '+path);}
+ let path=t.workspacePath,previous=t.workspacePrevious;
+ if(!path){const extension=t.fileType==='fjapp'?'.fjapp':t.fileType==='fjdata'?'.fjdata':t.fileType==='fjnice'?'.fjnice':'.fjson';const suggested=(t.filename??`untitled-${t.id}${extension}`).split('/').pop();const entered=globalThis.prompt?.('Workspace path (relative to /):',suggested);if(!entered)return;path=entered.trim();if(!/\.[a-z0-9]+$/i.test(path))path+=extension;previous=null;}
+ const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;
+ try{await workspaceWrite(path,content,previous);t.workspacePath=path;t.workspacePrevious=content;t.filename=path.split('/').pop();t.label=t.filename;t.dirty=false;renderTabs();setStatus('Saved workspace: '+path);}
  catch(e){setStatus(e.message,true);}
 }
+async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent='Installed applications';
@@ -1645,6 +1683,7 @@ function addTab(kind, initial = false, language = 'json', app = null) {
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
     id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
+    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':'fjson'):null,
     label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
@@ -1893,9 +1932,10 @@ function runActive() {
 function saveActive(tab = active) {
   if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
-    (tab.kind === 'data' ? tab.binding.slice(1) + '.json' :
-      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjn' : '.fjson.json'));
-  const url = URL.createObjectURL(new Blob([tab.content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
+    (tab.kind === 'data' ? tab.binding.slice(1) + '.fjdata' :
+      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : '.fjson'));
+  const content=tab.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:tab.language,source:tab.content},null,2):tab.content;
+  const url = URL.createObjectURL(new Blob([content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -2016,6 +2056,7 @@ byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true))
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
 byId('app-save-workspace').addEventListener('click',()=>{closeAllMenus();saveWorkspaceEditor();});
+byId('app-save-all-workspace').addEventListener('click',()=>{closeAllMenus();saveAllWorkspace();});
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
