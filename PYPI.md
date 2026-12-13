@@ -27,10 +27,10 @@ pip install fjson-lang
 
 The distribution is called `fjson-lang`; the Python import package remains `fjson`.
 
-Run a FJ@nice expression:
+Evaluate a FJ@nice expression (the `--run` flag executes the translated FJSON):
 
 ```bash
-python -m fjson.fjnice '1 + 2'
+python -m fjson.fjnice --run '1 + 2'
 ```
 
 Run a program from a file:
