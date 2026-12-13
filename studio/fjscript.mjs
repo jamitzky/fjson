@@ -104,17 +104,22 @@ export function translateScript(source) {
     while(peek()!==')'){names.push('@'+ident());if(peek()!==')')take(',');else break;}
     take(')');return names;
   }
+  // Loop body returns [state..., control], control: 0=normal, 1=break, 2=continue.
   function compileLoop(kind, states, body, options) {
-    const loop=fresh('loop');
+    const loop=fresh('loop'),vector=fresh('control');
+    if(kind==='for') options.index=fresh('index');
+    const snapshot=['@list',...states.map(n=>'@'+n)];
+    const bodyResult=lowerLoopBody(body,['@list',...states.map(n=>'@'+n),0],states);
+    const updated=states.map((_,i)=>['@get',vector,i]);
+    const onBreak=['@list',...updated];
+    const next=kind==='for'?[loop,['@plus',options.index,1],...updated]:[loop,...updated];
+    const iteration=['@let',{[vector]:bodyResult},['@if',['@eq',['@get',vector,states.length],1],onBreak,next]];
     if(kind==='for') {
-      const array=fresh('array'),index=fresh('index');
-      const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
-      const iteration=['@let',{['@'+options.variable]:['@get',array,index]},lowerLoopBody(body,step,states)];
-      const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],iteration,['@list',...states.map(n=>'@'+n)]]];
+      const array=fresh('array'),index=options.index;
+      const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],['@let',{['@'+options.variable]:['@get',array,index]},iteration],snapshot]];
       return ['@let',{[array]:options.iterable},['@letrec',{[loop]:fn},[loop,0,...states.map(n=>'@'+n)]]];
     }
-    const step=[loop,...states.map(n=>'@'+n)];
-    const fn=['@function',states.map(n=>'@'+n),['@if',options.condition,lowerLoopBody(body,step,states),['@list',...states.map(n=>'@'+n)]]];
+    const fn=['@function',states.map(n=>'@'+n),['@if',options.condition,iteration,snapshot]];
     return ['@letrec',{[loop]:fn},[loop,...states.map(n=>'@'+n)]];
   }
   function loopBlock(states) {
@@ -136,7 +141,9 @@ export function translateScript(source) {
         const yes=loopBlock(states);
         let no=[];if(peek()==='else'){take();no=loopBlock(states);}
         items.push({conditional:condition,yes,no});
-      } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
+      } else if(peek()==='break'||peek()==='continue') {
+        const control=take();take(';');items.push({control});
+      } else if(/^[A-Za-z_$][\\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
       } else {
@@ -149,15 +156,17 @@ export function translateScript(source) {
     let result=tail;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if(Object.hasOwn(item,'conditional')) {
+      if(item.control) {
+        result=['@list',...states.map(n=>'@'+n),item.control==='break'?1:2];
+      } else if(Object.hasOwn(item,'conditional')) {
         const vector=fresh('branch_state');
-        const snapshot=['@list',...states.map(n=>'@'+n)];
+        const snapshot=['@list',...states.map(n=>'@'+n),0];
         const yes=lowerLoopBody(item.yes,snapshot,states);
         const no=lowerLoopBody(item.no,snapshot,states);
         let next=result;
         for(let j=states.length-1;j>=0;j--)
           next=['@let',{['@'+states[j]]:['@get',vector,j]},next];
-        result=['@let',{[vector]:['@if',item.conditional,yes,no]},next];
+        result=['@let',{[vector]:['@if',item.conditional,yes,no]},['@if',['@eq',['@get',vector,states.length],0],next,vector]];
       } else if(item.nested) {
         const vector=fresh('nested_state');
         let next=result;
