@@ -230,7 +230,13 @@ export function translateScript(source) {
         const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
         const branchEnd=pos;
-        const hasAssignments=tokens.slice(branchStart,branchEnd).some((t,i,a)=>/^[A-Za-z_$][\w$]*$/.test(t)&&a[i+1]==='=');
+        const branchTokens=tokens.slice(branchStart,branchEnd);
+        const localNames=new Set();
+        for(let i=0;i<branchTokens.length-1;i++)
+          if(branchTokens[i]==='let'||branchTokens[i]==='const') localNames.add(branchTokens[i+1]);
+        const hasAssignments=branchTokens.some((t,i,a)=>/^[A-Za-z_$][\\w$]*$/.test(t)&&a[i+1]==='='&&!localNames.has(t));
+        if(hasAssignments && states.some(name=>localNames.has(name)))
+          throw new FJScriptSyntaxError('Mixed shadowing and outer assignments in if/else are not yet supported');
         if(hasAssignments) {
           pos=branchStart;
           const yesItems=loopBlock(states);
