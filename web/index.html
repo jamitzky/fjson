@@ -49,7 +49,7 @@
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
-        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (experimental WASM)</option></select>
+        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (WASM SIMD)</option><option value="gpu">WebGPU stencil → WASM fallback</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
         <button id="reset-widths" type="button">Reset pane widths</button>

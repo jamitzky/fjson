@@ -393,7 +393,7 @@ button[hidden], [hidden] { display: none !important; }
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
-        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (experimental WASM)</option></select>
+        <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto">Auto (WASM SIMD)</option><option value="gpu">WebGPU stencil → WASM fallback</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
         <button id="reset-widths" type="button">Reset pane widths</button>
@@ -6040,6 +6040,16 @@ const fjsonGpuStencil = (()=>{
 // SPDX-License-Identifier: GPL-3.0-only
 // F32 WebGPU implementation of the pure FJSON/J five-point heat stencil.
 const MAX_CELLS=1_000_000;
+const pipelineCaches=new WeakMap();
+async function getPipeline(device,source){
+ let cache=pipelineCaches.get(device);
+ if(!cache){cache=new Map();pipelineCaches.set(device,cache);}
+ if(cache.has(source)){const pipeline=cache.get(source);cache.delete(source);cache.set(source,pipeline);return {pipeline,compileMs:0,cacheHit:true};}
+ const started=performance.now();
+ const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
+ cache.set(source,pipeline);if(cache.size>16)cache.delete(cache.keys().next().value);
+ return {pipeline,compileMs:performance.now()-started,cacheHit:false};
+}
 function compileGpuHeatStencil2d(width,height,{boundary='periodic'}={}){
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>MAX_CELLS)
   throw new RangeError('WebGPU stencil requires 3x3 to 1 million cells');
@@ -6084,6 +6094,7 @@ async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps=1,boun
  if(groups>(limits.maxComputeWorkgroupsPerDimension??65535))throw new RangeError('WebGPU dispatch limit');
  const storage=usage.STORAGE|usage.COPY_SRC|usage.COPY_DST;
  const buffers=[];let scope=false;
+ const started=performance.now();
  const allocate=(size,flags)=>{const b=device.createBuffer({size,usage:flags});buffers.push(b);return b;};
  try{
   scope=typeof device.pushErrorScope==='function'&&typeof device.popErrorScope==='function';
@@ -6095,8 +6106,8 @@ async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps=1,boun
   view.setUint32(0,width,true);view.setUint32(4,height,true);
   view.setFloat32(8,Math.fround(alpha),true);view.setFloat32(12,Math.fround(value),true);
   device.queue.writeBuffer(params,0,words);
-  const module=device.createShaderModule({code:compiled.source});
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+  const {pipeline,compileMs,cacheHit}=await getPipeline(device,compiled.source);
+  const runStarted=performance.now();
   const makeBindGroup=(src,dst)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[
    {binding:0,resource:{buffer:src}},{binding:1,resource:{buffer:dst}},{binding:2,resource:{buffer:params}}
   ]});
@@ -6113,7 +6124,8 @@ async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps=1,boun
   await staging.mapAsync(mapMode.READ);
   const result=new Float32Array(staging.getMappedRange().slice(0));staging.unmap();
   if(!result.every(Number.isFinite))throw new RangeError('Non-finite WebGPU stencil result');
-  return Object.freeze({data:result,shape:Object.freeze([height,width]),backend:'webgpu-f32',steps,boundary});
+  return Object.freeze({data:result,shape:Object.freeze([height,width]),backend:'webgpu-f32',steps,boundary,
+   compileMs,runMs:performance.now()-runStarted,totalMs:performance.now()-started,cacheHit});
  }finally{
   if(scope)try{await device.popErrorScope();}catch{}
   for(const buffer of buffers)try{buffer.destroy();}catch{}
@@ -6121,7 +6133,7 @@ async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps=1,boun
 }
 
 return {compileGpuHeatStencil2d,runGpuHeatStencil2d};
-})(); const {runGpuHeatStencil2d}=fjsonGpuStencil;
+})(); const {compileGpuHeatStencil2d,runGpuHeatStencil2d}=fjsonGpuStencil;
 const {createJArrayExecutor} = (()=>{
 const {tensorFromNested}=fjsonArrayIr; const {compileHeatStencil2d}=fjsonWasmStencil;
 // SPDX-License-Identifier: GPL-3.0-only
@@ -6300,9 +6312,9 @@ function studioMatrixMultiply(a,b){
  byId('backend-info').textContent='JavaScript matrix reference';
  return matrixReference(a,b);
 }
-let gpuArena=null,gpuVersion=0;
+let gpuArena=null,gpuVersion=0,jStencilGpuDevice=null,jStencilGpuRunning=false;
 function requireGpu(){if(!gpuArena)throw Error('Initialize WebGPU arena first');return gpuArena;}
-function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;}
+function closeGpu(){gpuVersion++;gpuArena?.close();gpuArena=null;jStencilGpuDevice?.destroy();jStencilGpuDevice=null;}
 let localTokenizer=null,tokenizerVersion=0,generationActive=false,generationVersion=0;
 function requireTokenizer(){if(!localTokenizer)throw Error('load a local tokenizer.json first');return localTokenizer;}
 let loadedWeights=null,streamedWeights=null,preparedWeights=new Map(),weightLoadVersion=0,weightFileMode='eager',weightImportBudget=null,llmRunBudget=null,preparingWeights=false;
@@ -7843,6 +7855,67 @@ function evaluateStudio(source, language, operators) {
   }else if(!info.textContent.startsWith('WebAssembly matrix')&&!info.textContent.startsWith('JavaScript matrix'))info.textContent='Interpreter fallback: '+r.reason;
   return r.value;
 }
+function gpuStencilAst(ast){
+  if(!jHeatOriginal||interpreter.global.values.get('@heatStep2d@j')!==jHeatOriginal||
+    !['@map','@range','@get','@plus','@minus','@times','@mod','@divide','@floor','@eq','@and','@gte','@lt'].every(name=>
+      interpreter.global.values.get(name)===wasmOriginal.get(name)))return null;
+  if(!Array.isArray(ast)||ast.length!==7||ast[0]!=='@heatStep2d@j'||!Array.isArray(ast[1])||
+    ast[1][0]!=='@quote'||!Array.isArray(ast[1][1]))return null;
+  const [,quoted,width,height,alpha,boundary,value]=ast,data=quoted[1],cells=data.length;
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height!==cells||
+    cells<64||cells>1_000_000||!data.every(n=>typeof n==='number'&&Number.isFinite(n))||
+    !Number.isFinite(alpha)||alpha<=0||alpha>.25||!['periodic','dirichlet'].includes(boundary)||!Number.isFinite(value))return null;
+  const charge=cells*256;
+  if(!Number.isSafeInteger(charge)||interpreter.steps+charge>interpreter.maxSteps)return null;
+  const input=Float32Array.from(data);
+  if(!input.every(Number.isFinite))return null;
+  return {input,width,height,alpha,boundary,value,cells,charge};
+}
+async function runGpuStencilActive(tab){
+  if(jStencilGpuRunning){setStatus('Wait for the current GPU stencil run',true);return;}
+  jStencilGpuRunning=true;const info=byId('backend-info'),wat=byId('wasm-code');
+  let reason='no eligible literal FJSON/J heat stencil';
+  try{
+    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):parseJson(tab.content);
+    const match=gpuStencilAst(ast);
+    if(match){
+      if(!navigator.gpu)reason='WebGPU unavailable';
+      else{
+        if(!jStencilGpuDevice){
+          const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+          if(!adapter)throw Error('No WebGPU adapter');
+          const device=await adapter.requestDevice();jStencilGpuDevice=device;
+          device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});
+        }
+        const result=await runGpuHeatStencil2d(jStencilGpuDevice,match.input,match.width,match.height,match.alpha,
+          {steps:1,boundary:match.boundary,value:match.value});
+        interpreter.steps+=match.charge;
+        info.textContent='FJSON/J WebGPU FP32 stencil · '+match.height+'×'+match.width+
+          ' · compile '+result.compileMs.toFixed(2)+' ms · execute '+result.runMs.toFixed(2)+' ms · pipeline '+(result.cacheHit?'cached':'new');
+        wat.textContent=compileGpuHeatStencil2d(match.width,match.height,{boundary:match.boundary}).source;
+        appendOutput(tab,format(Array.from(result.data)),false);
+        setStatus(tab.label+' ausgeführt · WebGPU FP32 · '+interpreter.steps+' Schritte');
+        return;
+      }
+    }
+    const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+    appendOutput(tab,format(result),false);
+    const backend=info.textContent;
+    if(reason!=='no eligible literal FJSON/J heat stencil')info.textContent='WebGPU fallback ('+reason+') · '+backend;
+    setStatus(tab.label+' ausgeführt · '+interpreter.steps+' Schritte');
+  }catch(error){
+    // Keep an explicit WebGPU choice usable when a browser lacks an adapter or shader feature.
+    try{
+      const result=evaluateStudio(tab.content,tab.language,dialectOperators(tab));
+      appendOutput(tab,format(result),false);
+      info.textContent='WebGPU fallback ('+error.message+') · '+info.textContent;
+      setStatus(tab.label+' ausgeführt · WASM/interpreter fallback');
+    }catch(fallbackError){
+      appendOutput(tab,fallbackError.name+': '+fallbackError.message,true);
+      setStatus(fallbackError.name+': '+fallbackError.message,true);
+    }
+  }finally{jStencilGpuRunning=false;renderDefinitions();}
+}
 function renderDefinitions() {
   const list=byId('definitions');
   list.replaceChildren();
@@ -7885,6 +7958,7 @@ function runActive() {
       }
       installDialect(tab);
       bindDataTabs();
+      if(executionBackend==='gpu'){void runGpuStencilActive(tab);return;}
       result = evaluateStudio(tab.content, tab.language, dialectOperators(tab));
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
     }
@@ -8260,7 +8334,7 @@ action('prepare-weights',async()=>{
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
 byId('clear-output').addEventListener('click',clearOutput);
 fileInput.addEventListener('change',openFile);
-byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value==='auto'?'auto':'interpreter';setStatus('Backend: '+executionBackend);});
+byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value;setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
   for(const tab of tabs)if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';

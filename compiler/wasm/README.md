@@ -273,7 +273,7 @@ Misc > WebGPU compute test requests the browser's high-performance adapter, repo
 
 ### FJSON/J WebGPU heat stencil
 
-`compileGpuHeatStencil2d(width,height,{boundary})` specializes a WGSL FP32 kernel for periodic or Dirichlet boundaries. `runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value})` uploads one `Float32Array`, dispatches all time steps with two GPU buffers alternating as source and destination, then reads back only the final grid. The current safety cap is one million cells. This API is experimental and the FJSON/J Auto dispatcher still selects the CPU interpreter or WASM path. Misc > WebGPU FJSON/J stencil test verifies three shapes and boundary cases against an FP32 reference. Run from HTTPS or localhost. GPU results use FP32 and can differ slightly from the FP64 WASM path.
+`compileGpuHeatStencil2d(width,height,{boundary})` specializes a WGSL FP32 kernel for periodic or Dirichlet boundaries. `runGpuHeatStencil2d(device,input,width,height,alpha,{steps,boundary,value})` uploads one `Float32Array`, dispatches all time steps with two GPU buffers alternating as source and destination, then reads back only the final grid. The current safety cap is one million cells. Settings > Execution backend > WebGPU stencil → WASM fallback enables GPU execution for eligible literal `heatStep2d@j` calls. If WebGPU is unavailable or fails, Studio runs the WASM or interpreter path. Auto mode still chooses the WASM SIMD or interpreter backend. Misc > WebGPU FJSON/J stencil test verifies several shapes and boundaries against an FP32 reference. Run from HTTPS or localhost. GPU results use FP32 and can differ slightly from the FP64 WASM path.
 
 ## Experimental persistent WebGPU tensors
 

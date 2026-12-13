@@ -127,3 +127,9 @@ It alternates source and destination bases in WASM linear memory, so a sequence
 of time steps crosses the JS/WASM boundary once and copies only the final grid.
 The diffusion benchmark reports this path as `wasmMultiStepMs` alongside the
 repeated single-step API. Both timings include the input and final output copy.
+
+In Studio Settings, select **WebGPU stencil → WASM fallback** to run eligible
+literal `heatStep2d@j` calls through the experimental FP32 WGSL kernel. The
+runner caches the compiled pipeline and falls back to WASM or the interpreter
+when GPU execution cannot run. Auto mode continues to select WASM SIMD or the
+interpreter. Use HTTPS or localhost for WebGPU access.

@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // F32 WebGPU implementation of the pure FJSON/J five-point heat stencil.
 const MAX_CELLS=1_000_000;
+const pipelineCaches=new WeakMap();
+async function getPipeline(device,source){
+ let cache=pipelineCaches.get(device);
+ if(!cache){cache=new Map();pipelineCaches.set(device,cache);}
+ if(cache.has(source)){const pipeline=cache.get(source);cache.delete(source);cache.set(source,pipeline);return {pipeline,compileMs:0,cacheHit:true};}
+ const started=performance.now();
+ const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}});
+ cache.set(source,pipeline);if(cache.size>16)cache.delete(cache.keys().next().value);
+ return {pipeline,compileMs:performance.now()-started,cacheHit:false};
+}
 export function compileGpuHeatStencil2d(width,height,{boundary='periodic'}={}){
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>MAX_CELLS)
   throw new RangeError('WebGPU stencil requires 3x3 to 1 million cells');
@@ -45,6 +55,7 @@ export async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps
  if(groups>(limits.maxComputeWorkgroupsPerDimension??65535))throw new RangeError('WebGPU dispatch limit');
  const storage=usage.STORAGE|usage.COPY_SRC|usage.COPY_DST;
  const buffers=[];let scope=false;
+ const started=performance.now();
  const allocate=(size,flags)=>{const b=device.createBuffer({size,usage:flags});buffers.push(b);return b;};
  try{
   scope=typeof device.pushErrorScope==='function'&&typeof device.popErrorScope==='function';
@@ -56,8 +67,8 @@ export async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps
   view.setUint32(0,width,true);view.setUint32(4,height,true);
   view.setFloat32(8,Math.fround(alpha),true);view.setFloat32(12,Math.fround(value),true);
   device.queue.writeBuffer(params,0,words);
-  const module=device.createShaderModule({code:compiled.source});
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+  const {pipeline,compileMs,cacheHit}=await getPipeline(device,compiled.source);
+  const runStarted=performance.now();
   const makeBindGroup=(src,dst)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[
    {binding:0,resource:{buffer:src}},{binding:1,resource:{buffer:dst}},{binding:2,resource:{buffer:params}}
   ]});
@@ -74,7 +85,8 @@ export async function runGpuHeatStencil2d(device,input,width,height,alpha,{steps
   await staging.mapAsync(mapMode.READ);
   const result=new Float32Array(staging.getMappedRange().slice(0));staging.unmap();
   if(!result.every(Number.isFinite))throw new RangeError('Non-finite WebGPU stencil result');
-  return Object.freeze({data:result,shape:Object.freeze([height,width]),backend:'webgpu-f32',steps,boundary});
+  return Object.freeze({data:result,shape:Object.freeze([height,width]),backend:'webgpu-f32',steps,boundary,
+   compileMs,runMs:performance.now()-runStarted,totalMs:performance.now()-started,cacheHit});
  }finally{
   if(scope)try{await device.popErrorScope();}catch{}
   for(const buffer of buffers)try{buffer.destroy();}catch{}

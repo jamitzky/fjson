@@ -327,6 +327,16 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert json.loads(result.inner_text()) == wasm_heat
     page.locator('#lower-info').click()
     expect(page.locator('#backend-info')).to_contain_text('cache hit')
+    # Explicit WebGPU selection falls back cleanly when the browser exposes no adapter.
+    page.evaluate("Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined})")
+    menu_action('misc','settings-open')
+    page.locator('#execution-backend').select_option('gpu')
+    page.locator('#settings-close').click()
+    run(heat)
+    page.locator('#lower-info').click()
+    expect(page.locator('#backend-info')).to_contain_text('WebGPU fallback (WebGPU unavailable)')
+    expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebAssembly stencil')
+    assert len(json.loads(result.inner_text())) == 64
     # file:// may expose the API but reject actual storage operations.
     create('app-workspace')
     explorer = page.locator('.editor-pane.active[data-type="App"]')

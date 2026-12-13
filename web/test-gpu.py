@@ -41,4 +41,29 @@ with sync_playwright() as pw:
         assert stencil_report['passed'] and stencil_report['backend'] == 'webgpu-f32', stencil_report
         assert len(stencil_report['cases']) == 3, stencil_report
         print('Actual WGSL FJSON/J stencil verification: '+json.dumps(stencil_report))
+        page.locator('#help-menu-button').click()
+        page.locator('#examples-menu-button').click()
+        page.locator('#code-menu-button').click()
+        page.locator('#code-menu-content [data-example="j_identity"]').evaluate('(node) => node.click()')
+        page.locator('#run').click()
+        page.locator('#new-menu-button').click()
+        page.locator('#new-code').click()
+        grid = [1 + (i % 8) * 0.1 for i in range(64)]
+        heat = json.dumps(["@heatStep2d@j", ["@quote", grid], 8, 8, 0.1, "periodic", 0])
+        page.locator('.editor-pane.active textarea').fill(heat)
+        page.locator('#misc-menu-button').click()
+        page.locator('#settings-open').click()
+        page.locator('#execution-backend').select_option('gpu')
+        page.locator('#settings-close').click()
+        page.locator('#run').click()
+        page.locator('#lower-info').click()
+        expect(page.locator('#backend-info')).to_contain_text('FJSON/J WebGPU FP32 stencil',timeout=60000)
+        page.locator('#lower-results').click()
+        gpu_heat = page.locator('#output .output-value').last
+        values = json.loads(gpu_heat.inner_text())
+        assert len(values) == 64 and all(isinstance(v,(int,float)) for v in values), values
+        print('FJSON/J Auto WebGPU dispatch passed with '+str(len(values))+' output cells')
+        page.locator('#run').click()
+        expect(page.locator('#backend-info')).to_contain_text('pipeline cached',timeout=60000)
+        print('FJSON/J WebGPU pipeline cache reuse passed')
     browser.close()
