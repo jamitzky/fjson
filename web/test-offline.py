@@ -250,6 +250,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane.active .handbook-load')).to_be_visible()
     expect(page.locator('.editor-pane.active iframe')).to_have_count(0)
     page.set_viewport_size({'width':1280,'height':800})
+    set_upper_count(3)
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Reference"]:visible')).to_have_count(1)
     # Dedicated local LLM workspace, without downloading a model.
