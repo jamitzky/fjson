@@ -50,4 +50,10 @@ assert.equal(evaluate('let sum = 0; for (i of range(6)) { if (i < 3) { sum = sum
 assert.equal(evaluate('let sum = 0; for (i of range(5)) { if (i < 2) { sum = sum + 1; } sum = sum + 2; } sum;'), 12);
 assert.equal(evaluate('let sum = 0; for (i of range(4)) { if (i < 3) { if (i < 2) { sum = sum + 5; } else { sum = sum + 2; } } } sum;'), 12);
 assert.equal(evaluate('let sum = 0; for (i of range(3)) { if (i < 2) { for (j of range(2)) { sum = sum + j + i; } } } sum;'), 4);
+assert.equal(evaluate('let sum = 0; for (i of range(10)) { if (i === 5) { break; } sum = sum + i; } sum;'), 10);
+assert.equal(evaluate('let sum = 0; for (i of range(6)) { if (i % 2 === 0) { continue; } sum = sum + i; } sum;'), 9);
+assert.equal(evaluate('let i = 0; let sum = 0; while (i < 10) { i = i + 1; if (i === 4) { break; } sum = sum + i; } sum;'), 6);
+assert.equal(evaluate('let i = 0; let sum = 0; while (i < 5) { i = i + 1; if (i === 3) { continue; } sum = sum + i; } sum;'), 12);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(5)) { if (j === 2) { break; } sum = sum + 1; } } sum;'), 6);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(4)) { if (j === 1) { continue; } sum = sum + 1; } } sum;'), 9);
 console.log('FJScript compiler and interpreter tests passed');
