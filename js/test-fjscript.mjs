@@ -76,6 +76,6 @@ assert.equal(evaluate('let x = 0; if (true) { x = 2; } x = x + 3; x;'), 5);
 assert.throws(() => translateScript('let x = 1; let y = 2; if (true) { let x = 4; y = 5; } y;'), /Mixed shadowing/);
 // Binding identities must preserve lexical assignment checks across scopes.
 assert.equal(evaluate('let x = 10; if (true) { let x = 20; x = 30; } x;'), 10);
-assert.equal(evaluate('let x = 10; for (i of range(2)) { const x = i; } x;'), 10);
+assert.throws(() => translateScript('let x = 10; for (i of range(2)) { const x = i; } x;'), /Loop-local shadowing/);
 assert.throws(() => translateScript('let x = 1; if (true) { const x = 2; x = 3; }'), /non-let/);
 console.log('FJScript compiler and interpreter tests passed');
