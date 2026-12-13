@@ -222,9 +222,23 @@ export function translateScript(source) {
         const states=mutableNames(),body=loopBlock(states);
         items.push({type:'loop',states,value:compileLoop('while',states,body,{condition})});
       } else if(peek()==='if') {
-        take();take('(');const condition=expr();take(')');const yes=block();
+        take();take('(');const condition=expr();take(')');
+        const states=mutableNames();
+        // Keep expression-valued terminal branches (including terminal return).
+        // Stateful branches are lowered to a vector and rebound after selection.
+        const branchStart=pos;
+        const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
-        items.push({type:'conditional',value:['@if',condition,yes,no]});
+        const branchEnd=pos;
+        const hasAssignments=tokens.slice(branchStart,branchEnd).some((t,i,a)=>/^[A-Za-z_$][\\w$]*$/.test(t)&&a[i+1]==='=');
+        if(hasAssignments) {
+          pos=branchStart;
+          const yesItems=loopBlock(states);
+          let noItems=[];if(peek()==='else'){take();noItems=loopBlock(states);}
+          const snapshot=['@list',...states.map(n=>'@'+n),0];
+          const value=['@if',condition,lowerLoopBody(yesItems,snapshot,states),lowerLoopBody(noItems,snapshot,states)];
+          items.push({type:'branchState',states,value});
+        } else items.push({type:'conditional',value:['@if',condition,yes,no]});
       } else {
         const value=expr();if(peek()===';')take(';');
         else if(peek()!==end&&peek()!=='<eof>')throw new FJScriptSyntaxError('Expected semicolon');
@@ -234,7 +248,13 @@ export function translateScript(source) {
     let body=null;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if(item.type==='loop') {
+      if(item.type==='branchState') {
+        const vector=fresh('branch_state');
+        let next=body;
+        for(let j=item.states.length-1;j>=0;j--)
+          next=['@let',{['@'+item.states[j]]:['@get',vector,j]},next];
+        body=['@let',{[vector]:item.value},next];
+      } else if(item.type==='loop') {
         const result=fresh('state');let next=body;
         for(let j=item.states.length-1;j>=0;j--)next=['@let',{['@'+item.states[j]]:['@get',result,j]},next];
         body=['@let',{[result]:item.value},next];
