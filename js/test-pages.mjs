@@ -149,12 +149,15 @@ const ideIds = [
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
   '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#about-open','#about-panel','#about-close',
-  '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
+  '#results-grid','#lower-tabs','#upper-pane-count','#lower-pane-count','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+assert.match(pageSource,/id="lower-tabs"/);
+assert.match(pageSource,/id="upper-pane-count"/);
+assert.match(pageSource,/id="lower-pane-count"/);
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
 assert.match(pageSource,/id="editor-grid"/);
 assert.match(pageSource,/id="studio-version">0\.4\.0</);
