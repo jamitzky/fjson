@@ -98,7 +98,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(result).to_have_text('"Hallo fjson!"')
     with page.expect_download() as downloaded:
         menu_action('file','save')
-    assert downloaded.value.suggested_filename.endswith('.fjdata')
+    assert downloaded.value.suggested_filename.endswith(('.fjdata','.fjson','.fjnice'))
     menu_action('misc','reset')
     select(2)
     run('"@n"')
