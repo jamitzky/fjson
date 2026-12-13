@@ -24,3 +24,7 @@ Compiles to:
 Run smoke tests with `node js/test-fjscript.mjs`.
 
 Next milestones: (1) robust lexical scope and SSA validation, (2) break/continue and structured return, (3) Studio tabs, worker integration, documentation, and cross-runtime conformance.
+
+## Validation status
+
+The compiler was syntax-checked and its AST generation smoke-checked for stateful `for`, stateful `while`, and function declarations on 2026-12-13. Full runtime and browser integration tests remain pending. The initial prototype had escaped-newline syntax errors and stale loop lowering; these were corrected in the branch. Nested loop bodies and `break`/`continue` remain unsupported.
