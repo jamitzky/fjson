@@ -104,10 +104,34 @@ export function translateScript(source) {
     while(peek()!==')'){names.push('@'+ident());if(peek()!==')')take(',');else break;}
     take(')');return names;
   }
-  function loopBlock() {
+  function compileLoop(kind, states, body, options) {
+    const loop=fresh('loop');
+    if(kind==='for') {
+      const array=fresh('array'),index=fresh('index');
+      const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
+      const iteration=['@let',{['@'+options.variable]:['@get',array,index]},lowerLoopBody(body,step,states)];
+      const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],iteration,['@list',...states.map(n=>'@'+n)]]];
+      return ['@let',{[array]:options.iterable},['@letrec',{[loop]:fn},[loop,0,...states.map(n=>'@'+n)]]];
+    }
+    const step=[loop,...states.map(n=>'@'+n)];
+    const fn=['@function',states.map(n=>'@'+n),['@if',options.condition,lowerLoopBody(body,step,states),['@list',...states.map(n=>'@'+n)]]];
+    return ['@letrec',{[loop]:fn},[loop,...states.map(n=>'@'+n)]];
+  }
+  function loopBlock(states) {
     take('{');const items=[];
     while(peek()!=='}' && peek()!=='<eof>') {
-      if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
+      if(peek()==='for') {
+        take();take('(');const variable=ident(),keyword=take();
+        if(keyword!=='in'&&keyword!=='of')throw new FJScriptSyntaxError('Expected in or of');
+        const source=expr();take(')');
+        const iterable=keyword==='in'?['@keys',source]:source;
+        const body=loopBlock(states);
+        items.push({nested:compileLoop('for',states,body,{variable,iterable})});
+      } else if(peek()==='while') {
+        take();take('(');const condition=expr();take(')');
+        const body=loopBlock(states);
+        items.push({nested:compileLoop('while',states,body,{condition})});
+      } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
       } else {
@@ -116,12 +140,17 @@ export function translateScript(source) {
     }
     take('}');return items;
   }
-  function lowerLoopBody(items,tail) {
-    // Fold from right: each assignment shadows the previous immutable version.
+  function lowerLoopBody(items,tail,states) {
     let result=tail;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      result=['@let',{[item.name?'@'+item.name:fresh('effect')]:item.value},result];
+      if(item.nested) {
+        const vector=fresh('nested_state');
+        let next=result;
+        for(let j=states.length-1;j>=0;j--)
+          next=['@let',{['@'+states[j]]:['@get',vector,j]},next];
+        result=['@let',{[vector]:item.nested},next];
+      } else result=['@let',{[item.name?'@'+item.name:fresh('effect')]:item.value},result];
     }
     return result;
   }
@@ -145,16 +174,12 @@ export function translateScript(source) {
         if(iteratorKeyword!=='in' && iteratorKeyword!=='of') throw new FJScriptSyntaxError('Expected in or of, found '+iteratorKeyword);
         const sourceIterable=expr();take(')');
         const iterable=iteratorKeyword==='in' ? ['@keys',sourceIterable] : sourceIterable;
-        const states=mutableNames(),body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
-        const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
-        const iteration=['@let',{['@'+variable]:['@get',array,index]},lowerLoopBody(body,step)];
-        const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],iteration,['@list',...states.map(n=>'@'+n)]]];
-        items.push({type:'loop',states,value:['@let',{[array]:iterable},['@letrec',{[loop]:fn},[loop,0,...states.map(n=>'@'+n)]]]});
+        const states=mutableNames(),body=loopBlock(states);
+        items.push({type:'loop',states,value:compileLoop('for',states,body,{variable,iterable})});
       } else if(peek()==='while') {
-        take();take('(');const condition=expr();take(')');const states=mutableNames(),body=loopBlock(),loop=fresh('loop');
-        const step=[loop,...states.map(n=>'@'+n)];
-        const fn=['@function',states.map(n=>'@'+n),['@if',condition,lowerLoopBody(body,step),['@list',...states.map(n=>'@'+n)]]];
-        items.push({type:'loop',states,value:['@letrec',{[loop]:fn},[loop,...states.map(n=>'@'+n)]]});
+        take();take('(');const condition=expr();take(')');
+        const states=mutableNames(),body=loopBlock(states);
+        items.push({type:'loop',states,value:compileLoop('while',states,body,{condition})});
       } else if(peek()==='if') {
         take();take('(');const condition=expr();take(')');const yes=block();
         let no=null;if(peek()==='else'){take();no=block();}
