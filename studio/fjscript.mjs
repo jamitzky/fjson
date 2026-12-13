@@ -131,6 +131,11 @@ export function translateScript(source) {
         take();take('(');const condition=expr();take(')');
         const body=loopBlock(states);
         items.push({nested:compileLoop('while',states,body,{condition})});
+      } else if(peek()==='if') {
+        take();take('(');const condition=expr();take(')');
+        const yes=loopBlock(states);
+        let no=[];if(peek()==='else'){take();no=loopBlock(states);}
+        items.push({conditional:condition,yes,no});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
@@ -144,7 +149,16 @@ export function translateScript(source) {
     let result=tail;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if(item.nested) {
+      if(Object.hasOwn(item,'conditional')) {
+        const vector=fresh('branch_state');
+        const snapshot=['@list',...states.map(n=>'@'+n)];
+        const yes=lowerLoopBody(item.yes,snapshot,states);
+        const no=lowerLoopBody(item.no,snapshot,states);
+        let next=result;
+        for(let j=states.length-1;j>=0;j--)
+          next=['@let',{['@'+states[j]]:['@get',vector,j]},next];
+        result=['@let',{[vector]:['@if',item.conditional,yes,no]},next];
+      } else if(item.nested) {
         const vector=fresh('nested_state');
         let next=result;
         for(let j=states.length-1;j>=0;j--)
