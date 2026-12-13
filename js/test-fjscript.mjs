@@ -42,4 +42,6 @@ assert.equal(evaluate('let n = 0; for (k in {a: 10, b: 20, c: 30}) { n = n + 1; 
 assert.equal(evaluate('let s = 0; for (k in [10, 20, 30]) { s = s + 1; } s;'), 3);
 assert.deepEqual(new Interpreter().eval(['@keys', {a: 1, b: 2}]), ['a', 'b']);
 assert.deepEqual(new Interpreter().eval(['@keys', ['@list', 10, 20]]), ['0', '1']);
+assert.equal(evaluate('let sum = 0; for (i of range(10)) { for (j of range(10)) { sum = sum + i * j; } } sum;'), 2025);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(4)) { sum = sum + 1; } } sum;'), 12);
 console.log('FJScript compiler and interpreter tests passed');
