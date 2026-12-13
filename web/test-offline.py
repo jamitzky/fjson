@@ -114,7 +114,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(2)
     run('"@n"')
     expect(result).to_contain_text('ResolutionError')
-    for width,height,count in [(390,844,1),(320,640,1),(900,800,2),(1280,800,3),(1800,900,3)]:
+    for width,height,count in [(390,844,1),(320,640,1),(900,800,3),(1280,800,3),(1800,900,3)]:
         page.set_viewport_size({'width':width,'height':height})
         expect(editor).to_be_visible()
         expect(page.locator('.editor-pane:visible')).to_have_count(count)
