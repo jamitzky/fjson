@@ -35,4 +35,7 @@ assert.throws(() => translateScript('function f(x) { let x = 2; return x; }'), F
 assert.throws(() => translateScript('function f(x, x) { return x; }'), FJScriptSyntaxError);
 assert.throws(() => translateScript('function f(x) { return x; } function f(y) { return y; }'), FJScriptSyntaxError);
 assert.equal(evaluate('let x = 3; function f(x) { return x * x; } f(5) + x;'), 28);
+assert.equal(evaluate('let sum = 0; for (i of range(10)) { sum = sum + i; } sum;'), 45);
+assert.equal(evaluate('let sum = 0; for (i of [2, 4, 6]) { sum = sum + i; } sum;'), 12);
+assert.throws(() => translateScript('for (i from range(3)) { i; }'), FJScriptSyntaxError);
 console.log('FJScript compiler and interpreter tests passed');
