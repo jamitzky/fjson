@@ -452,7 +452,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.reload(wait_until='load')
         create('app-workspace')
         explorer = page.locator('.editor-pane.active[data-type="App"]')
-        expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+        expect(explorer.get_by_role('heading',name='Workspace')).to_be_visible()
         expect(explorer.get_by_text('/',exact=True)).to_be_visible()
         explorer.get_by_label('Workspace name').fill('regression')
         explorer.get_by_role('button',name='New folder',exact=True).click()
