@@ -20,6 +20,7 @@ export function buildStandalone() {
   const handbookApps = read('handbook-apps.mjs');
   const appWorker = read('app-worker.mjs');
   const nice = read('../studio/fjnice.mjs');
+  const script = read('../studio/fjscript.mjs');
   const help = read('../studio/help.mjs');
   const dom = read('dom.mjs');
   const wasm = read('../compiler/wasm/compiler.mjs');
@@ -40,7 +41,7 @@ if (!page.includes('<link rel="stylesheet" href="./style.css">') ||
       "import { jModuleSource } from './j-library.mjs';")) {
   throw new Error('Die Vorlagen haben sich geändert; Standalone-Build prüfen.');
 }
-if (/<\/script/i.test(registry + runtime + modules + jLibrary + dialectLibrary + referenceData + algebraInspector + showcase + tutorial + nice + help + dom + wasm + matrix + tensor + arrayIr + arrayStencil + wasmStencil + gpuStencil + jAuto + app) || /<\/style/i.test(style)) {
+if (/<\/script/i.test(registry + runtime + modules + jLibrary + dialectLibrary + referenceData + algebraInspector + showcase + tutorial + nice + script + help + dom + wasm + matrix + tensor + arrayIr + arrayStencil + wasmStencil + gpuStencil + jAuto + app) || /<\/style/i.test(style)) {
   throw new Error('Ein eingebetteter Abschluss-Tag würde die HTML-Datei beschädigen.');
 }
 
@@ -76,6 +77,7 @@ const inlineApp = app.replace(/^import \{ Closure, Goal, Interpreter, LogicVar, 
 const inlineAppWithTutorial = inlineApp.replace(/^import \{ tutorialGroups, tutorialSteps \} from '\.\/tutorial\.mjs';\r?\nimport \{ ModuleLoader \} from '\.\.\/js\/modules\.mjs';\r?\nimport \{ jModuleSource \} from '\.\/j-library\.mjs';\r?\n/, '');
 const inlineHandbookApps = handbookApps.replace(/^export const /gm, 'const ');
 const inlineNice = nice.replace(/^import \{ parseJson \} from '\.\.\/js\/fjson\.mjs';\r?\n/m, '').replace(/^export function /gm, 'function ');
+const inlineScript = script.replace(/^export class /gm, 'class ').replace(/^export function /gm, 'function ');
 const inlineHelp = help.replace(/^import \{ lookupDoku \} from '\.\.\/js\/registry\.mjs';\r?\n/m, '').replace(/^export (const|function) /gm, '$1 ');
 const inlineTensor = tensor.replace(/^import .* from '\.\/(?:matrix|compiler)\.mjs';\r?\n/gm,'').replace(/^export (async )?function /gm,'$1function ');
 if (/^(?:import|export)\s/m.test(inlineTensor)) throw new Error('Nicht unterstützter Tensor-Modulimport');
@@ -96,16 +98,16 @@ const inlineWasmStencil='const fjsonWasmStencil = '+bundleModule(wasmStencil,
 const inlineGpuStencil='const fjsonGpuStencil = '+bundleModule(gpuStencil,'',['compileGpuHeatStencil2d','runGpuHeatStencil2d'])+'; const {compileGpuHeatStencil2d,runGpuHeatStencil2d}=fjsonGpuStencil;';
 const inlineJAuto='const {createJArrayExecutor} = '+bundleModule(jAuto,
   'const {tensorFromNested}=fjsonArrayIr; const {compileHeatStencil2d}=fjsonWasmStencil;', ['createJArrayExecutor'])+';';
-const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\/reference-catalog\.mjs';\r?\n/m,'').replace(/^import \{ handbookApps \} from '\.\/handbook-apps\.mjs';\r?\n/m,'').replace(/^import \{ createJArrayExecutor \} from '\.\.\/compiler\/wasm\/j-auto\.mjs';\r?\n/m,'').replace(/^import \{ compileHeatStencil2d \} from '\.\.\/compiler\/wasm\/stencil\.mjs';\r?\n/m,'').replace(/^import \{ tensorFromNested \} from '\.\.\/compiler\/array\/tensor-ir\.mjs';\r?\n/m,'').replace(/^import \{ compileGpuHeatStencil2d, runGpuHeatStencil2d \} from '\.\.\/compiler\/wasm\/stencil-gpu\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/dialects\/inspector\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dialect-library\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/tensor\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '');
-if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineHelp + '\n' + inlineHandbookApps + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
+const inlineFullApp = inlineAppWithTutorial.replace(/^import .* from '\.\/reference-catalog\.mjs';\r?\n/m,'').replace(/^import \{ handbookApps \} from '\.\/handbook-apps\.mjs';\r?\n/m,'').replace(/^import \{ createJArrayExecutor \} from '\.\.\/compiler\/wasm\/j-auto\.mjs';\r?\n/m,'').replace(/^import \{ compileHeatStencil2d \} from '\.\.\/compiler\/wasm\/stencil\.mjs';\r?\n/m,'').replace(/^import \{ tensorFromNested \} from '\.\.\/compiler\/array\/tensor-ir\.mjs';\r?\n/m,'').replace(/^import \{ compileGpuHeatStencil2d, runGpuHeatStencil2d \} from '\.\.\/compiler\/wasm\/stencil-gpu\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/dialects\/inspector\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dialect-library\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/tensor\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/matrix\.mjs';\r?\n/m,'').replace(/^import .* from '\.\.\/compiler\/wasm\/compiler\.mjs';\r?\n/m,'').replace(/^import .* from '\.\/dom\.mjs';\r?\n/m,'').replace(/^import \{ translateNice, coreToNice, formatNice, formatFjson \} from '\.\.\/studio\/fjnice\.mjs';\r?\n/m, '').replace(/^import \{ niceExamples, niceHandbook, niceDocs, studioDoku \} from '\.\.\/studio\/help\.mjs';\r?\n/m, '').replace(/^import \{ translateScript \} from '\.\.\/studio\/fjscript\.mjs';\r?\n/m,'');
+if (/^(?:import|export)\s/m.test(inlineNice + '\n' + inlineScript + '\n' + inlineHelp + '\n' + inlineHandbookApps + '\n' + inlineFullApp)) throw new Error('Nicht unterstützter Studio-Modulimport');
   const inlineWorker=appWorker.replace(/^import .*;\r?\n/gm,'');
   if (/^(?:import|export)\s/m.test(inlineWorker)) throw new Error('Unsupported app worker import');
-  const workerSource=JSON.stringify("'use strict';\n"+inlineRegistry+"\n"+inlineRuntime+"\n"+inlineNice+"\n"+inlineWorker).replace(/</g,'\\u003c');
+  const workerSource=JSON.stringify("'use strict';\n"+inlineRegistry+"\n"+inlineRuntime+"\n"+inlineNice+"\n"+inlineScript+"\n"+inlineWorker).replace(/</g,'\\u003c');
   return page
   .replace('<link rel="stylesheet" href="./style.css">', `<style>\n${style}</style>`)
   .replace('<script type="module" src="./app.mjs"></script>', '')
   .replace(/\s*<nav aria-label="Projektlinks">[\s\S]*?<\/nav>/, '')
-    .replace('</body>', () => `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineReferenceData}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineHelp}\n${inlineHandbookApps}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\n${inlineArrayIr}\n${inlineArrayStencil}\n${inlineWasmStencil}\n${inlineGpuStencil}\n${inlineJAuto}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
+    .replace('</body>', () => `<script>\n'use strict';\n${inlineRegistry}\n${inlineRuntime}\n${inlineModules}\n${inlineJLibrary}\n${inlineDialectLibrary}\n${inlineReferenceData}\n${inlineAlgebraInspector}\n${inlineShowcase}\n${inlineTutorial}\n${inlineNice}\n${inlineScript}\n${inlineHelp}\n${inlineHandbookApps}\n${inlineDom}\n${inlineWasm}\n${inlineMatrix}\n${inlineTensor}\n${inlineArrayIr}\n${inlineArrayStencil}\n${inlineWasmStencil}\n${inlineGpuStencil}\n${inlineJAuto}\nglobalThis.FJSON_APP_WORKER_SOURCE = ${workerSource};\n${inlineFullApp}\n</script>\n</body>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
