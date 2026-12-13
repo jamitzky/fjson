@@ -135,8 +135,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#new-menu-button').click()
     # Upper pane count is configured in Settings; width still caps the count.
     def set_upper_count(count):
-        page.locator('#misc-menu-button').click()
-        page.locator('#settings-open').click()
+        if page.locator('#settings-panel').is_hidden():
+            if page.locator('#misc-menu-content').is_hidden():
+                page.locator('#misc-menu-button').click()
+            page.locator('#settings-open').click()
         section = page.locator('#settings-panel details').filter(has_text='Layout Upper')
         if not section.evaluate('(node) => node.open'):
             section.locator('summary').click()
@@ -144,7 +146,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         control.fill(str(count))
         control.press('Tab')
         page.locator('#settings-close').click()
-        page.locator('#misc-menu-button').click()
+        if not page.locator('#misc-menu-content').is_hidden():
+            page.locator('#misc-menu-button').click()
     set_upper_count(2)
     expect(page.locator('.editor-pane:visible')).to_have_count(2)
     left = page.locator('.editor-pane:visible').first
