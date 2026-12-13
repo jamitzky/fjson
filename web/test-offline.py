@@ -22,26 +22,27 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     tabs = page.locator('#tabs .tab-select')
     def select(index):
         tabs.nth(index).click()
+    def open_setting(section):
+        menu_action('misc', 'settings-open')
+        settings = page.locator('#settings-panel')
+        expect(settings).to_be_visible()
+        details = settings.locator('details').filter(has_text=section)
+        if not details.evaluate('(node) => node.open'):
+            details.locator('summary').click()
     def menu_action(menu, action):
-        if menu == 'layout' or action in {'theme-light','theme-dark'}:
-            settings = page.locator('#settings-panel')
-            misc = page.locator('#misc-menu-content')
-            if settings.is_hidden():
-                if misc.is_hidden():
-                    page.locator('#misc-menu-button').click()
-                page.locator('#settings-open').click()
-            expect(settings).to_be_visible()
-            section = 'Layout' if menu == 'layout' else 'Appearance'
-            details = settings.locator('details').filter(has_text=section)
-            if not details.evaluate('(node) => node.open'):
-                details.locator('summary').click()
+        if action in {'theme-light', 'theme-dark'}:
+            open_setting('Appearance')
             page.locator('#'+action).click()
             page.locator('#settings-close').click()
-            if not misc.is_hidden():
-                page.locator('#misc-menu-button').click()
             return
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
+    def set_pane_count(area, count):
+        open_setting('Layout ' + area.title())
+        field = page.locator(f'#{area}-pane-count')
+        field.fill(str(count))
+        field.press('Tab')
+        page.locator('#settings-close').click()
     def create(kind):
         menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
         page.locator('#'+menu+'-menu-button').click()
@@ -114,7 +115,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(2)
     run('"@n"')
     expect(result).to_contain_text('ResolutionError')
-    for width,height,count in [(390,844,1),(320,640,1),(900,800,2),(1280,800,3),(1800,900,4)]:
+    for width,height,count in [(390,844,1),(320,640,1),(600,800,2),(900,800,3),(1280,800,3),(1800,900,3)]:
         page.set_viewport_size({'width':width,'height':height})
         expect(editor).to_be_visible()
         expect(page.locator('.editor-pane:visible')).to_have_count(count)
@@ -134,7 +135,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
-    menu_action('layout','layout-2')
+    set_pane_count('upper', 2)
     expect(page.locator('.editor-pane:visible')).to_have_count(2)
     left = page.locator('.editor-pane:visible').first
     before = left.bounding_box()['width']
@@ -148,10 +149,24 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.mouse.move(b['x']+65,b['y']+30)
     page.mouse.up()
     assert left.bounding_box()['width'] > before+24
-    menu_action('layout','layout-1')
+    set_pane_count('upper', 1)
     expect(page.locator('.editor-pane:visible')).to_have_count(1)
-    menu_action('layout','layout-auto')
+    set_pane_count('upper', 4)
     expect(page.locator('.editor-pane:visible')).to_have_count(4)
+    set_pane_count('upper', 3)
+    set_pane_count('lower', 2)
+    expect(page.locator('#output-pane')).to_be_visible()
+    expect(page.locator('#definitions-pane')).to_be_visible()
+    expect(page.locator('#html-pane')).to_be_hidden()
+    page.locator('#lower-html').click()
+    expect(page.locator('#output-pane')).to_be_hidden()
+    expect(page.locator('#definitions-pane')).to_be_visible()
+    expect(page.locator('#html-pane')).to_be_visible()
+    set_pane_count('lower', 3)
+    boxes = [page.locator('#'+name+'-pane').bounding_box() for name in ('output','definitions','html')]
+    assert all(a['x']+a['width'] <= b['x']+1 for a,b in zip(boxes,boxes[1:]))
+    page.locator('#lower-results').click()
+    set_pane_count('lower', 1)
     page.locator('#misc-menu-button').click()
     page.locator('#compute-menu-button').click()
     page.locator('#compute-menu-content summary',has_text='WebGPU').click()
@@ -407,7 +422,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     }""")
     print('file:// OPFS capability probe:', probe)
     if probe['ok']:
-        expect(explorer.locator('.workspace-breadcrumb')).to_contain_text('Workspace')
+        expect(explorer.locator('.workspace-breadcrumb')).to_have_text('Folder: /')
     else:
         expect(explorer.locator('[data-workspace="status"]')).not_to_be_empty()
     assert not errors, errors

@@ -149,9 +149,8 @@ const ideIds = [
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
   '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#about-open','#about-panel','#about-close',
-  '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
-  ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
-  '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
+  '#results-grid','#lower-tabs','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#upper-pane-count','#lower-pane-count','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
+  ...['format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
@@ -200,14 +199,20 @@ async function checkIde(elements) {
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
   get('lower-results').click();assert.equal(get('output-pane').hidden,false);
-  get('layout-2').click();
+  const setCount = (area, count) => {
+    const field = get(area + '-pane-count');
+    field.value = String(count);
+    field.listeners.get('change')();
+  };
+  setCount('upper', 2);
   assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,2);
   const vertical=get('editor-grid').children.find(p=>p.className==='vertical-splitter');
   assert.ok(vertical);const before=get('editor-grid').style.values.get('--pane-columns');
   vertical.listeners.get('keydown')({key:'ArrowRight',preventDefault(){}});
   assert.notEqual(get('editor-grid').style.values.get('--pane-columns'),before);
-  get('layout-1').click();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
-  get('layout-auto').click();
+  setCount('upper', 1);
+  assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
+  setCount('upper', 3);
   get('settings-open').click();assert.equal(get('settings-panel').hidden,false);get('settings-close').click();
   get('about-open').click();assert.equal(get('about-panel').hidden,false);
   get('about-close').click();assert.equal(get('about-panel').hidden,true);
@@ -309,7 +314,18 @@ async function checkIde(elements) {
 
 
 
-const modular = documentFor(ideIds);
+function studioDocument() {
+  const elements = documentFor(ideIds);
+  const strip = elements.get('#lower-tabs');
+  for (const id of ['lower-results', 'lower-info', 'lower-html']) {
+    const button = elements.get('#' + id);
+    button.id = id;
+    strip.append(button);
+  }
+  return elements;
+}
+
+const modular = studioDocument();
 await import('../web/app.mjs');
 await checkIde(modular);
 console.log('Browser-Testseite: ' + browserCount + '/' + browserCount +
@@ -320,7 +336,7 @@ assert.equal(standalone, buildStandalone(), 'Standalone-Datei muss dem Build ent
 assert.doesNotMatch(standalone, /<(?:script|link)\b[^>]*(?:src|href)=/i);
 const scripts = [...standalone.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
-const offline = documentFor(ideIds);
+const offline = studioDocument();
 runInNewContext(scripts[0][1], {
   document: globalThis.document, URL, Blob, setTimeout, performance: globalThis.performance,
 });
