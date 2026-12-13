@@ -66,4 +66,7 @@ assert.throws(() => translateScript('break;'), /break outside loop/);
 assert.throws(() => translateScript('continue;'), /continue outside loop/);
 assert.throws(() => translateScript('function f() { for (i of range(2)) { return i; } } f();'), /structured return lowering/);
 assert.equal(evaluate('function f() { return 42; } f();'), 42);
+// A terminal conditional is a valid expression-valued function result.
+assert.equal(evaluate('function sign(x) { if (x < 0) { return -1; } else { return 1; } } sign(-5);'), -1);
+assert.equal(evaluate('function sign(x) { if (x < 0) { return -1; } else { return 1; } } sign(5);'), 1);
 console.log('FJScript compiler and interpreter tests passed');
