@@ -9,7 +9,7 @@ assert.deepEqual(translateScript('x > 0 ? x : -x'), ['@if',['@gt','@x',0],'@x',[
 assert.deepEqual(translateScript('p.mass'), ['@get','@p','mass']);
 assert.deepEqual(translateScript('range(10)'), ['@range',10]);
 assert.deepEqual(translateScript('[1, 2]'), ['@list',1,2]);
-assert.deepEqual(evaluate('while(false) {}'), []);
+assert.equal(evaluate('while(false) {}'), null);
 assert.deepEqual(translateScript('function square(x) { return x * x; } square(5);'), ['@letrec',{'@square':['@function',['@x'],['@times','@x','@x']]},['@square',5]]);
 assert.ok(Array.isArray(translateScript('for (i in range(3)) { print(i); }')));
 assert.ok(Array.isArray(translateScript('while (false) { print(1); }')));
