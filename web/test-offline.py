@@ -43,6 +43,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(tabs).to_have_count(3)
     assert page.locator('.toolbar > button, .toolbar > .showcase-menu > button').all_inner_texts() == ['▶ Run','> New','▾','File','Format','Apps','Misc','Help']
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
+    create('app-j-diffusion-lab')
+    expect(page.locator('.editor-pane.active .j-diffusion-lab')).to_be_visible()
+    page.locator('.tab-slot.active .tab-close').click()
+    expect(tabs).to_have_count(3)
     run()
     expect(result).to_have_text('42')
     select(1)
