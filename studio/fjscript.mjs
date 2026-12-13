@@ -89,14 +89,17 @@ export function translateScript(source) {
     return [...visible].filter(([,kind])=>kind==='let').map(([name])=>name);
   };
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
-  function block(parameters=[]) {
+  let functionDepth=0;
+  function block(parameters=[],isFunction=false) {
     take('{');
     scopes.push(new Map());
+    if(isFunction) functionDepth++;
     try {
       for(const name of parameters) declare(name,'parameter');
       const body=statements('}');take('}');return body;
     } finally {
       scopes.pop();
+      if(isFunction) functionDepth--;
     }
   }
   function params() {
@@ -148,6 +151,8 @@ export function translateScript(source) {
         const yes=loopBlock(states);
         let no=[];if(peek()==='else'){take();no=loopBlock(states);}
         items.push({conditional:condition,yes,no});
+      } else if(peek()==='return') {
+        throw new FJScriptSyntaxError('return inside loops requires structured return lowering (not yet supported)');
       } else if(peek()==='break'||peek()==='continue') {
         const control=take();take(';');items.push({control});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
@@ -197,11 +202,14 @@ export function translateScript(source) {
       } else if(peek()==='function') {
         take();const name=ident(),names=params();
         declare(name,'function');
-        const body=block(names.map(n=>n.slice(1)));
+        const body=block(names.map(n=>n.slice(1)),true);
         items.push({type:'function',name,value:['@function',names,body]});
       } else if(peek()==='return') {
+        if(!functionDepth) throw new FJScriptSyntaxError('return outside function');
         take();const value=expr();take(';');items.push({type:'return',value});
         if(peek()!==end)throw new FJScriptSyntaxError('Statements after return are not supported');
+      } else if(peek()==='break'||peek()==='continue') {
+        throw new FJScriptSyntaxError(peek()+' outside loop');
       } else if(peek()==='for') {
         take();take('(');const variable=ident();const iteratorKeyword=take();
         if(iteratorKeyword!=='in' && iteratorKeyword!=='of') throw new FJScriptSyntaxError('Expected in or of, found '+iteratorKeyword);
