@@ -646,6 +646,13 @@ function createAppWorker(){
  }
  return new Worker(new URL('./app-worker.mjs',document.baseURI),{type:'module'});
 }
+function makeAppSourceDetails(source,language='nice'){
+ if(typeof source!=='string'||!source)return null;
+ const details=document.createElement('details');details.className='app-source';
+ const summary=document.createElement('summary');summary.textContent=language==='nice'?'FJ@nice source':'FJSON source';
+ const code=document.createElement('pre');code.className='app-source-code';code.textContent=source;
+ details.append(summary,code);return details;
+}
 function makeUserAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const ui=document.createElement('div'),status=document.createElement('p');status.dataset.app='status';
@@ -753,7 +760,7 @@ function makeHandbookGalleryView(tab,pane){
      const open=document.createElement('button');open.type='button';open.textContent='App öffnen';open.addEventListener('click',()=>launchStudioApp(entry.id));
      const source=document.createElement('button');source.type='button';source.textContent='Quelltext';source.addEventListener('click',()=>openHandbookAppSource(app));
      const link=document.createElement('a');link.textContent='Handbuch';link.href='https://jamitzky.github.io/fjson/handbook/'+entry.anchor;link.target='_blank';link.rel='noopener noreferrer';
-     buttons.append(open,source,link);card.append(title,summary,buttons);list.append(card);
+     buttons.append(open,source,link);card.append(title,summary,makeAppSourceDetails(app.source,app.language),buttons);list.append(card);
    }
  }
  search.addEventListener('input',draw);draw();
@@ -924,7 +931,7 @@ function makeAppManagerView(tab,pane){
    for(const app of studioApps.values()){
      if(!app.user)continue;
      const row=document.createElement('section'),title=document.createElement('p');title.textContent=app.name+' · '+app.version+' · '+(app.persisted?'OPFS':'session');
-     row.append(title,btn('Open',()=>launchStudioApp(app.id)),btn('Edit source',()=>{const t=addTab('code',false,app.language);t.content=app.source;t.filename=app.id+(app.language==='nice'?'.fjn':'.fjson');t.dirty=false;activateTab(t);}),btn('Export',()=>{
+     row.append(title,makeAppSourceDetails(app.source,app.language),btn('Open',()=>launchStudioApp(app.id)),btn('Edit source',()=>{const t=addTab('code',false,app.language);t.content=app.source;t.filename=app.id+(app.language==='nice'?'.fjn':'.fjson');t.dirty=false;activateTab(t);}),btn('Export',()=>{
        const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
        const a=document.createElement('a');a.href=url;a.download=app.id+'.app.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
      }));
@@ -943,6 +950,7 @@ function makeFjsonAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent=tab.app.name;
  const source=document.createElement('textarea');source.value=tab.app.source;source.rows=4;source.setAttribute('aria-label','App FJSON source');
+ const sourceDetails=document.createElement('details');sourceDetails.className='app-source';const sourceSummary=document.createElement('summary');sourceSummary.textContent='FJ@nice source';sourceDetails.append(sourceSummary,source);
  const controls=document.createElement('div');controls.className='docs-controls';
  const field=(label,value,min,max,step)=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement('input');n.type='number';n.value=String(value);n.min=String(min);n.max=String(max);n.step=String(step);l.append(n);controls.append(l);return n;};
  const amplitude=field('Amplitude',1,-10,10,0.1),scale=field('Scale',1,-10,10,0.1);
@@ -969,7 +977,7 @@ function makeFjsonAppView(tab,pane){
    const path=document.createElementNS(ns,'path');path.setAttribute('d',result.map((v,i)=>(i?'L':'M')+(20+320*i/100)+' '+y(v)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#0d9488');path.setAttribute('stroke-width','2');svg.append(path);plot.append(svg);
  }catch(e){output.textContent=e.name+': '+e.message;}};
  run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
- root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
+ root.append(heading,sourceDetails,controls,run,plot,output);pane.append(root);execute();
 }
 function makeJDiffusionLabView(tab,pane){
  const root=document.createElement('article');root.className='help-body j-diffusion-lab';
@@ -1573,7 +1581,15 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){
+    if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);
+    else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);
+    else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);
+    else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);
+    else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);
+    else makeFjsonAppView(tab,pane);
+    if(tab.app.id!=='function-explorer'&&tab.app.source)pane.append(makeAppSourceDetails(tab.app.source,tab.app.language));
+  }
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
