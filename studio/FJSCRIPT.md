@@ -81,3 +81,7 @@ FJScript is **JavaScript-like syntax with FJSON semantics**, not an ECMAScript i
 2. Use binding identities to select the state vector for `if/else` and nested loops, without changing Core 0.3.
 3. Unify control-flow lowering as `(state, control, value)` for normal execution, `break`, `continue`, and `return`. Keep loop control local and propagate function returns outward.
 4. Add interpreter-level regression tests for shadowing, nested loops, early return, and unsupported syntax; require green CI before merging.
+
+### Binding identity rollout
+
+The scope stack now stores `{id, name, kind}` per declaration. Lookup and assignment eligibility resolve the nearest declaration, so shadowed names are distinct at the frontend level. Existing AST emission still uses source-level names; the next step is to carry binding identities through state-vector selection and generate unique names only when simultaneous shadowed bindings require it. This metadata-only stage intentionally does **not** claim to fix mixed shadowing and outer assignments yet.
