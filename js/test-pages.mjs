@@ -113,6 +113,16 @@ function documentFor(ids) {
       id === '#lower-pane' ? 'lower-pane' :
         id === '#shell-pane' ? 'shell-pane' : 'div')]));
   elements.created = [];
+  // Model the lower tab strip's actual DOM order, not just isolated buttons.
+  for (const name of ['results','info','html']) {
+    const button = elements.get('#lower-'+name);
+    if (button && elements.has('#lower-tabs')) {
+      button.id = 'lower-'+name;
+      elements.get('#lower-tabs').append(button);
+    }
+  }
+  if (elements.has('#upper-pane-count')) elements.get('#upper-pane-count').value = '3';
+  if (elements.has('#lower-pane-count')) elements.get('#lower-pane-count').value = '1';
   globalThis.document = {
     querySelector: selector => elements.get(selector),
     createElement: tag => {
