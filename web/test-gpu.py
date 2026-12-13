@@ -36,6 +36,8 @@ with sync_playwright() as pw:
         assert report['passed'] and report['caseCount'] == 29, report
         print('Actual WGSL numerical verification: '+json.dumps(report))
         page.locator('#misc-menu-button').click()
+        page.locator('#compute-menu-button').click()
+        page.locator('#compute-menu-content summary',has_text='WebGPU').click()
         page.locator('#gpu-stencil-check').click()
         stencil = page.locator('#output .output-entry').filter(has_text='WebGPU FJSON/J stencil').last.locator('.output-value')
         expect(stencil).to_be_visible(timeout=60000)
