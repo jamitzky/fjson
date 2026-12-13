@@ -213,14 +213,14 @@ async function checkIde(elements) {
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
   get('lower-results').click();assert.equal(get('output-pane').hidden,false);
-  get('layout-2').click();
+  get('upper-pane-count').value='2';get('upper-pane-count').listeners.get('change')();
   assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,2);
   const vertical=get('editor-grid').children.find(p=>p.className==='vertical-splitter');
   assert.ok(vertical);const before=get('editor-grid').style.values.get('--pane-columns');
   vertical.listeners.get('keydown')({key:'ArrowRight',preventDefault(){}});
   assert.notEqual(get('editor-grid').style.values.get('--pane-columns'),before);
-  get('layout-1').click();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
-  get('layout-auto').click();
+  get('upper-pane-count').value='1';get('upper-pane-count').listeners.get('change')();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
+  get('upper-pane-count').value='3';get('upper-pane-count').listeners.get('change')();
   get('settings-open').click();assert.equal(get('settings-panel').hidden,false);get('settings-close').click();
   get('about-open').click();assert.equal(get('about-panel').hidden,false);
   get('about-close').click();assert.equal(get('about-panel').hidden,true);
