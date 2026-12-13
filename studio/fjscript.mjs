@@ -143,7 +143,7 @@ export function translateScript(source) {
         items.push({conditional:condition,yes,no});
       } else if(peek()==='break'||peek()==='continue') {
         const control=take();take(';');items.push({control});
-      } else if(/^[A-Za-z_$][\\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
+      } else if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
         const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
       } else {
