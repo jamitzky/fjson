@@ -19,8 +19,8 @@ Compiles to:
 ["@let", {"@x": 5}, ["@times", "@x", "@x"]]
 ```
 
-**Not yet supported:** `function` declarations, block statements, `return`, `let`/assignment, `if` statements, `for`, `while`, `break`, `continue`, `try/catch`, quote/core escape hatches, Studio UI integration, and Python compiler parity. These require control-flow lowering and must not be interpreted as available features.
+**Second increment:** Function declarations, simple function-body `return`, `if/else` blocks, `for (x in iterable)` and `while (condition)` now lower to `@letrec`/`@if`. Loops currently support expression/effect bodies only; they do **not** yet carry mutable local variables across iterations. The `while` condition must be able to change via permitted effects or the loop may not terminate. Recursive execution is subject to interpreter depth and step limits.\n\n**Not yet supported:** `let`/assignment, `break`, `continue`, early/nested `return`, `try/catch`, quote/core escape hatches, Studio UI integration, and Python compiler parity. These require further control-flow lowering and must not be interpreted as available features.
 
 Run smoke tests with `node js/test-fjscript.mjs`.
 
-Next milestones: (1) functions and lexical blocks, (2) mutable-local SSA lowering, (3) recursive for/while with break/continue, (4) Studio tabs, worker integration, documentation, and cross-runtime conformance.
+Next milestones: (1) mutable-local SSA lowering and loop-carried state, (2) break/continue and structured return, (3) Studio tabs, worker integration, documentation, and cross-runtime conformance.
