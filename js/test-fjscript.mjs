@@ -22,4 +22,6 @@ assert.equal(evaluate('let sum = 0; for (i in range(10)) { sum = sum + i * i; } 
 assert.equal(evaluate('let x = 1; while (x < 100) { x = x * 2; } x;'),128);
 assert.equal(evaluate('let a = 1; a = a + 2; a = a * 3; a;'),9);
 assert.equal(evaluate('let x = 0; while (x < 0) { x = x + 1; } x;'),0);
+assert.throws(() => translateScript('if (true) { let local = 1; local; } local = 2;'), FJScriptSyntaxError);
+assert.equal(evaluate('let x = 1; if (true) { let y = 2; x = y; } x;'), 1);
 console.log('FJScript compiler and interpreter tests passed');
