@@ -133,3 +133,11 @@ literal `heatStep2d@j` calls through the experimental FP32 WGSL kernel. The
 runner caches the compiled pipeline and falls back to WASM or the interpreter
 when GPU execution cannot run. Auto mode continues to select WASM SIMD or the
 interpreter. Use HTTPS or localhost for WebGPU access.
+
+Open **Apps → FJSON/J Diffusion Lab** to change grid size, step count, alpha and
+boundary conditions, then run one backend or compare interpreter, WASM and
+WebGPU with the maximum absolute error reported against the FJSON/J reference.
+The source example is `scripts/j-diffusion.fjsonl`; run
+`node scripts/run-j-diffusion.mjs 12 24` to compare its FJSON/J calculation to
+the WASM FP64 multi-step kernel. The Node runner reports the result and exits
+with an error code if the values diverge.

@@ -30,6 +30,7 @@ jobs:
           node compiler/wasm/test.mjs
           node --test js/test-j-auto.mjs js/test-stencil-wasm.mjs
           node --test js/test-stencil-gpu.mjs
+          node scripts/run-j-diffusion.mjs 6 8
           node benchmarks/diffusion-wasm.mjs 128 30 --simd
           node compiler/wasm/benchmark.mjs 100000 9
           node js/test.mjs

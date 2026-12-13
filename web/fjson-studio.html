@@ -358,7 +358,7 @@ button[hidden], [hidden] { display: none !important; }
       <div id="file-menu" class="showcase-menu"><button id="file-menu-button" type="button" aria-expanded="false" aria-controls="file-menu-content">File</button><div id="file-menu-content" class="menu-popup compact-popup" hidden><button id="open" type="button">Load</button><button id="save" type="button">Save</button><button id="open-data" type="button">Load data</button><button id="save-data" type="button">Save data</button><button id="open-weights" type="button">Load model weights (eager)</button><button id="open-stream-weights" type="button">Open streamed weights</button><button id="open-tokenizer" type="button">Load tokenizer</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button><button id="close-weights" type="button">Close model weights</button></div></div>
       <div id="new-menu" class="showcase-menu"><button id="new-menu-button" type="button" aria-expanded="false" aria-controls="new-menu-content">New</button><div id="new-menu-content" class="menu-popup compact-popup" hidden><button id="new-data" type="button">json-data</button><button id="new-code" type="button">fjson</button><button id="new-nice" type="button">fjnice</button></div></div>
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
-      <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><button id="app-docs" type="button">Reference</button><div id="user-apps"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button><button id="app-workspace" type="button">File Explorer</button><button id="app-save-workspace" type="button">Save workspace file</button></div></div>
+      <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><button id="app-j-diffusion-lab" type="button">FJSON/J Diffusion Lab</button><button id="app-docs" type="button">Reference</button><div id="user-apps"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button><button id="app-workspace" type="button">File Explorer</button><button id="app-save-workspace" type="button">Save workspace file</button></div></div>
       <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><button id="webgpu-check" type="button">WebGPU compute test</button><button id="gpu-stencil-check" type="button">WebGPU FJSON/J stencil test</button><button id="gpu-transformer-check" type="button">WebGPU transformer self-test</button><button id="gpu-init" type="button">Initialize WebGPU arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close WebGPU arena</button><button id="settings-open" type="button">Settings</button><button id="reset" type="button">Reset session</button><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></div>
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><button id="handbook-open" type="button">Handbook</button><div id="examples-menu" class="help-submenu"><button id="examples-menu-button" type="button" aria-expanded="false" aria-controls="examples-menu-content">Examples ▸</button><div id="examples-menu-content" class="submenu-content" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Programs ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><a class="menu-handbook-link" href="https://jamitzky.github.io/fjson/handbook/#chapter-132" target="_blank" rel="noopener noreferrer">Cookbook im Handbook</a></div></div><button id="docs-open" type="button">Reference</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjn,.fjnice,application/json,text/plain">
@@ -5869,7 +5869,7 @@ function arrayPlan(operation,inputs){
 }
 
 return {tensorSize,tensorStrides,inferShape,tensorFromNested,makeTensor,tensorTranspose,tensorContiguous,tensorReshape,broadcastShape,arrayPlan};
-})();
+})(); const {tensorFromNested}=fjsonArrayIr;
 const fjsonArrayStencil = (()=>{
 const {makeTensor,tensorContiguous}=fjsonArrayIr;
 // SPDX-License-Identifier: GPL-3.0-only
@@ -6034,7 +6034,7 @@ function compileHeatStencil2d(width,height,{boundary='periodic',simd=false}={}){
 }
 
 return {compileHeatStencil2d};
-})();
+})(); const {compileHeatStencil2d}=fjsonWasmStencil;
 const fjsonGpuStencil = (()=>{
 
 // SPDX-License-Identifier: GPL-3.0-only
@@ -7083,6 +7083,76 @@ function makeFjsonAppView(tab,pane){
  run.addEventListener('click',execute);amplitude.addEventListener('change',execute);scale.addEventListener('change',execute);
  root.append(heading,source,controls,run,plot,output);pane.append(root);execute();
 }
+function makeJDiffusionLabView(tab,pane){
+ const root=document.createElement('article');root.className='help-body j-diffusion-lab';
+ const title=document.createElement('h3');title.textContent='FJSON/J Diffusion Lab';
+ const intro=document.createElement('p');intro.textContent='Run one heat-equation stencil through the FJSON/J interpreter, WASM FP64 SIMD, or WebGPU FP32. Compare each result with the interpreter reference.';
+ const controls=document.createElement('div');controls.className='docs-controls';
+ const field=(label,tag,value,attrs={})=>{const l=document.createElement('label');l.textContent=label;const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));n.value=String(value);l.append(n);controls.append(l);return n;};
+ const size=field('Grid size', 'input',16,{type:'number',min:3,max:64,step:1,'data-diffusion':'size'});
+ const steps=field('Time steps','input',8,{type:'number',min:1,max:100,step:1,'data-diffusion':'steps'});
+ const alpha=field('Diffusion α','input',0.1,{type:'number',min:0.001,max:0.25,step:0.001,'data-diffusion':'alpha'});
+ const boundary=field('Boundary','select','periodic',{'aria-label':'Boundary condition','data-diffusion':'boundary'});
+ for(const [value,label] of [['periodic','Periodic'],['dirichlet','Dirichlet (zero outside)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;boundary.append(opt);}
+ const backend=field('Backend','select','interpreter',{'aria-label':'Diffusion backend','data-diffusion':'backend'});
+ for(const [value,label] of [['interpreter','FJSON/J interpreter'],['wasm','WASM FP64 SIMD'],['gpu','WebGPU FP32 → WASM fallback']]){const opt=document.createElement('option');opt.value=value;opt.textContent=label;backend.append(opt);}
+ const actions=document.createElement('div');actions.className='docs-controls';
+ const run=document.createElement('button');run.type='button';run.textContent='Run selected backend';run.dataset.diffusion='run';
+ const compare=document.createElement('button');compare.type='button';compare.textContent='Compare backends';compare.dataset.diffusion='compare';actions.append(run,compare);
+ const status=document.createElement('p');status.dataset.diffusion='status';status.setAttribute('role','status');
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;canvas.style.width='min(100%, 480px)';canvas.style.imageRendering='pixelated';canvas.setAttribute('aria-label','Diffusion temperature field');canvas.dataset.diffusion='canvas';
+ const report=document.createElement('pre');report.dataset.diffusion='report';
+ const snippet=document.createElement('pre');snippet.textContent='["@heatStep2d@j", ["@quote", grid], width, height, alpha, "periodic", 0]';
+ const note=document.createElement('p');note.textContent='Executable JSONL example and Node comparison runner: scripts/j-diffusion.fjsonl and scripts/run-j-diffusion.mjs.';
+ root.append(title,intro,controls,actions,status,canvas,report,snippet,note);pane.append(root);
+ const initial=n=>Array.from({length:n*n},(_,i)=>1+0.25*(Math.sin(2*Math.PI*(i%n)/n)+Math.sin(2*Math.PI*Math.floor(i/n)/n)));
+ const parameters=()=>{
+  const n=Number(size.value),count=Number(steps.value),a=Number(alpha.value);
+  if(!Number.isSafeInteger(n)||n<3||n>64||!Number.isSafeInteger(count)||count<1||count>100||!Number.isFinite(a)||a<=0||a>0.25)throw Error('Use grid 3–64, steps 1–100, and α in (0, 0.25].');
+  return {n,steps:count,alpha:a,boundary:boundary.value,value:0,input:initial(n)};
+ };
+ const interpreterRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const vm=new Interpreter({maxSteps:12_000_000,maxDepth:128});
+  new ModuleLoader(vm,{j:jModuleSource}).load('["@import","j"]');
+  let data=input;
+  for(let k=0;k<count;k++)data=vm.eval(['@heatStep2d@j',['@quote',data],n,n,a,b,value]);
+  return {data,backend:'fjson-j-interpreter',steps:vm.steps};
+ };
+ const wasmRun=({n,steps:count,alpha:a,boundary:b,value,input})=>{
+  const t=tensorFromNested(Array.from({length:n},(_,y)=>input.slice(y*n,(y+1)*n)));
+  const runner=compileHeatStencil2d(n,n,{boundary:b,simd:true}).instantiate();
+  const output=runner.runSteps(t,a,{steps:count,value});
+  return {data:Array.from(output.data),backend:runner.backend};
+ };
+ const gpuRun=async p=>{
+  if(!navigator.gpu)throw Error('WebGPU unavailable');
+  if(!jStencilGpuDevice){const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)throw Error('No WebGPU adapter');const device=await adapter.requestDevice();jStencilGpuDevice=device;device.lost?.then(()=>{if(jStencilGpuDevice===device)jStencilGpuDevice=null;});}
+  const result=await runGpuHeatStencil2d(jStencilGpuDevice,Float32Array.from(p.input),p.n,p.n,p.alpha,{steps:p.steps,boundary:p.boundary,value:p.value});
+  return {data:Array.from(result.data),backend:result.backend,compileMs:result.compileMs,runMs:result.runMs,cacheHit:result.cacheHit};
+ };
+ const draw=(data,n)=>{
+  canvas.width=n;canvas.height=n;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+  const lo=Math.min(...data),hi=Math.max(...data),span=hi-lo||1,image=ctx.createImageData(n,n);
+  data.forEach((v,i)=>{const t=(v-lo)/span,r=Math.round(255*Math.max(0,Math.min(1,1.5*t))),g=Math.round(220*(1-Math.abs(2*t-1))),b=Math.round(255*Math.max(0,Math.min(1,1.5*(1-t))));image.data.set([r,g,b,255],i*4);});ctx.putImageData(image,0,0);
+ };
+ const measure=async(fn,p)=>{const start=performance.now(),result=await fn(p);return {...result,elapsedMs:performance.now()-start};};
+ const execute=async compareAll=>{
+  if(run.disabled)return;run.disabled=compare.disabled=true;status.textContent='Computing…';
+  try{
+   const p=parameters(),reference=await measure(interpreterRun,p),rows=[{backend:reference.backend,elapsedMs:reference.elapsedMs,maxAbsError:0}];let selected=reference;
+   if(compareAll||backend.value==='wasm'){
+    const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='wasm')selected=result;
+   }
+   if(compareAll||backend.value==='gpu'){
+    try{const result=await measure(gpuRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend,elapsedMs:result.elapsedMs,compileMs:result.compileMs,cacheHit:result.cacheHit,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+    catch(e){const result=await measure(wasmRun,p),error=Math.max(0,...result.data.map((v,i)=>Math.abs(v-reference.data[i])));rows.push({backend:result.backend+' fallback',reason:e.message,elapsedMs:result.elapsedMs,maxAbsError:error});if(compareAll||backend.value==='gpu')selected=result;}
+   }
+   draw(selected.data,p.n);report.textContent=JSON.stringify({shape:[p.n,p.n],steps:p.steps,alpha:p.alpha,boundary:p.boundary,results:rows},null,2);status.textContent='Complete · '+rows.length+' backend result'+(rows.length===1?'':'s');
+  }catch(e){status.textContent=e.name+': '+e.message;}finally{run.disabled=compare.disabled=false;}
+ };
+ run.addEventListener('click',()=>execute(false));compare.addEventListener('click',()=>execute(true));
+ execute(false);
+}
 function makeAgentView(tab,pane){
  const a=tab.agent={controller:null,messages:[],owned:new Set(),scope:null,proposals:0};
  const el=(tag,text,role)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(role)n.dataset.agent=role;return n;};
@@ -7615,7 +7685,7 @@ function makeView(tab) {
   tab.view = view;
   pane.addEventListener('focusin',()=>focusTab(tab));
   pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
+  if(tab.kind==='app'){if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);else makeFjsonAppView(tab,pane);}
   else if(tab.kind==='agent'){makeAgentView(tab,pane);}
   else if(tab.kind==='llm'){makeLlmView(tab,pane);}
   else if (tab.kind === 'docs') {
@@ -8070,6 +8140,7 @@ const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Expl
 const studioApps=new Map([
  ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
  ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
+ ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
  ['workspace',{id:'workspace',name:'File Explorer',kind:'app',singleton:true}],
  ['app-manager',{id:'app-manager',name:'App Manager',kind:'app',singleton:true}],
  ['smollm',{id:'smollm',name:'SmolLM Explorer',kind:'llm',singleton:true}],
@@ -8084,7 +8155,7 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));

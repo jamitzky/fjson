@@ -66,4 +66,16 @@ with sync_playwright() as pw:
         page.locator('#run').click()
         expect(page.locator('#backend-info')).to_contain_text('pipeline cached',timeout=60000)
         print('FJSON/J WebGPU pipeline cache reuse passed')
+        page.locator('#apps-menu-button').click()
+        page.locator('#app-j-diffusion-lab').click()
+        lab = page.locator('.editor-pane.active .j-diffusion-lab')
+        expect(lab).to_be_visible()
+        lab.locator('[data-diffusion="size"]').fill('8')
+        lab.locator('[data-diffusion="steps"]').fill('3')
+        lab.locator('[data-diffusion="compare"]').click()
+        expect(lab.locator('[data-diffusion="status"]')).to_contain_text('Complete',timeout=60000)
+        lab_report = json.loads(lab.locator('[data-diffusion="report"]').inner_text())
+        assert [x['backend'] for x in lab_report['results']] == ['fjson-j-interpreter','wasm-f64-simd','webgpu-f32'], lab_report
+        assert max(x['maxAbsError'] for x in lab_report['results']) < 2e-5, lab_report
+        print('FJSON/J Diffusion Lab compared interpreter, WASM and WebGPU')
     browser.close()
