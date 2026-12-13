@@ -85,3 +85,7 @@ FJScript is **JavaScript-like syntax with FJSON semantics**, not an ECMAScript i
 ### Binding identity rollout
 
 The scope stack now stores `{id, name, kind}` per declaration. Lookup and assignment eligibility resolve the nearest declaration, so shadowed names are distinct at the frontend level. Existing AST emission still uses source-level names; the next step is to carry binding identities through state-vector selection and generate unique names only when simultaneous shadowed bindings require it. This metadata-only stage intentionally does **not** claim to fix mixed shadowing and outer assignments yet.
+
+### Targeted lowering for loop-local shadowing
+
+Loop-local declarations that shadow an outer name now receive a unique emitted FJSON binding name derived from their declaration identity. Their references and assignments resolve through the existing lexical scope stack; unaffected names retain their spelling. This deliberately avoids a global renaming pass and leaves the frozen Core unchanged. The loop's state vector still carries outer mutable bindings under their existing emitted names, so local shadow bindings do not overwrite outer variables on loop exit. Regression cases cover `const` and `let` shadowing plus nested loops. Mixed shadowing and outer writes in ordinary `if/else` statements remain separately guarded until binding-aware branch state selection is finished.
