@@ -47,6 +47,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane.active .j-diffusion-lab')).to_be_visible()
     page.locator('.tab-slot.active .tab-close').click()
     expect(tabs).to_have_count(3)
+    select(0)
     run()
     expect(result).to_have_text('42')
     select(1)
