@@ -35,10 +35,26 @@ The compiler was syntax-checked and its AST generation smoke-checked for statefu
 
 ## Iteration syntax
 
-Prefer standard JavaScript-style `for (item of iterable)` for value iteration. `for (key in object)` now iterates over object property keys, while `for (index in array)` yields string indices. The compiler lowers `in` through the new `@keys` primitive, implemented in both JavaScript and Python interpreters. `for...of` continues to iterate over array values. Earlier FJScript versions treated `in` as a value-iteration alias; use `of` when migrating such programs. Nested loops and `break`/`continue` remain unsupported.
+Prefer standard JavaScript-style `for (item of iterable)` for value iteration. `for (key in object)` now iterates over object property keys, while `for (index in array)` yields string indices. The compiler lowers `in` through the new `@keys` primitive, implemented in both JavaScript and Python interpreters. `for...of` continues to iterate over array values. Earlier FJScript versions treated `in` as a value-iteration alias; use `of` when migrating such programs. Nested `for`/`while` loops and `break`/`continue` are implemented on this branch; CI validation for the latest control-flow changes is pending.
 
 ```js
 let total = 0;
 for (n of range(10)) { total = total + n; }
 total; // 45
 ```
+
+## Loop control (experimental)
+
+`break` and `continue` work inside `for` and `while` loop bodies, including conditional branches and nested loops. The compiler lowers each body into a state vector plus a control flag (normal, break, continue). Each loop consumes its own flag, so an inner `break` does not exit an outer loop. This feature is undergoing CI validation.
+
+```js
+let total = 0;
+for (i of range(8)) {
+  if (i === 6) { break; }
+  if (i % 2 === 0) { continue; }
+  total = total + i;
+}
+total; // 9
+```
+
+Local declarations in loop bodies and structured `return` through nested control-flow blocks are not yet supported. Do not rely on complete JavaScript semantics.
