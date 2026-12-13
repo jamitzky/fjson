@@ -28,9 +28,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
     def create(kind):
-        menu = 'new' if kind in {'app-workspace'} else 'file' if kind == 'app-save-workspace' else 'apps' if kind.startswith('app-') else 'new'
+        menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
         page.locator('#'+menu+'-menu-button').click()
-        page.locator('#'+kind).click()
+        page.locator('#'+('docs-open' if kind == 'app-docs' else kind)).click()
     def run(text=None):
         if text is not None:
             editor.fill(text)
@@ -96,7 +96,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(3)
+        expect(page.locator('#new-menu-content button')).to_have_count(4)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Manual layouts and independent vertical separators.
