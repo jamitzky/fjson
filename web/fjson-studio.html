@@ -99,6 +99,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, .splitter:fo
 .tab-slot.active { background: #1d2027; color: #ecf0f6;
   box-shadow: inset 0 2px #56aa88; }
 .tab-slot.selected { background: #20242b; color: #d4dce7; }
+.tab-slot[draggable="true"] { cursor: grab; }
+.tab-slot.dragging { opacity: .45; }
 .tab-select, .tab-close { border: 0; background: transparent; color: inherit; }
 .tab-select { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; text-align: left; padding: .65rem .3rem .65rem .85rem;
@@ -206,13 +208,16 @@ button[hidden], [hidden] { display: none !important; }
 .workspace-browser > button { margin:.2rem; }
 .workspace-crumb { padding:.15rem .3rem!important; background:transparent!important; border:0!important; color:#82c6f4!important; }
 .workspace-list { margin-top:.75rem; border:1px solid #343a46; border-radius:6px; overflow:hidden; }
-.workspace-row { display:grid; grid-template-columns:30px minmax(100px,1fr) minmax(65px,110px) auto; align-items:center; gap:.45rem; min-height:42px; padding:.2rem .5rem; border-bottom:1px solid #343a46; }
+.workspace-row { display:grid; grid-template-columns:24px 22px minmax(150px,1fr) minmax(150px,auto) 72px repeat(4,auto); align-items:center; gap:.35rem; min-height:38px; padding:.15rem .5rem .15rem calc(.5rem + var(--tree-depth,0)*16px); border-bottom:1px solid #343a46; }
 .workspace-row:last-child { border-bottom:0; }
 .workspace-icon { color:#82c6f4; text-align:center; font-family:monospace; }
 .workspace-name { justify-self:stretch; overflow:hidden; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
-.workspace-meta { color:#9aa8b8; font-size:.78rem; }
+.workspace-meta { color:#9aa8b8; font-size:.76rem; white-space:nowrap; }
 .workspace-row button { white-space:nowrap; }
-@media(max-width:600px){.workspace-row{grid-template-columns:26px minmax(0,1fr) auto}.workspace-meta{display:none}.workspace-row button{font-size:.72rem;padding:.3rem}.workspace-browser input,.workspace-browser select{width:100%;margin:.2rem 0}}
+.workspace-toggle { padding:.1rem!important; min-width:1.35rem; color:#aab8c8!important; }
+.workspace-action { padding:.25rem .4rem!important; font-size:.75rem!important; }
+.workspace-children { margin-left:.25rem; border-left:1px solid #46505d; }
+@media(max-width:700px){.workspace-list{overflow:auto}.workspace-row{min-width:800px}.workspace-browser input,.workspace-browser select{margin:.2rem 0}}
 .help-body table { border-collapse: collapse; width: 100%; }
 .help-body td, .help-body th { border: 1px solid #46505d; padding: .4rem; overflow-wrap: anywhere; }
 @media (max-width: 800px) {
@@ -275,6 +280,10 @@ button[hidden], [hidden] { display: none !important; }
 .settings-body { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; padding:1rem; align-items:center; }
 .settings-body input,.settings-body button,#settings-close { font:inherit; background:#303744; color:#dce5ee; border:1px solid #46505d; border-radius:4px; padding:.4rem; min-width:0; }
 .settings-body button { grid-column:1/-1; }
+.settings-section { grid-column:1/-1; border:1px solid #46505d; border-radius:5px; padding:.5rem; }
+.settings-section > summary { cursor:pointer; font-weight:650; }
+.settings-layout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:.35rem; margin-top:.5rem; }
+.settings-layout-grid button { grid-column:auto; }
 @media(max-width:800px){
  .workbench { grid-template-rows:40px 38px minmax(0,1fr) auto; }
  .toolbar { gap:0; padding:0 .2rem; }
@@ -308,7 +317,7 @@ button[hidden], [hidden] { display: none !important; }
 
 .html-preview { flex:1; min-height:0; overflow:auto; background:white; }
 
-.lower-tabs{display:flex;align-items:stretch;gap:2px;background:#282c34;border-bottom:1px solid #424852;padding:0 6px;min-width:0}.lower-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:5px 16px;font:inherit;cursor:pointer}.lower-tabs button[aria-selected="true"]{border-bottom-color:#56aa88;background:#343a46;font-weight:600}.lower-tabs button:focus-visible{outline:2px solid #56aa88;outline-offset:-2px}.results-grid > [role="tabpanel"]{grid-row:2;grid-column:1;min-height:0;min-width:0}.definitions-pane{border-left:0}.html-preview>.empty-output{color:#334155;padding:12px}[data-theme="light"] .lower-tabs{background:#e8edf4;color:#263344;border-color:#c8d0db}[data-theme="light"] .lower-tabs button[aria-selected="true"]{background:#fff}
+.lower-tabs{display:flex;align-items:stretch;gap:2px;background:#282c34;border-bottom:1px solid #424852;padding:0 6px;min-width:0}.lower-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:5px 16px;font:inherit;cursor:grab}.lower-tabs button.dragging{opacity:.45}.lower-tabs button[aria-selected="true"]{border-bottom-color:#56aa88;background:#343a46;font-weight:600}.lower-tabs button:focus-visible{outline:2px solid #56aa88;outline-offset:-2px}.results-grid > [role="tabpanel"]{grid-row:2;grid-column:1;min-height:0;min-width:0}.definitions-pane{border-left:0}.html-preview>.empty-output{color:#334155;padding:12px}[data-theme="light"] .lower-tabs{background:#e8edf4;color:#263344;border-color:#c8d0db}[data-theme="light"] .lower-tabs button[aria-selected="true"]{background:#fff}
 
 .backend-info{padding:6px 12px;font-size:12px;overflow-wrap:anywhere}.wasm-details{padding:4px 12px;max-height:45%;overflow:auto;flex-shrink:0}.wasm-details pre{white-space:pre-wrap;font-size:12px}
 
@@ -392,7 +401,7 @@ button[hidden], [hidden] { display: none !important; }
       <div id="format-menu" class="showcase-menu"><button id="format-menu-button" type="button" aria-expanded="false" aria-controls="format-menu-content">Format</button><div id="format-menu-content" class="menu-popup compact-popup" hidden><button id="to-nice" type="button">fjson2fjnice</button><button id="to-fjson" type="button">fjnice2fjson</button><button id="format-json" type="button">format-fjson</button><button id="format-code" type="button">format-fjnice</button></div></div>
 
       <div id="apps-menu" class="showcase-menu"><button id="apps-menu-button" type="button" aria-expanded="false" aria-controls="apps-menu-content">Apps</button><div id="apps-menu-content" class="menu-popup compact-popup" hidden><button id="app-j-diffusion-lab" type="button">FJSON/J Diffusion Lab</button><button id="app-j-pde-diffusion" type="button">FJSON/J 1D Diffusion</button><button id="app-j-pde-burgers" type="button">FJSON/J Burgers</button><button id="app-j-pde-kdv" type="button">FJSON/J KdV</button><button id="app-handbook-gallery" type="button">Handbook Apps</button><button id="app-smollm" type="button">SmolLM Explorer</button><button id="app-agent" type="button">Studio Agent</button><button id="app-function-explorer" type="button">Function Explorer</button><button id="app-lorenz-explorer" type="button">Lorenz Explorer</button><button id="app-mandelbrot-explorer" type="button">Mandelbrot Explorer</button><div id="user-apps"></div><div class="menu-separator" role="separator"></div><button id="app-preview-editor" type="button">Preview app from editor</button><button id="app-register-editor" type="button">Register app from editor</button><button id="app-update-editor" type="button">Update app from editor</button><button id="app-app-manager" type="button">App Manager</button></div></div>
-      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="layout-menu" class="help-submenu"><button id="layout-menu-button" type="button" aria-expanded="false" aria-controls="layout-menu-content">Layout ▸</button><div id="layout-menu-content" class="submenu-content" hidden><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></div><div id="compute-menu" class="help-submenu"><button id="compute-menu-button" type="button" aria-expanded="false" aria-controls="compute-menu-content">Compute ▸</button><div id="compute-menu-content" class="submenu-content" hidden><details><summary>Models</summary><button id="open-weights" type="button">Load model weights (eager)…</button><button id="open-stream-weights" type="button">Open streamed weights…</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="close-weights" type="button">Close model weights</button><button id="open-tokenizer" type="button">Load tokenizer…</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button></details><details><summary>WebGPU</summary><button id="webgpu-check" type="button">Compute test</button><button id="gpu-stencil-check" type="button">WebGPU FJSON/J stencil test</button><button id="gpu-transformer-check" type="button">Transformer self-test</button><button id="gpu-init" type="button">Initialize tensor arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close tensor arena</button></details></div></div><details><summary>Appearance</summary><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></details><button id="settings-open" type="button">Settings…</button><button id="reset" type="button">Reset session</button></div></div>
+      <div id="misc-menu" class="showcase-menu"><button id="misc-menu-button" type="button" aria-expanded="false" aria-controls="misc-menu-content">Misc</button><div id="misc-menu-content" class="menu-popup compact-popup" hidden><div id="compute-menu" class="help-submenu"><button id="compute-menu-button" type="button" aria-expanded="false" aria-controls="compute-menu-content">Compute ▸</button><div id="compute-menu-content" class="submenu-content" hidden><details><summary>Models</summary><button id="open-weights" type="button">Load model weights (eager)…</button><button id="open-stream-weights" type="button">Open streamed weights…</button><button id="prepare-weights" type="button">Prepare weights (JSON manifest)</button><button id="discard-weights" type="button">Discard prepared weights</button><button id="close-weights" type="button">Close model weights</button><button id="open-tokenizer" type="button">Load tokenizer…</button><button id="close-tokenizer" type="button">Close tokenizer</button><button id="run-llm-step" type="button">Run LLM step (large budget)</button><button id="generate-text" type="button">Generate text (JSON request)</button><button id="stop-generation" type="button">Stop generation</button></details><details><summary>WebGPU</summary><button id="webgpu-check" type="button">Compute test</button><button id="gpu-stencil-check" type="button">WebGPU FJSON/J stencil test</button><button id="gpu-transformer-check" type="button">Transformer self-test</button><button id="gpu-init" type="button">Initialize tensor arena</button><button id="gpu-read" type="button">Read GPU tensor (JSON request)</button><button id="gpu-close" type="button">Close tensor arena</button></details></div></div><button id="settings-open" type="button">Settings…</button><button id="reset" type="button">Reset session</button></div></div>
 
       <div id="help-menu" class="showcase-menu"><button id="help-menu-button" type="button" aria-expanded="false" aria-controls="help-menu-content">Help</button><div id="help-menu-content" class="menu-popup compact-popup" hidden><button id="handbook-open" type="button">Handbook</button><div id="examples-menu" class="help-submenu"><button id="examples-menu-button" type="button" aria-expanded="false" aria-controls="examples-menu-content">Examples ▸</button><div id="examples-menu-content" class="submenu-content" hidden><div id="code-menu" class="help-submenu"><button id="code-menu-button" type="button" aria-expanded="false" aria-controls="code-menu-content">Programs ▸</button><div id="code-menu-content" class="submenu-content" hidden></div></div><div id="tutorial-menu" class="help-submenu"><button id="tutorial-menu-button" type="button" aria-expanded="false" aria-controls="tutorial-menu-content">Tutorials ▸</button><div id="tutorial-menu-content" class="submenu-content" hidden></div></div><div id="shell-menu" class="help-submenu"><button id="shell-menu-button" type="button" aria-expanded="false" aria-controls="shell-menu-content">Shell snippets ▸</button><div id="shell-menu-content" class="submenu-content" hidden></div></div><a class="menu-handbook-link" href="https://jamitzky.github.io/fjson/handbook/#chapter-132" target="_blank" rel="noopener noreferrer">Cookbook im Handbook</a></div></div><button id="docs-open" type="button">Reference</button><button id="about-open" type="button" aria-controls="about-panel" aria-expanded="false">About</button></div></div>
       <input id="file-input" class="sr-only" type="file" accept=".json,.fjson,.fjn,.fjnice,.fjdata,.fjapp,application/json,text/plain">
@@ -427,6 +436,8 @@ button[hidden], [hidden] { display: none !important; }
     <aside id="settings-panel" class="tutorial-panel" aria-label="Settings" hidden>
       <div class="tutorial-header"><h2>Settings</h2><button id="settings-close" type="button" aria-label="Close settings">×</button></div>
       <div class="settings-body">
+        <details class="settings-section"><summary>Layout</summary><div id="layout-menu-content" class="settings-layout-grid"><button id="layout-auto" type="button">Auto</button><button id="layout-1" type="button">1-window</button><button id="layout-2" type="button">2-window</button><button id="layout-3" type="button">3-window</button><button id="layout-4" type="button">4-window</button><button id="layout-5" type="button">5-window</button><button id="layout-6" type="button">6-window</button><button id="layout-7" type="button">7-window</button><button id="layout-8" type="button">8-window</button><button id="layout-9" type="button">9-window</button><button id="layout-10" type="button">10-window</button><button id="layout-11" type="button">11-window</button><button id="layout-12" type="button">12-window</button></div></details>
+        <details class="settings-section"><summary>Appearance</summary><div class="settings-layout-grid"><button id="theme-dark" type="button">Dark theme</button><button id="theme-light" type="button">Light theme</button></div></details>
         <label for="execution-backend">Execution backend</label><select id="execution-backend"><option value="interpreter">JavaScript interpreter</option><option value="auto" selected>Auto (WASM SIMD)</option><option value="gpu">WebGPU stencil → WASM fallback</option></select>
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
@@ -6277,7 +6288,7 @@ const newMenu = byId('new-menu');
 const newMenuButton = byId('new-menu-button');
 const newMenuContent = byId('new-menu-content');
 const rootMenus = ['file','new','format','apps','misc','help'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
-const helpMenus = ['examples','code','shell','tutorial','layout','compute'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
+const helpMenus = ['examples','code','shell','tutorial','compute'].map(id=>[byId(id+'-menu-content'),byId(id+'-menu-button')]);
 const output = byId('output');
 const outputCount = byId('output-count');
 const status = byId('status');
@@ -6325,7 +6336,7 @@ let splitters = [], splitKey = '';
 let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
-let lowerSelection='results';
+let lowerSelection='results',draggedLowerTab=null;
 function selectLower(name){
   lowerSelection=name;
   for(const [key,pane] of [['results','output-pane'],['info','definitions-pane'],['html','html-pane']]){
@@ -6346,7 +6357,12 @@ const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview
 for(const name of ['results','info','html']){
   const button=byId('lower-'+name);
   button.addEventListener('click',()=>selectLower(name));
-  button.addEventListener('keydown',e=>{const names=['results','info','html'];const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%3];else if(e.key==='ArrowLeft')next=names[(i+2)%3];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names[2];else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
+  button.addEventListener('keydown',e=>{const names=[...byId('lower-tabs').querySelectorAll('[role="tab"]')].map(x=>x.id.replace('lower-',''));const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
+  button.draggable=true;
+  button.addEventListener('dragstart',e=>{draggedLowerTab=name;e.dataTransfer?.setData('text/plain',name);if(e.dataTransfer)e.dataTransfer.effectAllowed='move';button.classList.add('dragging');});
+  button.addEventListener('dragend',()=>{draggedLowerTab=null;button.classList.remove('dragging');});
+  button.addEventListener('dragover',e=>{if(draggedLowerTab&&draggedLowerTab!==name)e.preventDefault();});
+  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);strip.dispatchEvent(new CustomEvent('tabsreordered'));});
 }
 selectLower('results');
 const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
@@ -6578,6 +6594,11 @@ function renderTabs() {
     slot.className = tab === active ? 'tab-slot active' : visibleTabs.includes(tab) ? 'tab-slot selected' : 'tab-slot';
     slot.dataset.type = tabType(tab);
     slot.dataset.kind = tab.kind;
+    slot.draggable=true;
+    slot.addEventListener('dragstart',e=>{slot.classList.add('dragging');e.dataTransfer?.setData('text/plain',String(tab.id));if(e.dataTransfer)e.dataTransfer.effectAllowed='move';});
+    slot.addEventListener('dragend',()=>slot.classList.remove('dragging'));
+    slot.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('text/plain'))e.preventDefault();});
+    slot.addEventListener('drop',e=>{e.preventDefault();const id=Number(e.dataTransfer?.getData('text/plain'));const from=tabs.findIndex(t=>t.id===id),to=tabs.indexOf(tab);if(from<0||to<0||from===to)return;const rect=slot.getBoundingClientRect();let insert=to+(e.clientX>rect.left+rect.width/2?1:0);const [moved]=tabs.splice(from,1);if(from<insert)insert--;tabs.splice(insert,0,moved);layoutPanes();});
     const select = document.createElement('button');
     select.className = 'tab-select';
     select.type = 'button';
@@ -7076,7 +7097,8 @@ async function workspaceList(path=''){
  const dir=await workspaceDirectory(path),items=[];
  for await(const [name,handle] of dir.entries()){
    if(items.length>=256)throw Error('Directory listing exceeds 256 entries');
-   items.push({name,kind:handle.kind});
+   if(handle.kind==='file'){const file=await handle.getFile();items.push({name,kind:handle.kind,size:file.size,lastModified:file.lastModified});}
+   else items.push({name,kind:handle.kind});
  }
  return items.sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name));
 }
@@ -7102,6 +7124,7 @@ async function workspaceWrite(path,content,previous=null){
  return {path,saved:true};
 }
 async function workspaceMkdir(path){workspaceParts(path);await workspaceDirectory(path,true);return {path,created:true};}
+async function workspaceDelete(path){const parts=workspaceParts(path),name=parts.pop(),dir=await workspaceDirectory(parts.join('/'));await dir.removeEntry(name);return {path,deleted:true};}
 function workspaceFileType(path){
  const name=path.toLowerCase();
  if(name.endsWith('.fjapp'))return 'fjapp';
@@ -7142,23 +7165,52 @@ function makeWorkspaceView(tab,pane){
  const list=document.createElement('div');list.className='workspace-list';const status=document.createElement('p');
  status.dataset.workspace='status';status.setAttribute('role','status');
  const name=document.createElement('input');name.placeholder='Name';name.setAttribute('aria-label','Workspace name');
- const search=document.createElement('input');search.placeholder='Filter files';search.setAttribute('aria-label','Filter workspace files');search.type='search';
+ const search=document.createElement('input');search.placeholder='Filter';search.setAttribute('aria-label','Filter workspace files');search.type='search';
  const upload=document.createElement('input');upload.type='file';upload.className='sr-only';upload.setAttribute('aria-label','Upload workspace file');
  const type=document.createElement('select');type.setAttribute('aria-label','New file type');for(const [v,label] of [['.fjnice','FJ@nice (.fjnice)'],['.fjson','FJSON (.fjson)'],['.fjdata','JSON data (.fjdata)'],['.fjapp','FJSON app (.fjapp)']]){const o=document.createElement('option');o.value=v;o.textContent=label;type.append(o);}
- const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>act(fn));return b;};
- let path='',revision=0;
+ const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.addEventListener('click',e=>{e.stopPropagation();act(fn);});return b;};
+ let path='',revision=0,copied=null;const expanded=new Set(),pasteButtons=[];
  const act=async fn=>{try{status.textContent='';await fn();}catch(e){status.textContent=e.message;}};
- const join=n=>path?path+'/'+n:n;
- const newPath=()=>{const value=name.value.trim();if(!value)throw Error('Enter a file or folder name.');return join(value);};
- const refresh=async()=>{const token=++revision,dir=path;current.replaceChildren();const crumb=document.createElement('span');crumb.textContent='Workspace';current.append(crumb);let partial='';for(const part of dir.split('/').filter(Boolean)){partial=partial?partial+'/'+part:part;const p=partial;const b=btn(part,async()=>{path=p;await refresh();});b.className='workspace-crumb';current.append(document.createTextNode(' / '),b);}const items=await workspaceList(dir);if(token!==revision||!tabs.includes(tab))return;list.replaceChildren();
-   const filtered=items.filter(i=>i.name.toLowerCase().includes(search.value.trim().toLowerCase()));
-   for(const item of filtered){const p=join(item.name),row=document.createElement('div');row.className='workspace-row';const icon=document.createElement('span');icon.className='workspace-icon';icon.textContent=item.kind==='directory'?'📁':({fjapp:'▧',fjdata:'▦',fjson:'{}',fjnice:'λ'}[workspaceFileType(item.name)]??'·');const open=btn(item.name,async()=>{if(item.kind==='directory'){path=p;await refresh();return;}await openWorkspaceFile(p);});open.className='workspace-name';const meta=document.createElement('span');meta.className='workspace-meta';meta.textContent=item.kind==='directory'?'Folder':workspaceFileType(item.name);row.append(icon,open,meta);if(item.kind==='file')row.append(btn('In aktiven Tab',async()=>loadWorkspaceIntoActive(p)));list.append(row);}
+ const join=(dir,n)=>dir?dir+'/'+n:n;
+ const updateCurrent=()=>{current.textContent='Folder: /'+path;};
+ const newPath=()=>{const value=name.value.trim();if(!value)throw Error('Enter a file or folder name.');return join(path,value);};
+ const fileSize=n=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+ const download=(filename,content)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:'application/octet-stream'}));a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ const copyName=async(dir,original)=>{const entries=await workspaceList(dir),names=new Set(entries.map(x=>x.name));if(!names.has(original))return original;const dot=original.lastIndexOf('.'),stem=dot>0?original.slice(0,dot):original,ext=dot>0?original.slice(dot):'';let candidate=stem+' copy'+ext,n=2;while(names.has(candidate))candidate=`${stem} copy ${n++}${ext}`;return candidate;};
+ let refresh;
+ const drawDirectory=async(dir,container,depth=0)=>{
+   const items=await workspaceList(dir),query=search.value.trim().toLowerCase();
+   for(const item of items){
+     const full=join(dir,item.name),matches=!query||item.name.toLowerCase().includes(query);
+     let descendantMatch=false;
+     if(query&&item.kind==='directory')descendantMatch=await directoryContains(full,query);
+     if(query&&!matches&&!descendantMatch)continue;
+     const row=document.createElement('div');row.className='workspace-row';row.style.setProperty('--tree-depth',String(depth));
+     const icon=document.createElement('span');icon.className='workspace-icon';icon.textContent=item.kind==='directory'?'▸':({fjapp:'▧',fjdata:'▦',fjson:'{}',fjnice:'λ'}[workspaceFileType(item.name)]??'·');
+     if(item.kind==='directory'){
+       const isExpanded=expanded.has(full)||(query&&descendantMatch);
+       const toggle=btn(isExpanded?'▾':'▸',async()=>{if(expanded.has(full))expanded.delete(full);else expanded.add(full);await refresh();},'workspace-toggle');
+       const label=btn(item.name,async()=>{path=full;updateCurrent();if(!expanded.has(full))expanded.add(full);await refresh();},'workspace-name');
+       const meta=document.createElement('span');meta.className='workspace-meta';meta.textContent='Folder';
+       const paste=btn('Paste',async()=>{if(!copied)throw Error('Copy a file first.');const target=join(full,await copyName(full,copied.name));await workspaceWrite(target,copied.content,null);await refresh();},'workspace-action');paste.disabled=!copied;pasteButtons.push(paste);
+       row.append(toggle,icon,label,meta,document.createElement('span'),paste);container.append(row);
+       if(isExpanded){const child=document.createElement('div');child.className='workspace-children';container.append(child);await drawDirectory(full,child,depth+1);}
+     }else{
+       const label=btn(item.name,async()=>openWorkspaceFile(full),'workspace-name'),date=document.createElement('span'),size=document.createElement('span');
+       date.className='workspace-meta';date.textContent=new Date(item.lastModified).toLocaleString();size.className='workspace-meta';size.textContent=fileSize(item.size);
+       const openActive=btn('Load',async()=>loadWorkspaceIntoActive(full),'workspace-action');
+       const copy=btn('Copy',async()=>{copied={name:item.name,content:await workspaceRead(full)};for(const b of pasteButtons)b.disabled=false;setStatus(`Copied ${item.name}`);},'workspace-action');
+       const get=btn('Download',async()=>download(item.name,await workspaceRead(full)),'workspace-action');
+       const remove=btn('Delete',async()=>{if(globalThis.confirm&&!globalThis.confirm(`Delete ${full}?`))return;await workspaceDelete(full);await refresh();},'workspace-action');
+       row.append(document.createElement('span'),icon,label,date,size,openActive,copy,get,remove);container.append(row);
+     }
+   }
  };
+ const directoryContains=async(dir,query)=>{for(const item of await workspaceList(dir)){if(item.name.toLowerCase().includes(query))return true;if(item.kind==='directory'&&await directoryContains(join(dir,item.name),query))return true;}return false;};
+ refresh=async()=>{const token=++revision;pasteButtons.length=0;updateCurrent();list.replaceChildren();await drawDirectory('',list);if(token!==revision||!tabs.includes(tab))return;};
  search.addEventListener('input',()=>act(refresh));
- upload.addEventListener('change',()=>act(async()=>{const file=upload.files?.[0];if(!file)return;if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');await workspaceWrite(join(file.name),await file.text(),null);upload.value='';await refresh();}));
- root.append(heading,current,btn('↑ Up',async()=>{path=path.split('/').slice(0,-1).join('/');await refresh();}),btn('Refresh',refresh),btn('Upload',()=>upload.click()),search,name,
- btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';await refresh();}),type,
- btn('New file',async()=>{let file=name.value.trim();if(!file)throw Error('Enter a file name.');if(!/\.[a-z0-9]+$/i.test(file))file+=type.value;const p=join(file);const appSource=JSON.stringify({id:'example-app',name:'Example app',version:'1.0',permissions:[],initialState:0,view:['@function',['@state'],{type:'column',children:[{type:'text',text:'Hello from FJSON Studio'}]}],update:['@function',['@state','@event'],['@get','@event','value']]},null,2);const initial=type.value==='.fjapp'?JSON.stringify({format:'fjson.app',version:1,language:'json',source:appSource},null,2):'';await workspaceWrite(p,initial,null);name.value='';await refresh();}),upload,list,status);pane.append(root);act(refresh);
+ upload.addEventListener('change',()=>act(async()=>{const file=upload.files?.[0];if(!file)return;if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');await workspaceWrite(join(path,file.name),await file.text(),null);upload.value='';await refresh();}));
+ root.append(heading,current,search,name,type,btn('New file',async()=>{let file=name.value.trim();if(!file)throw Error('Enter a file name.');if(!/\.[a-z0-9]+$/i.test(file))file+=type.value;const appSource=JSON.stringify({id:'example-app',name:'Example app',version:'1.0',permissions:[],initialState:0,view:['@function',['@state'],{type:'column',children:[{type:'text',text:'Hello from FJSON Studio'}]}],update:['@function',['@state','@event'],['@get','@event','value']]},null,2);const initial=type.value==='.fjapp'?JSON.stringify({format:'fjson.app',version:1,language:'json',source:appSource},null,2):'';await workspaceWrite(newPath(),initial,null);name.value='';await refresh();}),btn('New folder',async()=>{await workspaceMkdir(newPath());name.value='';expanded.add(path);await refresh();}),btn('Upload',()=>upload.click()),btn('Paste here',async()=>{if(!copied)throw Error('Copy a file first.');await workspaceWrite(join(path,await copyName(path,copied.name)),copied.content,null);await refresh();},'workspace-paste'),btn('Refresh',refresh),upload,list,status);pane.append(root);act(refresh);
  tab.view.refreshWorkspace=()=>act(refresh);
 }
 async function saveWorkspaceEditor(){
@@ -8665,7 +8717,7 @@ function toggleMenu(content,button){
   const opening=content.hidden;
   if(helpMenus.some(([c])=>c===content)){
     for(const [c,b] of helpMenus)closeMenu(c,b);
-    const parent=['layout-menu-content','compute-menu-content'].some(id=>content===byId(id))?'misc':'help';
+    const parent=content===byId('compute-menu-content')?'misc':'help';
     if(['code-menu-content','shell-menu-content','tutorial-menu-content'].some(id=>content===byId(id))){byId('examples-menu-content').hidden=false;byId('examples-menu-button').setAttribute('aria-expanded','true');}
     byId(parent+'-menu-content').hidden=false;
     byId(parent+'-menu-button').setAttribute('aria-expanded','true');
@@ -8787,7 +8839,6 @@ action('about-open',()=>{
 byId('about-close').addEventListener('click',()=>closeAbout());
 fillMenu(shellMenuContent, shellGroups, 'snippets', loadSnippet);
 fillMenu(tutorialMenuContent, tutorialGroups, 'steps', showTutorial);
-byId('layout-menu-button').addEventListener('click',()=>toggleMenu(byId('layout-menu-content'),byId('layout-menu-button')));
 byId('compute-menu-button').addEventListener('click',()=>toggleMenu(byId('compute-menu-content'),byId('compute-menu-button')));
 byId('examples-menu-button').addEventListener('click',()=>toggleMenu(byId('examples-menu-content'),byId('examples-menu-button')));
 codeMenuButton.addEventListener('click', () => toggleMenu(codeMenuContent, codeMenuButton));
