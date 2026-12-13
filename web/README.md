@@ -121,3 +121,9 @@ The scalar kernel remains available on older engines. Compare both paths
 with `node benchmarks/diffusion-wasm.mjs 128 30` and the same command with
 `--simd`. Check the reported backend and maxError. Timing includes tensor
 copies and finite-value checks.
+
+The compiled runner also exposes `runSteps(tensor, alpha, {steps, value})`.
+It alternates source and destination bases in WASM linear memory, so a sequence
+of time steps crosses the JS/WASM boundary once and copies only the final grid.
+The diffusion benchmark reports this path as `wasmMultiStepMs` alongside the
+repeated single-step API. Both timings include the input and final output copy.

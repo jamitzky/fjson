@@ -13,22 +13,27 @@ export function benchmarkWasmStencil({size=32,steps=10,alpha=.1,boundary='period
  let s=performance.now(),kernel=compileHeatStencil2d(size,size,{boundary,simd}),compileMs=performance.now()-s;
  s=performance.now();const runner=kernel.instantiate();const instantiateMs=performance.now()-s;
  runner.run(t,alpha); // warmup
+ runner.runSteps(t,alpha,{steps:Math.min(steps,2)}); // warmup internal ping-pong path
  let current=t;s=performance.now();
  for(let i=0;i<steps;i++)current=runner.run(current,alpha);
  const wasmMs=performance.now()-s;
+ s=performance.now();const multiStep=runner.runSteps(t,alpha,{steps});
+ const wasmMultiStepMs=performance.now()-s;
  let ref=t;s=performance.now();
  for(let i=0;i<steps;i++)ref=heatStep2d(ref,alpha,{boundary});
  const referenceMs=performance.now()-s;
  const maxError=current.data.reduce((a,v,i)=>Math.max(a,Math.abs(v-ref.data[i])),0);
- const result={benchmark:'heat-2d',backend:kernel.backend,size,steps,alpha,boundary,compileMs,instantiateMs,wasmMs,referenceMs,
+ const multiStepMaxError=multiStep.data.reduce((a,v,i)=>Math.max(a,Math.abs(v-ref.data[i])),0);
+ const result={benchmark:'heat-2d',backend:kernel.backend,size,steps,alpha,boundary,compileMs,instantiateMs,wasmMs,wasmMultiStepMs,referenceMs,
   maxError,cellsPerSecond:size*size*steps/(wasmMs/1000),
-  note:'Wall-clock in this Node process; JS reference is not the independent FJSON/J interpreter'};
+  multiStepMaxError,multiStepCellsPerSecond:size*size*steps/(wasmMultiStepMs/1000),
+  note:'Wall-clock includes input and output copies. wasmMultiStepMs invokes one WASM entry and copies only the final grid.'};
  if(size<=12&&steps<=10){
   const interpreter=runDiffusionBenchmark({size,steps,alpha});
   result.interpreterMs=interpreter.interpreterMs;
   result.interpreterMaxError=interpreter.maxError;
  }
- if(maxError>1e-11)throw new Error('WASM/reference mismatch: '+maxError);
+ if(maxError>1e-11||multiStepMaxError>1e-11)throw new Error('WASM/reference mismatch: '+Math.max(maxError,multiStepMaxError));
  return result;
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href)
