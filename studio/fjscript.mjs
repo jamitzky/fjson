@@ -124,18 +124,25 @@ export function translateScript(source) {
   }
   function loopBlock(states) {
     take('{');const items=[];
+    scopes.push(new Map());
+    try {
     while(peek()!=='}' && peek()!=='<eof>') {
-      if(peek()==='for') {
+      if(peek()==='let'||peek()==='const') {
+        const kind=take(),name=ident();take('=');const value=expr();take(';');
+        declare(name,kind);items.push({declaration:true,name,value});
+      } else if(peek()==='for') {
         take();take('(');const variable=ident(),keyword=take();
         if(keyword!=='in'&&keyword!=='of')throw new FJScriptSyntaxError('Expected in or of');
         const source=expr();take(')');
         const iterable=keyword==='in'?['@keys',source]:source;
-        const body=loopBlock(states);
-        items.push({nested:compileLoop('for',states,body,{variable,iterable})});
+        const nestedStates=mutableNames();
+        const body=loopBlock(nestedStates);
+        items.push({nested:compileLoop('for',nestedStates,body,{variable,iterable}),nestedStates});
       } else if(peek()==='while') {
         take();take('(');const condition=expr();take(')');
-        const body=loopBlock(states);
-        items.push({nested:compileLoop('while',states,body,{condition})});
+        const nestedStates=mutableNames();
+        const body=loopBlock(nestedStates);
+        items.push({nested:compileLoop('while',nestedStates,body,{condition}),nestedStates});
       } else if(peek()==='if') {
         take();take('(');const condition=expr();take(')');
         const yes=loopBlock(states);
@@ -151,6 +158,7 @@ export function translateScript(source) {
       }
     }
     take('}');return items;
+    } finally { scopes.pop(); }
   }
   function lowerLoopBody(items,tail,states) {
     let result=tail;
@@ -167,11 +175,13 @@ export function translateScript(source) {
         for(let j=states.length-1;j>=0;j--)
           next=['@let',{['@'+states[j]]:['@get',vector,j]},next];
         result=['@let',{[vector]:['@if',item.conditional,yes,no]},['@if',['@eq',['@get',vector,states.length],0],next,vector]];
+      } else if(item.declaration) {
+        result=['@let',{['@'+item.name]:item.value},result];
       } else if(item.nested) {
         const vector=fresh('nested_state');
         let next=result;
-        for(let j=states.length-1;j>=0;j--)
-          next=['@let',{['@'+states[j]]:['@get',vector,j]},next];
+        for(let j=item.nestedStates.length-1;j>=0;j--)
+          next=['@let',{['@'+item.nestedStates[j]]:['@get',vector,j]},next];
         result=['@let',{[vector]:item.nested},next];
       } else result=['@let',{[item.name?'@'+item.name:fresh('effect')]:item.value},result];
     }
