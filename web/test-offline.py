@@ -396,7 +396,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     }""")
     print('file:// OPFS capability probe:', probe)
     if probe['ok']:
-        expect(explorer.get_by_text('/',exact=True)).to_be_visible()
+        expect(explorer.locator('.workspace-breadcrumb')).to_contain_text('Workspace')
     else:
         expect(explorer.locator('[data-workspace="status"]')).not_to_be_empty()
     assert not errors, errors
