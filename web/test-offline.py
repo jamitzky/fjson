@@ -120,6 +120,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane:visible')).to_have_count(4)
     page.locator('#misc-menu-button').click()
     page.locator('#compute-menu-button').click()
+    page.locator('#compute-menu-content summary',has_text='WebGPU').click()
     expect(page.locator('#gpu-transformer-check')).to_be_visible()
     page.locator('#compute-menu-button').click()
     page.locator('#misc-menu-button').click()
