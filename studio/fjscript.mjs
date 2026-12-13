@@ -139,6 +139,10 @@ export function translateScript(source) {
     while(peek()!=='}' && peek()!=='<eof>') {
       if(peek()==='let'||peek()==='const') {
         const kind=take(),name=ident();take('=');const value=expr();take(';');
+        // Until loop state vectors use binding identities, shadowing a carried
+        // variable would silently overwrite the outer value on loop exit.
+        if(states.includes(name))
+          throw new FJScriptSyntaxError('Loop-local shadowing of carried variable is not yet supported: '+name);
         const binding=declare(name,kind);items.push({declaration:true,name,value,bindingId:binding.id});
       } else if(peek()==='for') {
         take();take('(');const variable=ident(),keyword=take();
