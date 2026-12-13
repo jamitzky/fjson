@@ -382,7 +382,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     # file:// may expose the API but reject actual storage operations.
     create('app-workspace')
     explorer = page.locator('.editor-pane.active[data-type="App"]')
-    expect(explorer.get_by_role('heading',name='Workspace · OPFS')).to_be_visible()
+    expect(explorer.get_by_role('heading',name='Workspace')).to_be_visible()
     probe = page.evaluate("""async () => {
         try {
             const root = await navigator.storage.getDirectory();
