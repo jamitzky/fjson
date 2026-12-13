@@ -113,6 +113,16 @@ function documentFor(ids) {
       id === '#lower-pane' ? 'lower-pane' :
         id === '#shell-pane' ? 'shell-pane' : 'div')]));
   elements.created = [];
+  // Model the lower tab strip's actual DOM order, not just isolated buttons.
+  for (const name of ['results','info','html']) {
+    const button = elements.get('#lower-'+name);
+    if (button && elements.has('#lower-tabs')) {
+      button.id = 'lower-'+name;
+      elements.get('#lower-tabs').append(button);
+    }
+  }
+  if (elements.has('#upper-pane-count')) elements.get('#upper-pane-count').value = '3';
+  if (elements.has('#lower-pane-count')) elements.get('#lower-pane-count').value = '1';
   globalThis.document = {
     querySelector: selector => elements.get(selector),
     createElement: tag => {
@@ -149,12 +159,15 @@ const ideIds = [
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
   '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#about-open','#about-panel','#about-close',
-  '#results-grid','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
+  '#results-grid','#lower-tabs','#upper-pane-count','#lower-pane-count','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+assert.match(pageSource,/id="lower-tabs"/);
+assert.match(pageSource,/id="upper-pane-count"/);
+assert.match(pageSource,/id="lower-pane-count"/);
 const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
 assert.match(pageSource,/id="editor-grid"/);
 assert.match(pageSource,/id="studio-version">0\.4\.0</);
@@ -200,14 +213,14 @@ async function checkIde(elements) {
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
   get('lower-results').click();assert.equal(get('output-pane').hidden,false);
-  get('layout-2').click();
+  get('upper-pane-count').value='2';get('upper-pane-count').listeners.get('change')();
   assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,2);
   const vertical=get('editor-grid').children.find(p=>p.className==='vertical-splitter');
   assert.ok(vertical);const before=get('editor-grid').style.values.get('--pane-columns');
   vertical.listeners.get('keydown')({key:'ArrowRight',preventDefault(){}});
   assert.notEqual(get('editor-grid').style.values.get('--pane-columns'),before);
-  get('layout-1').click();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
-  get('layout-auto').click();
+  get('upper-pane-count').value='1';get('upper-pane-count').listeners.get('change')();assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,1);
+  get('upper-pane-count').value='3';get('upper-pane-count').listeners.get('change')();
   get('settings-open').click();assert.equal(get('settings-panel').hidden,false);get('settings-close').click();
   get('about-open').click();assert.equal(get('about-panel').hidden,false);
   get('about-close').click();assert.equal(get('about-panel').hidden,true);

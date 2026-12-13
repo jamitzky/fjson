@@ -114,7 +114,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     select(2)
     run('"@n"')
     expect(result).to_contain_text('ResolutionError')
-    for width,height,count in [(390,844,1),(320,640,1),(900,800,2),(1280,800,3),(1800,900,4)]:
+    for width,height,count in [(390,844,1),(320,640,1),(900,800,3),(1280,800,3),(1800,900,3)]:
         page.set_viewport_size({'width':width,'height':height})
         expect(editor).to_be_visible()
         expect(page.locator('.editor-pane:visible')).to_have_count(count)
@@ -133,8 +133,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(page.locator('#new-menu-content button')).to_have_count(4)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
-    # Manual layouts and independent vertical separators.
-    menu_action('layout','layout-2')
+    # Upper pane count is configured in Settings; width still caps the count.
+    def set_upper_count(count):
+        if page.locator('#settings-panel').is_hidden():
+            if page.locator('#misc-menu-content').is_hidden():
+                page.locator('#misc-menu-button').click()
+            page.locator('#settings-open').click()
+        section = page.locator('#settings-panel details').filter(has_text='Layout Upper')
+        if not section.evaluate('(node) => node.open'):
+            section.locator('summary').click()
+        control = page.locator('#upper-pane-count')
+        control.fill(str(count))
+        control.press('Tab')
+        page.locator('#settings-close').click()
+        if not page.locator('#misc-menu-content').is_hidden():
+            page.locator('#misc-menu-button').click()
+    set_upper_count(2)
     expect(page.locator('.editor-pane:visible')).to_have_count(2)
     left = page.locator('.editor-pane:visible').first
     before = left.bounding_box()['width']
@@ -148,9 +162,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.mouse.move(b['x']+65,b['y']+30)
     page.mouse.up()
     assert left.bounding_box()['width'] > before+24
-    menu_action('layout','layout-1')
+    set_upper_count(1)
     expect(page.locator('.editor-pane:visible')).to_have_count(1)
-    menu_action('layout','layout-auto')
+    set_upper_count(4)
     expect(page.locator('.editor-pane:visible')).to_have_count(4)
     page.locator('#misc-menu-button').click()
     page.locator('#compute-menu-button').click()
@@ -236,6 +250,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane.active .handbook-load')).to_be_visible()
     expect(page.locator('.editor-pane.active iframe')).to_have_count(0)
     page.set_viewport_size({'width':1280,'height':800})
+    set_upper_count(3)
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     expect(page.locator('.editor-pane[data-type="Reference"]:visible')).to_have_count(1)
     # Dedicated local LLM workspace, without downloading a model.
