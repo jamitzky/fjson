@@ -46,4 +46,8 @@ assert.equal(evaluate('let sum = 0; for (i of range(10)) { for (j of range(10)) 
 assert.equal(evaluate('let sum = 0; for (i of range(3)) { for (j of range(4)) { sum = sum + 1; } } sum;'), 12);
 assert.equal(evaluate('let sum = 0; let i = 0; while (i < 3) { for (j of range(4)) { sum = sum + j; } i = i + 1; } sum;'), 18);
 assert.equal(evaluate('let sum = 0; let j = 0; for (i of range(3)) { j = 0; while (j < 4) { sum = sum + i; j = j + 1; } } sum;'), 12);
+assert.equal(evaluate('let sum = 0; for (i of range(6)) { if (i < 3) { sum = sum + i; } else { sum = sum + 10; } } sum;'), 33);
+assert.equal(evaluate('let sum = 0; for (i of range(5)) { if (i < 2) { sum = sum + 1; } sum = sum + 2; } sum;'), 12);
+assert.equal(evaluate('let sum = 0; for (i of range(4)) { if (i < 3) { if (i < 2) { sum = sum + 5; } else { sum = sum + 2; } } } sum;'), 12);
+assert.equal(evaluate('let sum = 0; for (i of range(3)) { if (i < 2) { for (j of range(2)) { sum = sum + j + i; } } } sum;'), 4);
 console.log('FJScript compiler and interpreter tests passed');
