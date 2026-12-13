@@ -446,6 +446,19 @@ const functionRegistry = {
     "effects": [],
     "pure": true
   },
+  "@keys": {
+    "name": "@keys",
+    "module": "sequence",
+    "kind": "function",
+    "arity": 1,
+    "parameters": [
+      "Array|Object"
+    ],
+    "returns": "Array<String>",
+    "desc": "Aufzählbare eigene Objektschlüssel oder Array-Indizes als Strings.",
+    "effects": [],
+    "pure": true
+  },
   "@length": {
     "name": "@length",
     "module": "sequence",
