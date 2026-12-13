@@ -70,16 +70,32 @@ export function translateScript(source) {
     }
     return left;
   }
-  let gensym=0; const mutable=new Set();
+  let gensym=0;
+  // Lexical scope frames track declarations, including immutable bindings.
+  const scopes=[new Map()];
+  const declare=(name,kind)=>{
+    const frame=scopes[scopes.length-1];
+    if(frame.has(name)) throw new FJScriptSyntaxError('Duplicate declaration: '+name);
+    frame.set(name,kind);
+  };
+  const canAssign=(name)=>{
+    for(let i=scopes.length-1;i>=0;i--)
+      if(scopes[i].has(name)) return scopes[i].get(name)==='let';
+    return false;
+  };
+  const mutableNames=()=>{
+    const visible=new Map();
+    for(const frame of scopes) for(const [name,kind] of frame) visible.set(name,kind);
+    return [...visible].filter(([,kind])=>kind==='let').map(([name])=>name);
+  };
   const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
   function block() {
     take('{');
-    const outerMutable = new Set(mutable);
+    scopes.push(new Map());
     try {
       const body=statements('}');take('}');return body;
     } finally {
-      mutable.clear();
-      for (const name of outerMutable) mutable.add(name);
+      scopes.pop();
     }
   }
   function params() {
@@ -91,7 +107,7 @@ export function translateScript(source) {
     take('{');const items=[];
     while(peek()!=='}' && peek()!=='<eof>') {
       if(/^[A-Za-z_$][\w$]*$/.test(peek())&&tokens[pos+1]==='=') {
-        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
+        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);
         take('=');const value=expr();take(';');items.push({name,value});
       } else {
         const value=expr();take(';');items.push({value});
@@ -112,9 +128,9 @@ export function translateScript(source) {
     const items=[];
     while(peek()!==end && peek()!=='<eof>') {
       if(peek()==='let' || peek()==='const') {
-        const kind=take();const name=ident();take('=');const value=expr();take(';');if(kind==='let')mutable.add(name);items.push({type:'binding',name,value});
+        const kind=take();const name=ident();take('=');const value=expr();take(';');declare(name,kind);items.push({type:'binding',name,value});
       } else if(/^[A-Za-z_$][\w$]*$/.test(peek()) && tokens[pos+1]==='=') {
-        const name=ident();if(!mutable.has(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});
+        const name=ident();if(!canAssign(name))throw new FJScriptSyntaxError('Assignment to non-let variable: '+name);take('=');const value=expr();take(';');items.push({type:'assign',name,value});
       } else if(peek()==='function') {
         take();const name=ident(),names=params(),body=block();
         items.push({type:'function',name,value:['@function',names,body]});
@@ -123,13 +139,13 @@ export function translateScript(source) {
         if(peek()!==end)throw new FJScriptSyntaxError('Statements after return are not supported');
       } else if(peek()==='for') {
         take();take('(');const variable=ident();take('in');const iterable=expr();take(')');
-        const states=[...mutable],body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
+        const states=mutableNames(),body=loopBlock(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
         const step=[loop,['@plus',index,1],...states.map(n=>'@'+n)];
         const iteration=['@let',{['@'+variable]:['@get',array,index]},lowerLoopBody(body,step)];
         const fn=['@function',[index,...states.map(n=>'@'+n)],['@if',['@lt',index,['@length',array]],iteration,['@list',...states.map(n=>'@'+n)]]];
         items.push({type:'loop',states,value:['@let',{[array]:iterable},['@letrec',{[loop]:fn},[loop,0,...states.map(n=>'@'+n)]]]});
       } else if(peek()==='while') {
-        take();take('(');const condition=expr();take(')');const states=[...mutable],body=loopBlock(),loop=fresh('loop');
+        take();take('(');const condition=expr();take(')');const states=mutableNames(),body=loopBlock(),loop=fresh('loop');
         const step=[loop,...states.map(n=>'@'+n)];
         const fn=['@function',states.map(n=>'@'+n),['@if',condition,lowerLoopBody(body,step),['@list',...states.map(n=>'@'+n)]]];
         items.push({type:'loop',states,value:['@letrec',{[loop]:fn},[loop,...states.map(n=>'@'+n)]]});
