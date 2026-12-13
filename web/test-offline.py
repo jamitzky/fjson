@@ -55,9 +55,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         lab.locator('[data-pde="backend"]').select_option('wasm')
         lab.locator('[data-pde="run"]').click()
         expect(lab.locator('[data-pde="status"]')).to_contain_text('Complete')
-        result=json.loads(lab.locator('[data-pde="report"]').inner_text())
-        assert result['results'][1]['backend']=='WASM FP64 scalar'
-        assert result['results'][1]['maxAbsError'] < 1e-10,result
+        report_data=json.loads(lab.locator('[data-pde="report"]').inner_text())
+        assert report_data['results'][1]['backend']=='WASM FP64 scalar'
+        assert report_data['results'][1]['maxAbsError'] < 1e-10,report_data
         expect(lab.locator('[data-pde="plot"] svg')).to_be_visible()
         page.locator('.tab-slot.active .tab-close').click()
         expect(tabs).to_have_count(3)
