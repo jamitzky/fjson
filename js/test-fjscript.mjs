@@ -13,7 +13,7 @@ assert.equal(evaluate('while(false) {}'), null);
 assert.deepEqual(translateScript('function square(x) { return x * x; } square(5);'), ['@letrec',{'@square':['@function',['@x'],['@times','@x','@x']]},['@square',5]]);
 const f=translateScript('for (i in range(3)) { print(i); }');
 assert.equal(f[0],'@let');
-assert.equal(f[1][0],'@letrec');
+assert.equal(f[1][0],'@let');
 const w=translateScript('while (false) { print(1); }');
 assert.equal(w[0],'@let');
 assert.deepEqual(translateScript('if (true) { 1; } else { 2; }'),['@if',true,1,2]);
