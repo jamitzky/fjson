@@ -29,4 +29,10 @@ assert.throws(() => translateScript('const x = 1; let x = 2; x;'), FJScriptSynta
 assert.throws(() => translateScript('let x = 1; if (true) { const x = 2; x = 3; } x;'), FJScriptSyntaxError);
 assert.equal(evaluate('let x = 1; if (true) { const x = 2; x; } x;'), 1);
 assert.equal(evaluate('let x = 1; if (true) { let x = 2; x = 3; x; } x;'), 1);
+assert.equal(evaluate('function f(x) { let y = x + 1; return y * 2; } f(4);'), 10);
+assert.throws(() => translateScript('function f(x) { x = 2; return x; } f(1);'), FJScriptSyntaxError);
+assert.throws(() => translateScript('function f(x) { let x = 2; return x; }'), FJScriptSyntaxError);
+assert.throws(() => translateScript('function f(x, x) { return x; }'), FJScriptSyntaxError);
+assert.throws(() => translateScript('function f(x) { return x; } function f(y) { return y; }'), FJScriptSyntaxError);
+assert.equal(evaluate('let x = 3; function f(x) { return x * x; } f(5) + x;'), 28);
 console.log('FJScript compiler and interpreter tests passed');
