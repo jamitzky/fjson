@@ -52,7 +52,7 @@ const workarea = byId('workarea');
 const splitter = byId('splitter');
 
 let interpreter = new Interpreter();
-let wasmOriginal = new Map(interpreter.global.values), executionBackend='interpreter';
+let wasmOriginal = new Map(interpreter.global.values), executionBackend='auto';
 let moduleLoader = new ModuleLoader(interpreter, { j: jModuleSource, ...studioDialectSources });
 let jHeatOriginal = null, jStencilOriginal = null;
 let jArrayExecutor = createJArrayExecutor({minCells:64,cacheSize:8});
@@ -445,6 +445,8 @@ function renderHelp(tab) {
   }
   const q=search.value.trim().toLowerCase(),mode=refFilter.value||'all',grouped=new Map();
   const native=[
+    {id:'FJSON/J → WASM SIMD',library:'FJSON/J execution backends',kind:'backend',signature:'Auto (WASM SIMD)',example:'heatStep2d@j(grid, width, height, alpha, mode, fill)',verified:true,desc:'Studio execution backend for eligible literal FJSON/J heatStep2d@j calls. Auto selects the FP64 WASM SIMD kernel when WebAssembly is available and the expression is supported; otherwise it preserves interpreter execution. No @import is required.',href:'#part-11'},
+    {id:'FJSON/J → WebGPU',library:'FJSON/J execution backends',kind:'backend',signature:'WebGPU stencil → WASM fallback',example:'Settings → Execution backend → WebGPU stencil → WASM fallback',verified:true,desc:'Explicit opt-in backend for eligible literal FJSON/J heatStep2d@j calls. It requests a WebGPU adapter on first use and runs an FP32 stencil. If WebGPU is unavailable or fails, Studio falls back to WASM or the interpreter. This backend is not loaded or initialized automatically.',href:'#part-11'},
     ...tensorBindings.map(([name,arity,desc])=>({id:'@'+name+'@wasm',library:'WASM / Tensor',kind:'host',signature:name+'@wasm('+Array.from({length:arity},(_,i)=>'arg'+(i+1)).join(', ')+')',example:name+'@wasm(...)',verified:false,desc,href:'#studio-'+name+'@wasm'})),
     ...domAdapter.functions.map(([name,arity,desc])=>({id:'@'+name+'@dom',library:'DOM / Web',kind:'host',signature:name+'@dom('+Array.from({length:arity},(_,i)=>'arg'+(i+1)).join(', ')+')',example:name+'@dom(...)',verified:false,desc,href:'#appendix-H'})),
     {id:'@matmul@linalg',library:'Linear algebra / Studio',kind:'host',signature:'matmul@linalg(A, B)',example:'matmul@linalg([[1,2],[3,4]],[[5,6],[7,8]])',verified:true,desc:studioMatrixDoc.desc,href:'#chapter-109'}
@@ -453,7 +455,7 @@ function renderHelp(tab) {
   const link=href=>'<a href="'+escapeHtml(referenceCatalog.handbook+href)+'" target="_blank" rel="noopener noreferrer">Handbook ↗</a>';
   if(mode==='all'||mode==='functions')for(const e of [...referenceCatalog.entries,...native]){
     if(q&&!(e.id+' '+e.library+' '+e.desc+' '+e.signature+' '+e.example).toLowerCase().includes(q))continue;
-    add(e.library,'<details class="reference-entry"><summary><code>'+escapeHtml(e.id)+'</code> <small>'+escapeHtml(e.kind)+'</small></summary><p>'+escapeHtml(e.desc)+'</p><pre>'+escapeHtml(e.example)+'</pre><p class="reference-hint">'+(e.verified?'Kurzbeispiel':'Aufrufschema – Argumente anpassen / Modul ggf. importieren')+'</p><p>'+link(e.href)+'</p></details>');
+    add(e.library,'<details class="reference-entry"><summary><code>'+escapeHtml(e.id)+'</code> <small>'+escapeHtml(e.kind)+'</small></summary><p>'+escapeHtml(e.desc)+'</p><pre>'+escapeHtml(e.example)+'</pre><p class="reference-hint">'+(e.kind==='backend'?'Studio-Ausführungsbackend':e.verified?'Kurzbeispiel':'Aufrufschema – Argumente anpassen / Modul ggf. importieren')+'</p><p>'+link(e.href)+'</p></details>');
   }
   if(mode==='all'||mode==='operators'){
     for(const e of referenceCatalog.operators){
@@ -2009,7 +2011,7 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','docs','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab'])byId('app-'+id).addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab'])byId('app-'+id)?.addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
@@ -2040,7 +2042,7 @@ function formatActive(language) {
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
 }
-function action(id,fn){byId(id).addEventListener('click',()=>{closeAllMenus();fn();});}
+function action(id,fn){byId(id)?.addEventListener('click',()=>{closeAllMenus();fn();});}
 action('to-nice',()=>convertCode('nice'));
 action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));

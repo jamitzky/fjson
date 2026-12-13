@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-handbook-gallery','#app-smollm','#app-agent','#app-docs','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
   '#examples-menu','#examples-menu-button','#examples-menu-content','#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -159,6 +159,8 @@ const styleSource = readFileSync(new URL('../web/style.css', import.meta.url), '
 assert.match(pageSource,/id="editor-grid"/);
 assert.match(pageSource,/id="studio-version">0\.4\.0</);
 assert.match(pageSource,/id="core-version">0\.3</);
+assert.match(pageSource,/id="execution-backend"[^>]*>[\s\S]*?<option value="auto" selected>/);
+assert.match(pageSource,/id="apps-menu-content"[\s\S]*?<button id="app-j-diffusion-lab"/);
 assert.match(pageSource,/id="release-notes"[\s\S]*SmolLM2-135M[\s\S]*WebGPU/);
 assert.ok(readFileSync(new URL('../web/app.mjs',import.meta.url),'utf8').includes('const llmDecoderSource='+JSON.stringify(readFileSync(new URL('../compiler/wasm/llama-decoder.fjnice',import.meta.url),'utf8'))+';'));
 assert.match(pageSource,/id="editor-grid"[\s\S]*id="splitter"[\s\S]*id="output-pane"[\s\S]*id="definitions-pane"/);
@@ -320,7 +322,7 @@ const scripts = [...standalone.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script
 assert.equal(scripts.length, 1);
 const offline = documentFor(ideIds);
 runInNewContext(scripts[0][1], {
-  document: globalThis.document, URL, Blob, setTimeout,
+  document: globalThis.document, URL, Blob, setTimeout, performance: globalThis.performance,
 });
 await checkIde(offline);
 console.log('Offline-IDE: Einzeldatei, Build-Gleichheit und dieselben Funktionen geprüft');
