@@ -48,6 +48,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator('.tab-slot.active .tab-close').click()
     expect(tabs).to_have_count(3)
     select(0)
+    for app_id in ['app-j-pde-diffusion','app-j-pde-burgers','app-j-pde-kdv']:
+        create(app_id)
+        lab=page.locator('.editor-pane.active .j-pde-lab')
+        expect(lab).to_be_visible()
+        lab.locator('[data-pde="backend"]').select_option('wasm')
+        lab.locator('[data-pde="run"]').click()
+        expect(lab.locator('[data-pde="status"]')).to_contain_text('Complete')
+        result=json.loads(lab.locator('[data-pde="report"]').inner_text())
+        assert result['results'][1]['backend']=='WASM FP64 scalar'
+        assert result['results'][1]['maxAbsError'] < 1e-10,result
+        expect(lab.locator('[data-pde="plot"] svg')).to_be_visible()
+        page.locator('.tab-slot.active .tab-close').click()
+        expect(tabs).to_have_count(3)
+        select(0)
     run()
     expect(result).to_have_text('42')
     select(1)

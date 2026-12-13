@@ -144,7 +144,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-j-pde-diffusion','#app-j-pde-burgers','#app-j-pde-kdv','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
   '#examples-menu','#examples-menu-button','#examples-menu-content','#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -188,7 +188,7 @@ async function checkIde(elements) {
     const button=content.children.flatMap(s=>s.children).find(c=>c.dataset.example===id);
     assert.ok(button,id);button.click();assert.equal(content.hidden,true);
   };
-  assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','json-data','fjson']);
+  assert.deepEqual(tabs.children.map(s=>s.dataset.type),['fjson','fjdata','fjson']);
   assert.equal(type(),'fjson');run();assert.equal(result(),'42');
   create('app-smollm');assert.equal(type(),'LLM');assert.equal(get('run').disabled,true);
   const findLlm=(root,role)=>root.dataset.llm===role?root:root.children.map(c=>findLlm(c,role)).find(Boolean);
@@ -219,7 +219,7 @@ async function checkIde(elements) {
   select(0);assert.match(editor().value,/@get/);edit('{"@n":41}');run();assert.equal(result(),'41');
   assert.ok(get('definitions').children.some(r=>r.dataset.name==='@n'));
   select(2);edit('["@plus","@n",1]');run();assert.equal(result(),'42');
-  create('new-data');assert.equal(type(),'json-data');edit('{"answer":7}');run();
+  create('new-data');assert.equal(type(),'fjdata');edit('{"answer":7}');run();
   assert.match(pane().children[0].children[1].textContent,/@data2/);
   select(0);edit('["@get","@data2","answer"]');run();assert.equal(result(),'7');
   select(3);edit('[1,]');run();assert.match(result(),/SyntaxError/);
