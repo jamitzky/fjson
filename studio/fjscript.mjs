@@ -70,22 +70,54 @@ export function translateScript(source) {
     }
     return left;
   }
+  let gensym=0;
+  const fresh=(label)=>'@__fjs_'+label+'_'+(gensym++);
+  function block() { take('{');const body=statements('}');take('}');return body; }
+  function params() {
+    take('(');const names=[];
+    while(peek()!==')'){names.push('@'+ident());if(peek()!==')')take(',');else break;}
+    take(')');return names;
+  }
   function statements(end='<eof>') {
     const items=[];
     while(peek()!==end && peek()!=='<eof>') {
       if(peek()==='const') {
-        take();const name=ident();take('=');const value=expr();take(';');items.push({name,value});
+        take();const name=ident();take('=');const value=expr();take(';');items.push({type:'binding',name,value});
+      } else if(peek()==='function') {
+        take();const name=ident(),names=params(),body=block();
+        items.push({type:'function',name,value:['@function',names,body]});
+      } else if(peek()==='return') {
+        take();const value=expr();take(';');items.push({type:'return',value});
+        if(peek()!==end)throw new FJScriptSyntaxError('Statements after return are not supported');
+      } else if(peek()==='for') {
+        take();take('(');const variable=ident();take('in');const iterable=expr();take(')');
+        const body=block(),array=fresh('array'),index=fresh('index'),loop=fresh('loop');
+        const step=[loop,['@plus',index,1]];
+        const iteration=['@let',{['@'+variable]:['@get',array,index]},['@let',{[fresh('effect')]:body},step]];
+        const fn=['@function',[index],['@if',['@lt',index,['@length',array]],iteration,null]];
+        items.push({type:'expression',value:['@let',{[array]:iterable},['@letrec',{[loop]:fn},[loop,0]]]});
+      } else if(peek()==='while') {
+        take();take('(');const condition=expr();take(')');const body=block(),loop=fresh('loop');
+        const fn=['@function',[],['@if',condition,['@let',{[fresh('effect')]:body},[loop]],null]];
+        items.push({type:'expression',value:['@letrec',{[loop]:fn},[loop]]});
+      } else if(peek()==='if') {
+        take();take('(');const condition=expr();take(')');const yes=block();
+        let no=null;if(peek()==='else'){take();no=block();}
+        items.push({type:'expression',value:['@if',condition,yes,no]});
       } else {
-        const value=expr();if(peek()===';')take(';');items.push({value});
-        if(peek()!==end&&peek()!=='<eof>'&&tokens[pos-1]!==';')throw new FJScriptSyntaxError('Expected semicolon');
+        const value=expr();if(peek()===';')take(';');
+        else if(peek()!==end&&peek()!=='<eof>')throw new FJScriptSyntaxError('Expected semicolon');
+        items.push({type:'expression',value});
       }
     }
     let body=null;
     for(let i=items.length-1;i>=0;i--) {
       const item=items[i];
-      if('name' in item)body=['@let',{['@'+item.name]:item.value},body];
+      if(item.type==='binding')body=['@let',{['@'+item.name]:item.value},body];
+      else if(item.type==='function')body=['@letrec',{['@'+item.name]:item.value},body];
+      else if(item.type==='return')body=item.value;
       else if(i===items.length-1)body=item.value;
-      else throw new FJScriptSyntaxError('Only final expression may be a statement');
+      else body=['@let',{[fresh('effect')]:item.value},body];
     }
     return body;
   }
