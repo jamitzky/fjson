@@ -23,19 +23,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def select(index):
         tabs.nth(index).click()
     def menu_action(menu, action):
-        if menu == 'layout':
-            page.locator('#misc-menu-button').click()
-            page.locator('#settings-open').click()
-            page.locator('#settings-panel details').filter(has_text='Layout').locator('summary').click()
+        if menu == 'layout' or action in {'theme-light','theme-dark'}:
+            settings = page.locator('#settings-panel')
+            misc = page.locator('#misc-menu-content')
+            if settings.is_hidden():
+                if misc.is_hidden():
+                    page.locator('#misc-menu-button').click()
+                page.locator('#settings-open').click()
+            expect(settings).to_be_visible()
+            section = 'Layout' if menu == 'layout' else 'Appearance'
+            details = settings.locator('details').filter(has_text=section)
+            if not details.evaluate('(node) => node.open'):
+                details.locator('summary').click()
             page.locator('#'+action).click()
             page.locator('#settings-close').click()
-            return
-        if action in {'theme-light','theme-dark'}:
-            page.locator('#misc-menu-button').click()
-            page.locator('#settings-open').click()
-            page.locator('#settings-panel details').filter(has_text='Appearance').locator('summary').click()
-            page.locator('#'+action).click()
-            page.locator('#settings-close').click()
+            if not misc.is_hidden():
+                page.locator('#misc-menu-button').click()
             return
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+action).click()
