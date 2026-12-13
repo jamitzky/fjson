@@ -266,7 +266,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     with page.expect_file_chooser() as picker:
         menu_action('file','open-data')
     picker.value.set_files({'name':'test-data.json','mimeType':'application/json','buffer':b'{"@literal":["@plus",1,2]}'})
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','json-data')
+    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjdata')
     run()
     assert json.loads(result.inner_text()) == {"@literal":["@plus",1,2]}
     with page.expect_download() as downloaded_data:
