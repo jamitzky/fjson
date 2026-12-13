@@ -68,7 +68,8 @@ let outputEntries = 0;
 let outputHeight = 230;
 let drag = null;
 let tutorialIndex = 0;
-let requestedLayout = 'auto';
+let upperPaneLimit = 3;
+let lowerPaneCount = 1;
 let formatWidth = 88;
 const paneWeights = new Map();
 let splitters = [], splitKey = '';
@@ -76,10 +77,19 @@ let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
 let lowerSelection='results',draggedLowerTab=null;
+const lowerNames=()=>[...byId('lower-tabs').children].map(button=>button.id.replace('lower-','')).filter(name=>['results','info','html'].includes(name));
 function selectLower(name){
+  const names=lowerNames();
+  if(!names.includes(name))name=names[0]??'results';
   lowerSelection=name;
-  for(const [key,pane] of [['results','output-pane'],['info','definitions-pane'],['html','html-pane']]){
-    byId(pane).hidden=key!==name;
+  const count=Math.max(1,Math.min(names.length,lowerPaneCount));
+  const index=names.indexOf(name),start=Math.min(index,names.length-count),visible=names.slice(start,start+count);
+  byId('results-grid').style.setProperty('--lower-pane-count',String(count));
+  let column=0;
+  for(const key of names){
+    const pane=byId(({results:'output-pane',info:'definitions-pane',html:'html-pane'})[key]);
+    pane.hidden=!visible.includes(key);
+    if(!pane.hidden){pane.style.gridColumn=String(++column);pane.style.gridRow='2';}
     const button=byId('lower-'+key);
     button.setAttribute('aria-selected',String(key===name));
     button.tabIndex=key===name?0:-1;
@@ -96,12 +106,12 @@ const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview
 for(const name of ['results','info','html']){
   const button=byId('lower-'+name);
   button.addEventListener('click',()=>selectLower(name));
-  button.addEventListener('keydown',e=>{const names=[...byId('lower-tabs').querySelectorAll('[role="tab"]')].map(x=>x.id.replace('lower-',''));const i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
+  button.addEventListener('keydown',e=>{const names=lowerNames(),i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
   button.draggable=true;
   button.addEventListener('dragstart',e=>{draggedLowerTab=name;e.dataTransfer?.setData('text/plain',name);if(e.dataTransfer)e.dataTransfer.effectAllowed='move';button.classList.add('dragging');});
   button.addEventListener('dragend',()=>{draggedLowerTab=null;button.classList.remove('dragging');});
   button.addEventListener('dragover',e=>{if(draggedLowerTab&&draggedLowerTab!==name)e.preventDefault();});
-  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);strip.dispatchEvent(new CustomEvent('tabsreordered'));});
+  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);selectLower(lowerSelection);});
 }
 selectLower('results');
 const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
@@ -379,7 +389,7 @@ function tabType(tab) {
 function paneCapacity() {
   const width = editorGrid.getBoundingClientRect().width || 390;
   const max = Math.max(1,Math.floor(width/220));
-  return requestedLayout==='auto'?Math.max(1,Math.floor(width/420)):Math.min(max,Number(requestedLayout));
+  return Math.min(max,upperPaneLimit);
 }
 
 function syncToolbar() {
@@ -2414,13 +2424,10 @@ action('reset',()=>{
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource,...studioDialectSources});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
-function setLayout(value){
-  requestedLayout=value;
-  for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])
-    byId('layout-'+id).setAttribute('aria-pressed',String(id===value));
-  layoutPanes();
-}
-for(const id of ['auto',...Array.from({length:12},(_,i)=>String(i+1))])action('layout-'+id,()=>setLayout(id));
+function setUpperPaneLimit(value){upperPaneLimit=Math.max(1,Math.min(12,Math.trunc(Number(value)||1)));byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();}
+function setLowerPaneCount(value){lowerPaneCount=Math.max(1,Math.min(3,Math.trunc(Number(value)||1)));byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);}
+byId('upper-pane-count').addEventListener('change',()=>setUpperPaneLimit(byId('upper-pane-count').value));
+byId('lower-pane-count').addEventListener('change',()=>setLowerPaneCount(byId('lower-pane-count').value));
 function setTheme(theme){
   document.documentElement?.setAttribute('data-theme',theme);
   byId('theme-dark').setAttribute('aria-pressed',String(theme==='dark'));
@@ -2600,7 +2607,8 @@ document.addEventListener?.('keydown',event=>{
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
 else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
 
-setLayout('auto');
+setUpperPaneLimit(upperPaneLimit);
+setLowerPaneCount(lowerPaneCount);
 addTab('code', true);
 addTab('data', true);
 addTab('code', false, 'json');
