@@ -84,4 +84,16 @@ with sync_playwright() as pw:
         assert [x['backend'] for x in lab_report['results']] == ['fjson-j-interpreter','wasm-f64-simd','webgpu-f32'], lab_report
         assert max(x['maxAbsError'] for x in lab_report['results']) < 2e-5, lab_report
         print('FJSON/J Diffusion Lab compared interpreter, WASM and WebGPU')
+        for app_id in ['app-j-pde-diffusion','app-j-pde-burgers','app-j-pde-kdv']:
+            page.locator('#apps-menu-button').click()
+            page.locator('#'+app_id).click()
+            pde = page.locator('.editor-pane.active .j-pde-lab')
+            expect(pde).to_be_visible()
+            pde.locator('[data-pde="compare"]').click()
+            expect(pde.locator('[data-pde="status"]')).to_contain_text('Complete',timeout=60000)
+            report = json.loads(pde.locator('[data-pde="report"]').inner_text())
+            assert [x['backend'] for x in report['results']] == ['FJSON/J interpreter','WASM FP64 scalar','WebGPU FP32'], report
+            assert report['results'][1]['maxAbsError'] < 1e-10, report
+            assert report['results'][2]['maxAbsError'] < 1e-3, report
+            print(app_id+' matched interpreter, WASM and WebGPU')
     browser.close()
