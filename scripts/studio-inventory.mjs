@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Read-only, deterministic baseline inventory for Studio refactoring M1.
 // Run from any working directory: node scripts/studio-inventory.mjs
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,7 +27,7 @@ for (const name of roots) visit(resolve(root, name));
 files.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 const nameSet = new Set(files.map(x => x.name));
 const edges = [];
-const missing = [];
+const missing = [];\nconst external = [];
 for (const file of files) {
   if (!/\.[cm]?js$/.test(file.name)) continue;
   // Static ESM imports/exports only. Dynamic imports and URL/worker references
@@ -37,16 +37,16 @@ for (const file of files) {
     const spec = match[1];
     if (!spec.startsWith('.')) continue;
     const to = slash(relative(root, resolve(root, dirname(file.name), spec)));
-    (nameSet.has(to) ? edges : missing).push({ from: file.name, to });
+    // Only selected roots are inventoried. A valid import into e.g. benchmarks/\n    // is an external edge, not a missing module.\n    if (nameSet.has(to)) edges.push({ from: file.name, to });\n    else if (existsSync(resolve(root, to))) external.push({ from: file.name, to });\n    else missing.push({ from: file.name, to });
   }
 }
 const summary = files.map(({name, bytes, lines}) => ({name, bytes, lines}));
 const totals = { files: files.length, bytes: files.reduce((s,f)=>s+f.bytes,0), lines: files.reduce((s,f)=>s+f.lines,0) };
-const report = { schema: 1, caveats: ['Static import graph only; dynamic imports, workers, embedded and generated code may not appear.', 'LOC counts include empty lines and comments.', 'No runtime tests or browser verification performed.'], totals, files: summary, edges, missing };
+const report = { schema: 1, external, caveats: ['Static import graph only; dynamic imports, workers, embedded and generated code may not appear.', 'LOC counts include empty lines and comments.', 'No runtime tests or browser verification performed.'], totals, files: summary, edges, missing };
 if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
 else {
   console.log('Studio source inventory (read-only)');
-  console.log('Files: %d; bytes: %d; lines: %d; static edges: %d; unresolved relative imports: %d', totals.files, totals.bytes, totals.lines, edges.length, missing.length);
+  console.log('Files: %d; bytes: %d; lines: %d; static edges: %d; external edges: %d; unresolved relative imports: %d', totals.files, totals.bytes, totals.lines, edges.length, external.length, missing.length);
   for (const file of summary.filter(x=>['web/app.mjs','web/app-worker.mjs','web/fjson-studio.html','studio/fjnice.mjs','studio/fjscript.mjs','studio/help.mjs'].includes(x.name))) console.log(file.name.padEnd(27),String(file.bytes).padStart(9),'bytes',String(file.lines).padStart(6),'lines');
   if (missing.length) {
     console.error('Unresolved static relative imports:', JSON.stringify(missing));
