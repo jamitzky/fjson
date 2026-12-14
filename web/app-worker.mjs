@@ -1,7 +1,6 @@
 // Dedicated app execution worker; messages carry only source, JSON events and bounded UI trees.
 import { Closure, Interpreter, parseJson } from '../js/fjson.mjs';
-import { translateNice } from '../studio/fjnice.mjs';
-import { translateScript } from '../studio/fjscript.mjs';
+import { compileLanguage } from '../studio/languages.mjs';
 function appJson(value,depth=0,budget={n:0}){
  if(++budget.n>8192||depth>32)throw Error('App data complexity limit');
  if(value===null||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value))return value;
@@ -13,7 +12,7 @@ function appJson(value,depth=0,budget={n:0}){
 function compileUserApp(source,language){
  if(typeof source!=='string'||source.length>32768||!['json','nice'].includes(language))throw Error('Invalid app source');
  const vm=new Interpreter({maxSteps:100000,maxDepth:100});
- const def=vm.eval(language==='nice'?translateNice(source):language==='script'?translateScript(source):parseJson(source));
+ const def=vm.eval(compileLanguage(language,source));
  if(!def||typeof def!=='object'||typeof def.id!=='string'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
  const state=appJson(def.initialState);
  const call=(fn,args)=>{vm.steps=0;return appJson(vm.invoke(fn,args,0));};

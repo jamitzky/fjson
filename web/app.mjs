@@ -8,6 +8,7 @@ import { referenceCatalog } from './reference-catalog.mjs';
 import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { translateScript } from '../studio/fjscript.mjs';
+import { compileLanguage, formatLanguage, convertLanguage } from '../studio/languages.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -632,7 +633,7 @@ function appJson(value,depth=0,budget={n:0}){
 function compileUserApp(source,language){
  if(typeof source!=='string'||source.length>32768||!['json','nice'].includes(language))throw Error('Invalid app source');
  const vm=new Interpreter({maxSteps:100000,maxDepth:100});
- const def=vm.eval(language==='nice'?translateNice(source):parseJson(source));
+ const def=vm.eval(compileLanguage(language,source));
  if(!def||typeof def!=='object'||typeof def.id!=='string'||!(/^[a-z][a-z0-9-]{0,47}$/.test(def.id))||typeof def.name!=='string'||!def.name.trim()||def.name.length>80||typeof def.version!=='string'||def.version.length>32||!Array.isArray(def.permissions)||def.permissions.length!==0||!(def.view instanceof Closure)||!(def.update instanceof Closure)||def.view.minArity!==1||def.view.maxArity!==1||def.update.minArity!==2||def.update.maxArity!==2)throw Error('App requires id, name, version, permissions: [], initialState, view(state), update(state,event)');
  const state=appJson(def.initialState);
  const call=(fn,args)=>{vm.steps=0;return appJson(vm.invoke(fn,args,0));};
@@ -893,8 +894,7 @@ async function readWorkspaceDocument(path){
    content=app.source;language=app.language;compileUserApp(content,language);
  }
  if(fileType==='fjdata')parseJson(content);
- if(content.trim()&&fileType==='fjnice')translateNice(content,dialectOperators({language:'nice'}));
- if(content.trim()&&fileType==='fjson')parseJson(content);
+ if(content.trim()&&['fjnice','fjson'].includes(fileType))compileLanguage(fileType,content,{operators:dialectOperators({language:'nice'})});
  return {raw,content,language,fileType,kind:workspaceTabType(path)};
 }
 async function openWorkspaceFile(path){
@@ -1255,7 +1255,7 @@ async function agentTool(tab,name,args,permissions){
    const source=str(args.source,8192);
    if(!['fjson','fjnice'].includes(args.language))throw Error('Unsupported language');
    const vm=new Interpreter({maxSteps:20000,maxDepth:100});
-   const ast=args.language==='fjnice'?translateNice(source):parseJson(source);
+   const ast=compileLanguage(args.language,source);
    const result=JSON.stringify(displayValue(vm.eval(ast)));
    if(typeof result!=='string'||result.length>16384)throw Error('Result exceeds tool limit');
    return {result:JSON.parse(result),steps:vm.steps};
@@ -1882,7 +1882,7 @@ function appendOutput(tab, result, failed) {
 }
 
 function evaluateStudio(source, language, operators) {
-  const ast=language==='nice'?parseJson(JSON.stringify(translateNice(source,operators))):language==='script'?parseJson(JSON.stringify(translateScript(source))):parseJson(source);
+  const ast=compileLanguage(language,source,{operators});
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}
@@ -1950,7 +1950,7 @@ async function runGpuStencilActive(tab){
   jStencilGpuRunning=true;const info=byId('backend-info'),wat=byId('wasm-code');
   let reason='no eligible literal FJSON/J heat stencil';
   try{
-    const ast=tab.language==='nice'?parseJson(JSON.stringify(translateNice(tab.content,dialectOperators(tab)))):tab.language==='script'?parseJson(JSON.stringify(translateScript(tab.content))):parseJson(tab.content);
+    const ast=compileLanguage(tab.language,tab.content,{operators:dialectOperators(tab)});
     const match=gpuStencilAst(ast);
     if(match){
       if(!navigator.gpu)reason='WebGPU unavailable';
@@ -2075,7 +2075,7 @@ async function openFile() {
       if(!tab||tab.kind!=='data'||!tabs.includes(tab))tab=addTab('data');
     } else {
       if(!tabs.includes(tab))return;
-      if (tab.language === 'nice') translateNice(text,dialectOperators(tab)); else if(tab.language === 'script')translateScript(text); else parseJson(text);
+      compileLanguage(tab.language,text,{operators:dialectOperators(tab)});
     }
     tab.module = null;
     tab.content = text;
@@ -2184,7 +2184,7 @@ function convertCode(target) {
     if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
     const nice = from.language === 'nice';
     if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
-    const converted = nice ? formatFjson(JSON.stringify(translateNice(from.content,dialectOperators(from))),formatWidth) : formatNice(coreToNice(parseJson(from.content)),formatWidth,dialectOperators(from));
+    const converted = convertLanguage(from.language,nice?'json':'nice',from.content,{width:formatWidth,operators:dialectOperators(from)});
     const tab = addTab(from.kind, false, nice ? 'json' : 'nice');
     tab.content = converted;
     tab.module = from.module;
@@ -2198,7 +2198,7 @@ function formatActive(language) {
   try {
     const tab=active;
     if(!tab||['docs','llm','agent','app'].includes(tab.kind)||tab.language!==language)return;
-    tab.content=language==='nice'?formatNice(tab.content,formatWidth,dialectOperators(tab)):formatFjson(tab.content,formatWidth);
+    tab.content=formatLanguage(language,tab.content,{width:formatWidth,operators:dialectOperators(tab)});
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
 }
