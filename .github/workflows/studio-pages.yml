@@ -46,6 +46,7 @@ jobs:
           node js/test-studio-tab-lifecycle.mjs
           node js/test-studio-commands.mjs
           node js/test-studio-layout-model.mjs
+          node js/test-studio-layout-controller.mjs
           node scripts/studio-inventory.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check

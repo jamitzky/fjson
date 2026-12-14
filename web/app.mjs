@@ -13,6 +13,7 @@ import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/t
 import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } from '../studio/tab-lifecycle.mjs';
 import { createStudioCommandRegistry } from '../studio/commands.mjs';
 import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } from '../studio/layout-model.mjs';
+import { createUpperSplitterController } from '../studio/layout-controller.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -78,7 +79,6 @@ let upperPaneLimit = 3;
 let lowerPaneCount = 1;
 let formatWidth = 88;
 const paneWeights = new Map();
-let splitters = [], splitKey = '';
 let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
@@ -409,35 +409,15 @@ function resizePair(index, delta, initial) {
   if(!weights)return;
   paneWeights.set(n,weights);applyPaneWidths();
 }
-function wireVertical(handle, read, move) {
-  let dragState=null;
-  handle.addEventListener('pointerdown',e=>{
-    dragState={x:e.clientX,initial:read()};handle.setPointerCapture?.(e.pointerId);
-  });
-  handle.addEventListener('pointermove',e=>{if(dragState)move(e.clientX-dragState.x,dragState.initial);});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(name,()=>{dragState=null;});
-  handle.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?24:-24,read());}});
-}
+const upperSplitterController = createUpperSplitterController({
+  grid: editorGrid,
+  createElement: tag => document.createElement(tag),
+  readWeights: n => (paneWeights.get(n) ?? Array.from({length:n},()=>1/n)).slice(),
+  resizePair,
+  applyWidths: applyPaneWidths
+});
 function refreshVerticalSplitters() {
-  const key=visibleTabs.map(t=>t.id).join(',');
-  if(key!==splitKey){
-    splitKey=key;
-    for(const handle of splitters)handle.remove();
-    splitters=[];
-    visibleTabs.forEach((tab,i)=>{
-      tab.view.pane.style.setProperty('grid-column',String(i*2+1));
-      tab.view.pane.style.setProperty('grid-row','1');
-      if(i===visibleTabs.length-1)return;
-      const handle=document.createElement('div');handle.className='vertical-splitter';
-      handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');
-      handle.setAttribute('aria-label','Resize upper windows '+(i+1)+' / '+(i+2));
-      handle.tabIndex=0;
-      handle.style.setProperty('grid-column',String(i*2+2));handle.style.setProperty('grid-row','1');
-      const mark=document.createElement('span');handle.append(mark);editorGrid.append(handle);splitters.push(handle);
-      wireVertical(handle,()=> (paneWeights.get(visibleTabs.length)??Array.from({length:visibleTabs.length},()=>1/visibleTabs.length)).slice(),(delta,initial)=>resizePair(i,delta,initial));
-    });
-  }
-  applyPaneWidths();
+  upperSplitterController.refresh(visibleTabs);
 }
 function renderHelp(tab) {
   const {search,body,reference,handbook,refFilter} = tab.view;
