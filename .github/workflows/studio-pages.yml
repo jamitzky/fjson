@@ -40,6 +40,7 @@ jobs:
           node js/test-pages.mjs
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
+          node js/test-fjscript.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check
           node web/test-handbook-apps.mjs

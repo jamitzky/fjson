@@ -647,6 +647,11 @@ export class Interpreter {
       } else throw new EvaluationError('@get expects an array and index or object and key');
       throw new EvaluationError('@get key or index does not exist');
     }));
+    this.global.values.set('@keys', new Native('@keys', 1, value => {
+      if (Array.isArray(value)) return value.map((_, i) => String(i));
+      if (!isRecord(value)) throw new EvaluationError('@keys expects an object or array');
+      return keys(value);
+    }));
     this.global.values.set('@length', new Native('@length', 1, value => {
       if (Array.isArray(value)) return value.length;
       if (isRecord(value)) return keys(value).length;

@@ -235,6 +235,14 @@ def _get(container: Any, key: Any) -> Any:
     raise EvaluationError("@get key or index does not exist")
 
 
+def _keys(value: Any) -> list[str]:
+    if isinstance(value, list):
+        return [str(i) for i in range(len(value))]
+    if isinstance(value, dict):
+        return list(value.keys())
+    raise EvaluationError("@keys expects an object or array")
+
+
 def _length(value: Any) -> int:
     if not isinstance(value, (list, dict)):
         raise EvaluationError("@length expects an array or object")
@@ -304,6 +312,7 @@ class Interpreter:
             "@eq": Native("@eq", 2, _json_equal),
             "@get": Native("@get", 2, _get),
             "@length": Native("@length", 1, _length),
+            "@keys": Native("@keys", 1, _keys),
             "@list": Native("@list", None, lambda *items: list(items)),
             "@range": Native("@range", (1, 2, 3), self._seq_range),
             "@map": Native("@map", 2, self._seq_map),
