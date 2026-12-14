@@ -1,9 +1,9 @@
 # FJSON Refactoring Master Plan
 
-> **Status:** PLANNED — no refactoring work has started.
+> **Status:** IN PROGRESS — Studio baseline PR #69 (draft); no functional refactor or verified complete regression baseline yet.
 > **Created:** 2026-12-13
 > **Repository:** jamitzky/fjson
-> **Baseline:** main at `32b4d1976ddbe0c655e55ce503e54604e66012a4` (refresh before each PR).
+> **Historical planning baseline:** `32b4d1976ddbe0c655e55ce503e54604e66012a4`. **Studio M1 branch base:** `f10cd2c950a966f1b3b54add34b5add00fa2b1ac` (main after FJScript PR #68). Refresh main before each subsequent PR.
 > **Purpose:** Persistent, self-contained implementation roadmap and handoff document for future ChatGPT/Codex sessions. This file is the source of truth for scope, milestones, acceptance criteria, decisions, and progress.
 
 ## 0. How to resume in a new chat
@@ -13,7 +13,7 @@ Give the assistant this file and say: **"Continue the FJSON refactoring from PLA
 On resumption:
 1. Fetch current `main`, open PRs, and this plan. Do **not** assume the baseline SHA is still HEAD.
 2. Check the milestone checkboxes and the Progress Log below against actual commits and CI. If contradictory, trust repository evidence and correct the plan.
-3. Pick the next smallest independently testable task; create a feature branch and a focused PR.
+3. Follow the reconciled Studio-first sequence in §10. Finish the current small draft PR before opening overlapping extraction PRs; create a feature branch from current main for the next milestone.
 4. Preserve language semantics, offline single-file distribution, public imports, security boundaries, and all existing user features.
 5. Update the checklist, measurements, decisions, and Progress Log in the same PR.
 6. Never silently remove functionality or alter numerical precision; document intended changes and seek approval for breaking changes.
@@ -256,27 +256,71 @@ Potentially consolidatable:
 7. Registry/reference/catalog data, only after identifying canonical source of truth.
 8. Tests split by subsystem, keeping the same coverage.
 
-## 10. Milestones / PR sequence
+## 10. Reconciled roadmap: Studio-first, then compiler/AI internals
 
-Each checkbox means **merged + CI passed + plan updated**. Use small independent PRs, preserve behavior and record any measured regressions.
+**Single source of truth:** This `PLAN.md` governs priority and completion. `docs/studio-refactor-m1.md` is the detailed Studio M1 architecture/coverage register, not a competing roadmap. The original 2026-12-13 M0–M14 list has been superseded by this ordering; its technical work is retained below, not silently dropped.
 
-- [ ] **M0 / PR 1 — Baseline and metrics.** Add dependency graph, file/LOC/bundle-size report, duplication/dead-code candidate report, runtime/benchmark baselines. Deliverables: committed scripts + documented baseline + CI check; no deletion.
-- [ ] **M1 / PR 2 — Shared WASM binary encoder.** Extract unsigned/signed LEB128, sections, opcode helpers, checked arithmetic helper; remove `compileWasm(0)` helper extraction. Deliverables: golden-byte tests and WASM conformance; no API changes.
-- [ ] **M2 / PR 3 — Shared app runtime and validator.** Consolidate `appJson`, `compileUserApp`, `validateAppView`; ensure identical behavior main thread/Worker, sandbox and malformed-tree tests.
-- [ ] **M3 / PR 4 — Modern standalone bundling.** Replace regex assembler; preserve offline single HTML and Worker; compare size/startup; run Chromium `file://` tests.
-- [ ] **M4 / PR 5 — Studio command and tab registries.** Introduce command dispatch and tab/view factories; capability-gate host commands; regression-test keyboard/menu/context actions.
-- [ ] **M5 / PR 6 — Extract Studio layout, settings and file explorer.** Move UI subsystems behind narrow interfaces; preserve upper/lower pane counts, splitters, persistence, file operations and accessibility.
-- [ ] **M6 / PR 7 — Extract PDE Labs.** Separate equation definitions, AST generation, backends, benchmarks and plotting; preserve existing results and demos.
-- [ ] **M7 / PR 8 — Shared J analysis + backend dispatcher.** One safe semantic matcher, binding/effect checks, step accounting and explicit fallback reasons; differential tests.
-- [ ] **M8 / PR 9 — Shared WebGPU infrastructure.** Device lifecycle, pipeline caches, buffers, readback and WGSL utilities; device-loss, cache, memory-limit tests.
-- [ ] **M9 / PR 10 — Split tensor, tokenizer and LLM code.** Small extractions with compatibility exports; retain generation behavior and inspection UI.
-- [ ] **M10 / PR 11 — Extend tensor/kernel IR.** Typed shapes, layouts, boundaries, effects, numerical precision and kernel plans; versioned schema and validation.
-- [ ] **M11 / PR 12 — Functional optimization pipeline.** Pure passes with proofs-by-test, negative/fallback cases, fusion and specialization; benchmark performance.
-- [ ] **M12 / PR 13 — Shared Transformer model/decoder.** Reuse model description across CPU/WASM/GPU; verify logits, sampling, KV caches and tolerances.
-- [ ] **M13 / PR 14 — Directory/public API migration + Jupyter readiness.** Introduce target layout incrementally, re-exports, import-boundary tests and reusable adapters; no breaking paths without explicit decision.
-- [ ] **M14 / PR 15 — Remove proven dead code, finalize docs.** Delete only verified unreachable code, refresh handbook, reference, architecture diagram and migration guide.
+**Version rule:** A checked box means **merged + required CI passed + evidence/measurements recorded here**. A draft PR, committed documentation, or tests merely listed in a matrix are **not** completion. The identifiers `S1`–`S6` are Studio milestones; `C1`–`C7` are later compiler/AI milestones. PRs are small and focused; milestone numbers are not GitHub PR numbers.
 
-**Priority:** Start M0–M3 first (low risk/high payoff), then M4–M9, then the higher-risk IR/decoder work. PR numbers are **sequence labels**, not actual GitHub PR numbers.
+### Phase A — Studio platform (priority now)
+
+| Milestone | Scope and order | Primary deliverable | Status |
+|---|---|---|---|
+| **S1** | Architecture, dependency/LOC/bundle inventory, deterministic baseline, regression tests for *all three* frontends, worker, workspace, upper/lower layouts, standalone/browser parity, security | Reproducible architecture + test baseline with green offline Chromium CI | **CI verified; PR #69 ready for review, merge pending** |
+| **S2** | Common language registry/API: FJSON, FJ@nice, FJScript. Shared compilation, diagnostics and formatting entrypoints consumed by editor, shell, apps and worker, with no host capability leak | `web/languages.mjs` (or equivalent neutral location plus compatibility re-export), cross-frontend parity tests | Planned |
+| **S3** | Extract Studio shell incrementally: state/tabs/commands, then layout/editor/results, then services (file explorer, workspace, persistence, workers). Separate commands from untrusted app calls; each extraction ships tests | Small `web/app.mjs` bootstrap + narrow modules in `web/studio/` and `web/services/` | Planned |
+| **S4** | Shared execution facade, capability registry, JS reference interpreter, specialized WASM/WebGPU/J backends; explicit feature eligibility, errors, resource limits and fallback. Keep LLM GPU specializations separate where appropriate | `execute(ast,{backend:'auto',fallback:'js'})` **conceptual contract**, verified fallback/precision tests | Planned |
+| **S5** | Feature lifecycle/registries for Apps, J/PDE labs, plotting, LLM panel/inspector; retain existing Apps semantics, sandbox boundaries, and CPU/GPU behavior | Feature `activate(context)`/`dispose()` contract, adapters + tests | Planned |
+| **S6** | Stabilize modular build, ensure standalone HTML+Worker from `file://` offline, remove only proven duplicated/dead code; update docs and benchmark before/after | Both modular Studio and full standalone distribution, matching behavior and CI green | Planned |
+
+**Small PR implementation order (each separately testable):**
+
+1. **S1a / PR #69 (draft):** architecture/metrics source inventory and test coverage map; close with actual measured inventory, tests and CI evidence. The inventory tool exists; measurements and complete tests remain open.
+2. **S1b** (only if S1a's scope becomes unwieldy): missing frontend/worker/layout/workspace/offline parity tests. If split, neither sub-PR alone finishes S1.
+3. **S2a:** pure language registry with translations, formats and diagnostics; **S2b:** migrate editor/shell/worker/apps callers, ensuring FJScript and FJ@nice parity. **Migrate standalone in same PR as each imported module** or establish equivalent bundling support first.
+4. **S3a:** state + tabs + secure command registry; **S3b:** layout/editor/results; **S3c:** workspace/file/persistence/worker services.
+5. **S4a:** capability model + semantic eligibility + explicit fallback; **S4b:** migrate existing J/PDE/WASM/WebGPU dispatch sites, preserving numeric results.
+6. **S5a:** minimal feature registry/activation; **S5b:** migrate Apps/J/PDE; **S5c:** migrate LLM/Inspector/plotting with deterministic CPU checks and optional GPU checks.
+7. **S6a:** replace brittle standalone regex assembler using a validated bundler **when needed for module extraction** (may be brought forward between S1/S2/S3 as a prerequisite); **S6b:** audit/cleanup/docs/final end-to-end parity. The single HTML requirement applies at **every PR**, not just S6.
+
+**Critical dependency correction:** the old roadmap prioritized standalone bundling ahead of Studio modules. This is compatible with the six-milestone concept **only if** new module imports never land without the standalone build working. If the current assembler cannot support a registry/module extraction safely, execute the smallest `S6a` prerequisite PR **before** that extraction. No intermediate broken standalone commit may be merged.
+
+**Target dependency direction:**
+
+```text
+UI components + feature plugins  ---> trusted Studio services
+                 |                           |
+                 +----> language registry <--+
+                             |
+                     canonical FJSON AST (Core 0.3)
+                             |
+              execution facade / capability checks
+                             |
+                 JS reference / WASM / WebGPU
+```
+
+Studio services supply browser capabilities explicitly. Frontends compile only and do not call host APIs. Backend capability detection is conservative; forced unsupported backends fail explicitly; `auto` may fall back to JS with a reason; GPU/CPU floating-point equality is by documented tolerance, not bit-identical.
+
+### Phase B — Compiler, numeric runtime, tensor and AI engineering
+
+These are **retained from the original M1–M14 roadmap** but **do not block the Studio-first platform refactor**, except where a necessary prerequisite is explicitly identified and tested. Execute as separate small PRs after S1–S6 (or earlier only for proven dependency/safety reasons).
+
+- [ ] **C1 — Shared WASM encoder:** unsigned/signed LEB128, binary sections, opcode helpers, checked arithmetic helper; golden bytes and conformance. *(Former M1.)*
+- [ ] **C2 — Shared app runtime/validator:** deduplicate `appJson`, `compileUserApp`, `validateAppView` for main/Worker; malformed-tree and sandbox tests. *(Former M2; move forward into S3/S5 if required for secure Worker parity.)*
+- [ ] **C3 — PDE/J canonical semantics:** shared stencil eligibility, mathematical PDE definitions and numeric differential testing; keep scheme improvements separately approved. *(Former M6/M7.)*
+- [ ] **C4 — WebGPU infrastructure:** per-device lifecycle/caches/buffers/WGSL; device loss, resource/precision limits. *(Former M8.)*
+- [ ] **C5 — Tensor/LLM internals:** split tokenizer, SafeTensors, GPU/CPU tensor model, decoder and KV cache with compatibility exports. *(Former M9/M12.)*
+- [ ] **C6 — Semantic/tensor/kernel IR + pure optimization passes:** typed shape/effect analysis, safe lowering, fusion/specialization, differential and performance tests. *(Former M10/M11.)*
+- [ ] **C7 — Public API migration and Jupyter readiness:** stable re-exports/adapters, import boundary tests; final dead-code review/documentation after parity. *(Former M13/M14; basic Studio cleanup is already S6.)*
+
+### Explicit sequencing with other FJSON work
+
+- **FJScript compiler design and PR #68:** completed/merged before this roadmap; frontend must remain supported throughout refactoring.
+- **Studio refactoring S1–S6:** active next priority.
+- **fjR (R-to-FJSON compiler inspired by ROMP):** **deferred until the Studio's frontend API and architecture stabilize**. A separate `fjR` plan/milestones may be maintained, but no fjR implementation is introduced by this refactor. fjR must compile to the same FJSON AST and be registered through S2's language interface.
+- **Jupyter extension:** reuse Studio modules/adapters when ready; not a prerequisite for S1–S6.
+
+**Non-goals:** no rewrite, React/Vue migration, Core 0.3 changes, unmeasured optimization, new filesystem/network privileges, removal of Apps/J/LLM/DOM functionality, or treating WASM/WebGPU as universally capable backends.
 
 ## 11. Acceptance criteria and quality gates
 
@@ -312,11 +356,16 @@ Partial self-hosting: implement pure FJSON-AST optimization passes **in FJSON/FJ
 
 | Date | Milestone | PR / commit | Tests / evidence | Result |
 |---|---|---|---|---|
-| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Plan created; implementation not started |
+| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Original broad roadmap created |
+| 2026-12-14 | S1 / Studio baseline | [Draft PR #69](https://github.com/jamitzky/fjson/pull/69), branch `refactor/studio-m1-baseline` | Baseline: 59 files, 1,629,124 source bytes, 21,159 lines, 125 internal static edges; app 211,096 B / 2,628 lines, standalone 778,212 B. Three-language modular/standalone browser parity, worker-backed Lorenz/restart parity, OPFS copy/paste/delete regression added. Corrected inventory false positives and literal newline syntax error seen in [CI #49306208397](https://github.com/jamitzky/fjson/actions/runs/49306208397). | **CI green**: [run 49325842198](https://github.com/jamitzky/fjson/actions/runs/49325842198), all build/browser steps successful; PR awaits review/merge |
+
+**S1 gate evidence (2026-12-14):** GitHub Actions [49325842198](https://github.com/jamitzky/fjson/actions/runs/49325842198) passed the full Studio Pages build and offline Chromium tests, including modular HTTP vs offline `file://` parity for all three languages, Worker-backed Lorenz/restart, and OPFS copy/paste/delete. Inventory reported 59 files, 1,629,124 bytes, 21,159 lines, 125 internal static edges, 2 valid external edges, **0 missing imports**. File-scheme OPFS probe reports SecurityError in Chromium; OPFS functional roundtrip passed under the localhost browser fixture. S1 implementation and evidence are review-ready, but the checkbox remains unchecked until PR #69 is merged. Further cross-edition workspace edge-case expansion may continue in subsequent regression PRs.
 
 ## 14. Decisions to record as work proceeds
 
-- [ ] Bundler choice (esbuild vs Rollup), with offline Worker proof.
+- [ ] Bundler choice (esbuild vs Rollup), with offline Worker proof; schedule as prerequisite if S2/S3 imports exceed current regex build.
+- [x] Roadmap precedence: this PLAN.md supersedes original milestone order; `docs/studio-refactor-m1.md` is the supporting S1 coverage document (2026-12-14).
+- [x] Studio-first sequencing: FJScript design/PR #68, then Studio refactoring, then fjR (2026-12-14).
 - [ ] Whether to retain generated `web/fjson-studio.html` in Git.
 - [ ] Exact IR schemas and compatibility/versioning policy.
 - [ ] Which existing paths remain public compatibility entrypoints.
@@ -325,4 +374,4 @@ Partial self-hosting: implement pure FJSON-AST optimization passes **in FJSON/FJ
 - [ ] Whether optional Lite/Web editions are worth maintenance overhead.
 - [ ] Whether and when to undertake partial self-hosting.
 
-**Reminder:** This plan describes proposed work, not completed implementation. Always re-inspect current code before editing; milestones may be reprioritized based on actual test results and dependencies.
+**Reminder:** PR #69 is draft and S1 remains unfinished; this plan describes proposed work, not completed implementation. Always re-inspect current code before editing; milestones may be reprioritized based on actual test results and dependencies.
