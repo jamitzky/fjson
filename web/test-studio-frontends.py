@@ -67,6 +67,19 @@ def run_suite(context, url, *, offline):
         expect(output).to_have_text(expected)
         results.append(output.inner_text())
 
+    # Built-in scientific app runs inside the existing sandboxed Worker.
+    # Check identical deterministic SVG output and safe restart in both editions.
+    page.locator("#apps-menu-button").click()
+    page.locator("#app-lorenz-explorer").click()
+    lab = page.locator('.editor-pane.active[data-type="App"]')
+    line = lab.locator("svg[data-app-plot] polyline")
+    expect(line).to_be_visible()
+    points_before = line.get_attribute("points")
+    assert len(points_before.split()) == 100
+    lab.get_by_role("button", name="Restart app", exact=True).click()
+    expect(line).to_have_attribute("points", points_before)
+    results.append(points_before)
+
     assert not network, f"Unexpected network requests for {url}: {network}"
     assert not exceptions, f"Uncaught browser errors for {url}: {exceptions}"
     page.close()
