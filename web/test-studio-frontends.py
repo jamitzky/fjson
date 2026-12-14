@@ -1,9 +1,9 @@
-"""S1: deterministic, offline browser smoke tests for the three source frontends.
-
-Execute after the CI standalone build / dist assembly; no external resources.
-"""
+"""S1: compare modular Studio with the truly offline standalone distribution."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
 import os
 import shutil
 from playwright.sync_api import sync_playwright, expect
@@ -12,16 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "dist/web/fjson-studio.html"
 assert SOURCE.is_file(), "Build and assemble dist/web/fjson-studio.html first"
 
-with TemporaryDirectory() as tmp, sync_playwright() as pw:
-    path = Path(tmp) / "fjson-studio.html"
-    shutil.copyfile(SOURCE, path)
-    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
-    context = browser.new_context(offline=True, viewport={"width": 1280, "height": 800})
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+
+def run_suite(context, url, *, offline):
     page = context.new_page()
     exceptions, network = [], []
     page.on("pageerror", lambda e: exceptions.append(str(e)))
-    context.on("request", lambda r: network.append(r.url) if r.url.startswith(("http:", "https:", "ws:", "wss:")) else None)
-    page.goto(path.as_uri(), wait_until="load")
+    origin = url.split("/web/")[0] if not offline else None
+    page.on("request", lambda r: network.append(r.url) if r.url.startswith(("http:", "https:", "ws:", "wss:")) and (offline or not r.url.startswith(origin)) else None)
+    page.goto(url, wait_until="load")
     output = page.locator("#output .output-value").last
 
     def execute(source):
@@ -29,9 +32,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         editor.fill(source)
         page.locator("#run").click()
-        return editor
 
-    # Initial FJSON editor, then both text-based language frontends.
     execute('["@plus",20,22]')
     expect(output).to_have_text("42")
 
@@ -52,7 +53,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     execute("let total = 0; for (i of range(5)) { total = total + i; } total;")
     expect(output).to_have_text("10")
 
-    # Workspaces must retain distinct tab types and values across switching.
+    results = []
     for tab_type, code, expected in [
         ("fjson", '["@plus",20,22]', "42"),
         ("fjnice", "20+22", "42"),
@@ -64,10 +65,34 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(page.locator(".editor-pane.active textarea")).to_have_value(code)
         page.locator("#run").click()
         expect(output).to_have_text(expected)
+        results.append(output.inner_text())
 
-    assert not network, f"Unexpected offline network requests: {network}"
-    assert not exceptions, f"Uncaught browser errors: {exceptions}"
-    context.close()
+    assert not network, f"Unexpected network requests for {url}: {network}"
+    assert not exceptions, f"Uncaught browser errors for {url}: {exceptions}"
+    page.close()
+    return results
+
+
+with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    path = Path(tmp) / "fjson-studio.html"
+    shutil.copyfile(SOURCE, path)
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+    offline_context = browser.new_context(offline=True, viewport={"width": 1280, "height": 800})
+    offline_results = run_suite(offline_context, path.as_uri(), offline=True)
+    offline_context.close()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT)))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        modular_context = browser.new_context(viewport={"width": 1280, "height": 800})
+        modular_results = run_suite(modular_context, f"http://127.0.0.1:{server.server_port}/web/index.html", offline=False)
+        modular_context.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+    assert modular_results == offline_results, (modular_results, offline_results)
     browser.close()
 
-print("S1 frontends: FJSON, FJ@nice, FJScript and offline tab switching passed")
+print("S1 parity: FJSON, FJ@nice, FJScript, tab switching and offline/modular execution passed")
