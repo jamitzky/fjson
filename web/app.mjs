@@ -12,6 +12,7 @@ import { compileLanguage, formatLanguage, convertLanguage } from '../studio/lang
 import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/tab-model.mjs';
 import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } from '../studio/tab-lifecycle.mjs';
 import { createStudioCommandRegistry } from '../studio/commands.mjs';
+import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } from '../studio/layout-model.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -85,10 +86,10 @@ let lowerSelection='results',draggedLowerTab=null;
 const lowerNames=()=>[...byId('lower-tabs').children].map(button=>button.id.replace('lower-','')).filter(name=>['results','info','html'].includes(name));
 function selectLower(name){
   const names=lowerNames();
-  if(!names.includes(name))name=names[0]??'results';
+  const layout=lowerPaneSelection(names,name,lowerPaneCount);
+  name=layout.selected;
   lowerSelection=name;
-  const count=Math.max(1,Math.min(names.length,lowerPaneCount));
-  const index=names.indexOf(name),start=Math.min(index,names.length-count),visible=names.slice(start,start+count);
+  const {count,visible}=layout;
   byId('results-grid').style.setProperty('--lower-pane-count',String(count));
   let column=0;
   for(const key of names){
@@ -400,18 +401,12 @@ function syncToolbar() {
 
 function applyPaneWidths() {
   const n=visibleTabs.length;
-  const weights=paneWeights.get(n)??Array.from({length:n},()=>1/n);
-  const columns=[];
-  for(let i=0;i<n;i++){if(i)columns.push('7px');columns.push('minmax(0,'+weights[i]+'fr)');}
-  editorGrid.style.setProperty('--pane-columns',columns.join(' ')||'minmax(0,1fr)');
+  editorGrid.style.setProperty('--pane-columns',paneColumns(n,paneWeights.get(n)));
 }
 function resizePair(index, delta, initial) {
-  const n=visibleTabs.length, width=editorGrid.getBoundingClientRect().width-7*(n-1);
-  if(width<=0||index>=n-1)return;
-  const weights=(initial??paneWeights.get(n)??Array.from({length:n},()=>1/n)).slice();
-  const total=weights[index]+weights[index+1], min=Math.min(140/width,total/2);
-  const next=Math.max(min,Math.min(total-min,weights[index]+delta/width));
-  weights[index]=next;weights[index+1]=total-next;
+  const n=visibleTabs.length;
+  const weights=resizedPaneWeights(n,index,delta,editorGrid.getBoundingClientRect().width,initial??paneWeights.get(n));
+  if(!weights)return;
   paneWeights.set(n,weights);applyPaneWidths();
 }
 function wireVertical(handle, read, move) {
@@ -2422,8 +2417,8 @@ action('reset',()=>{
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource,...studioDialectSources});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
-function setUpperPaneLimit(value){upperPaneLimit=Math.max(1,Math.min(12,Math.trunc(Number(value)||1)));byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();}
-function setLowerPaneCount(value){lowerPaneCount=Math.max(1,Math.min(3,Math.trunc(Number(value)||1)));byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);}
+function setUpperPaneLimit(value){upperPaneLimit=clampPaneCount(value,12);byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();}
+function setLowerPaneCount(value){lowerPaneCount=clampPaneCount(value,3);byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);}
 byId('upper-pane-count').addEventListener('change',()=>setUpperPaneLimit(byId('upper-pane-count').value));
 byId('lower-pane-count').addEventListener('change',()=>setLowerPaneCount(byId('lower-pane-count').value));
 function setTheme(theme){
