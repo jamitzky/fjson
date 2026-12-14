@@ -9,6 +9,7 @@ import { inspectAlgebra } from '../dialects/inspector.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fjnice.mjs';
 import { translateScript } from '../studio/fjscript.mjs';
 import { compileLanguage, formatLanguage, convertLanguage } from '../studio/languages.mjs';
+import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/tab-model.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -333,10 +334,7 @@ function setStatus(message, failed = false) {
   statusbar.className = failed ? 'statusbar error' : 'statusbar';
 }
 
-function dataBindings() {
-  return tabs.filter(tab => tab.kind === 'data')
-    .map(tab => tab.binding).join(', ') || 'Keine Daten-Tabs';
-}
+function dataBindings() { return describeDataBindings(tabs); }
 
 function renderTabs() {
   tabStrip.replaceChildren();
@@ -382,16 +380,8 @@ function renderTabs() {
   }
 }
 
-function tabType(tab) {
-  if(tab.fileType)return tab.fileType;
-  return tab.kind === 'app' ? 'App' : tab.kind === 'agent' ? 'Agent' : tab.kind === 'llm' ? 'LLM' : tab.kind === 'docs' ? 'Reference' : tab.kind === 'data' ? 'json-data' :
-    (tab.language === 'nice' ? 'fjnice' : tab.language === 'script' ? 'fjscript' : 'fjson');
-}
-
 function paneCapacity() {
-  const width = editorGrid.getBoundingClientRect().width || 390;
-  const max = Math.max(1,Math.floor(width/220));
-  return Math.min(max,upperPaneLimit);
+  return paneCapacityForWidth(editorGrid.getBoundingClientRect().width, upperPaneLimit);
 }
 
 function syncToolbar() {
