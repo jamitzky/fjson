@@ -28,7 +28,7 @@ Known coupling risks from PLAN.md: duplicated app data/validation between main a
 
 ## Current CI baseline (inventory, not a passing claim)
 
-The workflow `.github/workflows/studio-pages.yml` already executes JS interpreter/module/example suites, the FJScript suite `js/test-fjscript.mjs`, shared FJ@nice tests, WASM/J/PDE/GPU tests, handbook checks, and offline Chromium checks `web/test-offline.py` and `web/test-handbook-apps.py`. The current standalone builder is `node web/build-standalone.mjs`. Its import/export rewriting requires explicit updates each time an ES module is added.
+The workflow `.github/workflows/studio-pages.yml` already executes JS interpreter/module/example suites, the FJScript suite `js/test-fjscript.mjs`, shared FJ@nice tests, WASM/J/PDE/GPU tests, handbook checks, and offline Chromium checks `web/test-offline.py` and `web/test-handbook-apps.py`. The current standalone builder is `node web/build-standalone.mjs`. S1 now also runs `node scripts/studio-inventory.mjs` and the dedicated offline smoke `web/test-studio-frontends.py` in CI. The additional test covers real browser execution and tab switching for FJSON, FJ@nice, and FJScript (including loop lowering and one syntax error), not yet complete modular/standalone parity. Its import/export rewriting requires explicit updates each time an ES module is added.
 
 ### Reproduce locally (Node 24, Python 3.12)
 
@@ -47,6 +47,7 @@ node web/test-handbook-apps.mjs
 python -m pip install playwright==1.56.0
 python -m playwright install chromium
 python web/test-offline.py
+python web/test-studio-frontends.py
 python web/test-handbook-apps.py
 ```
 
@@ -56,9 +57,9 @@ For the *authoritative* full suite use the commands in `.github/workflows/studio
 
 | Scenario | Modular | Standalone file:// | Existing automated coverage | M1 next action |
 | --- | :---: | :---: | --- | --- |
-| FJSON evaluation and error semantics | required | required | `js/test.mjs`, `js/test-pages.mjs` | verify parity |
-| FJ@nice translation and formatting | required | required | `js/test-fjnice-shared.mjs` | add UI parity cases |
-| FJScript bindings, loops and errors | required | required | `js/test-fjscript.mjs` | add UI/worker parity cases |
+| FJSON evaluation and error semantics | required | required | `js/test.mjs`, `js/test-pages.mjs`, `web/test-studio-frontends.py` | modular/standalone parity still needed |
+| FJ@nice translation and formatting | required | required | `js/test-fjnice-shared.mjs`, `web/test-studio-frontends.py` | formatting + modular/standalone parity still needed |
+| FJScript bindings, loops and errors | required | required | `js/test-fjscript.mjs`, new `web/test-studio-frontends.py` | worker + modular/standalone parity still needed |
 | Upper/lower tabs, layouts, splitters | required | required | offline browser suite (inspect individual cases) | record coverage gaps |
 | Workspace copy/delete/paste/save/reload | required | required | offline browser suite (inspect individual cases) | add missing flows |
 | Worker apps + malicious/invalid JSON view | required | required | browser + app suites (verify) | enforce equivalent sanitization |
