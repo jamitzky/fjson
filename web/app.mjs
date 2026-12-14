@@ -14,6 +14,7 @@ import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } fro
 import { createStudioCommandRegistry } from '../studio/commands.mjs';
 import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } from '../studio/layout-model.mjs';
 import { createUpperSplitterController } from '../studio/layout-controller.mjs';
+import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -82,24 +83,14 @@ const paneWeights = new Map();
 let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
-let lowerSelection='results',draggedLowerTab=null;
-const lowerNames=()=>[...byId('lower-tabs').children].map(button=>button.id.replace('lower-','')).filter(name=>['results','info','html'].includes(name));
-function selectLower(name){
-  const names=lowerNames();
-  const layout=lowerPaneSelection(names,name,lowerPaneCount);
-  name=layout.selected;
-  lowerSelection=name;
-  const {count,visible}=layout;
-  byId('results-grid').style.setProperty('--lower-pane-count',String(count));
-  let column=0;
-  for(const key of names){
-    const pane=byId(({results:'output-pane',info:'definitions-pane',html:'html-pane'})[key]);
-    pane.hidden=!visible.includes(key);
-    if(!pane.hidden){pane.style.gridColumn=String(++column);pane.style.gridRow='2';}
-    const button=byId('lower-'+key);
-    button.setAttribute('aria-selected',String(key===name));
-    button.tabIndex=key===name?0:-1;
-  }
+let lowerSelection='results';
+const lowerPaneController = createLowerPaneController({
+  byId,
+  computeSelection: lowerPaneSelection,
+  onSelect: selected => { lowerSelection = selected; }
+});
+function selectLower(name) {
+  lowerPaneController.select(name,lowerPaneCount);
 }
 function initPreview(){
   if(previewTab.view)return;
@@ -109,16 +100,7 @@ function initPreview(){
   const root=document.createElement('div');root.className='preview';shadow.append(style,root);previewTab.view={previewRoot:root};
 }
 const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview();paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));selectLower('html');},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}catch(e){appendOutput(tab,e.name+': '+e.message,true);setStatus(e.message,true);selectLower('results');}},onError:e=>setStatus(e.message,true)});
-for(const name of ['results','info','html']){
-  const button=byId('lower-'+name);
-  button.addEventListener('click',()=>selectLower(name));
-  button.addEventListener('keydown',e=>{const names=lowerNames(),i=names.indexOf(name);let next;if(e.key==='ArrowRight')next=names[(i+1)%names.length];else if(e.key==='ArrowLeft')next=names[(i+names.length-1)%names.length];else if(e.key==='Home')next=names[0];else if(e.key==='End')next=names.at(-1);else return;e.preventDefault();selectLower(next);byId('lower-'+next).focus?.();});
-  button.draggable=true;
-  button.addEventListener('dragstart',e=>{draggedLowerTab=name;e.dataTransfer?.setData('text/plain',name);if(e.dataTransfer)e.dataTransfer.effectAllowed='move';button.classList.add('dragging');});
-  button.addEventListener('dragend',()=>{draggedLowerTab=null;button.classList.remove('dragging');});
-  button.addEventListener('dragover',e=>{if(draggedLowerTab&&draggedLowerTab!==name)e.preventDefault();});
-  button.addEventListener('drop',e=>{e.preventDefault();const from=byId('lower-'+(draggedLowerTab??e.dataTransfer?.getData('text/plain'))),to=button;if(!from||from===to)return;const rect=to.getBoundingClientRect(),strip=byId('lower-tabs');strip.insertBefore(from,e.clientX<rect.left+rect.width/2?to:to.nextSibling);selectLower(lowerSelection);});
-}
+lowerPaneController.bind(() => lowerPaneCount);
 selectLower('results');
 const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
 function studioMatrixMultiply(a,b){
