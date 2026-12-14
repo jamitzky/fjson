@@ -494,7 +494,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         create('app-workspace')
         explorer.get_by_role('button',name='regression',exact=True).click()
         # Workspace file operations: Copy -> Paste (collision-safe name) -> Delete.
-        explorer.get_by_role('button',name='Copy',exact=True).click()
+        source_row = explorer.locator('.workspace-row').filter(
+            has=explorer.get_by_role('button',name='sample.fjn',exact=True)
+        )
+        source_row.get_by_role('button',name='Copy',exact=True).click()
         expect(page.locator('#status')).to_contain_text('Copied sample.fjn')
         explorer.get_by_role('button',name='Paste here',exact=True).click()
         copy_row = explorer.locator('.workspace-row').filter(
