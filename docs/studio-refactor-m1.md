@@ -84,3 +84,10 @@ No optimizations, code moves, deletion, or behavioral changes belong in this mil
 - Fix committed: distinguish dependencies within the measured roots from existing external relative imports and genuinely absent files. The script still fails on genuinely missing relative imports.
 - Source measurements extracted from that failed job: **59 measured files, 1,629,124 source bytes, 21,159 lines, 125 internal static edges** (inventory scope: `web/`, `studio/`, `js/`, `compiler/`, `dialects/`; generated standalone included). For reference: `web/app.mjs` **211,096 B / 2,628 lines**; standalone generated HTML **778,212 B / 9,205 lines**; `web/app-worker.mjs` **5,324 B / 51 lines**. Numbers are from the CI checkout at that run, not a local untracked snapshot.
 - Follow-up commits wire the cross-edition browser test. **No claim of a passing current-head CI is made until a new run actually completes.**
+
+## S1 follow-up: Worker, Workspace and cross-edition coverage (2026-12-14)
+
+- CI run [49306208397](https://github.com/jamitzky/fjson/actions/runs/49306208397) failed before browser tests because a prior inventory edit had inserted literal `\\n` text into JavaScript; fixed in commit `8ac799c5`. This is a tooling syntax error, not evidence of an application regression.
+- `web/test-studio-frontends.py` now runs deterministic worker-backed Lorenz plotting/restart in both editions and compares SVG point strings in addition to the three language frontends.
+- Existing `web/test-offline.py` already covered an OPFS workspace write/reload/open/run round trip. Extended it with file Copy, collision-safe Paste (result `sample copy.fjn`), Download button presence and Delete with confirmation.
+- Verification gate still open until the latest head has completed full green CI. Worker app negative/sandbox cases continue to be exercised by pre-existing app tests; their coverage should be independently audited before declaring S1 complete.
