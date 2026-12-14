@@ -44,7 +44,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(output).to_have_text("42")
 
     create("new-script")
-    expect(page.locator(".tab-slot.active")).to_have_attribute("data-type", "fjscript")
+    expect(page.locator(".tab-slot.active")).to_have_attribute("data-type", "fjs")
     execute("let x = 20; x = x + 22; x;")
     expect(output).to_have_text("42")
     execute("const x = 1; x = 2;")
@@ -56,7 +56,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     for tab_type, code, expected in [
         ("fjson", '["@plus",20,22]', "42"),
         ("fjnice", "20+22", "42"),
-        ("fjscript", "let total = 0; for (i of range(5)) { total = total + i; } total;", "10"),
+        ("fjs", "let total = 0; for (i of range(5)) { total = total + i; } total;", "10"),
     ]:
         tabs = page.locator('.tab-slot[data-type="' + tab_type + '"]')
         expect(tabs).not_to_have_count(0)
