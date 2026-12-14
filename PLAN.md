@@ -356,7 +356,7 @@ Partial self-hosting: implement pure FJSON-AST optimization passes **in FJSON/FJ
 
 | Date | Milestone | PR / commit | Tests / evidence | Result |
 |---|---|---|---|---|
-| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Original broad roadmap created |\n| 2026-12-14 | S1 / Studio baseline | [Draft PR #69](https://github.com/jamitzky/fjson/pull/69), branch `refactor/studio-m1-baseline` (from main `f10cd2c`) | `docs/studio-refactor-m1.md` and `scripts/studio-inventory.mjs` committed; no completed full CI/baseline evidence yet | **In progress**, not merged; reconciled Studio-first milestones |
+| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Original broad roadmap created |\n| 2026-12-14 | S1 / Studio baseline | [Draft PR #69](https://github.com/jamitzky/fjson/pull/69), branch `refactor/studio-m1-baseline` (from main `f10cd2c`) | Architecture/coverage doc, deterministic source inventory, new offline Chromium frontend smoke for FJSON/FJ@nice/FJScript and CI wiring committed. Earlier PR head `734c298` had successful Actions run `49304236090`; latest new tests/CI still require verification. | **In progress**, not merged; modular/standalone parity and full metrics remain open |
 
 ## 14. Decisions to record as work proceeds
 
