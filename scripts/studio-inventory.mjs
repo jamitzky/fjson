@@ -27,7 +27,8 @@ for (const name of roots) visit(resolve(root, name));
 files.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 const nameSet = new Set(files.map(x => x.name));
 const edges = [];
-const missing = [];\nconst external = [];
+const missing = [];
+const external = [];
 for (const file of files) {
   if (!/\.[cm]?js$/.test(file.name)) continue;
   // Static ESM imports/exports only. Dynamic imports and URL/worker references
@@ -37,7 +38,11 @@ for (const file of files) {
     const spec = match[1];
     if (!spec.startsWith('.')) continue;
     const to = slash(relative(root, resolve(root, dirname(file.name), spec)));
-    // Only selected roots are inventoried. A valid import into e.g. benchmarks/\n    // is an external edge, not a missing module.\n    if (nameSet.has(to)) edges.push({ from: file.name, to });\n    else if (existsSync(resolve(root, to))) external.push({ from: file.name, to });\n    else missing.push({ from: file.name, to });
+    // Only selected roots are inventoried. A valid import into e.g. benchmarks/
+    // is an external edge, not a missing module.
+    if (nameSet.has(to)) edges.push({ from: file.name, to });
+    else if (existsSync(resolve(root, to))) external.push({ from: file.name, to });
+    else missing.push({ from: file.name, to });
   }
 }
 const summary = files.map(({name, bytes, lines}) => ({name, bytes, lines}));
