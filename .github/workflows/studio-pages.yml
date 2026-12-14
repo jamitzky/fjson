@@ -42,6 +42,7 @@ jobs:
           node js/sync-registry.mjs --check
           node js/test-fjscript.mjs
           node js/test-studio-languages.mjs
+          node js/test-studio-tab-model.mjs
           node scripts/studio-inventory.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check
