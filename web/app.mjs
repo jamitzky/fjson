@@ -10,6 +10,7 @@ import { translateNice, coreToNice, formatNice, formatFjson } from '../studio/fj
 import { translateScript } from '../studio/fjscript.mjs';
 import { compileLanguage, formatLanguage, convertLanguage } from '../studio/languages.mjs';
 import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/tab-model.mjs';
+import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } from '../studio/tab-lifecycle.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -347,7 +348,7 @@ function renderTabs() {
     slot.addEventListener('dragstart',e=>{slot.classList.add('dragging');e.dataTransfer?.setData('text/plain',String(tab.id));if(e.dataTransfer)e.dataTransfer.effectAllowed='move';});
     slot.addEventListener('dragend',()=>slot.classList.remove('dragging'));
     slot.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('text/plain'))e.preventDefault();});
-    slot.addEventListener('drop',e=>{e.preventDefault();const id=Number(e.dataTransfer?.getData('text/plain'));const from=tabs.findIndex(t=>t.id===id),to=tabs.indexOf(tab);if(from<0||to<0||from===to)return;const rect=slot.getBoundingClientRect();let insert=to+(e.clientX>rect.left+rect.width/2?1:0);const [moved]=tabs.splice(from,1);if(from<insert)insert--;tabs.splice(insert,0,moved);layoutPanes();});
+    slot.addEventListener('drop',e=>{e.preventDefault();const id=Number(e.dataTransfer?.getData('text/plain'));const rect=slot.getBoundingClientRect();if(reorderTab(tabs,id,tab,e.clientX>rect.left+rect.width/2))layoutPanes();});
     const select = document.createElement('button');
     select.className = 'tab-select';
     select.type = 'button';
@@ -1748,10 +1749,9 @@ function refreshView(tab) {
 }
 
 function layoutPanes() {
-  const count = Math.min(tabs.length,paneCapacity());
-  const wanted = new Set([...new Set([active,...recency,...tabs].filter(t=>t&&tabs.includes(t)))].slice(0,count));
   // Stable visual order: focus changes do not move existing panes.
-  visibleTabs = tabs.filter(t=>wanted.has(t));
+  visibleTabs = visibleTabSelection(tabs,active,recency,paneCapacity());
+  const wanted = new Set(visibleTabs);
   editorGrid.style.setProperty('--pane-count',String(Math.max(1,visibleTabs.length)));
   for(const tab of tabs){
     const view=tab.view??makeView(tab);
@@ -1765,7 +1765,7 @@ function layoutPanes() {
 function focusTab(tab) {
   if(!tab||active===tab)return;
   active=tab;
-  recency=[tab,...recency.filter(t=>t!==tab)];
+  recency=prioritizeTab(recency,tab);
   layoutPanes();
   syncToolbar();
 }
@@ -1773,7 +1773,7 @@ function focusTab(tab) {
 function activateTab(tab) {
   if(tab) refreshView(tab);
   active=tab;
-  if(tab) recency=[tab,...recency.filter(t=>t!==tab)];
+  if(tab) recency=prioritizeTab(recency,tab);
   bindingInfo.textContent=dataBindings();
   layoutPanes();
   syncToolbar();
@@ -1804,14 +1804,14 @@ function addTab(kind, initial = false, language = 'json', app = null) {
 }
 
 function closeTab(tab) {
-  const index = tabs.indexOf(tab);
-  if (index < 0) return;
+  const decision=closeTabSelection(tabs,recency,active,tab);
+  if(!decision)return;
   if(tab.kind==='llm')disposeLlm(tab);else if(tab.kind==='agent')tab.agent?.controller?.abort();else tab.view?.disposeApp?.();
-  tabs.splice(index, 1);
-  recency=recency.filter(t=>t!==tab);
+  tabs.splice(tabs.indexOf(tab),1);
+  recency=decision.recency;
   tab.view?.pane.remove();
   if (tab.binding) interpreter.global.values.delete(tab.binding);
-  if (tab === active) activateTab(tabs[Math.min(index, tabs.length - 1)] ?? null);
+  if (decision.activeClosed) activateTab(decision.nextActive);
   else layoutPanes();
   bindingInfo.textContent = dataBindings();
   renderDefinitions();
