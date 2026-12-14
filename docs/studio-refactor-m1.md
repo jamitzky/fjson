@@ -93,3 +93,11 @@ No optimizations, code moves, deletion, or behavioral changes belong in this mil
 - Verification gate still open until the latest head has completed full green CI. Worker app negative/sandbox cases continue to be exercised by pre-existing app tests; their coverage should be independently audited before declaring S1 complete.
 
 - Subsequent CI [49324792760](https://github.com/jamitzky/fjson/actions/runs/49324792760) reached Chromium and found that the new OPFS copy test used a nested `has=` locator anchored to the entire explorer; this could not match within the individual file row and timed out. Changed it to direct `.workspace-row` text matching. New CI verification pending; do not mark S1 complete yet.
+
+## S1 final CI evidence / handoff
+
+- **PASS:** [GitHub Actions 49325842198](https://github.com/jamitzky/fjson/actions/runs/49325842198), build + Node regressions + Chromium offline browser tests and the new cross-edition smoke.
+- Deterministic inventory: **59 files, 1,629,124 source bytes, 21,159 lines, 125 internal static import edges, 2 existing imports outside inventory roots, 0 unresolved imports**.
+- Chromium confirmed OPFS workspace roundtrip, copy/paste/delete, Worker restart/cancellation, FJSON/FJ@nice/FJScript frontends, and modular HTTP/standalone `file://` parity including Worker-backed Lorenz plotting.
+- **Environment caveat:** direct `file://` OPFS capability probe throws `SecurityError` in this Chromium fixture. Functional OPFS tests use the localhost-delivered Studio; offline `file://` tests must not demand browser filesystem privileges.
+- **Review-ready**, not merged. Actual code extraction starts in S2 after PR #69 merge; Core 0.3 is frozen.
