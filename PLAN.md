@@ -356,11 +356,14 @@ Partial self-hosting: implement pure FJSON-AST optimization passes **in FJSON/FJ
 
 | Date | Milestone | PR / commit | Tests / evidence | Result |
 |---|---|---|---|---|
-| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Original broad roadmap created |\n| 2026-12-14 | S1 / Studio baseline | [Draft PR #69](https://github.com/jamitzky/fjson/pull/69), branch `refactor/studio-m1-baseline` (from main `f10cd2c`) | Architecture/coverage doc and inventory implemented. CI run [49304984323](https://github.com/jamitzky/fjson/actions/runs/49304984323) exposed two false missing imports outside measured roots; inventory corrected. Measured 59 files, 1,629,124 bytes, 21,159 lines, 125 internal static edges; app 211,096 B/2,628 lines; generated standalone 778,212 B. Modular HTTP-vs-offline file:// three-frontend parity smoke now included in CI; latest head CI still pending verification. | **In progress**, not merged; modular/standalone parity and full metrics remain open |
+| 2026-12-13 | Planning | Baseline `32b4d197` | Repository tree and key source files inspected; no full benchmark/dead-code tool run | Original broad roadmap created |
+| 2026-12-14 | S1 / Studio baseline | [Draft PR #69](https://github.com/jamitzky/fjson/pull/69), branch `refactor/studio-m1-baseline` | Baseline: 59 files, 1,629,124 source bytes, 21,159 lines, 125 internal static edges; app 211,096 B / 2,628 lines, standalone 778,212 B. Three-language modular/standalone browser parity, worker-backed Lorenz/restart parity, OPFS copy/paste/delete regression added. Corrected inventory false positives and literal newline syntax error seen in [CI #49306208397](https://github.com/jamitzky/fjson/actions/runs/49306208397). | **In progress**: newest CI/browser verification outstanding; no merge |
 
 ## 14. Decisions to record as work proceeds
 
-- [ ] Bundler choice (esbuild vs Rollup), with offline Worker proof; schedule as prerequisite if S2/S3 imports exceed current regex build.\n- [x] Roadmap precedence: this PLAN.md supersedes original milestone order; `docs/studio-refactor-m1.md` is the supporting S1 coverage document (2026-12-14).\n- [x] Studio-first sequencing: FJScript design/PR #68, then Studio refactoring, then fjR (2026-12-14).
+- [ ] Bundler choice (esbuild vs Rollup), with offline Worker proof; schedule as prerequisite if S2/S3 imports exceed current regex build.
+- [x] Roadmap precedence: this PLAN.md supersedes original milestone order; `docs/studio-refactor-m1.md` is the supporting S1 coverage document (2026-12-14).
+- [x] Studio-first sequencing: FJScript design/PR #68, then Studio refactoring, then fjR (2026-12-14).
 - [ ] Whether to retain generated `web/fjson-studio.html` in Git.
 - [ ] Exact IR schemas and compatibility/versioning policy.
 - [ ] Which existing paths remain public compatibility entrypoints.
