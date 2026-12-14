@@ -28,7 +28,7 @@ Known coupling risks from PLAN.md: duplicated app data/validation between main a
 
 ## Current CI baseline (inventory, not a passing claim)
 
-The workflow `.github/workflows/studio-pages.yml` already executes JS interpreter/module/example suites, the FJScript suite `js/test-fjscript.mjs`, shared FJ@nice tests, WASM/J/PDE/GPU tests, handbook checks, and offline Chromium checks `web/test-offline.py` and `web/test-handbook-apps.py`. The current standalone builder is `node web/build-standalone.mjs`. S1 now also runs `node scripts/studio-inventory.mjs` and the dedicated offline smoke `web/test-studio-frontends.py` in CI. The additional test covers real browser execution and tab switching for FJSON, FJ@nice, and FJScript (including loop lowering and one syntax error), not yet complete modular/standalone parity. Its import/export rewriting requires explicit updates each time an ES module is added.
+The workflow `.github/workflows/studio-pages.yml` already executes JS interpreter/module/example suites, the FJScript suite `js/test-fjscript.mjs`, shared FJ@nice tests, WASM/J/PDE/GPU tests, handbook checks, and offline Chromium checks `web/test-offline.py` and `web/test-handbook-apps.py`. The current standalone builder is `node web/build-standalone.mjs`. S1 now also runs `node scripts/studio-inventory.mjs` and the dedicated offline smoke `web/test-studio-frontends.py` in CI. The additional test exercises both real browser editions: modular `web/index.html` through a local HTTP server and a truly offline `file://` standalone copy. It compares FJSON, FJ@nice and FJScript evaluations, tab switching, FJScript loop lowering and syntax errors. Worker, layout and workspace cross-edition parity still need deeper test scenarios. Its import/export rewriting requires explicit updates each time an ES module is added.
 
 ### Reproduce locally (Node 24, Python 3.12)
 
@@ -57,9 +57,9 @@ For the *authoritative* full suite use the commands in `.github/workflows/studio
 
 | Scenario | Modular | Standalone file:// | Existing automated coverage | M1 next action |
 | --- | :---: | :---: | --- | --- |
-| FJSON evaluation and error semantics | required | required | `js/test.mjs`, `js/test-pages.mjs`, `web/test-studio-frontends.py` | modular/standalone parity still needed |
-| FJ@nice translation and formatting | required | required | `js/test-fjnice-shared.mjs`, `web/test-studio-frontends.py` | formatting + modular/standalone parity still needed |
-| FJScript bindings, loops and errors | required | required | `js/test-fjscript.mjs`, new `web/test-studio-frontends.py` | worker + modular/standalone parity still needed |
+| FJSON evaluation and error semantics | required | required | `js/test.mjs`, `js/test-pages.mjs`, `web/test-studio-frontends.py` | core frontend modular/standalone smoke implemented; extended errors remain |
+| FJ@nice translation and formatting | required | required | `js/test-fjnice-shared.mjs`, `web/test-studio-frontends.py` | basic frontend parity implemented; formatting parity still needed |
+| FJScript bindings, loops and errors | required | required | `js/test-fjscript.mjs`, `web/test-studio-frontends.py` | basic frontend parity implemented; worker parity still needed |
 | Upper/lower tabs, layouts, splitters | required | required | offline browser suite (inspect individual cases) | record coverage gaps |
 | Workspace copy/delete/paste/save/reload | required | required | offline browser suite (inspect individual cases) | add missing flows |
 | Worker apps + malicious/invalid JSON view | required | required | browser + app suites (verify) | enforce equivalent sanitization |
@@ -77,3 +77,10 @@ M1 is **not complete** until:
 - exact commit SHA, CI run link, generated-file byte size, and timing/results are recorded.
 
 No optimizations, code moves, deletion, or behavioral changes belong in this milestone. Subsequent M2 is the *language registry* only after this gate passes; the broader repo-wide milestones in PLAN.md remain separate until reconciled explicitly.
+
+## S1 observed CI results (2026-12-14)
+
+- GitHub Actions run **49304984323** failed in the Node regression step because the new inventory script counted two valid relative imports outside its selected directory roots (both into `benchmarks/diffusion-2d.mjs`) as missing files. This is a measurement-tool false positive, **not an application regression**.
+- Fix committed: distinguish dependencies within the measured roots from existing external relative imports and genuinely absent files. The script still fails on genuinely missing relative imports.
+- Source measurements extracted from that failed job: **59 measured files, 1,629,124 source bytes, 21,159 lines, 125 internal static edges** (inventory scope: `web/`, `studio/`, `js/`, `compiler/`, `dialects/`; generated standalone included). For reference: `web/app.mjs` **211,096 B / 2,628 lines**; standalone generated HTML **778,212 B / 9,205 lines**; `web/app-worker.mjs` **5,324 B / 51 lines**. Numbers are from the CI checkout at that run, not a local untracked snapshot.
+- Follow-up commits wire the cross-edition browser test. **No claim of a passing current-head CI is made until a new run actually completes.**
