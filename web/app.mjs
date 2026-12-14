@@ -11,6 +11,7 @@ import { translateScript } from '../studio/fjscript.mjs';
 import { compileLanguage, formatLanguage, convertLanguage } from '../studio/languages.mjs';
 import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/tab-model.mjs';
 import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } from '../studio/tab-lifecycle.mjs';
+import { createStudioCommandRegistry } from '../studio/commands.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -2127,11 +2128,12 @@ function newTab(kind, language = 'json') {
   closeAllMenus();
   return addTab(kind,false,language);
 }
-byId('new-code').addEventListener('click', () => newTab('code'));
-byId('new-nice').addEventListener('click', () => newTab('code','nice'));
-byId('new-script').addEventListener('click', () => newTab('code','script'));
-byId('new-data').addEventListener('click', () => newTab('data'));
-byId('new-nice-primary').addEventListener('click', () => newTab('code','nice'));
+const studioCommands = createStudioCommandRegistry();
+action('new-code', () => newTab('code'));
+action('new-nice', () => newTab('code','nice'));
+action('new-script', () => newTab('code','script'));
+action('new-data', () => newTab('data'));
+action('new-nice-primary', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
 const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","chain":[["@at","@p",0],["@at","@p",2],["@get","@acc","chain"]]}]],["@range",100],{"p":[1,1,1],"chain":null}],"@points":["@map",["@function",["@i"],["@let",{"@node":["@reduce",["@function",["@node","@j"],["@at","@node",2]],["@range",["@minus",99,"@i"]],["@get","@trajectory","chain"]]},[["@at","@node",0],["@at","@node",1]]]],["@range",100]]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 100 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":"@points"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]},"mandel":{"id":"mandelbrot-explorer","name":"Mandelbrot Explorer","version":"1.0","permissions":[],"initialState":1,"view":["@function",["@zoom"],["@let",{"@pixels":["@map",["@function",["@idx"],["@let",{"@a":["@plus",-0.65,["@divide",["@times",["@minus",["@mod","@idx",12],5.5],0.25],"@zoom"]],"@b":["@divide",["@times",["@minus",["@floor",["@divide","@idx",12]],5.5],0.25],"@zoom"],"@result":["@reduce",["@function",["@p","@i"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@n":["@at","@p",2],"@r":["@plus",["@times","@x","@x"],["@times","@y","@y"]]},["@if",["@lt","@r",4],[["@plus",["@minus",["@times","@x","@x"],["@times","@y","@y"]],"@a"],["@plus",["@times",2,["@times","@x","@y"]],"@b"],["@plus","@n",1]],"@p"]]],["@range",8],[0,0,0]]},["@if",["@eq",["@at","@result",2],8],0,["@times",30,["@at","@result",2]]]]],["@range",144]]},{"type":"column","children":[{"type":"text","text":"Mandelbrot preview: 12 x 12, 8 iterations"},{"type":"slider","action":"zoom","min":1,"max":4,"step":0.5,"value":"@zoom"},{"type":"canvas","width":12,"height":12,"pixels":"@pixels"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
 const studioApps=new Map([
@@ -2164,8 +2166,8 @@ for(const id of ['smollm','agent','function-explorer','app-manager','workspace',
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
-byId('app-save-workspace').addEventListener('click',()=>{closeAllMenus();saveWorkspaceEditor();});
-byId('app-save-all-workspace')?.addEventListener('click',()=>{closeAllMenus();saveAllWorkspace();});
+action('app-save-workspace',()=>saveWorkspaceEditor());
+action('app-save-all-workspace',()=>saveAllWorkspace());
 closeMenu(newMenuContent,newMenuButton);
 newMenuButton.addEventListener('click', () => toggleMenu(newMenuContent,newMenuButton));
 function convertCode(target) {
@@ -2192,12 +2194,15 @@ function formatActive(language) {
     tab.dirty=true;activateTab(tab);setStatus('Quelltext formatiert');
   }catch(error){setStatus(error.name+': '+error.message,true);}
 }
-function action(id,fn){byId(id)?.addEventListener('click',()=>{closeAllMenus();fn();});}
+function action(id,fn){
+  studioCommands.register(id,fn,{before:closeAllMenus});
+  studioCommands.bindClick(id,byId(id));
+}
 action('to-nice',()=>convertCode('nice'));
 action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));
 action('format-code',()=>formatActive('nice'));
-byId('run').addEventListener('click',()=>{closeAllMenus();runActive();});
+action('run',()=>runActive());
 async function checkWebGPU(){
   const tab={label:'WebGPU diagnostics'},buffers=[];let device=null,scope=false;
   selectLower('results');
@@ -2409,7 +2414,7 @@ action('prepare-weights',async()=>{
   finally{preparingWeights=false;}
 });
 action('save-data',()=>saveActive(active?.kind==='data'?active:[...recency].find(t=>t.kind==='data'&&tabs.includes(t))??tabs.find(t=>t.kind==='data')));
-byId('clear-output').addEventListener('click',clearOutput);
+action('clear-output',clearOutput);
 fileInput.addEventListener('change',openFile);
 byId('execution-backend').addEventListener('change',()=>{executionBackend=byId('execution-backend').value;setStatus('Backend: '+executionBackend);});
 action('reset',()=>{
