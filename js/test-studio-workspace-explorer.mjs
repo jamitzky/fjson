@@ -85,7 +85,7 @@ assert(buttons(tree,'hello.fjnice').length===1);
 filter.value='';filter.fire('input');await tick();
 const fileName=find(pane,x=>x.attrs.get('aria-label')==='Workspace name');
 const newType=find(pane,x=>x.attrs.get('aria-label')==='New file type');
-fileName.value='data';newType.value='.fjdata';
+fileName.value='data.fjdata';newType.value='.fjdata';
 buttons(pane,'New file')[0].click();await tick();
 assert(entries.has('src/data.fjdata'),'new files created in active folder');
 const folderName=find(pane,x=>x.attrs.get('aria-label')==='Workspace name');
