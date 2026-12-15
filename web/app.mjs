@@ -25,6 +25,7 @@ import { createWorkspaceService } from '../studio/workspace-service.mjs';
 import { createWorkspaceExplorer } from '../studio/workspace-explorer.mjs';
 import { createWorkspaceDocumentService, workspaceFileType, workspaceExtension, workspacePathWithExtension, serializeWorkspaceTab, associateWorkspaceTab } from '../studio/workspace-documents.mjs';
 import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
+import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -607,13 +608,14 @@ function validateAppView(node,depth=0,budget={n:0}){
 }
 // The standalone builder injects an offline worker bundle. Modular Studio uses a module worker.
 function createAppWorker(){
- if(typeof Worker==='undefined')throw Error('Web Worker unavailable');
- const source=globalThis.FJSON_APP_WORKER_SOURCE;
- if(typeof source==='string'){
-   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-   try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
- }
- return new Worker(new URL('./app-worker.mjs',document.baseURI),{type:'module'});
+ return createStudioAppWorker({
+   WorkerCtor:typeof Worker==='undefined'?null:Worker,
+   inlineSource:globalThis.FJSON_APP_WORKER_SOURCE,
+   createBlobUrl:blob=>URL.createObjectURL(blob),
+   revokeBlobUrl:url=>URL.revokeObjectURL(url),
+   BlobCtor:Blob,
+   moduleUrl:new URL('./app-worker.mjs',document.baseURI)
+ });
 }
 function makeAppSourceDetails(source,language='nice'){
  if(typeof source!=='string'||!source)return null;
@@ -668,22 +670,32 @@ function makeUserAppView(tab,pane){
    }
    return el;
  }
- let worker=null,pending=false,serial=0,timeout=null,disposed=false;
+ let disposed=false;
  const controls=document.createElement('div'),stop=document.createElement('button'),restart=document.createElement('button');
  stop.type=restart.type='button';stop.textContent='Stop computation';restart.textContent='Restart app';stop.disabled=true;controls.append(stop,restart);root.append(controls);
- const finish=()=>{if(timeout!==null)clearTimeout(timeout);timeout=null;pending=false;stop.disabled=true;};
- const halt=message=>{finish();worker?.terminate();worker=null;runtime=null;status.textContent=message;};
- tab.view.disposeApp=()=>{disposed=true;halt('Closed');};
- stop.addEventListener('click',()=>halt('Stopped; restart app to continue'));
- restart.addEventListener('click',()=>{if(!disposed){halt('Restarting');ui.replaceChildren();start();}});
- function send(message){
-   if(!worker||pending||disposed)return;pending=true;stop.disabled=false;const id=++serial;
-   status.textContent='Computing…';timeout=setTimeout(()=>halt('Computation timed out; restart app to continue'),10000);
-   try{worker.postMessage({...message,id});}catch(e){halt(e.message);}
- }
+ const transport=createAppWorkerTransport({
+   createWorker:createAppWorker,
+   onBusy:()=>{stop.disabled=false;status.textContent='Computing…';},
+   onIdle:()=>{stop.disabled=true;},
+   onResult:message=>{
+     if(message.error){status.textContent=message.error;return;}
+     const tree=appJson(message.tree);
+     validateAppView(tree);
+     ui.replaceChildren(render(tree));
+     status.textContent='';
+   },
+   onStop:message=>{runtime=null;status.textContent=message;},
+   setTimer:(callback,ms)=>setTimeout(callback,ms),
+   clearTimer:timer=>clearTimeout(timer)
+ });
+ tab.view.disposeApp=()=>{disposed=true;transport.close();};
+ stop.addEventListener('click',()=>transport.stop('Stopped; restart app to continue'));
+ restart.addEventListener('click',()=>{
+   if(!disposed){transport.stop('Restarting');ui.replaceChildren();start();}
+ });
  function dispatch(event){
-   if(disposed||pending)return;
-   if(worker){send({kind:'event',event:appJson(event)});return;}
+   if(disposed||transport.isPending())return;
+   if(transport.isActive()){transport.send({kind:'event',event:appJson(event)});return;}
    if(!runtime)return;
    try{const next=runtime.update(appJson(state),event),tree=runtime.view(appJson(next));validateAppView(tree);const rendered=render(tree);state=next;ui.replaceChildren(rendered);status.textContent='';}catch(e){status.textContent=e.message;}
  }
@@ -692,12 +704,7 @@ function makeUserAppView(tab,pane){
    if(typeof Worker==='undefined'){
      try{runtime=compileUserApp(tab.app.source,tab.app.language);state=runtime.state;ui.append(render(runtime.view(appJson(state))));status.textContent='Worker unavailable; synchronous mode';}catch(e){status.textContent=e.message;}return;
    }
-   try{
-     worker=createAppWorker();const active=worker;
-     worker.onmessage=({data:m})=>{if(disposed||worker!==active||m.id!==serial||!pending)return;finish();if(m.error){status.textContent=m.error;return;}try{const tree=appJson(m.tree);validateAppView(tree);ui.replaceChildren(render(tree));status.textContent='';}catch(e){halt(e.message);}};
-     worker.onerror=e=>{if(worker===active)halt('App worker failed: '+(e.message||'unknown error'));};
-     send({kind:'init',source:tab.app.source,language:tab.app.language});
-   }catch(e){halt(e.message);}
+   transport.start({kind:'init',source:tab.app.source,language:tab.app.language});
  }
  start();
 }
