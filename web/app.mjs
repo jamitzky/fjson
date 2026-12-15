@@ -19,6 +19,8 @@ import { createResultsController } from '../studio/results-controller.mjs';
 import { createEditorRefreshController } from '../studio/editor-controller.mjs';
 import { createDefinitionsController } from '../studio/definitions-controller.mjs';
 import { createSourceEditorView } from '../studio/source-editor.mjs';
+import { createTabViewShell, renderSpecialTabView } from '../studio/view-shell.mjs';
+import { createHelpTabView } from '../studio/help-tab-view.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -1607,46 +1609,27 @@ function makeDialectControls(tab,pane,view){
 }
 
 function makeView(tab) {
-  const pane = document.createElement('section');
-  pane.className = 'editor-pane';
-  pane.dataset.tabId = String(tab.id);
-  pane.dataset.type = tabType(tab);
-  const header = document.createElement('div'); header.className = 'pane-header';
-  const title = document.createElement('strong'); title.className = 'editor-title';
-  const hint = document.createElement('span'); hint.className = 'editor-hint';
-  header.append(title,hint); pane.append(header);
-  const view = {pane,title,hint};
-  tab.view = view;
-  pane.addEventListener('focusin',()=>focusTab(tab));
-  pane.addEventListener('pointerdown',()=>focusTab(tab));
-  if(tab.kind==='app'){
-    if(tab.app.id==='workspace')makeWorkspaceView(tab,pane);
-    else if(tab.app.id==='app-manager')makeAppManagerView(tab,pane);
-    else if(tab.app.id==='handbook-gallery')makeHandbookGalleryView(tab,pane);
-    else if(tab.app.id==='j-diffusion-lab')makeJDiffusionLabView(tab,pane);
-    else if(tab.app.id.startsWith('j-pde-'))makeJPdeLabView(tab,pane,tab.app.id.slice(6));
-    else if(tab.app.user||tab.app.declarative)makeUserAppView(tab,pane);
-    else makeFjsonAppView(tab,pane);
-    if(tab.app.id!=='function-explorer'&&tab.app.source)pane.append(makeAppSourceDetails(tab.app.source,tab.app.language));
-  }
-  else if(tab.kind==='agent'){makeAgentView(tab,pane);}
-  else if(tab.kind==='llm'){makeLlmView(tab,pane);}
-  else if (tab.kind === 'docs') {
-    const controls = document.createElement('div'); controls.className='docs-controls';
-    const reference = document.createElement('button'); reference.type='button'; reference.textContent='Reference';
-    const handbook = document.createElement('button'); handbook.type='button'; handbook.textContent='Handbook (online)';
-    const search = document.createElement('input'); search.type='search'; search.className='docs-search';
-    search.placeholder='Funktionen und Infixe suchen'; search.setAttribute('aria-label','Funktionen suchen');
-    const refFilter=document.createElement('select');refFilter.setAttribute('aria-label','Reference category');
-    for(const [value,name] of [['all','All'],['functions','Functions & libraries'],['operators','FJ@nice & infixes']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;refFilter.append(opt);}refFilter.value='all';
-    const body = document.createElement('article'); body.className='help-body';
-    controls.append(reference,handbook,search,refFilter);pane.append(controls,body);
-    Object.assign(view,{search,body,reference,handbook,refFilter});
-    reference.addEventListener('click',()=>{tab.handbook=false;renderHelp(tab);});
-    handbook.addEventListener('click',()=>{tab.handbook=true;renderHelp(tab);});
-    search.addEventListener('input',()=>renderHelp(tab));
-    refFilter.addEventListener('change',()=>renderHelp(tab));
-    renderHelp(tab);
+  const view = createTabViewShell(tab, {
+    createElement: tag => document.createElement(tag), tabType, focusTab
+  });
+  const {pane} = view;
+  if (renderSpecialTabView(tab,pane,{
+    workspace:makeWorkspaceView,
+    appManager:makeAppManagerView,
+    handbookGallery:makeHandbookGalleryView,
+    jDiffusion:makeJDiffusionLabView,
+    jPde:makeJPdeLabView,
+    userApp:makeUserAppView,
+    fjsonApp:makeFjsonAppView,
+    appSource:makeAppSourceDetails,
+    agent:makeAgentView,
+    llm:makeLlmView
+  })) {
+    // All specialized views are composed by the trusted Studio host.
+  } else if (tab.kind === 'docs') {
+    createHelpTabView(tab,pane,view,{
+      createElement: tag => document.createElement(tag), renderHelp
+    });
   } else {
     createSourceEditorView({
       tab, pane, view,
