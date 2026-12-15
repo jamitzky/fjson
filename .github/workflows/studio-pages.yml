@@ -56,6 +56,7 @@ jobs:
           node js/test-studio-workspace-service.mjs
           node js/test-studio-workspace-explorer.mjs
           node js/test-studio-workspace-documents.mjs
+          node js/test-studio-settings-persistence.mjs
           node scripts/studio-inventory.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check
