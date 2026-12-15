@@ -24,6 +24,7 @@ import { createHelpTabView } from '../studio/help-tab-view.mjs';
 import { createWorkspaceService } from '../studio/workspace-service.mjs';
 import { createWorkspaceExplorer } from '../studio/workspace-explorer.mjs';
 import { createWorkspaceDocumentService, workspaceFileType, workspaceExtension, workspacePathWithExtension, serializeWorkspaceTab, associateWorkspaceTab } from '../studio/workspace-documents.mjs';
+import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -386,7 +387,7 @@ function resizePair(index, delta, initial) {
   const n=visibleTabs.length;
   const weights=resizedPaneWeights(n,index,delta,editorGrid.getBoundingClientRect().width,initial??paneWeights.get(n));
   if(!weights)return;
-  paneWeights.set(n,weights);applyPaneWidths();
+  paneWeights.set(n,weights);applyPaneWidths();persistStudioSettings();
 }
 const upperSplitterController = createUpperSplitterController({
   grid: editorGrid,
@@ -2207,15 +2208,29 @@ action('reset',()=>{
   closeGpu();generationVersion++;tokenizerVersion++;localTokenizer=null;weightLoadVersion++;loadedWeights=null;streamedWeights=null;discardPrepared();tensorArena.reset();domAdapter.clear();previewTab.domTree={tag:'div',attrs:{},children:[]};if(previewTab.view)paintDomPreview(previewTab.view.previewRoot,previewTab.domTree,event=>domAdapter.dispatch(previewTab,event));selectLower('results');interpreter=new Interpreter();wasmOriginal=new Map(interpreter.global.values);jHeatOriginal=null;jStencilOriginal=null;jArrayExecutor=createJArrayExecutor({minCells:64,cacheSize:8});installDomBindings();byId('backend-info').textContent='New session';byId('wasm-code').textContent='';
   renderDefinitions();moduleLoader=new ModuleLoader(interpreter,{j:jModuleSource,...studioDialectSources});clearOutput();setStatus('Neue Interpreter-Sitzung');
 });
-function setUpperPaneLimit(value){upperPaneLimit=clampPaneCount(value,12);byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();}
-function setLowerPaneCount(value){lowerPaneCount=clampPaneCount(value,3);byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);}
+let studioStorage=null;
+try { studioStorage=globalThis.localStorage; } catch {}
+const studioSettingsStore=createStudioSettingsStore({storage:studioStorage});
+let studioSettingsReady=false;
+let currentStudioTheme='dark';
+function persistStudioSettings(){
+  if(!studioSettingsReady)return;
+  studioSettingsStore.save({
+    theme:currentStudioTheme,upperPaneLimit,lowerPaneCount,
+    fontSize:byId('font-size').value,formatWidth,
+    paneWeights:Object.fromEntries([...paneWeights].map(([count,weights])=>[count,weights.slice()]))
+  });
+}
+function setUpperPaneLimit(value){upperPaneLimit=clampPaneCount(value,12);byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();persistStudioSettings();}
+function setLowerPaneCount(value){lowerPaneCount=clampPaneCount(value,3);byId('lower-pane-count').value=String(lowerPaneCount);selectLower(lowerSelection);persistStudioSettings();}
 byId('upper-pane-count').addEventListener('change',()=>setUpperPaneLimit(byId('upper-pane-count').value));
 byId('lower-pane-count').addEventListener('change',()=>setLowerPaneCount(byId('lower-pane-count').value));
 function setTheme(theme){
   document.documentElement?.setAttribute('data-theme',theme);
   byId('theme-dark').setAttribute('aria-pressed',String(theme==='dark'));
   byId('theme-light').setAttribute('aria-pressed',String(theme==='light'));
-  try{localStorage.setItem('fjson-theme',theme);}catch{}
+  currentStudioTheme=theme;
+  persistStudioSettings();
 }
 action('theme-dark',()=>setTheme('dark'));action('theme-light',()=>setTheme('light'));
 action('settings-open',()=>{byId('settings-panel').hidden=false;});
@@ -2223,16 +2238,27 @@ byId('settings-close').addEventListener('click',()=>{byId('settings-panel').hidd
 byId('font-size').addEventListener('change',()=>{
   const size=Math.max(11,Math.min(24,Number(byId('font-size').value)||15));
   byId('font-size').value=String(size);document.documentElement?.style.setProperty('--editor-font',size+'px');
+  persistStudioSettings();
 });
 byId('format-width').addEventListener('change',()=>{
   formatWidth=Math.max(40,Math.min(160,Number(byId('format-width').value)||88));
   byId('format-width').value=String(formatWidth);
+  persistStudioSettings();
 });
 byId('reset-widths').addEventListener('click',()=>{
-  paneWeights.clear();applyPaneWidths();
+  paneWeights.clear();applyPaneWidths();persistStudioSettings();
 });
-let initialTheme='dark';try{if(localStorage.getItem('fjson-theme')==='light')initialTheme='light';}catch{}
-setTheme(initialTheme);
+const savedStudioSettings=studioSettingsStore.load();
+for(const [count,weights] of Object.entries(savedStudioSettings.paneWeights))
+  paneWeights.set(Number(count),weights);
+byId('font-size').value=String(savedStudioSettings.fontSize);
+document.documentElement?.style.setProperty('--editor-font',savedStudioSettings.fontSize+'px');
+formatWidth=savedStudioSettings.formatWidth;
+byId('format-width').value=String(formatWidth);
+setUpperPaneLimit(savedStudioSettings.upperPaneLimit);
+setLowerPaneCount(savedStudioSettings.lowerPaneCount);
+setTheme(savedStudioSettings.theme);
+studioSettingsReady=true;
 byId('settings-panel').hidden=true;
 function closeMenu(content, button) {
   content.hidden = true;
