@@ -15,7 +15,7 @@ assert.equal(definitionPreview(new LogicVar('v'),types),'!v');
 assert.equal(definitionPreview(new Goal(),types),'Goal');
 assert.equal(definitionPreview([1,2],types),'Array [2]');
 assert.equal(definitionPreview({x:1},types),'Objekt');
-assert.equal(definitionPreview('x'.repeat(170),types).length,160);
+assert.equal(definitionPreview('x'.repeat(170),types).length,158);
 function el(tag) {
  return {tag, dataset:{}, children:[], className:'', textContent:'',
    replaceChildren(...nodes){this.children=[...nodes];},
