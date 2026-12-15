@@ -28,6 +28,7 @@ import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
 import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
 import { createAppManagerView } from '../studio/app-manager-view.mjs';
+import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -995,20 +996,11 @@ function pdeJStepAst(kind,size){
  return ['@map',['@function',['@i'],['@let',{'@u':at(0),'@um':at(-1),'@up':at(1),'@umm':at(-2),'@upp':at(2)},pdePointAst(kind,vars)]],['@range','@n']];
 }
 function makeJPdeLabView(tab,pane,kind){
- const def=pdeDefinitions[kind],root=document.createElement('article');root.className='help-body j-pde-lab';root.dataset.pde=kind;
- const h=document.createElement('h3');h.textContent=def.title;const intro=document.createElement('p');intro.textContent=def.description+' · gleiche periodische Anfangsdaten für Interpreter, WASM und WebGPU.';
- const controls=document.createElement('div');controls.className='docs-controls';
- const field=(label,value,min,max,step,key)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type='number';x.value=String(value);x.min=String(min);x.max=String(max);x.step=String(step);x.dataset.pde=key;l.append(x);controls.append(l);return x;};
- const n=field('Grid points',128,16,1024,16,'n'),steps=field('Time steps',24,1,1000,1,'steps'),dt=field('Δt',def.defaults.dt,.000001,.01,.000001,'dt');
- const nu=kind!=='kdv'?field('Viscosity ν',def.defaults.nu,0,1,.001,'nu'):null;
- const speed=kind==='kdv'?field('Wave speed c',def.defaults.speed,-4,4,.01,'speed'):null;
- const nonlinear=kind!=='diffusion'?field('Nonlinear α',def.defaults.nonlinear,0,4,.01,'alpha'):null;
- const beta=kind==='kdv'?field('Dispersion β',def.defaults.beta,-1,1,.001,'beta'):null;
- const backend=document.createElement('select');backend.dataset.pde='backend';backend.setAttribute('aria-label','PDE backend');for(const [v,t] of [['interpreter','FJSON/J interpreter'],['wasm','WASM FP64'],['gpu','WebGPU FP32']]){const o=document.createElement('option');o.value=v;o.textContent=t;backend.append(o);}const bl=document.createElement('label');bl.textContent='Backend';bl.append(backend);controls.append(bl);
- const actions=document.createElement('div');actions.className='docs-controls';const run=document.createElement('button');run.type='button';run.textContent='Run selected backend';run.dataset.pde='run';const compare=document.createElement('button');compare.type='button';compare.textContent='Compare all backends';compare.dataset.pde='compare';actions.append(run,compare);
- const status=document.createElement('p');status.dataset.pde='status';status.setAttribute('role','status');const plot=document.createElement('div');plot.dataset.pde='plot';const report=document.createElement('pre');report.dataset.pde='report';const source=document.createElement('details');source.dataset.pde='source';const summary=document.createElement('summary');summary.textContent='J basics source · FJ@nice';const code=document.createElement('pre');code.textContent=coreToNice(pdeJStepAst(kind,'@n'));source.append(summary,code);
- root.append(h,intro,controls,actions,status,plot,report,source);pane.append(root);
- const params=()=>{const p={n:Number(n.value),steps:Number(steps.value),dt:Number(dt.value),nu:nu?Number(nu.value):0,speed:speed?Number(speed.value):0,nonlinear:nonlinear?Number(nonlinear.value):0,beta:beta?Number(beta.value):0};if(!Number.isSafeInteger(p.n)||p.n<16||p.n>1024||!Number.isSafeInteger(p.steps)||p.steps<1||p.steps>1000||![p.dt,p.nu,p.speed,p.nonlinear,p.beta].every(Number.isFinite)||p.dt<=0||p.nu<0)throw Error('Invalid grid or PDE parameters');const dx=2*Math.PI/p.n,maxU=Math.max(...def.initial(p.n).map(Math.abs));if(kind==='diffusion'&&p.dt*p.nu/(dx*dx)>.5)throw Error('Explicit diffusion stability requires Δt·ν/Δx² ≤ 0.5');if(kind==='burgers'&&p.dt*(p.nonlinear*maxU/dx+2*p.nu/(dx*dx))>.8)throw Error('Burgers CFL limit exceeded; reduce Δt or the coefficients');if(kind==='kdv'&&p.dt*(Math.abs(p.speed)/dx+Math.abs(p.nonlinear)*maxU/dx+Math.abs(p.beta)/(dx*dx*dx))>.25)throw Error('KdV step limit exceeded; reduce Δt or the coefficients');return p;};
+ const {def,root,n,steps,dt,nu,speed,nonlinear,beta,backend,run,compare,status,plot,report,params}=createJPdeControls(
+  pane,kind,pdeDefinitions[kind],{
+   createElement:tag=>document.createElement(tag),
+   sourceText:coreToNice(pdeJStepAst(kind,'@n'))
+  });
  const pointNames=['@u','@um','@up','@umm','@upp','@dx','@dt','@nu','@speed','@alpha','@beta'];
  const runInterpreter=p=>{const vm=new Interpreter({maxSteps:20_000_000,maxDepth:128});new ModuleLoader(vm,{j:jModuleSource}).load('["@import","j"]');let u=def.initial(p.n),dx=2*Math.PI/p.n;for(let s=0;s<p.steps;s++){vm.eval({'@grid':['@quote',u],'@n':p.n,'@dx':dx,'@dt':p.dt,'@nu':p.nu,'@speed':p.speed,'@alpha':p.nonlinear,'@beta':p.beta});u=vm.eval(pdeJStepAst(kind,p.n));}return {data:u,backend:'FJSON/J interpreter',steps:vm.steps};};
  const runWasm=p=>{const dx=2*Math.PI/p.n;const ast=['@function',pointNames,pdePointAst(kind,pointNames)];const fn=instantiateWasm(compileWasm(ast,{simd:true}));let u=def.initial(p.n);for(let s=0;s<p.steps;s++){const out=new Array(p.n);for(let i=0;i<p.n;i++){const at=k=>u[(i+k+p.n)%p.n];out[i]=fn.run(at(0),at(-1),at(1),at(-2),at(2),dx,p.dt,p.nu,p.speed,p.nonlinear,p.beta);}u=out;}return {data:u,backend:'WASM FP64 scalar'};};
