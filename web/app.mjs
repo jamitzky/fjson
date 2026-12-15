@@ -17,6 +17,7 @@ import { createUpperSplitterController } from '../studio/layout-controller.mjs';
 import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
 import { createResultsController } from '../studio/results-controller.mjs';
 import { createEditorRefreshController } from '../studio/editor-controller.mjs';
+import { createDefinitionsController } from '../studio/definitions-controller.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -1917,25 +1918,14 @@ async function runGpuStencilActive(tab){
     }
   }finally{jStencilGpuRunning=false;renderDefinitions();}
 }
+const definitionsController = createDefinitionsController({
+  list: byId('definitions'),
+  count: byId('definitions-count'),
+  createElement: tag => document.createElement(tag),
+  types: { Closure, LogicVar, Goal }
+});
 function renderDefinitions() {
-  const list=byId('definitions');
-  list.replaceChildren();
-  const entries=[...interpreter.global.values].filter(([name,value])=>!builtinBindings.has(name)||builtinBindings.get(name)!==value).sort(([a],[b])=>a.localeCompare(b));
-  byId('definitions-count').textContent=String(entries.length);
-  if(!entries.length){const empty=document.createElement('p');empty.className='empty-output';empty.textContent='Noch keine globalen Definitionen.';list.append(empty);return;}
-  for(const [name,value] of entries){
-    const row=document.createElement('div');row.className='definition-row';row.dataset.name=name;
-    const key=document.createElement('code');key.textContent=name;
-    const preview=document.createElement('span');
-    let summary;
-    if(value instanceof Closure)summary='('+value.names.join(', ')+') → …';
-    else if(value instanceof LogicVar)summary='!'+value.name;
-    else if(value instanceof Goal)summary='Goal';
-    else if(value&&typeof value==='object')summary=Array.isArray(value)?'Array ['+value.length+']':'Objekt';
-    else summary=String(value);
-    preview.textContent=summary.length>160?summary.slice(0,157)+'…':summary;
-    row.append(key,preview);list.append(row);
-  }
+  definitionsController.render(interpreter.global.values,builtinBindings);
 }
 
 function runActive() {
