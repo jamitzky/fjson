@@ -30,21 +30,24 @@
         <button id="about-close" type="button" aria-label="Close About">×</button>
       </div>
       <article class="tutorial-body">
-        <h3>FJSON Studio <span id="studio-version">0.4.0</span></h3>
-        <p>FJSON Core <strong id="core-version">0.3</strong> · GNU GPL v3.0</p>
-        <p>Studio release 0.4.0 · 2026-12-11</p>
-        <h3>Latest release notes</h3>
+        <h3>FJSON Studio <span id="studio-version">0.5.0</span></h3>
+        <p>FJSON Core <strong id="core-version">0.3</strong> (frozen) · GNU GPL v3.0</p>
+        <p>Studio release 0.5.0 · 2026-12-15</p>
+        <h3>What's new in Studio 0.5.0</h3>
         <ul id="release-notes">
-          <li>WASM compiler, persistent tensor arena, broadcasting and SIMD matrix kernels.</li>
-          <li>FP32, FP64, BF16 and quantized Q8/Q4 weights; compact tied BF16 embeddings.</li>
-          <li>Transformer operations, RoPE, RMSNorm, SwiGLU, grouped-query attention and persistent KV caches.</li>
-          <li>Streaming local Safetensors import and ByteLevel BPE tokenizer.</li>
-          <li>SmolLM2-135M decoder in FJ@nice, tested with original trained weights against PyTorch.</li>
-          <li>Automatic greedy text generation and cancellation between token steps.</li>
-          <li>Experimental WebGPU tensor arena, generated WGSL mixed-precision matrix kernels and device diagnostics. Full GPU LLM inference is not yet available.</li>
-          <li>About dialog with an independent Studio version; FJSON Core 0.3 remains unchanged.</li>
+          <li>Three source frontends: FJSON, FJ@nice and FJScript, with a shared compilation and formatting interface.</li>
+          <li>Multi-tab workspace with configurable upper/lower layouts, resizeable panes, Results, Info and HTML views.</li>
+          <li>OPFS File Explorer: create, browse, edit, copy, paste, download and delete workspace files; supports .fjson, .fjnice, .fjdata and .fjapp.</li>
+          <li>Remember theme, layout and editor preferences; optional manual Session Recovery restores editor snapshots as unsaved copies.</li>
+          <li>Studio Apps and Handbook Apps with inspected source, install/edit/export/remove controls and isolated Worker execution.</li>
+          <li>J scientific demos: 2D diffusion and 1D Diffusion, Burgers and KdV with Interpreter/WASM comparisons and experimental WebGPU backends.</li>
+          <li>Integrated LLM console and inspector, plus an Agent panel. Local SmolLM2 and experimental tensor/GPU support remain under development.</li>
+          <li>Modularized Studio internals, regression-tested offline standalone edition and documented programming architecture.</li>
         </ul>
-        <p><a href="https://github.com/jamitzky/fjson/pull/15" target="_blank" rel="noopener noreferrer">Development milestone (PR #15)</a> · <a href="https://github.com/jamitzky/fjson" target="_blank" rel="noopener noreferrer">Source code</a></p>
+        <h3>Previously in Studio 0.4.0</h3>
+        <p>WASM/SIMD compiler, tensor and Transformer operations, Safetensors and tokenizer loading, SmolLM2-135M decoder, and experimental WebGPU kernels. Full GPU LLM inference is not yet available.</p>
+        <h3>Documentation and development</h3>
+        <p><a href="https://github.com/jamitzky/fjson/blob/main/ide_programming_handbook.md" target="_blank" rel="noopener noreferrer">IDE Programming Handbook</a> · <a href="https://github.com/jamitzky/fjson/blob/main/PLAN.md" target="_blank" rel="noopener noreferrer">Refactoring plan</a> · <a href="https://jamitzky.github.io/fjson/handbook/" target="_blank" rel="noopener noreferrer">FJSON Handbook</a> · <a href="https://github.com/jamitzky/fjson" target="_blank" rel="noopener noreferrer">Source code</a></p>
       </article>
     </aside>
 
