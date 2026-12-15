@@ -23,6 +23,7 @@ import { createTabViewShell, renderSpecialTabView } from '../studio/view-shell.m
 import { createHelpTabView } from '../studio/help-tab-view.mjs';
 import { createWorkspaceService } from '../studio/workspace-service.mjs';
 import { createWorkspaceExplorer } from '../studio/workspace-explorer.mjs';
+import { createWorkspaceDocumentService, workspaceFileType, workspaceExtension, workspacePathWithExtension, serializeWorkspaceTab, associateWorkspaceTab } from '../studio/workspace-documents.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -782,37 +783,20 @@ const workspaceService = createWorkspaceService({
   }
 });
 const { workspaceList, workspaceRead, workspaceWrite, workspaceMkdir, workspaceDelete } = workspaceService;
-function workspaceFileType(path){
- const name=path.toLowerCase();
- if(name.endsWith('.fjapp'))return 'fjapp';
- if(name.endsWith('.fjdata'))return 'fjdata';
- if(name.endsWith('.fjnice')||name.endsWith('.fjn'))return 'fjnice';
- if(name.endsWith('.fjson')||name.endsWith('.fjson.json'))return 'fjson';
- if(name.endsWith('.json'))return 'fjdata';
- return 'fjnice';
-}
-function workspaceTabType(path){const type=workspaceFileType(path);return type==='fjdata'?'data':'code';}
-async function readWorkspaceDocument(path){
- const raw=await workspaceRead(path),fileType=workspaceFileType(path);let content=raw,language=fileType==='fjnice'?'nice':'json';
- if(fileType==='fjapp'){
-   const app=parseJson(raw);
-   if(!app||app.format!=='fjson.app'||app.version!==1||typeof app.source!=='string'||!['nice','json'].includes(app.language))throw Error('Invalid .fjapp document; expected fjson.app version 1');
-   content=app.source;language=app.language;compileUserApp(content,language);
- }
- if(fileType==='fjdata')parseJson(content);
- if(content.trim()&&['fjnice','fjson'].includes(fileType))compileLanguage(fileType,content,{operators:dialectOperators({language:'nice'})});
- return {raw,content,language,fileType,kind:workspaceTabType(path)};
-}
+const {readWorkspaceDocument} = createWorkspaceDocumentService({
+  workspaceRead, parseJson, compileUserApp, compileLanguage, dialectOperators
+});
 async function openWorkspaceFile(path){
- const doc=await readWorkspaceDocument(path),{content,language,fileType,kind}=doc,t=addTab(kind,false,language);
- t.content=content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;
+ const doc=await readWorkspaceDocument(path),t=addTab(doc.kind,false,doc.language);
+ associateWorkspaceTab(t,path,doc);
  activateTab(t);return t;
 }
 async function loadWorkspaceIntoActive(path){
  const t=active;if(!t||!['code','data'].includes(t.kind))throw Error('Select an FJSON, FJ@nice or data tab first');
  if(t.dirty)throw Error('Save or discard the active tab changes before replacing its contents');
  const doc=await readWorkspaceDocument(path);if(t.kind!==doc.kind||t.language!==doc.language)throw Error('File type does not match the active tab');
- t.content=doc.content;t.filename=path.split('/').pop();t.label=t.filename;t.fileType=doc.fileType;t.workspacePath=path;t.workspacePrevious=doc.raw;t.dirty=false;t.module=null;activateTab(t);setStatus(`${path} in aktiven Tab geladen`);
+ associateWorkspaceTab(t,path,doc,{resetModule:true});
+ activateTab(t);setStatus(`${path} in aktiven Tab geladen`);
 }
 function makeWorkspaceView(tab,pane){
   createWorkspaceExplorer(tab,pane,{
@@ -833,12 +817,12 @@ function makeWorkspaceView(tab,pane){
 async function saveWorkspaceEditor(){
  const t=active;if(!t||!['code','data'].includes(t.kind)){setStatus('Select an editor',true);return;}
  let path=t.workspacePath,previous=t.workspacePrevious;
- if(!path){const extension=t.fileType==='fjapp'?'.fjapp':t.fileType==='fjdata'?'.fjdata':t.fileType==='fjnice'?'.fjnice':'.fjson';const suggested=(t.filename??`untitled-${t.id}${extension}`).split('/').pop();const entered=globalThis.prompt?.('Workspace path (relative to /):',suggested);if(!entered)return;path=entered.trim();if(!/\.[a-z0-9]+$/i.test(path))path+=extension;previous=null;}
- const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;
+ if(!path){const extension=workspaceExtension(t.fileType);const suggested=(t.filename??`untitled-${t.id}${extension}`).split('/').pop();const entered=globalThis.prompt?.('Workspace path (relative to /):',suggested);if(!entered)return;path=entered.trim();path=workspacePathWithExtension(path,extension);previous=null;}
+ const content=serializeWorkspaceTab(t);
  try{await workspaceWrite(path,content,previous);t.workspacePath=path;t.workspacePrevious=content;t.filename=path.split('/').pop();t.label=t.filename;t.dirty=false;renderTabs();setStatus('Saved workspace: '+path);}
  catch(e){setStatus(e.message,true);}
 }
-async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=t.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:t.language,source:t.content},null,2):t.content;try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
+async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=serializeWorkspaceTab(t);try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent='Installed applications';
