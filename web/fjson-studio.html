@@ -443,6 +443,15 @@ button[hidden], [hidden] { display: none !important; }
         <label for="font-size">Editor font size (px)</label><input id="font-size" type="number" min="11" max="24" value="15">
         <label for="format-width">Format line width</label><input id="format-width" type="number" min="40" max="160" value="88">
         <button id="reset-widths" type="button">Reset pane widths</button>
+        <details class="settings-section"><summary>Session Recovery (manual)</summary>
+          <p>Save a bounded snapshot of open code/data editors, including unsaved edits, in this browser. Source text may be sensitive. No automatic backup or restoration takes place; recovery is explicitly requested.</p>
+          <div class="settings-layout-grid">
+            <button id="recovery-save" type="button">Save recovery snapshot</button>
+            <button id="recovery-restore" type="button">Restore as unsaved copies</button>
+            <button id="recovery-clear" type="button">Delete recovery snapshot</button>
+          </div>
+          <p>Restored tabs never overwrite linked Workspace files. Save recovered changes explicitly.</p>
+        </details>
       </div>
     </aside>
 
