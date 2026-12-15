@@ -387,6 +387,8 @@ Remaining S3/S5 interface work:
 
 **S4 entry criteria:** preserve Core 0.3, first specify one execution-facade contract, backend eligibility/fallback/error reporting and numerical comparison fixtures. Prefer a small vertical slice with interpreter/WASM parity before changing GPU or J dispatch paths; keep architecture gate status explicit.
 
+| 2026-12-15 | S3b/S5 / App Manager view | Branch `refactor/studio-s3b-app-manager-view` | Extracted installed App Manager DOM, action controls, remove/confirm/error UI into `studio/app-manager-view.mjs`, leaving app registry, OPFS removal, editing and download capabilities in trusted host. Standalone inclusion and focused fake-DOM regression in CI. | **In progress**, browser CI and merge gate pending |
+
 ## 14. Decisions to record as work proceeds
 
 - [ ] Bundler choice (esbuild vs Rollup), with offline Worker proof; schedule as prerequisite if S2/S3 imports exceed current regex build.
