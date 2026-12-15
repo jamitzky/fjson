@@ -16,6 +16,7 @@ import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } f
 import { createUpperSplitterController } from '../studio/layout-controller.mjs';
 import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
 import { createResultsController } from '../studio/results-controller.mjs';
+import { createEditorRefreshController } from '../studio/editor-controller.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -272,22 +273,11 @@ function colorize(value, nice = false) {
   return result + escapeHtml(value.slice(end)) + '\n';
 }
 
-function updateLineCount(source) {
-  const lines = source.value.split(/\r\n|\n|\r/).length;
-  const currentLine = source.value.slice(0, source.selectionStart ?? 0)
-    .split(/\r\n|\n|\r/).length;
-  lineCount.textContent = 'Zeile ' + currentLine + ' · ' + lines +
-    (lines === 1 ? ' Zeile' : ' Zeilen');
-}
-
-function updateCode(tab) {
-  const view = tab?.view;
-  if (!view?.source) return;
-  view.highlight.innerHTML = colorize(view.source.value, tab.language === 'nice');
-  view.highlight.scrollTop = view.source.scrollTop;
-  view.highlight.scrollLeft = view.source.scrollLeft;
-  if (active === tab) updateLineCount(view.source);
-}
+const editorRefreshController = createEditorRefreshController({
+  lineCount, colorize, isActive: tab => active === tab
+});
+function updateLineCount(source) { editorRefreshController.updateLineCount(source); }
+function updateCode(tab) { editorRefreshController.updateCode(tab); }
 
 function formatExample(value, depth = 0) {
   const leaf = item => item === null || typeof item !== 'object';
