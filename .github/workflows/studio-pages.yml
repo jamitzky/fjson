@@ -53,6 +53,7 @@ jobs:
           node js/test-studio-definitions-controller.mjs
           node js/test-studio-source-editor.mjs
           node js/test-studio-view-composition.mjs
+          node js/test-studio-workspace-service.mjs
           node scripts/studio-inventory.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check
