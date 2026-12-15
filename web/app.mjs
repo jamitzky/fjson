@@ -26,6 +26,7 @@ import { createWorkspaceExplorer } from '../studio/workspace-explorer.mjs';
 import { createWorkspaceDocumentService, workspaceFileType, workspaceExtension, workspacePathWithExtension, serializeWorkspaceTab, associateWorkspaceTab } from '../studio/workspace-documents.mjs';
 import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
+import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -2240,6 +2241,45 @@ function setTheme(theme){
   persistStudioSettings();
 }
 action('theme-dark',()=>setTheme('dark'));action('theme-light',()=>setTheme('light'));
+const sessionRecoveryStore=createSessionRecoveryStore({storage:studioStorage});
+let recoveryRestored=false;
+function recoveryAction(callback) {
+  try { callback(); }
+  catch(error) { setStatus('Recovery: '+error.message,true); }
+}
+byId('recovery-save').addEventListener('click',()=>recoveryAction(()=>{
+  const count=sessionRecoveryStore.save(tabs,active);
+  setStatus('Recovery snapshot saved manually ('+count+' editor tabs).');
+}));
+byId('recovery-restore').addEventListener('click',()=>recoveryAction(()=>{
+  if(recoveryRestored)throw Error('Snapshot already restored in this session');
+  const snapshot=sessionRecoveryStore.load();
+  if(!snapshot||!snapshot.tabs.length){setStatus('No recovery snapshot available.');return;}
+  if(globalThis.confirm&&!globalThis.confirm('Restore '+snapshot.tabs.length+' editor tabs as unsaved copies? Existing tabs will remain open.'))return;
+  // Never overwrite, execute, validate as code, or silently save a recovered buffer.
+  const restored=[];
+  for(const entry of snapshot.tabs) {
+    const tab=addTab(entry.kind,false,entry.language);
+    tab.content=entry.content;
+    tab.fileType=entry.fileType??tab.fileType;
+    tab.filename=null;
+    tab.label='Recovered · '+entry.label;
+    tab.dirty=true;
+    tab.workspacePath=null;
+    tab.workspacePrevious=null;
+    tab.module=null;
+    activateTab(tab);
+    restored.push(tab);
+  }
+  if(snapshot.activeIndex>=0)activateTab(restored[snapshot.activeIndex]);
+  recoveryRestored=true;
+  setStatus('Recovered '+restored.length+' tabs as unsaved copies. Save them explicitly.');
+}));
+byId('recovery-clear').addEventListener('click',()=>recoveryAction(()=>{
+  if(globalThis.confirm&&!globalThis.confirm('Delete the saved recovery snapshot?'))return;
+  sessionRecoveryStore.clear();
+  setStatus('Recovery snapshot deleted.');
+}));
 action('settings-open',()=>{byId('settings-panel').hidden=false;});
 byId('settings-close').addEventListener('click',()=>{byId('settings-panel').hidden=true;});
 byId('font-size').addEventListener('change',()=>{
