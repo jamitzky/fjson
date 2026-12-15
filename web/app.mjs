@@ -15,6 +15,7 @@ import { createStudioCommandRegistry } from '../studio/commands.mjs';
 import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } from '../studio/layout-model.mjs';
 import { createUpperSplitterController } from '../studio/layout-controller.mjs';
 import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
+import { createResultsController } from '../studio/results-controller.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -72,7 +73,6 @@ let builtinBindings = new Map(interpreter.global.values);
 let nextId = 1;
 const tabCounts = new Map();
 let dataCount = 0;
-let outputEntries = 0;
 let outputHeight = 230;
 let drag = null;
 let tutorialIndex = 0;
@@ -1811,22 +1811,11 @@ function bindDataTabs() {
   return values;
 }
 
+const resultsController = createResultsController({
+  output, outputCount, createElement: tag => document.createElement(tag)
+});
 function appendOutput(tab, result, failed) {
-  if (outputEntries === 0) output.replaceChildren();
-  const entry = document.createElement('div');
-  entry.className = failed ? 'output-entry error' : 'output-entry';
-  const label = document.createElement('div');
-  label.className = 'output-label';
-  label.textContent = tab.label + (tab.binding ? ' · ' + tab.binding : '') +
-    (failed ? ' · Fehler' : ' · Ergebnis');
-  const value = document.createElement('pre');
-  value.className = 'output-value';
-  value.textContent = result;
-  entry.append(label, value);
-  output.append(entry);
-  outputEntries++;
-  outputCount.textContent = outputEntries + (outputEntries === 1 ? ' Eintrag' : ' Einträge');
-  output.scrollTop = output.scrollHeight;
+  resultsController.append(tab, result, failed);
 }
 
 function evaluateStudio(source, language, operators) {
@@ -2039,13 +2028,7 @@ async function openFile() {
 }
 
 function clearOutput() {
-  output.replaceChildren();
-  const empty = document.createElement('p');
-  empty.className = 'empty-output';
-  empty.textContent = 'Ausführen zeigt Ergebnisse und Fehler hier an.';
-  output.append(empty);
-  outputEntries = 0;
-  outputCount.textContent = '0 Einträge';
+  resultsController.clear();
 }
 
 function setOutputHeight(height) {
