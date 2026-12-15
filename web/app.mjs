@@ -18,6 +18,7 @@ import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
 import { createResultsController } from '../studio/results-controller.mjs';
 import { createEditorRefreshController } from '../studio/editor-controller.mjs';
 import { createDefinitionsController } from '../studio/definitions-controller.mjs';
+import { createSourceEditorView } from '../studio/source-editor.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -1647,39 +1648,12 @@ function makeView(tab) {
     refFilter.addEventListener('change',()=>renderHelp(tab));
     renderHelp(tab);
   } else {
-    const wrap = document.createElement('div'); wrap.className='editor-wrap';
-    const highlight = document.createElement('pre'); highlight.className='highlight';highlight.setAttribute('aria-hidden','true');
-    const source = document.createElement('textarea'); source.spellcheck=false;
-    source.setAttribute('autocapitalize','off');source.setAttribute('autocomplete','off');source.setAttribute('autocorrect','off');
-    source.setAttribute('aria-label',tab.label);
-    source.value=tab.content;
-    Object.assign(view,{source,highlight});
-    wrap.append(highlight,source);pane.append(wrap);
-    // Keep the editor as pane.children[1] for existing layout and accessibility contracts.
-    if(tab.kind==='code'&&tab.language==='nice')makeDialectControls(tab,pane,view);
-    source.addEventListener('input',()=>{
-      focusTab(tab);tab.content=source.value;tab.dirty=true;updateCode(tab);renderTabs();
+    createSourceEditorView({
+      tab, pane, view,
+      createElement: tag => document.createElement(tag),
+      makeDialectControls, updateCode, focusTab, renderTabs,
+      runActive, saveActive, niceCompletions
     });
-    for(const event of ['scroll','click','keyup']) source.addEventListener(event,()=>updateCode(tab));
-    source.addEventListener('keydown',event=>{
-      if(tab.language==='nice' && event.key==='Tab' && !event.shiftKey && !event.ctrlKey &&
-         !event.altKey && !event.metaKey && source.selectionStart===source.selectionEnd) {
-        const end=source.selectionStart;
-        const match=/\\([a-z]+)$/.exec(source.value.slice(0,end));
-        if(match && niceCompletions.has(match[1])) {
-          event.preventDefault();
-          source.setRangeText(niceCompletions.get(match[1]),end-match[0].length,end,'end');
-          source.dispatchEvent(new Event('input',{bubbles:true}));
-          return;
-        }
-      }
-      if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){
-        event.preventDefault();focusTab(tab);runActive();
-      }else if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){
-        event.preventDefault();focusTab(tab);saveActive();
-      }
-    });
-    updateCode(tab);
   }
   editorGrid.append(pane);
   return view;
