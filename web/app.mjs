@@ -27,6 +27,7 @@ import { createWorkspaceDocumentService, workspaceFileType, workspaceExtension, 
 import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
 import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
+import { createAppManagerView } from '../studio/app-manager-view.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
@@ -833,31 +834,42 @@ async function saveWorkspaceEditor(){
 }
 async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=serializeWorkspaceTab(t);try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
- const root=document.createElement('article');root.className='help-body';
- const heading=document.createElement('h3');heading.textContent='Installed applications';
- const list=document.createElement('div'),status=document.createElement('p');status.dataset.appManager='status';
- root.append(heading,list,status);pane.append(root);
- const btn=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',fn);return b;};
- const refresh=()=>{
-   list.replaceChildren();
-   for(const app of studioApps.values()){
-     if(!app.user)continue;
-     const row=document.createElement('section'),title=document.createElement('p');title.textContent=app.name+' · '+app.version+' · '+(app.persisted?'OPFS':'session');
-     row.append(title,makeAppSourceDetails(app.source,app.language),btn('Open',()=>launchStudioApp(app.id)),btn('Edit source',()=>{const t=addTab('code',false,app.language);t.content=app.source;t.filename=app.id+(app.language==='nice'?'.fjn':'.fjson');t.dirty=false;activateTab(t);}),btn('Export',()=>{
-       const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
-       const a=document.createElement('a');a.href=url;a.download=app.id+'.app.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-     }));
-     const remove=btn('Remove…',()=>{remove.disabled=true;const confirm=btn('Confirm removal',async()=>{
-       if(appRegistrationBusy||studioApps.get(app.id)!==app)return;appRegistrationBusy=true;confirm.disabled=true;
-       try{if(app.persisted){const dir=await appDirectory();await dir.removeEntry(app.id+'.json');}
-         studioApps.delete(app.id);refreshUserAppMenu();refreshAppManagers();status.textContent='Removed '+app.name+'; open instances are unchanged';
-       }catch(e){status.textContent=e.message;confirm.disabled=false;}finally{appRegistrationBusy=false;}
-     });row.append(confirm,btn('Cancel',refresh));});row.append(remove);list.append(row);
-   }
-   if(!list.children.length){const p=document.createElement('p');p.textContent='No user apps installed';list.append(p);}
- };
- tab.view.refreshApps=refresh;refresh();
+ createAppManagerView(tab,pane,{
+  createElement:tag=>document.createElement(tag),
+  listApps:()=>studioApps.values(),
+  sourceDetails:makeAppSourceDetails,
+  openApp:app=>launchStudioApp(app.id),
+  editApp:app=>{
+   const t=addTab('code',false,app.language);
+   t.content=app.source;
+   t.filename=app.id+(app.language==='nice'?'.fjn':'.fjson');
+   t.dirty=false;
+   activateTab(t);
+  },
+  exportApp:app=>{
+   const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
+   const anchor=document.createElement('a');
+   anchor.href=url;anchor.download=app.id+'.app.json';anchor.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },
+  isBusy:()=>appRegistrationBusy,
+  removeApp:async app=>{
+   if(appRegistrationBusy||studioApps.get(app.id)!==app)return false;
+   appRegistrationBusy=true;
+   try {
+    if(app.persisted){
+     const dir=await appDirectory();
+     await dir.removeEntry(app.id+'.json');
+    }
+    studioApps.delete(app.id);
+    refreshUserAppMenu();
+    refreshAppManagers();
+    return true;
+   } finally {appRegistrationBusy=false;}
+  }
+ });
 }
+
 function makeFjsonAppView(tab,pane){
  const root=document.createElement('article');root.className='help-body';
  const heading=document.createElement('h3');heading.textContent=tab.app.name;
