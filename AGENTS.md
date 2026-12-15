@@ -1,6 +1,6 @@
 # Repository instructions for coding agents
 
-Read [PLAN.md](PLAN.md) before changing FJSON Studio. Respect the frozen FJSON Core **0.3**; Studio has an independent version number.
+Read [PLAN.md](PLAN.md) before changing FJSON Studio. For current IDE internals, read [ide_programming_handbook.md](ide_programming_handbook.md) and update it whenever a module boundary, data flow, execution path or security rule changes. Respect the frozen FJSON Core **0.3**; Studio has an independent version number.
 
 ## Mandatory Studio change / release checklist
 
