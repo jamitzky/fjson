@@ -353,6 +353,11 @@ For GPU tests, adapter unavailability should be explicitly reported; passing by 
 
 Partial self-hosting: implement pure FJSON-AST optimization passes **in FJSON/FJ@nice itself**, using compositional pipelines such as `ast | analyze | constantFold | inferShape | fuseMaps | specialize | lower`. Keep trusted verification, code generation, capability checks and resource limits in the host until validated. Explore remote HPC execution and more compiler backends only after stable IR/dispatcher.
 
+## Pending fix for next Studio update (reported 2026-12-15)
+
+- [ ] **FJScript default example:** In `web/app.mjs`, `addTab()` currently initializes a script tab with `for (i in range(10)) { ... }`. Change it to **`for (i of range(10)) { ... }`** in the **next Studio update**, matching the intended iteration syntax. Audit any other FJScript example snippets that use `in range(...)`, verify interpreter/compiler behavior, and add an automated regression test that executes the default FJScript example through `translateScript`. Preserve Core **0.3**.
+- Include this correction in **Help → About** release notes when it ships, per `AGENTS.md`. This is a **tracked pending task**, not implemented by this documentation change.
+
 ## 13. Progress Log
 
 | Date | Milestone | PR / commit | Tests / evidence | Result |
