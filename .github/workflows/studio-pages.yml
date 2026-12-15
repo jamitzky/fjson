@@ -50,6 +50,7 @@ jobs:
           node js/test-studio-lower-pane-controller.mjs
           node js/test-studio-results-controller.mjs
           node js/test-studio-editor-controller.mjs
+          node js/test-studio-definitions-controller.mjs
           node scripts/studio-inventory.mjs
           node js/test-fjnice-shared.mjs
           node web/build-handbook-apps.mjs --check
