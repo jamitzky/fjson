@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // PDE UI and safe parameter bounds. Numerical engines stay in trusted host.
 export function createJPdeControls(pane,kind,def,{createElement,sourceText}){
- const def=pdeDefinitions[kind],root=createElement('article');root.className='help-body j-pde-lab';root.dataset.pde=kind;
+ const root=createElement('article');root.className='help-body j-pde-lab';root.dataset.pde=kind;
  const h=createElement('h3');h.textContent=def.title;const intro=createElement('p');intro.textContent=def.description+' · gleiche periodische Anfangsdaten für Interpreter, WASM und WebGPU.';
  const controls=createElement('div');controls.className='docs-controls';
  const field=(label,value,min,max,step,key)=>{const l=createElement('label');l.textContent=label;const x=createElement('input');x.type='number';x.value=String(value);x.min=String(min);x.max=String(max);x.step=String(step);x.dataset.pde=key;l.append(x);controls.append(l);return x;};
