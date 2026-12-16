@@ -422,3 +422,22 @@ User authorized starting fjR after the major Studio refactor. See [fjR-plan.md](
 - R05a adds the fjR scalar-expression editor to the shared language facade and trusted Studio UI, with Run and Convert to FJSON/FJ@nice; applies unchanged to the standalone edition and its isolated Worker bundle. No new App grants, persistent R session, or Workspace/recovery type yet.
 - **About reviewed/updated:** Studio version and 0.5.1 release notes remain historically accurate; explicit *unreleased development preview* describes fjR without advertising a release. No version bump.
 - Check new frontend unit/Node fake-DOM tests and modular/offline Chromium parity. Do not merge until CI passes and the user approves.
+
+## Agent security harness A01–A03
+
+Initial Studio simulation uses the existing Agent panel. A01 adds virtual filesystem, database and HTTPS fixtures with explicit policy and budgets. A02 exposes an opt-in simulation tool to the configured LLM. A03 shows decisions and audit records. The simulation has no real host I/O, FJSON proof checking or general information-flow analysis. Lean integration and real adapters remain future work.
+
+About reviewed at Studio 0.5.1. The released version remains unchanged for this development PR. Core stays at 0.3.
+
+## Agent real resources R01 (2026-12-16)
+
+- Implemented opt-in, exact-path private OPFS reads and create-only writes, plus exact HTTPS GET grants. Exclusive tool mode prevents other agent tools from bypassing the resource gate. Limits and content-free audit are per send.
+- Browser CORS and secure contexts apply. Resource results go to the configured model endpoint. This does not establish IFC or Lean proofs. Next: test actual browser I/O and add scoped SQLite or other adapters after policy review.
+- **About reviewed/updated:** added an unreleased resource preview. Studio release 0.5.1 and Core 0.3 remain unchanged.
+
+## Agent SQLite resources R02 (2026-12-16)
+
+- Added opt-in named read-only SQLite queries with bound parameters in a disposable Worker. A workspace database can be uploaded as a binary snapshot up to 4 MiB, or an in-memory database can be initialized with user-provided SQL.
+- Limits cover rows, response bytes, calls and worker time. The model receives query names and results. Database contents and queries are not formally verified. No persistent SQL writes.
+- Browser parity tests cover modular and standalone workers; CI must confirm them. Next: define the fj@lean policy and proof boundary for resource calls.
+- **About reviewed/updated:** added an unreleased SQLite preview. Studio 0.5.1 and Core 0.3 unchanged.
