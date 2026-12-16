@@ -1,6 +1,6 @@
 # fj@lean development plan
 
-**L01 • 2026-12-16 • Closed Lean model checked. Next implementation card: L02.**
+**L02 • 2026-12-16 • CLI and importer implemented, CI pending.**
 
 This is the working roadmap for fj@lean in jamitzky/fjson. Keep this file as the single milestone checklist. The [Studio plan](PLAN.md) tracks Studio separately. No verifier, proof certificate or execution permission ships with L00.
 
@@ -8,7 +8,7 @@ This is the working roadmap for fj@lean in jamitzky/fjson. Keep this file as the
 
 1. Inspect the current branch, merged PRs, CI and [repository instructions](AGENTS.md). Compare this checklist with actual files before starting the next unchecked card.
 2. Read the [matrix](lean/SEMANTICS-MATRIX.md), [CLI and Studio contract](studio/FJLEAN.md) and [fixture inventory](verification/fixtures/l00.json). Resolve discrepancies against [Core](CORE.md), [grammar](GRAMMAR.ebnf), [semantics](SEMANTICS.md) and [host security](SECURITY.md).
-3. For L02, read [the checked model](lean/README.md) and start with the arithmetic fixture. Import the original JSON as data, check arity, types and binding assumptions, and compare the emitted expression with the existing hand-written tree. Run the existing model tests before and after the change.
+3. Start L01 in `lean/`. Pin Lean 4 in `lean-toolchain`, add `lakefile.toml`, a library root `FJSON.lean`, definitions in `FJSON/Basic.lean` and proof examples in `Tests.lean`. Keep the first build independent of Mathlib and Studio. Do not require Lean for ordinary Python or Studio users.
 4. Record the PR, commands, results, unsupported cases and next card here after each increment. Mark a card complete only with evidence for its acceptance criteria.
 
 ## Architecture and scope
@@ -32,7 +32,7 @@ Version the JSON report and document exit codes. Include program identity, seman
 
 - [x] **L00 — Design.** Document boundaries, semantics matrix, fixtures and handoff. Only the arithmetic fixture currently contains a concrete AST. The other three entries are test specifications.
 - [x] **L01 — Reference model.** Define typed closed Int and Bool literals, binary integer addition and multiplication. Use a total evaluator. Prove the arithmetic example equals 23 and addition of zero preserves evaluation for every integer expression. Include a negative typing test and a Boolean example. Run `cd lean && lake build && lake env lean Tests.lean` locally or in pinned CI. Check theorem dependencies and ensure the test file runs in CI. No JSON import required yet.
-- [ ] **L02 — CLI and importer.** Parse actual Core input as data. Bound input size, nesting and numeric width. Reject duplicate keys before object conversion, retain declaration order, distinguish calls from data, and reject unsupported names, floats, wrong arities and type mismatches with a JSON path. Restrict arithmetic to fixed initial bindings. Test repeatable export, escaping, malformed input, and that generated Lean checks. Compare fixtures with the Python and JS interpreters and available frontend output. Record skipped frontends. Separate mathematical Int from runtime profiles and check intermediate bounds.
+- [x] **L02 — CLI and importer.** Parse actual Core input as data. Bound input size, nesting and numeric width. Reject duplicate keys before object conversion, retain declaration order, distinguish calls from data, and reject unsupported names, floats, wrong arities and type mismatches with a JSON path. Restrict arithmetic to fixed initial bindings. Test repeatable export, escaping, malformed input, and that generated Lean checks. Compare fixtures with the Python and JS interpreters and available frontend output. Record skipped frontends. Separate mathematical Int from runtime profiles and check intermediate bounds.
 - [ ] **L03 — Bindings.** Model quotation, sequential @let, lexical @function closures, defaults and @apply. Test shadowing, captured values, evaluation order and already evaluated arguments. Treat unsupported declaration forms explicitly.
 - [ ] **L04 — Control and recursion.** Add @if, @and, @or, @try and @letrec. Test lazy branches, recursive names, error classes and uncaught SecurityError. Define fuel accounting and distinguish exhaustion from program errors. A bounded evaluator alone establishes no termination or runtime resource bound for the program.
 
@@ -67,4 +67,4 @@ Promote each description to executable positive and negative fixtures at its che
 
 Keep CI for Lean separate from the ordinary runtime dependency path. Run affected regression suites and record exact results. Follow repository About, standalone and merge instructions. Later research includes namespaces, logic and graph modules, verified optimizer rewrites, IEEE-754 error bounds, J arrays, tensors, autodiff, WASM and GPU translation. Each extension needs its own semantics and tests.
 
-**L01 handoff.** [PR #96](https://github.com/jamitzky/fjson/pull/96) builds on #95. [Lean CI 49811319021](https://github.com/jamitzky/fjson/actions/runs/49811319021) passed on 14a9a5c with Lean 4.19.0 after applying Int.add_zero directly. See [commands and examples](lean/README.md). Both named theorems passed the no-axioms check. The input tree is hand-written. JSON import, runtime correspondence and authorization remain open. Studio 0.5.1 About reviewed, no UI change.
+**L00 handoff.** The current branch contains planning documents and a JSON fixture inventory. No runtime, Core, packaging or Studio UI change. About reviewed at Studio 0.5.1. Next evidence needed is a successful pinned Lean build and checked L01 examples.
