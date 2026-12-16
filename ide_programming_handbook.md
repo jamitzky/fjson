@@ -146,7 +146,7 @@ js/fjson.mjs Interpreter (reference execution)
 
 `studio/languages.mjs` provides `listLanguages`, `compileLanguage`, `formatLanguage`, `convertLanguage`, `getLanguageDiagnostics` and `languages`. Use these entry points instead of duplicating parsing/formatting decisions across editor, Worker and Apps.
 
-The user-visible frontends are FJSON, FJ@nice, FJScript and fjR (R05a editor integration with R02a lexical expression work in progress). fjR uses `studio/fjr.mjs` and returns portable Core 0.3 AST. It supports interpreter execution and conversion to FJSON/FJ@nice, but not reverse fjR conversion, fjR formatting, R assignments, functions, vectors, packages or plotting. Its `.fjr` tab is not yet a Workspace file type or recovery format (R05b). The standalone builder embeds fjR into the page and Worker using a private IIFE. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
+The user-visible frontends are FJSON, FJ@nice, FJScript and fjR (R05a scalar-expression development preview). fjR uses `studio/fjr.mjs` and returns portable Core 0.3 AST. It supports interpreter execution and conversion to FJSON/FJ@nice, but not reverse fjR conversion, fjR formatting, R assignments, functions, vectors, packages or plotting. Its `.fjr` tab is not yet a Workspace file type or recovery format (R05b). The standalone builder embeds fjR into the page and Worker using a private IIFE. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
 
 ### Running an editor
 
@@ -312,6 +312,12 @@ The local LLM panel and inspector (`makeLlmView()`) and agent panel (`makeAgentV
 
 - LLM panel state includes model/weights, tokenizer, inference configuration, generation history and optional GPU arena/decoder handles.
 - Agent panel manages requests, tool flows, proposals and approval for privileged persistent actions.
+- `studio/agent-harness.mjs` provides a deterministic simulation and its policy editor. The optional `harness_simulate` tool uses a user-selected policy snapshot. It accesses simulated resources only. Audit entries omit record contents. This model does not check arbitrary FJSON programs or prove noninterference. Existing workspace tools retain their separate permissions.
+- Real resource mode is opt-in and exclusively exposes `resource_call`. A user-edited policy grants exact private OPFS workspace paths for reading or create-only writes, and exact HTTPS URLs for GET. No redirects, ambient credentials or referrer are sent. Responses and writes are byte-limited, GETs time out after 10 seconds, and calls are limited per send. Audit entries omit content. The policy is fixed for the conversation and changes require a new conversation.
+- Tool results and the grant list are sent to the configured model endpoint. Use only data suitable for that endpoint. Browser CORS and secure-context restrictions apply. This is a host capability gate, without Lean verification or information-flow guarantees.
+- SQLite adds named, parameterized read-only queries in a disposable Worker using bundled sql.js 1.13.0. The user selects a workspace database or supplies setup SQL. The database is read as a bounded snapshot; no changes are persisted. Query definitions and setup SQL stay on the host. Query names are shared with the model.
+- The worker is terminated after five seconds or on abort. Row and response limits apply. See [SQLite resource guide](studio/SQLITE-RESOURCE.md) for policy and limitations. The standalone embeds the SQLite WASM bytes and worker source for offline use.
+- The standalone builder inlines the harness module. Test it with `node studio/test-agent-harness.mjs`, `node studio/test-agent-resources.mjs` and `node studio/test-sqlite-resource.mjs`, plus the offline Chromium suite.
 - Lifecycle must dispose/abort resources when tabs close; do not persist API keys inadvertently.
 - GPU resources and backend selection are not safe to move wholesale without explicit budgets, lost-device handling and CPU reference tests.
 
@@ -437,6 +443,7 @@ Consult `PLAN.md` for the actual active milestone and its merge gate. This handb
 ---
 
 **Maintenance rule:** update this handbook whenever responsibilities, entry points, protocols, security boundaries, build mechanics or module locations change. For each Studio PR, independently review **Help → About** as mandated by `AGENTS.md`. Keep documented behavior aligned with actual source and passing CI; Core remains **0.3**.
+
 
 ### fjR R02a lowering note (unreleased)
 

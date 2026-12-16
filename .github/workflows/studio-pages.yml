@@ -38,6 +38,9 @@ jobs:
           node js/test-modules.mjs
           node js/test-showcase.mjs
           node js/test-pages.mjs
+          node studio/test-agent-harness.mjs
+          node studio/test-agent-resources.mjs
+          node studio/test-sqlite-resource.mjs
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjr.mjs
@@ -102,6 +105,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           python web/test-offline.py
+          python web/test-agent-sqlite.py
           python web/test-studio-frontends.py
           python web/test-handbook-apps.py
       - name: Test WebGPU shaders when an adapter is available
