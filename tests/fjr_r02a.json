@@ -1,0 +1,86 @@
+[
+  {
+    "source": "x <- 2; x <- x + 3; x",
+    "expected": 5
+  },
+  {
+    "source": "x <- 2\nx <- x + 3\nx",
+    "expected": 5
+  },
+  {
+    "source": "x <- 2; x",
+    "expected": 2
+  },
+  {
+    "source": "x <- 3; x + 1",
+    "expected": 4
+  },
+  {
+    "source": "1;2;3",
+    "expected": 3
+  },
+  {
+    "source": "1\n2",
+    "expected": 2
+  },
+  {
+    "source": "square <- function(x) x*x; square(5)",
+    "expected": 25
+  },
+  {
+    "source": "f <- function(x,y) x+y; f(20,22)",
+    "expected": 42
+  },
+  {
+    "source": "fact <- function(n) if(n<=1) 1 else n*fact(n-1); fact(5)",
+    "expected": 120
+  },
+  {
+    "source": "fib <- function(n) if(n<=1) n else fib(n-1)+fib(n-2); fib(7)",
+    "expected": 13
+  },
+  {
+    "source": "f <- function(x) { y <- x+2; return(y*3) }; f(4)",
+    "expected": 18
+  },
+  {
+    "source": "f <- function(x) {x <- x + 2; x}; f(3)",
+    "expected": 5
+  },
+  {
+    "source": "x <- 3; f <- function(y) x+y; x <- 9; f(2)",
+    "expected": 5
+  },
+  {
+    "source": "`%dist2%` <- function(a,b) (a-b)^2; 3 %dist2% 7",
+    "expected": 16
+  },
+  {
+    "source": "`%sum%` <- function(a,b) a+b; 3 %sum% 7",
+    "expected": 10
+  },
+  {
+    "source": "`%dist2%` <- function(a,b) (a-b)^2; 2 %dist2% 7 %dist2% 3",
+    "expected": 484
+  },
+  {
+    "source": "if(TRUE) 17 else 5",
+    "expected": 17
+  },
+  {
+    "source": "if(FALSE) 17 else 5",
+    "expected": 5
+  },
+  {
+    "source": "k <- 10; f <- function(x) { t <- 2; x*t+k }; f(5)",
+    "expected": 20
+  },
+  {
+    "source": "x <- 1; x; x <- 2; x",
+    "expected": 2
+  },
+  {
+    "source": "sqrt <- function(x) x+1; sqrt(9)",
+    "expected": 10
+  }
+]
