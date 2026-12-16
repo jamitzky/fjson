@@ -12,9 +12,6 @@ const reject=[
   ['while(1) {}','E_TYPE'],
   ['x <- 0; while(x<2) x<-x+1; x','E_UNSUPPORTED'],
   ['x <- 0; while(x<2) { y <- 1; x<-x+1 }; x','E_UNSUPPORTED'],
-  ['x <- 0; while(x<2) { while(FALSE){}; x<-x+1 }; x','E_UNSUPPORTED'],
-  ['x <- 0; while(x<2) { break }; x','E_UNSUPPORTED'],
-  ['x <- 0; while(x<2) { next }; x','E_UNSUPPORTED'],
   ['x <- 0; while(x<2) { return(4) }; x','E_UNSUPPORTED'],
   ['x <- 0; while(x<2) { x <- x+1 ','E_SYNTAX']
 ];

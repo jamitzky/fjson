@@ -56,3 +56,18 @@ A complete source program compiles into nested local `@let` bindings. Source reb
 ### R02b1 restricted state-threaded while
 
 For a `while (condition) { body }` statement, all currently visible lexical bindings are passed as function parameters to a generated recursive Core closure (`@letrec`). The boolean scalar condition is reevaluated per invocation. The braced body is translated with those parameters in its frontend symbol table; assignments create fresh generated IDs and a tail call with updated values. On termination, the recursive function returns `@list` of final binding values, and the surrounding program creates new bindings by `@get` indices. This preserves sequencing and local rebinding across iterations without mutable interpreter environments. It is not full R execution: new body bindings, nested loops, `break`/`next`, returns from loops and conditional mutation are rejected; only already-bound variables can be assigned. Functions and local parameters may be captured by value, not mutable R reference environments. Compiler output remains bounded and portable Core 0.3. Add limits/fuel benchmarks before general recursive workloads; interpreter maxSteps is the runtime guard, not a proof of bounded call stack.
+
+
+### R02b2 control flow
+
+Braced `for (i in a:b)` accepts provably integer scalar bounds, evaluated once,
+including descending and singleton ranges. The iterator remains bound after the
+loop. Braced `while`, `for`, and `if/else` thread existing lexical bindings
+through tagged Core lists containing a control tag, state and value. A loop
+consumes its own break/next and propagates function return. `return(expression)`
+can exit early from a function, including inside a loop or conditional.
+Assignments in control blocks must preserve known binding types. New bindings
+in blocks, nested for iterators without an existing binding, and function
+rebinding in blocks are deferred. General vectors, standalone colon expressions,
+unbraced loop bodies and mutable R environments remain unsupported. Execution
+uses existing recursion and step limits.

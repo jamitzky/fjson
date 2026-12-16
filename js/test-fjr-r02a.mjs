@@ -19,7 +19,6 @@ const errors=[
   ['f <- function(x) x; f(1,2)','E_ARITY'],
   ['f <- function(x,x) x; f(1,2)','E_SYNTAX'],
   ['f <- function(x=2) x; f()','E_UNSUPPORTED'],
-  ['f <- function(x) {return(1); 2}; f(2)','E_UNSUPPORTED'],
   ['return(3)','E_UNSUPPORTED'],
   ['if(1) 2 else 3','E_TYPE'],
   ['if(TRUE) 2','E_UNSUPPORTED'],

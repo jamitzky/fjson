@@ -71,6 +71,10 @@ def run_suite(context, url, *, offline):
     page.locator('.tab-slot[data-type="fjr"] .tab-select').last.click()
     execute("x <- 2; x + 3")
     expect(output).to_have_text("5")
+    execute("x<-0; for(i in 1:5){if(i==3){next}; x<-x+i}; x")
+    expect(output).to_have_text("12")
+    execute("f<-function(x){while(x>0){if(x==2){return(x)}; x<-x-1}; 0}; f(4)")
+    expect(output).to_have_text("2")
     execute("2 + 3 * 4")
 
     results = []
