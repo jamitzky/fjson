@@ -1,6 +1,6 @@
 # fj@lean development plan
 
-**L02 • 2026-12-16 • CLI and importer implemented, CI pending.**
+**L02 • 2026-12-16 • CLI and importer checked in CI.**
 
 This is the working roadmap for fj@lean in jamitzky/fjson. Keep this file as the single milestone checklist. The [Studio plan](PLAN.md) tracks Studio separately. No verifier, proof certificate or execution permission ships with L00.
 
@@ -68,3 +68,5 @@ Promote each description to executable positive and negative fixtures at its che
 Keep CI for Lean separate from the ordinary runtime dependency path. Run affected regression suites and record exact results. Follow repository About, standalone and merge instructions. Later research includes namespaces, logic and graph modules, verified optimizer rewrites, IEEE-754 error bounds, J arrays, tensors, autodiff, WASM and GPU translation. Each extension needs its own semantics and tests.
 
 **L00 handoff.** The current branch contains planning documents and a JSON fixture inventory. No runtime, Core, packaging or Studio UI change. About reviewed at Studio 0.5.1. Next evidence needed is a successful pinned Lean build and checked L01 examples.
+
+**L02 handoff.** [PR #97](https://github.com/jamitzky/fjson/pull/97) adds the standalone Python CLI and strict JSON importer. [CI 49812855617](https://github.com/jamitzky/fjson/actions/runs/49812855617) passed for commit 0050aaaf, including Python tests and Lean checking of exported arithmetic. The importer supports closed exact integers, Booleans and fixed binary @plus and @times. The check command reports structural support. Authorization and runtime correspondence remain open. Next start L03 with lexical binding and function semantics.
