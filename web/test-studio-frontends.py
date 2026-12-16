@@ -82,7 +82,7 @@ def run_suite(context, url, *, offline):
     ]:
         tabs = page.locator('.tab-slot[data-type="' + tab_type + '"]')
         expect(tabs).not_to_have_count(0)
-        (tabs.first if tab_type == "fjson" else tabs.last).locator(".tab-select").click()
+        (tabs.first if tab_type in ("fjson", "fjnice") else tabs.last).locator(".tab-select").click()
         expect(page.locator(".editor-pane.active textarea")).to_have_value(code)
         page.locator("#run").click()
         expect(output).to_have_text(expected)
