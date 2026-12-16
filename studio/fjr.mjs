@@ -287,8 +287,12 @@ class Parser {
         statements.push({kind:'binding',id,recursive,ast:value.ast});
         last = this.node(id,value.type,1,name);
       } else {
+        const isReturn = this.at().value === 'return';
         last = this.expr();
-        statements.push({kind:'expression',ast:last.ast});
+        if (isReturn && this.at().value !== '}' && this.at().kind !== 'eof' &&
+            this.at().value !== ';' && this.at().kind !== 'nl')
+          this.error('E_SYNTAX','return must terminate function block');
+        statements.push({kind:'expression',ast:last.ast,isReturn});
       }
       const delim = this.at();
       if (this.isBoundary(terminator)) break;
@@ -299,17 +303,16 @@ class Parser {
       }
       this.error('E_SYNTAX','expected newline, semicolon or end of block',delim);
     }
+    if (statements.slice(0,-1).some(step=>step.isReturn))
+      this.error('E_UNSUPPORTED','R02a supports return only as final function statement');
     let output = last.ast;
-    // The final expression executes once; earlier expressions use a private dummy @let.
-    for (let i=statements.length-2;i>=0;i--) {
+    // Wrap in original evaluation order; @letrec is needed only for a function's self-reference.
+    for (let i=statements.length-1;i>=0;i--) {
       const step=statements[i];
       if (step.kind==='binding')
         output=[step.recursive?'@letrec':'@let',{[step.id]:step.ast},output];
-      else output=['@let',{[this.gensym()]:step.ast},output];
-    }
-    if (statements.length && statements.at(-1).kind==='binding') {
-      const step=statements.at(-1);
-      output=[step.recursive?'@letrec':'@let',{[step.id]:step.ast},output];
+      else if (i !== statements.length-1)
+        output=['@let',{[this.gensym()]:step.ast},output];
     }
     return this.node(output,last.type,Math.min(LIMIT.depth,statements.length+last.depth+1),this.at());
   }
