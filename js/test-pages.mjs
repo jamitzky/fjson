@@ -257,7 +257,7 @@ async function checkIde(elements) {
   get('to-fjson').click();assert.equal(type(),'fjson');run();assert.equal(result(),'14');
   create('new-fjr');edit('sqrt(16)');run();assert.equal(result(),'4');
   get('to-nice').click();assert.equal(type(),'fjnice');run();assert.equal(result(),'4');
-  create('new-fjr');edit('x <- 2');run();assert.match(result(),/E_UNSUPPORTED/);
+  create('new-fjr');edit('x <- 2; x + 3');run();assert.equal(result(),'5');
   create('new-code');assert.equal(type(),'fjson');edit('["@plus","@n",2]');
   editor().listeners.get('keydown')({key:'Enter',ctrlKey:true,preventDefault(){}});assert.equal(result(),'11');
   create('new-nice');assert.equal(type(),'fjnice');edit('sq := x -> x .*. x');run();

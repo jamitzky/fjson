@@ -441,3 +441,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Limits cover rows, response bytes, calls and worker time. The model receives query names and results. Database contents and queries are not formally verified. No persistent SQL writes.
 - Browser parity tests cover modular and standalone workers; CI must confirm them. Next: define the fj@lean policy and proof boundary for resource calls.
 - **About reviewed/updated:** added an unreleased SQLite preview. Studio 0.5.1 and Core 0.3 unchanged.
+
+
+## fjR R02a (2026-12-16, PR pending)
+
+- R05a PR #99 merged after green CI and user authorization; Studio fourth frontend now in main.
+- R02a frontend-only addition: lexical assignments, eager positional function calls, recursion, scalar if/else, terminal return and custom `%name%` operators. No Core or host permissions changed, no new Studio module boundary, no release.
+- **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview updated to describe R02a bindings, functions and infixes accurately; still clearly not a new Studio 0.5.1 release. About changed; standalone builder must regenerate its output in CI. If a release is cut, update the version/date/notes explicitly.
+- Require fresh CI with Chromium offline parity and JS/Python fixtures; merge only on approval.
