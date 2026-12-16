@@ -32,6 +32,7 @@ jobs:
           python3 fj2lean.py export examples/arithmetic.fjson > "$RUNNER_TEMP/Generated.lean"
           lake env lean -DwarningAsError=true "$RUNNER_TEMP/Generated.lean"
           python3 fj2lean.py export examples/bindings.fjson --bindings > "$RUNNER_TEMP/BindingsGenerated.lean"
+          echo 'example : FJSON.Bindings.eval FJSON.Bindings.empty program = (10 : Int) := by rfl' >> "$RUNNER_TEMP/BindingsGenerated.lean"
           lake env lean -DwarningAsError=true "$RUNNER_TEMP/BindingsGenerated.lean"
           lake env lean -DwarningAsError=true Tests.lean | tee "$RUNNER_TEMP/lean.log"
           grep -F "FJSON.arithmetic_correct' does not depend on any axioms" "$RUNNER_TEMP/lean.log"
