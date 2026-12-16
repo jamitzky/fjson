@@ -79,7 +79,7 @@ Paths are relative to the repository root.
 | `web/showcase.mjs`, `web/tutorial.mjs`, `web/handbook-apps.mjs` | Bundled lessons, tutorials and handbook applications. |
 | `web/j-library.mjs`, `web/dialect-library.mjs`, `web/reference-catalog.mjs` | J library, dialect data, reference metadata. |
 | `js/fjson.mjs`, `js/registry.mjs`, `js/modules.mjs` | Core interpreter, registration and module loading. Core **0.3** is frozen. |
-| `studio/fjnice.mjs`, `studio/fjscript.mjs` | FJ@nice and FJScript frontends. |
+| `studio/fjnice.mjs`, `studio/fjscript.mjs`, `studio/fjr.mjs` | FJ@nice, FJScript and fjR frontends (fjR R01 scalar subset). |
 | `studio/languages.mjs` | Common language-facing compile/format/convert/diagnostic API. |
 | `studio/tab-model.mjs`, `studio/tab-lifecycle.mjs` | Tab types, visibility, recency, close/reorder selection. |
 | `studio/commands.mjs` | Trusted-only command registry and DOM event registration. |
@@ -128,13 +128,14 @@ Current startup ends with a default three-tab code/data/code arrangement, defini
 ### Frontend path
 
 ```text
-Editor text (JSON / FJ@nice / FJScript)
+Editor text (JSON / FJ@nice / FJScript / fjR)
     │
     ▼
 studio/languages.mjs
     ├── FJSON JSON → parsed AST
     ├── FJ@nice   → translateNice(...)
-    └── FJScript  → translateScript(...)
+    ├── FJScript  → translateScript(...)
+    └── fjR       → translateR(...)
     │
     ▼
 js/fjson.mjs Interpreter (reference execution)
@@ -145,7 +146,7 @@ js/fjson.mjs Interpreter (reference execution)
 
 `studio/languages.mjs` provides `listLanguages`, `compileLanguage`, `formatLanguage`, `convertLanguage`, `getLanguageDiagnostics` and `languages`. Use these entry points instead of duplicating parsing/formatting decisions across editor, Worker and Apps.
 
-The user-visible languages are FJSON, FJ@nice and FJScript. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
+The user-visible frontends are FJSON, FJ@nice, FJScript and fjR (R05a scalar-expression development preview). fjR uses `studio/fjr.mjs` and returns portable Core 0.3 AST. It supports interpreter execution and conversion to FJSON/FJ@nice, but not reverse fjR conversion, fjR formatting, R assignments, functions, vectors, packages or plotting. Its `.fjr` tab is not yet a Workspace file type or recovery format (R05b). The standalone builder embeds fjR into the page and Worker using a private IIFE. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
 
 ### Running an editor
 
@@ -414,7 +415,7 @@ Consult `PLAN.md` for the actual active milestone and its merge gate. This handb
 | Task / question | Start at |
 | --- | --- |
 | Where does Studio start? | `web/index.html`, `web/app.mjs` |
-| Which frontend compiles this text? | `studio/languages.mjs`, `studio/fjnice.mjs`, `studio/fjscript.mjs` |
+| Which frontend compiles this text? | `studio/languages.mjs`, `studio/fjnice.mjs`, `studio/fjscript.mjs`, `studio/fjr.mjs` |
 | Where is the frozen interpreter? | `js/fjson.mjs` |
 | Where is an editor tab created/closed? | `addTab()`, `closeTab()` in `web/app.mjs`; `studio/tab-lifecycle.mjs` |
 | Where is a pane drawn? | `makeView()` in `web/app.mjs`, `studio/view-shell.mjs` |

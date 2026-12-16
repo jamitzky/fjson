@@ -377,8 +377,8 @@ function syncToolbar() {
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
   byId('format-json').disabled = !executable || active.language !== 'json';
   byId('format-code').disabled = !executable || active.language !== 'nice';
-  byId('to-nice').disabled = !executable || active.kind === 'data' || active.language !== 'json';
-  byId('to-fjson').disabled = !executable || active.kind === 'data' || active.language !== 'nice';
+  byId('to-nice').disabled = !executable || active.kind === 'data' || !['json','fjr'].includes(active.language);
+  byId('to-fjson').disabled = !executable || active.kind === 'data' || !['nice','fjr'].includes(active.language);
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
   else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Reference' : 'Kein Tab';
@@ -1624,13 +1624,14 @@ function addTab(kind, initial = false, language = 'json', app = null) {
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
     id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
-    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':language==='script'?'fjs':'fjson'):null,
+    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':language==='script'?'fjs':language==='fjr'?'fjr':'fjson'):null,
     label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       language === 'script' ? 'let sum = 0;\nfor (i of range(10)) { sum = sum + i * i; }\nsum;' :
+      language === 'fjr' ? '2 + 3 * 4' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null, dialect:'math',
   };
@@ -1853,9 +1854,9 @@ function saveActive(tab = active) {
   if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.fjdata' :
-      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : tab.language === 'script' ? '.fjs' : '.fjson'));
+      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : tab.language === 'script' ? '.fjs' : tab.language === 'fjr' ? '.fjr' : '.fjson'));
   const content=tab.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:tab.language,source:tab.content},null,2):tab.content;
-  const url = URL.createObjectURL(new Blob([content], { type: tab.language === 'nice' ? 'text/plain' : 'application/json' }));
+  const url = URL.createObjectURL(new Blob([content], { type: ['nice','script','fjr'].includes(tab.language) ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -1940,6 +1941,7 @@ const studioCommands = createStudioCommandRegistry();
 action('new-code', () => newTab('code'));
 action('new-nice', () => newTab('code','nice'));
 action('new-script', () => newTab('code','script'));
+action('new-fjr', () => newTab('code','fjr'));
 action('new-data', () => newTab('data'));
 action('new-nice-primary', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
@@ -1982,10 +1984,10 @@ function convertCode(target) {
   try {
     const from = active;
     if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
-    const nice = from.language === 'nice';
-    if (target === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
-    const converted = convertLanguage(from.language,nice?'json':'nice',from.content,{width:formatWidth,operators:dialectOperators(from)});
-    const tab = addTab(from.kind, false, nice ? 'json' : 'nice');
+    const sourceTarget = target === 'json' ? 'json' : 'nice';
+    if (sourceTarget === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
+    const converted = convertLanguage(from.language,sourceTarget,from.content,{width:formatWidth,operators:dialectOperators(from)});
+    const tab = addTab(from.kind, false, sourceTarget);
     tab.content = converted;
     tab.module = from.module;
     tab.dialect = from.dialect;
