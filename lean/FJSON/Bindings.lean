@@ -63,3 +63,44 @@ def sequential : Term [] .int :=
 theorem sequential_correct : eval empty sequential = (10 : Int) := rfl
 
 end FJSON.Bindings
+
+namespace FJSON.Bindings
+
+/-- A binary function in the pure typed fragment. -/
+def binary : Term [] (.fn .int (.fn .int .int)) :=
+  .lam (.lam (.add (.var (.there .here)) (.var .here)))
+
+theorem binary_correct (x y : Int) :
+    eval empty (.app (.app binary (.int x)) (.int y)) = x + y := rfl
+
+/-- A unary function paired with its already evaluated default.
+    This is a model of one optional parameter, not a general Core closure. -/
+structure DefaultFn (a b : Ty) where
+  call : a.denote → b.denote
+  defaultValue : a.denote
+
+def makeDefault (env : Env Γ) (body : Term (a :: Γ) b)
+    (defaultExpr : Term Γ a) : DefaultFn a b :=
+  ⟨fun x => eval (extend env x) body, eval env defaultExpr⟩
+
+def invoke (f : DefaultFn a b) (arg : Option a.denote) : b.denote :=
+  f.call (arg.getD f.defaultValue)
+
+theorem default_correct (env : Env Γ) (body : Term (a :: Γ) b)
+    (d : Term Γ a) :
+    invoke (makeDefault env body d) none =
+      eval (extend env (eval env d)) body := rfl
+
+theorem override_correct (env : Env Γ) (body : Term (a :: Γ) b)
+    (d : Term Γ a) (x : a.denote) :
+    invoke (makeDefault env body d) (some x) =
+      eval (extend env x) body := rfl
+
+def capturedDefault : DefaultFn .int .int :=
+  makeDefault (extend empty (7 : Int))
+    (.add (.var .here) (.int 1)) (.var .here)
+
+example : invoke capturedDefault none = (8 : Int) := rfl
+example : invoke capturedDefault (some 20) = (21 : Int) := rfl
+
+end FJSON.Bindings
