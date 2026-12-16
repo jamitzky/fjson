@@ -24,7 +24,6 @@ def eval {t : Ty} : Expr t → t.denote
 
 theorem eval_add_zero (x : Expr .int) :
     eval (.add x (.int 0)) = eval x := by
-  change (eval x : Int) + 0 = eval x
-  exact Int.add_zero _
+  exact Int.add_zero (eval x)
 
 end FJSON
