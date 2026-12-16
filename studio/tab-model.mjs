@@ -9,6 +9,7 @@ export function tabType(tab) {
     : tab.kind === 'data' ? 'json-data'
     : tab.language === 'nice' ? 'fjnice'
     : tab.language === 'script' ? 'fjscript'
+    : tab.language === 'fjr' ? 'fjr'
     : 'fjson';
 }
 

@@ -4,19 +4,22 @@
 import { parseJson } from '../js/fjson.mjs';
 import { translateNice, coreToNice, formatNice, formatFjson } from './fjnice.mjs';
 import { translateScript } from './fjscript.mjs';
+import { translateR } from './fjr.mjs';
 
 const aliases = Object.freeze({
   json: 'fjson',
   code: 'fjson',
   nice: 'fjnice',
   script: 'fjscript',
-  fjs: 'fjscript'
+  fjs: 'fjscript',
+  r: 'fjr'
 });
 
 const definitions = Object.freeze({
   fjson: Object.freeze({ id: 'fjson', label: 'FJSON', extension: '.fjson', formats: true }),
   fjnice: Object.freeze({ id: 'fjnice', label: 'FJ@nice', extension: '.fjnice', formats: true }),
-  fjscript: Object.freeze({ id: 'fjscript', label: 'FJScript', extension: '.fjs', formats: false })
+  fjscript: Object.freeze({ id: 'fjscript', label: 'FJScript', extension: '.fjs', formats: false }),
+  fjr: Object.freeze({ id: 'fjr', label: 'fjR', extension: '.fjr', formats: false })
 });
 
 function languageId(id) {
@@ -41,7 +44,8 @@ export function compileLanguage(language, source, options = {}) {
   // A JSON roundtrip enforces the established portable AST format also used
   // by Studio before this boundary was introduced. No host eval is involved.
   if (id === 'fjson') return parseJson(text);
-  const translated = id === 'fjnice' ? translateNice(text, operators) : translateScript(text);
+  const translated = id === 'fjnice' ? translateNice(text, operators) :
+    id === 'fjscript' ? translateScript(text) : translateR(text);
   return parseJson(JSON.stringify(translated));
 }
 
@@ -59,7 +63,7 @@ export function convertLanguage(from, to, source, options = {}) {
   const ast = compileLanguage(from, source, options);
   if (target === 'fjson') return formatFjson(JSON.stringify(ast), options.width ?? 88);
   if (target === 'fjnice') return formatNice(coreToNice(ast), options.width ?? 88, options.operators);
-  throw new RangeError('Conversion to FJScript is not supported');
+  throw new RangeError('Conversion to ' + target + ' is not supported');
 }
 
 export function getLanguageDiagnostics(language, source, options = {}) {

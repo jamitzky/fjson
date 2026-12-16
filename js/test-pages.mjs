@@ -154,7 +154,7 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-script','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-j-pde-diffusion','#app-j-pde-burgers','#app-j-pde-kdv','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-script','#new-fjr','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-j-pde-diffusion','#app-j-pde-burgers','#app-j-pde-kdv','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
   '#examples-menu','#examples-menu-button','#examples-menu-content','#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
@@ -251,6 +251,13 @@ async function checkIde(elements) {
   create('new-nice');assert.equal(type(),'fjnice');edit('n .+. 1');run();assert.equal(result(),'10');
   get('to-fjson').click();assert.equal(type(),'fjson');run();assert.equal(result(),'10');
   get('to-nice').click();assert.equal(type(),'fjnice');run();assert.equal(result(),'10');
+  create('new-fjr');assert.equal(type(),'fjr');edit('2 + 3 * 4');run();assert.equal(result(),'14');
+  assert.equal(get('to-nice').disabled,false);
+  assert.equal(get('to-fjson').disabled,false);
+  get('to-fjson').click();assert.equal(type(),'fjson');run();assert.equal(result(),'14');
+  create('new-fjr');edit('sqrt(16)');run();assert.equal(result(),'4');
+  get('to-nice').click();assert.equal(type(),'fjnice');run();assert.equal(result(),'4');
+  create('new-fjr');edit('x <- 2');run();assert.match(result(),/E_UNSUPPORTED/);
   create('new-code');assert.equal(type(),'fjson');edit('["@plus","@n",2]');
   editor().listeners.get('keydown')({key:'Enter',ctrlKey:true,preventDefault(){}});assert.equal(result(),'11');
   create('new-nice');assert.equal(type(),'fjnice');edit('sq := x -> x .*. x');run();

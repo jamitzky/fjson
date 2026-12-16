@@ -53,15 +53,36 @@ def run_suite(context, url, *, offline):
     execute("let total = 0; for (i of range(5)) { total = total + i; } total;")
     expect(output).to_have_text("10")
 
+    create("new-fjr")
+    expect(page.locator(".tab-slot.active")).to_have_attribute("data-type", "fjr")
+    execute("2 + 3 * 4")
+    expect(output).to_have_text("14")
+    page.locator("#format-menu-button").click()
+    page.locator("#to-fjson").click()
+    expect(page.locator(".tab-slot.active")).to_have_attribute("data-type", "fjson")
+    page.locator("#run").click()
+    expect(output).to_have_text("14")
+    page.locator('.tab-slot[data-type="fjr"] .tab-select').last.click()
+    page.locator("#format-menu-button").click()
+    page.locator("#to-nice").click()
+    expect(page.locator(".tab-slot.active")).to_have_attribute("data-type", "fjnice")
+    page.locator("#run").click()
+    expect(output).to_have_text("14")
+    page.locator('.tab-slot[data-type="fjr"] .tab-select').last.click()
+    execute("x <- 2")
+    expect(output).to_contain_text("E_UNSUPPORTED")
+    execute("2 + 3 * 4")
+
     results = []
     for tab_type, code, expected in [
         ("fjson", '["@plus",20,22]', "42"),
         ("fjnice", "20+22", "42"),
         ("fjs", "let total = 0; for (i of range(5)) { total = total + i; } total;", "10"),
+        ("fjr", "2 + 3 * 4", "14"),
     ]:
         tabs = page.locator('.tab-slot[data-type="' + tab_type + '"]')
         expect(tabs).not_to_have_count(0)
-        (tabs.first if tab_type == "fjson" else tabs.last).locator(".tab-select").click()
+        (tabs.first if tab_type in ("fjson", "fjnice") else tabs.last).locator(".tab-select").click()
         expect(page.locator(".editor-pane.active textarea")).to_have_value(code)
         page.locator("#run").click()
         expect(output).to_have_text(expected)
@@ -108,4 +129,4 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert modular_results == offline_results, (modular_results, offline_results)
     browser.close()
 
-print("S1 parity: FJSON, FJ@nice, FJScript, tab switching and offline/modular execution passed")
+print("S1 parity: FJSON, FJ@nice, FJScript, fjR, conversions, tab switching and offline/modular execution passed")
