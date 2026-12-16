@@ -23,7 +23,7 @@ const errors=[
   ['return(3)','E_UNSUPPORTED'],
   ['if(1) 2 else 3','E_TYPE'],
   ['if(TRUE) 2','E_UNSUPPORTED'],
-  ['f <- function(x) x; f(x=1)','E_SYNTAX'],
+  ['f <- function(x) x; f(x=1)','E_UNSUPPORTED'],
   ['f <- function(x) x; f(2,)','E_SYNTAX'],
   ['f <- 2; f(3)','E_TYPE'],
   ['<BT>%in%<BT> <- function(a,b) a; 3','E_UNSUPPORTED'],
