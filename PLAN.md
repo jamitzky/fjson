@@ -422,3 +422,10 @@ User authorized starting fjR after the major Studio refactor. See [fjR-plan.md](
 - R05a adds the fjR scalar-expression editor to the shared language facade and trusted Studio UI, with Run and Convert to FJSON/FJ@nice; applies unchanged to the standalone edition and its isolated Worker bundle. No new App grants, persistent R session, or Workspace/recovery type yet.
 - **About reviewed/updated:** Studio version and 0.5.1 release notes remain historically accurate; explicit *unreleased development preview* describes fjR without advertising a release. No version bump.
 - Check new frontend unit/Node fake-DOM tests and modular/offline Chromium parity. Do not merge until CI passes and the user approves.
+
+## fjR R02a (2026-12-16, PR pending)
+
+- R05a PR #99 merged after green CI and user authorization; Studio fourth frontend now in main.
+- R02a frontend-only addition: lexical assignments, eager positional function calls, recursion, scalar if/else, terminal return and custom `%name%` operators. No Core or host permissions changed, no new Studio module boundary, no release.
+- **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview remains appropriately marked and caveats still apply. No visible About edit needed. If a release is cut, update the version/date/notes explicitly.
+- Require fresh CI with Chromium offline parity and JS/Python fixtures; merge only on approval.

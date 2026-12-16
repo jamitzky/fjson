@@ -22,8 +22,8 @@ R00 deliverables: this plan, studio/FJR.md, hand-written portable AST fixtures a
 |---|---|---|
 | R00 | Audit, design contract, portable AST sketches and baseline evidence; both runtime fixture runners green | DONE / PR #93 merged |
 | R01 | Lexer/Pratt parser, bounded scalar lowering, common JS/Python fixtures and diagnostics | DONE / PR #94 merged, CI green |
-| R05a | Fourth editor via languages facade, run/convert to FJSON and FJ@nice, interpreter-first, menu/tab/standalone, 4-language Chromium parity; no Workspace/App expansion yet | REVIEW / CI pending |
-| R02 | Local binding IDs, <-, blocks, closures, recursion, if/for/while, break/next/return, own %name%; factorial 120, sum 55, nested control, local parameter assignment, captures, one-time operands, scope diagnostics; split into small PRs if needed | TODO |
+| R05a | Fourth editor via languages facade, run/convert to FJSON and FJ@nice, interpreter-first, menu/tab/standalone, 4-language Chromium parity; no Workspace/App expansion yet | DONE / PR #99 merged (CI 49856592074) |
+| R02 | Split cards: R02a lexical <- assignments, local blocks, eager function/call, self recursion, scalar if/else, final return, user-defined %name%; R02b structured for/while/break/next/return and conditionally merged state | R02a REVIEW / CI pending; R02b TODO |
 | R03 | modules/r.fjsonl, c/seq/:/length, scalar/vector arithmetic, exact recycling, empty arrays, numeric coercion, %%/%/%/%in%; JS/Python parity and safe module install | TODO |
 | R04 | Tagged lists, names, 1-based [ and [[, $, positive then zero/negative/logical index, copy-on-modify; explicit errors and no data-as-code | TODO |
 | R05b | .fjr/.fjs file codec, explicit .R import, shell complete-program semantics, recovery, offline and reference; persistence only via tested session contract | TODO |
@@ -59,9 +59,16 @@ factorial(5)=120; loop sum 1:10=55; custom squared distance 3 %dist2% 7=16; sapp
 core_version: '0.3'
 baseline_sha: 334182b99cf6cef0015b30f10a8b790aeabbfdf2
 baseline_ci: 49759430356
-active_card: R05a
+active_card: R02a
 status: review
-active_branch: feature/fjr-r05a-studio
-next_card: R02
-gate: R05a green offline and modular Chromium parity; user-authorized merge
+active_branch: feature/fjr-r02a-bindings-closures
+next_card: R02b
+gate: R02a green CI and user-authorized merge
 ```
+
+## R02a progress (2026-12-16)
+
+- R05a PR #99 CI 49856592074 success and merged as 3c1d8cbc95da39f6c857982406a6ba974f76e5b3 on user instruction to continue.
+- R02a implements complete-program lexical bindings via nested @let, self-recursive function via @letrec, positional eager calls, scalar if/else, terminal return(expression), plus lexical custom %name% infixes. Uses private generated identifiers; no R mutable environments or unknown host bindings. Compiler-created closure capture is an immutable snapshot when the source name is rebound later; not full mutable R semantics.
+- For/while/break/next, mutation of captures, conditional assignments, R defaults/named calls and vectors stay deferred. Tests cover JS evaluation and Python execution of independent AST fixtures. Core 0.3 unmodified.
+- PR CI is the acceptance gate. About inspected: current released 0.5.1 remains correct; fjR development-preview prose is accurate for R02a with scope unchanged. No Studio UI/packaging change in R02a. No merge without approval.

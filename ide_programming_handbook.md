@@ -146,7 +146,7 @@ js/fjson.mjs Interpreter (reference execution)
 
 `studio/languages.mjs` provides `listLanguages`, `compileLanguage`, `formatLanguage`, `convertLanguage`, `getLanguageDiagnostics` and `languages`. Use these entry points instead of duplicating parsing/formatting decisions across editor, Worker and Apps.
 
-The user-visible frontends are FJSON, FJ@nice, FJScript and fjR (R05a scalar-expression development preview). fjR uses `studio/fjr.mjs` and returns portable Core 0.3 AST. It supports interpreter execution and conversion to FJSON/FJ@nice, but not reverse fjR conversion, fjR formatting, R assignments, functions, vectors, packages or plotting. Its `.fjr` tab is not yet a Workspace file type or recovery format (R05b). The standalone builder embeds fjR into the page and Worker using a private IIFE. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
+The user-visible frontends are FJSON, FJ@nice, FJScript and fjR (R05a editor integration with R02a lexical expression work in progress). fjR uses `studio/fjr.mjs` and returns portable Core 0.3 AST. It supports interpreter execution and conversion to FJSON/FJ@nice, but not reverse fjR conversion, fjR formatting, R assignments, functions, vectors, packages or plotting. Its `.fjr` tab is not yet a Workspace file type or recovery format (R05b). The standalone builder embeds fjR into the page and Worker using a private IIFE. FJScript loops are lowered by its frontend; **the frozen FJSON 0.3 core is not extended with new imperative loop primitives**.
 
 ### Running an editor
 
@@ -437,3 +437,7 @@ Consult `PLAN.md` for the actual active milestone and its merge gate. This handb
 ---
 
 **Maintenance rule:** update this handbook whenever responsibilities, entry points, protocols, security boundaries, build mechanics or module locations change. For each Studio PR, independently review **Help → About** as mandated by `AGENTS.md`. Keep documented behavior aligned with actual source and passing CI; Core remains **0.3**.
+
+### fjR R02a lowering note (unreleased)
+
+`studio/fjr.mjs` now includes bounded source-to-Core lowering for complete programs with lexical `<-` shadow bindings and one-shot eager function calls. A function definition captures compiler-generated lexical binding IDs; no R mutable environment is modeled. It uses `@let` for assignments and `@letrec` for recursive definitions. Custom `%name%` infixes dispatch through user lexically bound binary functions. Terminal `return(...)` is just the final function expression; structured early return and `for`/`while` control tags are R02b. No changes to the interpreter, Studio host, Worker capability policy, or 0.3 core.
