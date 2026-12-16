@@ -13,3 +13,14 @@ The [library](FJSON/Basic.lean) defines a typed tree of closed expressions. The 
 [Tests](Tests.lean) encode the arithmetic case from the [fixture inventory](../verification/fixtures/l00.json) by hand. The first theorem checks that tree by reduction. The second covers addition of zero for every integer expression. CI inspects both axiom reports. Other tests cover Boolean literals, mixed-type rejection, negative numbers and arithmetic beyond JavaScript's safe integer range.
 
 The exact integer semantics assume fixed arithmetic bindings. Neither arbitrary source JSON nor any runtime has been verified here. See the [roadmap](../fjlean-plan.md) for L02 import constraints.
+
+## L02 CLI
+
+```sh
+python3 fj2lean.py check examples/arithmetic.fjson
+python3 fj2lean.py export examples/arithmetic.fjson > Generated.lean
+lake env lean Generated.lean
+python3 -m unittest -v
+```
+
+The importer accepts closed Boolean and exact integer literals and binary @plus and @times calls with fixed bindings. Input size, depth and result width are bounded. Duplicate keys, floats and unsupported expressions are rejected. The check command reports structural support only. Exported proofs still require Lean checking. The generated value theorem checks the model result. Backend equivalence and authorization remain outside L02.
