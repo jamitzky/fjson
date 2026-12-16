@@ -24,3 +24,7 @@ python3 -m unittest -v
 ```
 
 The importer accepts closed Boolean and exact integer literals and binary @plus and @times calls with fixed bindings. Input size, depth and result width are bounded. Duplicate keys, floats and unsupported expressions are rejected. The check command reports structural support only. Exported proofs still require Lean checking. The generated value theorem checks the model result. Backend equivalence and authorization remain outside L02.
+
+## L03a: typed lexical binding model
+
+`FJSON/Bindings.lean` adds a separate intrinsically typed model with de Bruijn indices, sequential local bindings, unary functions and application. The evaluator captures the lexical environment. Theorems cover beta reduction, shadowing/capture and sequential bindings. This is a pure denotational model, not yet a proof of operational evaluation order or Core correspondence. JSON import, quotation, defaults and general argument lists remain open in L03. Run `lake build` and `lake env lean Tests.lean`.
