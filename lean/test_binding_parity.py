@@ -22,7 +22,7 @@ class RuntimeParity(unittest.TestCase):
 import { Interpreter } from './js/fjson.mjs';
 import { readFileSync } from 'node:fs';
 const source = readFileSync(0, 'utf8');
-console.log(JSON.stringify(new Interpreter().run(source)));
+console.log(JSON.stringify(new Interpreter().run(source));
 """
         for program, expected in CASES:
             with self.subTest(program=program):
