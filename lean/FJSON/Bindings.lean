@@ -1,0 +1,65 @@
+import FJSON.Basic
+
+namespace FJSON.Bindings
+
+inductive Ty where
+  | int
+  | bool
+  | fn : Ty → Ty → Ty
+
+def Ty.denote : Ty → Type
+  | .int => Int
+  | .bool => Bool
+  | .fn a b => a.denote → b.denote
+
+inductive Var : List Ty → Ty → Type where
+  | here : Var (t :: Γ) t
+  | there : Var Γ t → Var (u :: Γ) t
+
+def Env (Γ : List Ty) := {t : Ty} → Var Γ t → t.denote
+
+def empty : Env [] := fun v => nomatch v
+
+def extend (env : Env Γ) (value : t.denote) : Env (t :: Γ) :=
+  fun v => match v with
+    | .here => value
+    | .there i => env i
+
+inductive Term : List Ty → Ty → Type where
+  | int : Int → Term Γ .int
+  | bool : Bool → Term Γ .bool
+  | var : Var Γ t → Term Γ t
+  | add : Term Γ .int → Term Γ .int → Term Γ .int
+  | mul : Term Γ .int → Term Γ .int → Term Γ .int
+  | bind : Term Γ a → Term (a :: Γ) b → Term Γ b
+  | lam : Term (a :: Γ) b → Term Γ (.fn a b)
+  | app : Term Γ (.fn a b) → Term Γ a → Term Γ b
+
+def eval (env : Env Γ) : Term Γ t → t.denote
+  | .int n => n
+  | .bool b => b
+  | .var v => env v
+  | .add x y => Int.add (eval env x) (eval env y)
+  | .mul x y => Int.mul (eval env x) (eval env y)
+  | .bind x body => eval (extend env (eval env x)) body
+  | .lam body => fun x => eval (extend env x) body
+  | .app f x => (eval env f) (eval env x)
+
+theorem beta (env : Env Γ) (body : Term (a :: Γ) b) (x : Term Γ a) :
+    eval env (.app (.lam body) x) = eval env (.bind x body) := rfl
+
+-- let x = 7; let f = fun y => x+y; let x = 99; f 3
+def capture : Term [] .int :=
+  .bind (.int 7)
+    (.bind (.lam (.add (.var (.there .here)) (.var .here)))
+      (.bind (.int 99) (.app (.var (.there .here)) (.int 3))))
+
+theorem capture_correct : eval empty capture = (10 : Int) := rfl
+
+def sequential : Term [] .int :=
+  .bind (.int 2) (.bind (.add (.var .here) (.int 3))
+    (.mul (.var .here) (.var (.there .here))))
+
+theorem sequential_correct : eval empty sequential = (10 : Int) := rfl
+
+end FJSON.Bindings
