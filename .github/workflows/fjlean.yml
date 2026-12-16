@@ -1,0 +1,33 @@
+name: fjlean
+on:
+  pull_request:
+    paths: ['lean/**', '.github/workflows/fjlean.yml']
+  push:
+    branches: [main]
+    paths: ['lean/**', '.github/workflows/fjlean.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean via elan
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y elan
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+      - name: Build and check theorems
+        shell: bash
+        run: |
+          lake build
+          lake env lean -DwarningAsError=true Tests.lean | tee "$RUNNER_TEMP/lean.log"
+          grep -F "FJSON.arithmetic_correct' does not depend on any axioms" "$RUNNER_TEMP/lean.log"
+          grep -F "FJSON.eval_add_zero' does not depend on any axioms" "$RUNNER_TEMP/lean.log"

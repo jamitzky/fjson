@@ -1,0 +1,6 @@
+name = "fjlean"
+version = "0.1.0"
+defaultTargets = ["FJSON"]
+
+[[lean_lib]]
+name = "FJSON"
