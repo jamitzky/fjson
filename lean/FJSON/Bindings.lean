@@ -97,10 +97,10 @@ theorem override_correct (env : Env Γ) (body : Term (a :: Γ) b)
       eval (extend env x) body := rfl
 
 def capturedDefault : DefaultFn .int .int :=
-  makeDefault (extend empty (7 : Int))
+  makeDefault (a := .int) (b := .int) (extend (t := .int) empty (7 : Int))
     (.add (.var .here) (.int 1)) (.var .here)
 
 example : invoke capturedDefault none = (8 : Int) := rfl
-example : invoke capturedDefault (some 20) = (21 : Int) := rfl
+example : invoke capturedDefault (some (20 : Int)) = (21 : Int) := rfl
 
 end FJSON.Bindings
