@@ -34,3 +34,12 @@ L03b adds a curried binary example and a separate single-default function model.
 ## L03b–c model progress
 
 The model includes a curried binary function, a single captured default and an explicit override. JSON quotation preserves raw values, including strings beginning with @. Applying the identity function to a quoted value returns that value. These are denotational examples. General Core argument binding, evaluation order and JSON importer support still need correspondence tests.
+
+## Experimental L03 import
+
+```sh
+python3 fj2lean.py export examples/bindings.fjson --bindings > BindingsGenerated.lean
+lake env lean BindingsGenerated.lean
+```
+
+This fragment supports sequential @let, unary positional functions with Int parameters, lexical references, binary arithmetic, @apply with a single literal argument-list shape, and @quote for scalar or array JSON. Objects inside quotes, defaults and general argument lists remain unsupported. The Python lowering is unverified. Export checks the typed Lean term when invoked with Lean and supplies no security certificate. Quoted values retain their JSON type in this model.
