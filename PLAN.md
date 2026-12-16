@@ -449,3 +449,10 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - R02a frontend-only addition: lexical assignments, eager positional function calls, recursion, scalar if/else, terminal return and custom `%name%` operators. No Core or host permissions changed, no new Studio module boundary, no release.
 - **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview updated to describe R02a bindings, functions and infixes accurately; still clearly not a new Studio 0.5.1 release. About changed; standalone builder must regenerate its output in CI. If a release is cut, update the version/date/notes explicitly.
 - Require fresh CI with Chromium offline parity and JS/Python fixtures; merge only on approval.
+
+## fjR R02b1 restricted while (2026-12-16, PR pending)
+
+- R02a PR #101 merged after full green CI and user authorization; core stays 0.3.
+- `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
+- **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
+- Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.

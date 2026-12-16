@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// fjR R02a: lexical scalar bindings, eager functions and simple branching on frozen Core 0.3.
+// fjR R02b1: bounded state-threaded while loops atop lexical R02a and Core 0.3.
 // No R runtime, host eval, mutable environments, vectors or loops yet.
 const LIMIT = Object.freeze({ source: 32768, tokens: 8192, depth: 128, nodes: 32768 });
 const scalarCalls = Object.freeze({
@@ -144,6 +144,7 @@ class Parser {
     this.bindings = new Map();
     this.counter = 0;
     this.functionDepth = 0;
+    this.loopDepth = 0;
   }
   at() { return this.tokens[this.i]; }
   peek(n = 1) { return this.tokens[this.i + n]; }
@@ -261,7 +262,52 @@ class Parser {
     return this.node(['@if',condition.ast,consequent.ast,alternate.ast],type,
       Math.max(condition.depth,consequent.depth,alternate.depth)+1,start);
   }
-  sequence(terminator = 'eof') {
+
+  whileStatement() {
+    const start=this.pop();
+    if (this.loopDepth) this.error('E_UNSUPPORTED','nested loops are deferred to R02b2',start);
+    // Parameterize the entire visible lexical state. Each loop iteration
+    // receives values, not mutable host environments or R promises.
+    const outer=this.bindings;
+    const names=[...outer.keys()];
+    if (names.length>64) this.error('E_LIMIT','too many captured loop bindings',start);
+    const parameters=names.map(()=>this.gensym());
+    const loopId=this.gensym(), resultId=this.gensym();
+    this.bindings=new Map(names.map((name,i)=>[name,{...outer.get(name),id:parameters[i]}]));
+    this.loopDepth++;
+    let expression, body;
+    try {
+      if (this.at().value!=='(') this.error('E_SYNTAX','while requires (condition)',start);
+      this.pop();this.parenDepth++;
+      expression=this.expr();
+      this.skipNewlines();
+      if(this.at().value!==')')this.error('E_SYNTAX','expected closing ) for while',this.at());
+      this.pop();this.parenDepth--;
+      if(expression.type!=='boolean')this.error('E_TYPE','while condition must be logical scalar',start);
+      this.skipNewlines();
+      if(this.at().value!=='{')this.error('E_UNSUPPORTED','R02b1 while requires a braced body');
+      this.pop();
+      body=this.sequence('}',()=>{
+        const updated=names.map(name=>this.bindings.get(name).id);
+        return [loopId,...updated];
+      },new Set(names));
+      this.pop();
+    } finally {
+      this.bindings=outer;
+      this.loopDepth--;
+    }
+    const fn=['@function',parameters,['@if',expression.ast,body.ast,['@list',...parameters]]];
+    const ast=['@letrec',{[loopId]:fn},[loopId,...names.map(name=>outer.get(name).id)]];
+    const outputs=names.map((name,i)=>{
+      const binding={...outer.get(name),id:this.gensym()};
+      this.bindings.set(name,binding);
+      return {id:binding.id,index:i};
+    });
+    this.node(ast,'unknown',4,start);
+    return {kind:'loop',ast,resultId,outputs};
+  }
+
+  sequence(terminator = 'eof',tailFactory = null,assignmentGuard = null) {
     // All user-visible names resolve through compiler-owned binding IDs.
     // A snapshot on rebinding preserves a function closure's previous capture.
     const statements = [];
@@ -269,9 +315,17 @@ class Parser {
     this.skipNewlines();
     while (!this.isBoundary(terminator)) {
       if (this.at().kind === 'eof') this.error('E_SYNTAX','unterminated block');
-      if (this.at().kind === 'id' && this.peek()?.value === '<-') {
+      if (this.at().value === 'while') {
+        if (tailFactory === null && terminator !== 'eof' && !this.functionDepth)
+          this.error('E_UNSUPPORTED','while unsupported in this block');
+        const step=this.whileStatement();
+        statements.push(step);
+        last=this.node(null,'null',1,this.at());
+      } else if (this.at().kind === 'id' && this.peek()?.value === '<-') {
         const name = this.pop();
         this.validateName(name);
+        if (assignmentGuard && !assignmentGuard.has(name.value))
+          this.error('E_UNSUPPORTED','new loop-body bindings are deferred to R02b2',name);
         this.pop();
         this.skipNewlines();
         const recursive = this.at().value === 'function';
@@ -305,13 +359,17 @@ class Parser {
     }
     if (statements.slice(0,-1).some(step=>step.isReturn))
       this.error('E_UNSUPPORTED','R02a supports return only as final function statement');
-    let output = last.ast;
+    let output = tailFactory ? tailFactory() : last.ast;
     // Wrap in original evaluation order; @letrec is needed only for a function's self-reference.
     for (let i=statements.length-1;i>=0;i--) {
       const step=statements[i];
       if (step.kind==='binding')
         output=[step.recursive?'@letrec':'@let',{[step.id]:step.ast},output];
-      else if (i !== statements.length-1)
+      else if (step.kind==='loop') {
+        for (let j=step.outputs.length-1;j>=0;j--)
+          output=['@let',{[step.outputs[j].id]:['@get',step.resultId,step.outputs[j].index]},output];
+        output=['@let',{[step.resultId]:step.ast},output];
+      } else if (tailFactory || i !== statements.length-1)
         output=['@let',{[this.gensym()]:step.ast},output];
     }
     return this.node(output,last.type,Math.min(LIMIT.depth,statements.length+last.depth+1),this.at());
