@@ -34,6 +34,12 @@ async function workspaceRead(path){
  if(file.size>65536)throw Error('Workspace file exceeds 64 KiB');
  return await file.text();
 }
+async function workspaceReadBinary(path,maxBytes=4194304){
+ const parts=workspaceParts(path),name=parts.pop(),dir=await workspaceDirectory(parts.join('/'));
+ const file=await (await dir.getFileHandle(name)).getFile();
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>4194304||file.size>maxBytes)throw Error('Workspace binary exceeds limit');
+ return new Uint8Array(await file.arrayBuffer());
+}
 let workspaceWriting=false;
 async function workspaceWrite(path,content,previous=null){
  const parts=workspaceParts(path),name=parts.pop();
@@ -49,8 +55,21 @@ async function workspaceWrite(path,content,previous=null){
  }finally{workspaceWriting=false;}
  return {path,saved:true};
 }
+async function workspaceWriteBinary(path,bytes){
+ const parts=workspaceParts(path),name=parts.pop();
+ if(!/\.(db|sqlite|sqlite3)$/i.test(name)||!(bytes instanceof Uint8Array)||bytes.length>4194304||
+    new TextDecoder().decode(bytes.subarray(0,16))!=='SQLite format 3\0')throw Error('Expected SQLite database up to 4 MiB');
+ if(workspaceWriting)throw Error('Workspace write already in progress');workspaceWriting=true;
+ try{
+   const dir=await workspaceDirectory(parts.join('/'));
+   try{await dir.getFileHandle(name);throw Error('File already exists');}catch(e){if(e.name!=='NotFoundError')throw e;}
+   const h=await dir.getFileHandle(name,{create:true}),w=await h.createWritable();
+   try{await w.write(bytes);await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ }finally{workspaceWriting=false;}
+ return {path,saved:true};
+}
 async function workspaceMkdir(path){workspaceParts(path);await workspaceDirectory(path,true);return {path,created:true};}
 async function workspaceDelete(path){const parts=workspaceParts(path),name=parts.pop(),dir=await workspaceDirectory(parts.join('/'));await dir.removeEntry(name);return {path,deleted:true};}
 
- return Object.freeze({workspaceDirectory,workspaceList,workspaceRead,workspaceWrite,workspaceMkdir,workspaceDelete});
+ return Object.freeze({workspaceDirectory,workspaceList,workspaceRead,workspaceReadBinary,workspaceWriteBinary,workspaceWrite,workspaceMkdir,workspaceDelete});
 }

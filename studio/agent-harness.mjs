@@ -97,7 +97,7 @@ export function createAgentHarnessView() {
 }
 
 // Real resources are deliberately separate from the simulation above.
-export function createAgentResources(input, {readFile, writeNewFile, fetchImpl=globalThis.fetch, signal}={}) {
+export function createAgentResources(input, {readFile, writeNewFile, fetchImpl=globalThis.fetch, querySqlite, signal}={}) {
   const validPath=p=>typeof p==='string' && p.length<=240 && p.split('/').length<=12 &&
     p.split('/').every(s=>/^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,79}$/.test(s) && s!=='.' && s!=='..');
   const canonicalUrl=s=>{
@@ -126,7 +126,7 @@ export function createAgentResources(input, {readFile, writeNewFile, fetchImpl=g
   const encoder=new TextEncoder(),audit=[];
   const byteLength=s=>encoder.encode(s).length;
   async function call(args) {
-    const op=args?.operation, resource=op==='https_get'?args?.url:args?.path;
+    const op=args?.operation, resource=op==='https_get'?args?.url:op==='sqlite_query'?args?.query:args?.path;
     const record={operation:typeof op==='string'?op.slice(0,40):'unknown',resource:typeof resource==='string'?resource.slice(0,2048):'',decision:'DENIED'};
     try {
       if(signal?.aborted)throw Error('Stopped');
@@ -142,6 +142,11 @@ export function createAgentResources(input, {readFile, writeNewFile, fetchImpl=g
         record.bytes=byteLength(args.content);
         record.decision='ALLOWED';
         return {created:resource};
+      } else if(op==='sqlite_query'){
+        if(!querySqlite||typeof resource!=='string')throw Error('SQLite not granted');
+        const result=await querySqlite(resource,args.params??[],maxBytes,signal);
+        record.bytes=byteLength(JSON.stringify(result));record.decision='ALLOWED';
+        return result;
       } else if(op==='https_get'){
         const url=canonicalUrl(resource);
         if(!allowedUrls.has(url))throw Error('URL not granted');
@@ -191,7 +196,7 @@ export function createAgentResourceView() {
   label.append(enabled,document.createTextNode(' Enable real resources (exclusive tool mode)'));root.append(label);
   const policyLabel=document.createElement('label');policyLabel.textContent='Resource policy JSON';
   const policy=document.createElement('textarea');policy.rows=9;
-  policy.value=JSON.stringify({readPaths:[],createPaths:[],urls:[],maxBytes:16384,maxCalls:8},null,2);
+  policy.value=JSON.stringify({readPaths:[],createPaths:[],urls:[],sqlite:null,maxBytes:16384,maxCalls:8},null,2);
   policyLabel.append(policy);root.append(policyLabel);
   const report=document.createElement('pre');report.setAttribute('role','status');root.append(report);
   return {root,enabled,policy,report};

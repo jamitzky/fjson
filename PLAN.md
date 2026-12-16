@@ -434,3 +434,10 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Implemented opt-in, exact-path private OPFS reads and create-only writes, plus exact HTTPS GET grants. Exclusive tool mode prevents other agent tools from bypassing the resource gate. Limits and content-free audit are per send.
 - Browser CORS and secure contexts apply. Resource results go to the configured model endpoint. This does not establish IFC or Lean proofs. Next: test actual browser I/O and add scoped SQLite or other adapters after policy review.
 - **About reviewed/updated:** added an unreleased resource preview. Studio release 0.5.1 and Core 0.3 remain unchanged.
+
+## Agent SQLite resources R02 (2026-12-16)
+
+- Added opt-in named read-only SQLite queries with bound parameters in a disposable Worker. A workspace database can be uploaded as a binary snapshot up to 4 MiB, or an in-memory database can be initialized with user-provided SQL.
+- Limits cover rows, response bytes, calls and worker time. The model receives query names and results. Database contents and queries are not formally verified. No persistent SQL writes.
+- Browser parity tests cover modular and standalone workers; CI must confirm them. Next: define the fj@lean policy and proof boundary for resource calls.
+- **About reviewed/updated:** added an unreleased SQLite preview. Studio 0.5.1 and Core 0.3 unchanged.
