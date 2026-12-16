@@ -441,3 +441,7 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Limits cover rows, response bytes, calls and worker time. The model receives query names and results. Database contents and queries are not formally verified. No persistent SQL writes.
 - Browser parity tests cover modular and standalone workers; CI must confirm them. Next: define the fj@lean policy and proof boundary for resource calls.
 - **About reviewed/updated:** added an unreleased SQLite preview. Studio 0.5.1 and Core 0.3 unchanged.
+
+## fj@lean L01 resource-plan certificate
+
+Implemented the initial CLI and Lean policy model. See [fjLean-plan.md](fjLean-plan.md). The certificate covers declared resource plans and their call, grant and byte bounds. General FJSON semantics and Studio admission remain future milestones. Lean 4.19.0 is pinned for reproducible checks. No Studio UI or Core version change.

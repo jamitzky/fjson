@@ -15,7 +15,7 @@ license = {text = "GPL-3.0-only"}
 include = ["fjson*"]
 
 [tool.setuptools.package-data]
-fjson = ["function_registry.json"]
+fjson = ["function_registry.json", "lean/*.lean", "lean/lean-toolchain"]
 
 [project.urls]
 Homepage = "https://github.com/jamitzky/fjson"
