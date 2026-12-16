@@ -1,0 +1,20 @@
+[
+  "@quote",
+  [
+    {
+      "operation": "read_file",
+      "path": "input/measurements.txt",
+      "bytes": 512
+    },
+    {
+      "operation": "sqlite_query",
+      "query": "by_sensor",
+      "bytes": 128
+    },
+    {
+      "operation": "create_file",
+      "path": "output/report.txt",
+      "bytes": 1024
+    }
+  ]
+]

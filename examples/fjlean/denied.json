@@ -1,0 +1,3 @@
+[
+  {"operation": "read_file", "path": "private/secrets.txt", "bytes": 512}
+]

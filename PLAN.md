@@ -442,6 +442,14 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Browser parity tests cover modular and standalone workers; CI must confirm them. Next: define the fj@lean policy and proof boundary for resource calls.
 - **About reviewed/updated:** added an unreleased SQLite preview. Studio 0.5.1 and Core 0.3 unchanged.
 
+## fj@lean L01 resource-plan certificate
+
+Implemented the initial CLI and Lean policy model. See [fjLean-plan.md](fjLean-plan.md). The certificate covers declared resource plans and their call, grant and byte bounds. General FJSON semantics and Studio admission remain future milestones. Lean 4.19.0 is pinned for reproducible checks. No Studio UI or Core version change.
+
+## fj@lean L02a executable subset
+
+Added a Lean decoder and trace semantics for FJSON capability calls, sequencing and Boolean branching. The CLI accepts `--program`. Lean proves safety for both values of the immutable host flag and for trace prefixes. Tests compare traces with the existing interpreter using a recording host stub. Runtime enforcement, interpreter correspondence proofs and Studio admission remain future work. See [fjLean-plan.md](fjLean-plan.md).
+
 
 ## fjR R02a (2026-12-16, PR pending)
 

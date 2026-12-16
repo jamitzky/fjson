@@ -1,0 +1,8 @@
+{
+  "readPaths": ["input/measurements.txt"],
+  "createPaths": ["output/report.txt"],
+  "urls": ["https://example.org/public"],
+  "sqlite": {"queries": {"by_sensor": "SELECT value FROM measurements WHERE sensor = ?"}},
+  "maxCalls": 4,
+  "maxBytes": 4096
+}
