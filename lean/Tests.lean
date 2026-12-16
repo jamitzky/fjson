@@ -22,3 +22,7 @@ example : Expr .int := by
 #print axioms eval_add_zero
 
 end FJSON
+
+#print axioms FJSON.Bindings.beta
+#print axioms FJSON.Bindings.capture_correct
+#print axioms FJSON.Bindings.sequential_correct
