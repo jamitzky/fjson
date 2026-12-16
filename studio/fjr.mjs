@@ -89,6 +89,8 @@ function tokenize(source) {
       if (!match) fail('E_SYNTAX', 'invalid numeric literal', at);
       for (let j = 0; j < match[0].length; j++) advance();
       if (source[i] === 'e' || source[i] === 'E') fail('E_SYNTAX', 'malformed exponent', at);
+      if (source[i] === '.' && /[0-9]/.test(source[i+1] || ''))
+        fail('E_SYNTAX', 'malformed numeric literal', at);
       const n = Number(match[0]);
       if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n)))
         fail('E_LIMIT', 'number outside portable range', at);
