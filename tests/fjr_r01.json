@@ -1,0 +1,128 @@
+[
+  {
+    "source": "1 + 2 * 3",
+    "ast": [
+      "@plus",
+      1,
+      [
+        "@times",
+        2,
+        3
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "source": "(1 + 2) * 3",
+    "ast": [
+      "@times",
+      [
+        "@plus",
+        1,
+        2
+      ],
+      3
+    ],
+    "expected": 9
+  },
+  {
+    "source": "-2^2",
+    "ast": [
+      "@negate",
+      [
+        "@pow",
+        2,
+        2
+      ]
+    ],
+    "expected": -4
+  },
+  {
+    "source": "2^3^2",
+    "ast": [
+      "@pow",
+      2,
+      [
+        "@pow",
+        3,
+        2
+      ]
+    ],
+    "expected": 512
+  },
+  {
+    "source": "2 * 5 %% 3",
+    "ast": [
+      "@times",
+      2,
+      [
+        "@mod",
+        5,
+        3
+      ]
+    ],
+    "expected": 4
+  },
+  {
+    "source": "-5 %% 3",
+    "ast": [
+      "@mod",
+      [
+        "@negate",
+        5
+      ],
+      3
+    ],
+    "expected": 1
+  },
+  {
+    "source": "sqrt(16)",
+    "ast": [
+      "@sqrt",
+      16
+    ],
+    "expected": 4
+  },
+  {
+    "source": "TRUE && FALSE",
+    "ast": [
+      "@and",
+      true,
+      false
+    ],
+    "expected": false
+  },
+  {
+    "source": "!1 < 2",
+    "ast": [
+      "@not",
+      [
+        "@lt",
+        1,
+        2
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "source": "\"@x\"",
+    "ast": [
+      "@quote",
+      "@x"
+    ],
+    "expected": "@x"
+  },
+  {
+    "source": "\"!X\"",
+    "ast": [
+      "@quote",
+      "!X"
+    ],
+    "expected": "!X"
+  },
+  {
+    "source": "NULL",
+    "ast": null,
+    "expected": null
+  }
+]

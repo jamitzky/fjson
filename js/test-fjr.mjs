@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { Interpreter, parseJson } from './fjson.mjs';
 import { translateR, FJRSyntaxError } from '../studio/fjr.mjs';
+import { readFileSync } from 'node:fs';
+const shared = JSON.parse(readFileSync(new URL('../tests/fjr_r01.json',import.meta.url), 'utf8'));
+for (const c of shared) {
+  assert.deepEqual(translateR(c.source), c.ast, c.source);
+  assert.deepEqual(new Interpreter().eval(c.ast),c.expected,c.source);
+}
 const successes = [
   ['1+2*3',7], ['(1+2)*3',9], ['2^3^2',512], ['-2^2',-4],
   ['(-2)^2',4], ['2^-2',0.25], ['2*5%%3',4], ['17 %% 5',2],

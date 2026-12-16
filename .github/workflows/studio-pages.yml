@@ -41,6 +41,7 @@ jobs:
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjr.mjs
+          python -m unittest discover -s tests -p test_fjr_r01.py
           node js/test-fjr-design.mjs
           python -m unittest discover -s tests -p test_fjr_design.py
           node js/test-fjscript.mjs
