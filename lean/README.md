@@ -28,3 +28,5 @@ The importer accepts closed Boolean and exact integer literals and binary @plus 
 ## L03a: typed lexical binding model
 
 `FJSON/Bindings.lean` adds a separate intrinsically typed model with de Bruijn indices, sequential local bindings, unary functions and application. The evaluator captures the lexical environment. Theorems cover beta reduction, shadowing/capture and sequential bindings. This is a pure denotational model, not yet a proof of operational evaluation order or Core correspondence. JSON import, quotation, defaults and general argument lists remain open in L03. Run `lake build` and `lake env lean Tests.lean`.
+
+L03b adds a curried binary example and a separate single-default function model. Default values are represented as captured values; this pure model does not establish operational timing or general Core arity semantics.
