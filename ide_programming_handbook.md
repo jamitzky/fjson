@@ -2,7 +2,7 @@
 
 **Repository:** [jamitzky/fjson](https://github.com/jamitzky/fjson)  
 **Document:** `ide_programming_handbook.md` (repository root)  
-**Last reconciled with `main`:** 2026-12-15 (after PR #90)  
+**Last reconciled with `main`:** 2026-12-16 (Studio 0.5.1 release preparation)  
 **Audience:** maintainers, coding agents, contributors, and future refactoring sessions.  
 **Version invariant:** **FJSON Core is frozen at 0.3**. FJSON **Studio** has an independent version and release notes.
 
@@ -363,6 +363,14 @@ Browser CI runs Playwright/Chromium, notably `web/test-offline.py`, `web/test-st
 4. Regenerated standalone and relevant tests when About content changes.
 
 Follow `AGENTS.md` and `.agents/skills/fjson-studio-about/SKILL.md`. **Current About metadata may lag newer PRs; inspect it rather than assuming it is current.**
+
+### Studio-only GitHub release (separate from PyPI)
+
+The existing `.github/workflows/release.yml` publishes the **Python distribution** on tags of the form `v*`; it checks the package version in `pyproject.toml`, builds a Studio HTML alongside the Python artifacts, and has a PyPI publication job. **Do not tag a Studio-only release as `v*` or bump `pyproject.toml` just to publish a Studio fix.**
+
+Studio **0.5.1** has its own one-shot, independently tagged workflow `.github/workflows/release-studio-0.5.1.yml`. When `releases/studio-v0.5.1.md` is merged to `main`, it builds and tests the offline Studio, runs real Chromium offline/modular browser regressions, and uses GitHub CLI to create **`studio-v0.5.1`** with `FJ-Studio.html`, `LICENSE.txt`, and `SHA256SUMS`. It does not publish Python packages. Future Studio-only releases should use new versioned release notes/workflow triggers (or generalize this one-shot workflow safely) and the `studio-v*` tag namespace.
+
+**Release is complete only after the release workflow succeeds and the tag/release assets are visible on GitHub**, not merely after a PR or green Studio CI.
 
 ### PR completion gate
 

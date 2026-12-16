@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {translateScript, FJScriptSyntaxError} from '../studio/fjscript.mjs';
 import {Interpreter} from './fjson.mjs';
 const evaluate = (source) => new Interpreter({maxSteps: 200000}).eval(translateScript(source));
@@ -82,3 +83,10 @@ assert.equal(evaluate('let x = 10; for (i of range(2)) { let x = i; x = x + 3; }
 assert.equal(evaluate('let x = 10; let total = 0; for (i of range(3)) { let x = i; x = x + 1; total = total + x; } total + x;'), 16);
 assert.equal(evaluate('let x = 10; for (i of range(2)) { let x = i; for (j of range(2)) { x = x + j; } } x;'), 10);
 console.log('FJScript compiler and interpreter tests passed');
+
+const defaultStudioSource=readFileSync(new URL('../web/app.mjs',import.meta.url),'utf8');
+assert.ok(defaultStudioSource.includes("for (i of range(10)) { sum = sum + i * i; }"),
+ 'The default FJScript tab must iterate range values using of');
+assert.ok(!defaultStudioSource.includes('for (i in range(10))'),
+ 'Do not use JS key iteration for the FJScript range demo');
+assert.equal(evaluate('let sum = 0; for (i of range(10)) { sum = sum + i * i; } sum;'),285);

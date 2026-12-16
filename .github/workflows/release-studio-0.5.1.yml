@@ -1,0 +1,82 @@
+name: Publish FJSON Studio 0.5.1 (offline edition)
+
+# Release this Studio build once the reviewed release notes land on main.
+# The separate Python package uses v* tags; this release uses studio-v*.
+on:
+  push:
+    branches: [main]
+    paths:
+      - releases/studio-v0.5.1.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-studio-v0.5.1
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact release commit
+        uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify Studio metadata and separate package version
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import tomllib
+          html = Path('web/index.html').read_text()
+          assert 'id="studio-version">0.5.1</span>' in html
+          assert 'id="core-version">0.3</strong>' in html
+          assert 'Studio release 0.5.1 · 2026-12-16' in html
+          assert 'for (i of range(10))' in Path('web/app.mjs').read_text()
+          package = tomllib.loads(Path('pyproject.toml').read_text())['project']['version']
+          assert package == '1.0.1', f'Python release is separate; unexpected package version {package}'
+          PY
+      - name: Build and verify standalone IDE
+        run: |
+          node web/build-standalone.mjs
+          node js/test-fjscript.mjs
+          node js/test-pages.mjs
+          node compiler/wasm/test.mjs
+          mkdir -p release
+          cp web/fjson-studio.html release/FJ-Studio.html
+          cp LICENSE release/LICENSE.txt
+          sha256sum release/FJ-Studio.html release/LICENSE.txt | sed 's@release/@@g' > release/SHA256SUMS
+      - name: Verify offline browsers
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          mkdir -p dist/web
+          cp release/FJ-Studio.html dist/web/fjson-studio.html
+          python web/test-offline.py
+          python web/test-studio-frontends.py
+      - name: Publish tagged GitHub Studio release (no PyPI)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: studio-v0.5.1
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; no duplicate publication."
+            exit 0
+          fi
+          gh release create "$TAG" release/FJ-Studio.html release/LICENSE.txt release/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "FJSON Studio 0.5.1" \
+            --notes-file releases/studio-v0.5.1.md \
+            --latest=false

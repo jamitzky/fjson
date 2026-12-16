@@ -1620,7 +1620,7 @@ function addTab(kind, initial = false, language = 'json', app = null) {
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
-      language === 'script' ? 'let sum = 0;\nfor (i in range(10)) { sum = sum + i * i; }\nsum;' :
+      language === 'script' ? 'let sum = 0;\nfor (i of range(10)) { sum = sum + i * i; }\nsum;' :
       initial ? formatExample(lessonSource(showcaseGroups[1].lessons[0])) : '["@plus", 1, 2]',
     filename: null, dirty: false, module: null, dialect:'math',
   };
