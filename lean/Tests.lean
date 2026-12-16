@@ -30,3 +30,6 @@ end FJSON
 #print axioms FJSON.Bindings.binary_correct
 #print axioms FJSON.Bindings.default_correct
 #print axioms FJSON.Bindings.override_correct
+
+#print axioms FJSON.Bindings.quote_correct
+#print axioms FJSON.Bindings.apply_quoted_value
