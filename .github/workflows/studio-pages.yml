@@ -46,6 +46,8 @@ jobs:
           node js/test-fjr.mjs
           node js/test-fjr-r02a.mjs
           node js/test-fjr-r02b1.mjs
+          node js/test-fjr-r02b2.mjs
+          python -m unittest discover -s tests -p test_fjr_r02b2.py
           python -m unittest discover -s tests -p test_fjr_r02a.py
           python -m unittest discover -s tests -p test_fjr_r01.py
           node js/test-fjr-design.mjs

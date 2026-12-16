@@ -23,7 +23,7 @@ R00 deliverables: this plan, studio/FJR.md, hand-written portable AST fixtures a
 | R00 | Audit, design contract, portable AST sketches and baseline evidence; both runtime fixture runners green | DONE / PR #93 merged |
 | R01 | Lexer/Pratt parser, bounded scalar lowering, common JS/Python fixtures and diagnostics | DONE / PR #94 merged, CI green |
 | R05a | Fourth editor via languages facade, run/convert to FJSON and FJ@nice, interpreter-first, menu/tab/standalone, 4-language Chromium parity; no Workspace/App expansion yet | DONE / PR #99 merged (CI 49856592074) |
-| R02 | Split cards: R02a lexical functions/assignments/infix (done); R02b1 state-threaded braced while and bound variables (review); R02b2 for/break/next/early return (todo) | R02a DONE; R02b1 REVIEW; R02b2 TODO |
+| R02 | Split cards: R02a lexical functions/assignments/infix (done); R02b1 state-threaded while (done); R02b2 integer-range for/break/next/early return (review) | R02a DONE; R02b1 DONE; R02b2 REVIEW |
 | R03 | modules/r.fjsonl, c/seq/:/length, scalar/vector arithmetic, exact recycling, empty arrays, numeric coercion, %%/%/%/%in%; JS/Python parity and safe module install | TODO |
 | R04 | Tagged lists, names, 1-based [ and [[, $, positive then zero/negative/logical index, copy-on-modify; explicit errors and no data-as-code | TODO |
 | R05b | .fjr/.fjs file codec, explicit .R import, shell complete-program semantics, recovery, offline and reference; persistence only via tested session contract | TODO |
@@ -57,13 +57,11 @@ factorial(5)=120; loop sum 1:10=55; custom squared distance 3 %dist2% 7=16; sapp
 
 ```yaml
 core_version: '0.3'
-baseline_sha: 334182b99cf6cef0015b30f10a8b790aeabbfdf2
-baseline_ci: 49759430356
-active_card: R02b1
+active_card: R02b2
 status: review
-active_branch: feature/fjr-r02b1-while-state
-next_card: R02b2
-gate: R02b1 green CI and user-authorized merge
+active_branch: feature/fjr-r02b2-control
+next_card: R03
+gate: R02b2 green CI and user-authorized merge
 ```
 
 ## R02a progress (2026-12-16)
@@ -78,3 +76,12 @@ gate: R02b1 green CI and user-authorized merge
 - R02a PR #101: complete CI 49889102388 success and user-authorized squash merge eed638542d6d6140a3b3f8aa0014665a4d2bcbcc.
 - R02b1 is an isolated compiler-only, restricted `while` slice: compile `while(logical) { body }` to state-passing `@letrec` function; propagate known visible variable values via `@list` and `@get`. Existing captured bindings, including function parameters, are threaded as a snapshot; no R mutable environments. Reject new variables inside loops and nested loops until R02b2. Only explicit braced blocks. No break/next, early return, or conditional mutation in loops yet. For-iteration remains R02b2 because range/vector handling has a separate semantics gate.
 - Test fixtures exercise zero/one/multiple iteration, arithmetic state, function scope, sequential loops, parser restrictions and AST portability, using unchanged JS interpreter. Same Studio/Worker capability boundary, no new runtime primitives. Full CI pending; no merge without approval. About retained unreleased preview wording and extended for while support, no Studio version bump.
+
+
+## R02b2 progress (2026-12-16)
+
+- R02b1 PR #105 passed CI 49890003104 and was merged as 37aa18101dbcd5471dda9e1b4c783f242122385f on user instruction.
+- R02b2 adds braced integer-range for loops, descending ranges, nested loops with existing bindings, break/next, braced conditional state updates and early function returns. Control packets carry state and return values through Core 0.3 closures. Range bounds are evaluated once.
+- New bindings inside control blocks and function rebinding there remain deferred. A nested for iterator must already be bound. General vectors and colon expressions outside for await R03. Runtime recursion remains subject to existing interpreter limits.
+- JS execution and Python execution of serialized compiler AST fixtures cover the new control paths. CI including offline Chromium is the acceptance gate. No merge without user authorization.
+- About reviewed/updated for the unreleased preview; Studio 0.5.1 and Core 0.3 remain unchanged.

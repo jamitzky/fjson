@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// fjR R02b1: bounded state-threaded while loops atop lexical R02a and Core 0.3.
-// No R runtime, host eval, mutable environments, vectors or loops yet.
+// fjR R02b2: state-threaded control flow atop lexical bindings and Core 0.3.
+// No R runtime, host eval, mutable environments or vector semantics.
 const LIMIT = Object.freeze({ source: 32768, tokens: 8192, depth: 128, nodes: 32768 });
 const scalarCalls = Object.freeze({
   abs: ['@abs', 'numeric'], sqrt: ['@sqrt', 'number'],
@@ -151,7 +151,7 @@ class Parser {
   gensym() { return '@__fjr_b' + this.counter++; }
   isBoundary(kind = 'eof') { return this.at().kind === kind || (kind === '}' && this.at().value === '}'); }
   validateName(token) {
-    if (token.kind !== 'id' || ['TRUE','FALSE','NULL','function','if','else','return'].includes(token.value))
+    if (token.kind !== 'id' || ['TRUE','FALSE','NULL','function','if','else','return','for','while','in','break','next'].includes(token.value))
       this.error('E_SYNTAX','invalid binding name',token);
     if (token.value.startsWith('%') && ['%%','%/%','%in%','%*%','%o%','%x%'].includes(token.value))
       this.error('E_UNSUPPORTED','reserved R operator cannot be rebound',token);
@@ -223,6 +223,7 @@ class Parser {
     this.bindings = new Map(old);
     names.forEach((name,i)=>this.bindings.set(name,{id:parameters[i],type:'unknown',arity:null}));
     this.functionDepth++;
+    const oldLoopDepth=this.loopDepth; this.loopDepth=0;
     let body;
     try {
       this.skipNewlines();
@@ -235,6 +236,7 @@ class Parser {
       }
     } finally {
       this.functionDepth--;
+      this.loopDepth=oldLoopDepth;
       this.bindings = old;
     }
     const result = this.node(['@function',parameters,body.ast],'function',body.depth+2,start);
@@ -263,112 +265,217 @@ class Parser {
       Math.max(condition.depth,consequent.depth,alternate.depth)+1,start);
   }
 
-  whileStatement() {
-    const start=this.pop();
-    if (this.loopDepth) this.error('E_UNSUPPORTED','nested loops are deferred to R02b2',start);
-    // Parameterize the entire visible lexical state. Each loop iteration
-    // receives values, not mutable host environments or R promises.
+  // Control packets contain a tag, the visible state, and a return value.
+  packet(tag, names, value = null) {
+    return ['@list',tag,['@list',...names.map(name=>this.bindings.get(name).id)],value];
+  }
+  loopStatement(guard = null) {
+    const start=this.pop(), isFor=start.value==='for';
     const outer=this.bindings;
-    const names=[...outer.keys()];
-    if (names.length>64) this.error('E_LIMIT','too many captured loop bindings',start);
-    const parameters=names.map(()=>this.gensym());
-    const loopId=this.gensym(), resultId=this.gensym();
-    this.bindings=new Map(names.map((name,i)=>[name,{...outer.get(name),id:parameters[i]}]));
-    this.loopDepth++;
-    let expression, body;
-    try {
-      if (this.at().value!=='(') this.error('E_SYNTAX','while requires (condition)',start);
-      this.pop();this.parenDepth++;
-      expression=this.expr();
-      this.skipNewlines();
-      if(this.at().value!==')')this.error('E_SYNTAX','expected closing ) for while',this.at());
-      this.pop();this.parenDepth--;
-      if(expression.type!=='boolean')this.error('E_TYPE','while condition must be logical scalar',start);
-      this.skipNewlines();
-      if(this.at().value!=='{')this.error('E_UNSUPPORTED','R02b1 while requires a braced body');
+    if (this.at().value!=='(') this.error('E_SYNTAX','loop requires parentheses',start);
+    this.pop(); this.parenDepth++;
+    let condition, first, end, iterator;
+    const conditionStart=this.i;
+    if (isFor) {
+      const t=this.pop();
+      this.validateName(t);
+      if (t.value.startsWith('%')) this.error('E_SYNTAX','invalid iterator',t);
+      iterator=t.value;
+      if (guard && !guard.has(iterator)) this.error('E_UNSUPPORTED','new nested loop bindings are deferred',t);
+      if (this.pop().value!=='in') this.error('E_SYNTAX','for requires in',t);
+      first=this.expr(81);
+      if (this.at().value!==':') this.error('E_UNSUPPORTED','for currently requires an integer a:b range');
       this.pop();
-      body=this.sequence('}',()=>{
-        const updated=names.map(name=>this.bindings.get(name).id);
-        return [loopId,...updated];
-      },new Set(names));
-      this.pop();
-    } finally {
-      this.bindings=outer;
-      this.loopDepth--;
+      end=this.expr(81);
+      if (first.type!=='integer' || end.type!=='integer')
+        this.error('E_TYPE','for range bounds must be provable integers',start);
+    } else {
+      condition=this.expr();
+      if (condition.type!=='boolean') this.error('E_TYPE','while condition must be logical scalar',start);
     }
-    const fn=['@function',parameters,['@if',expression.ast,body.ast,['@list',...parameters]]];
-    const ast=['@letrec',{[loopId]:fn},[loopId,...names.map(name=>outer.get(name).id)]];
+    this.skipNewlines();
+    if (this.at().value!==')') this.error('E_SYNTAX','expected closing ) for loop');
+    this.pop(); this.parenDepth--;
+    this.skipNewlines();
+    if (this.at().value!=='{') this.error('E_UNSUPPORTED','loop requires a braced body');
+    this.pop();
+    const names=[...outer.keys()];
+    if (isFor && !names.includes(iterator)) names.push(iterator);
+    if (names.length>64) this.error('E_LIMIT','too many captured loop bindings',start);
+    const parameters=names.map(()=>this.gensym()), loopId=this.gensym();
+    const index=this.gensym(), limit=this.gensym(), ascending=this.gensym(), packetId=this.gensym();
+    this.bindings=new Map(names.map((name,i)=>[name,{...(outer.get(name) || {type:'integer',arity:null}),
+      ...(isFor && name===iterator ? {type:'integer',arity:null} : {}),id:parameters[i]}]));
+    this.loopDepth++;
+    let body;
+    try {
+      if (!isFor) {
+        const bodyStart=this.i; this.i=conditionStart; this.parenDepth++;
+        try { condition=this.expr(); } finally { this.parenDepth--; this.i=bodyStart; }
+      }
+      body=this.sequence('}',null,new Set(names),names);
+      if (this.at().value!=='}') this.error('E_SYNTAX','unterminated loop');
+      this.pop();
+    } finally { this.bindings=outer; this.loopDepth--; }
+    const tag=['@get',packetId,0], state=['@get',packetId,1], value=['@get',packetId,2];
+    const stateArgs=names.map((_,i)=>['@get',state,i]);
+    const normal=['@list',0,state,null];
+    const returned=['@list',3,state,value];
+
+    const advanceFor=(counter,direction)=>['@if',direction,['@plus',counter,1],['@minus',counter,1]];
+    let fn, ast;
+    if (isFor) {
+      const firstId=this.gensym();
+      const iteratorIndex=names.indexOf(iterator);
+      const initial=names.map(name=>outer.has(name)?outer.get(name).id:null);
+      initial[iteratorIndex]=firstId;
+      const nextIndex=advanceFor(index,ascending);
+      const nextArgs=stateArgs.slice(); nextArgs[iteratorIndex]=nextIndex;
+      const next=['@if',['@eq',index,limit],normal,[loopId,nextIndex,...nextArgs]];
+      const dispatchFor=['@if',['@eq',tag,3],returned,['@if',['@eq',tag,1],normal,next]];
+      fn=['@function',[index,...parameters],['@let',{[packetId]:body.ast},dispatchFor]];
+      ast=['@let',{[firstId]:first.ast},['@let',{[limit]:end.ast},
+        ['@let',{[ascending]:['@le',firstId,limit]},
+          ['@letrec',{[loopId]:fn},[loopId,firstId,...initial]]]]];
+    } else {
+      const recur=[loopId,...stateArgs];
+      const dispatch=['@if',['@eq',tag,3],returned,['@if',['@eq',tag,1],normal,recur]];
+      const execute=['@let',{[packetId]:body.ast},dispatch];
+      fn=['@function',parameters,['@if',condition.ast,execute,['@list',0,['@list',...parameters],null]]];
+      ast=['@letrec',{[loopId]:fn},[loopId,...names.map(name=>outer.get(name).id)]];
+    }
+    this.node(ast,'unknown',4,start);
+    const resultId=this.gensym();
     const outputs=names.map((name,i)=>{
-      const binding={...outer.get(name),id:this.gensym()};
-      this.bindings.set(name,binding);
+      const binding={...(outer.get(name) || {type:'integer',arity:null}),
+        ...(isFor && name===iterator ? {type:'integer',arity:null} : {}),id:this.gensym()};
+      outer.set(name,binding);
       return {id:binding.id,index:i};
     });
-    this.node(ast,'unknown',4,start);
-    return {kind:'loop',ast,resultId,outputs};
+    return {kind:'flow',ast,resultId,outputs,loop:true};
+  }
+  isBracedIf() {
+    if (this.at().value!=='if' || this.peek()?.value!=='(') return false;
+    let depth=0;
+    for (let j=this.i+1;j<this.tokens.length;j++) {
+      const t=this.tokens[j];
+      if (t.value==='(') depth++;
+      if (t.value===')' && --depth===0) {
+        j++;
+        while (this.tokens[j]?.kind==='nl') j++;
+        return this.tokens[j]?.value==='{';
+      }
+      if (t.value!==')' && t.value!=='(') continue;
+    }
+    return false;
+  }
+  conditionStatement(names) {
+    const start=this.pop();
+    if (this.pop().value!=='(') this.error('E_SYNTAX','if requires (condition)',start);
+    this.parenDepth++;
+    const condition=this.expr();
+    this.skipNewlines();
+    if (this.pop().value!==')') this.error('E_SYNTAX','expected closing )');
+    this.parenDepth--;
+    if (condition.type!=='boolean') this.error('E_TYPE','if condition must be logical scalar',start);
+    const outer=this.bindings;
+    const branch=()=>{
+      this.skipNewlines();
+      if (this.pop().value!=='{') this.error('E_UNSUPPORTED','control if requires braced branches');
+      this.bindings=new Map(outer);
+      let result;
+      try { result=this.sequence('}',null,new Set(names),names); }
+      finally { this.bindings=outer; }
+      if (this.pop().value!=='}') this.error('E_SYNTAX','unterminated if');
+      return result.ast;
+    };
+    const yes=branch();
+    const saved=this.i;
+    this.skipNewlines();
+    let no;
+    if (this.at().value==='else') { this.pop(); no=branch(); }
+    else { this.i=saved; no=this.packet(0,names); }
+    const resultId=this.gensym();
+    const outputs=names.map((name,i)=>{
+      const binding={...outer.get(name),id:this.gensym()};
+      outer.set(name,binding);
+      return {id:binding.id,index:i};
+    });
+    return {kind:'flow',ast:['@if',condition.ast,yes,no],resultId,outputs,loop:false};
   }
 
-  sequence(terminator = 'eof',tailFactory = null,assignmentGuard = null) {
-    // All user-visible names resolve through compiler-owned binding IDs.
-    // A snapshot on rebinding preserves a function closure's previous capture.
+  sequence(terminator = 'eof', tailFactory = null, assignmentGuard = null, flowNames = null) {
     const statements = [];
     let last = this.node(null,'null',1,this.at());
     this.skipNewlines();
     while (!this.isBoundary(terminator)) {
       if (this.at().kind === 'eof') this.error('E_SYNTAX','unterminated block');
-      if (this.at().value === 'while') {
-        if (tailFactory === null && terminator !== 'eof' && !this.functionDepth)
-          this.error('E_UNSUPPORTED','while unsupported in this block');
-        const step=this.whileStatement();
+      if (this.at().value==='while' || this.at().value==='for') {
+        statements.push(this.loopStatement(assignmentGuard));
+        last=this.node(null,'null',1,this.at());
+      } else if (this.isBracedIf()) {
+        const names=flowNames || [...this.bindings.keys()];
+        const step=this.conditionStatement(names);
         statements.push(step);
+        last=this.node(['@get',step.resultId,2],'unknown',2,this.at());
+      } else if (flowNames && ['break','next'].includes(this.at().value)) {
+        if (!this.loopDepth) this.error('E_UNSUPPORTED','loop control outside loop');
+        const tag=this.pop().value==='break'?1:2;
+        statements.push({kind:'control',ast:this.packet(tag,flowNames)});
         last=this.node(null,'null',1,this.at());
       } else if (this.at().kind === 'id' && this.peek()?.value === '<-') {
         const name = this.pop();
         this.validateName(name);
         if (assignmentGuard && !assignmentGuard.has(name.value))
-          this.error('E_UNSUPPORTED','new loop-body bindings are deferred to R02b2',name);
+          this.error('E_UNSUPPORTED','new loop-body bindings are deferred to R03',name);
         this.pop();
         this.skipNewlines();
         const recursive = this.at().value === 'function';
         const id = this.gensym();
         if (recursive) this.bindings.set(name.value,{id,type:'function',arity:null});
         const value = this.expr();
-        if (!recursive && value.type === 'function') {
-          // A function assigned through a computed expression is not automatically recursive.
-          this.bindings.set(name.value,{id,type:'function',arity:value.arity ?? null});
-        } else {
-          this.bindings.set(name.value,{id,type:value.type,arity:value.arity ?? null});
-        }
+        const previous=this.bindings.get(name.value);
+        if (assignmentGuard && value.type==='function')
+          this.error('E_UNSUPPORTED','function rebinding in control blocks is deferred',name);
+        if (assignmentGuard && previous && previous.type!=='unknown' && value.type!=='unknown' &&
+            previous.type!==value.type && !(previous.type==='number' && value.type==='integer'))
+          this.error('E_TYPE','control-flow assignment must preserve the binding type',name);
+        this.bindings.set(name.value,{id,type:value.type,arity:value.arity ?? null});
         statements.push({kind:'binding',id,recursive,ast:value.ast});
         last = this.node(id,value.type,1,name);
       } else {
         const isReturn = this.at().value === 'return';
+        const savedNames=flowNames && flowNames.map(name=>this.bindings.get(name).id);
         last = this.expr();
-        if (isReturn && this.at().value !== '}' && this.at().kind !== 'eof' &&
-            this.at().value !== ';' && this.at().kind !== 'nl')
-          this.error('E_SYNTAX','return must terminate function block');
-        statements.push({kind:'expression',ast:last.ast,isReturn});
+        if (isReturn && flowNames) {
+          statements.push({kind:'control',ast:['@list',3,['@list',...savedNames],last.ast]});
+        } else statements.push({kind:'expression',ast:last.ast,isReturn});
       }
       const delim = this.at();
       if (this.isBoundary(terminator)) break;
       if (delim.value === ';' || delim.kind === 'nl') {
-        this.pop();
-        this.skipNewlines();
-        continue;
+        this.pop(); this.skipNewlines(); continue;
       }
       this.error('E_SYNTAX','expected newline, semicolon or end of block',delim);
     }
-    if (statements.slice(0,-1).some(step=>step.isReturn))
-      this.error('E_UNSUPPORTED','R02a supports return only as final function statement');
-    let output = tailFactory ? tailFactory() : last.ast;
-    // Wrap in original evaluation order; @letrec is needed only for a function's self-reference.
+    let output = flowNames ? this.packet(0,flowNames,last.ast) : tailFactory ? tailFactory() : last.ast;
     for (let i=statements.length-1;i>=0;i--) {
       const step=statements[i];
       if (step.kind==='binding')
         output=[step.recursive?'@letrec':'@let',{[step.id]:step.ast},output];
-      else if (step.kind==='loop') {
+      else if (step.kind==='control' || step.isReturn) output=step.ast;
+      else if (step.kind==='flow') {
+        let resume=output;
         for (let j=step.outputs.length-1;j>=0;j--)
-          output=['@let',{[step.outputs[j].id]:['@get',step.resultId,step.outputs[j].index]},output];
-        output=['@let',{[step.resultId]:step.ast},output];
+          resume=['@let',{[step.outputs[j].id]:['@get',['@get',step.resultId,1],step.outputs[j].index]},resume];
+        const tag=['@get',step.resultId,0];
+        const escape=flowNames ? step.resultId : ['@get',step.resultId,2];
+        // At program level a return cannot occur; inside a function it exits the body.
+        const continuation=flowNames && !step.loop
+          ? ['@if',['@eq',tag,0],resume,escape]
+          : flowNames || this.functionDepth
+            ? ['@if',['@eq',tag,3],escape,resume] : resume;
+        output=['@let',{[step.resultId]:step.ast},continuation];
       } else if (tailFactory || i !== statements.length-1)
         output=['@let',{[this.gensym()]:step.ast},output];
     }
@@ -391,6 +498,8 @@ class Parser {
         left = this.functionLiteral(start);
       } else if (start.value === 'if') {
         left = this.ifExpression(start);
+      } else if (['break','next','for','while'].includes(start.value)) {
+        this.error('E_UNSUPPORTED','control statement outside supported block',start);
       } else if (start.value === 'return') {
         if (!this.functionDepth) this.error('E_UNSUPPORTED','return outside function',start);
         if (this.at().value !== '(') this.error('E_UNSUPPORTED','R02a requires return(expression)',start);

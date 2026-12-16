@@ -456,3 +456,10 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
 - **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
 - Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.
+
+
+## fjR R02b2 control flow (2026-12-16, PR pending)
+
+- Add braced integer-range for, break/next, braced conditional state updates and early function returns through explicit Core state packets. Nested loops reuse existing bindings. General vectors remain R03.
+- **About reviewed/updated:** the unreleased fjR preview describes the new control flow. Released Studio 0.5.1 and frozen Core 0.3 remain unchanged. Regenerate the standalone bundle.
+- Require JS/Python AST execution fixtures and full CI including offline Chromium parity. Merge only with user authorization.
