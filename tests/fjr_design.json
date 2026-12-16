@@ -1,0 +1,216 @@
+[
+  {
+    "source": "x <- 2; x <- x+3; x",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_b0": 2
+      },
+      [
+        "@let",
+        {
+          "@__fjr_b1": [
+            "@plus",
+            "@__fjr_b0",
+            3
+          ]
+        },
+        "@__fjr_b1"
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "source": "square <- function(x) x*x; square(5)",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_b0": [
+          "@function",
+          [
+            "@__fjr_b1"
+          ],
+          [
+            "@times",
+            "@__fjr_b1",
+            "@__fjr_b1"
+          ]
+        ]
+      },
+      [
+        "@__fjr_b0",
+        5
+      ]
+    ],
+    "expected": 25
+  },
+  {
+    "source": "s <- 0; for(i in 1:5) { s <- s+i }; s",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_items": [
+          "@range",
+          1,
+          6
+        ]
+      },
+      [
+        "@letrec",
+        {
+          "@__fjr_loop": [
+            "@function",
+            [
+              "@__fjr_i",
+              "@__fjr_s"
+            ],
+            [
+              "@if",
+              [
+                "@lt",
+                "@__fjr_i",
+                [
+                  "@length",
+                  "@__fjr_items"
+                ]
+              ],
+              [
+                "@__fjr_loop",
+                [
+                  "@plus",
+                  "@__fjr_i",
+                  1
+                ],
+                [
+                  "@plus",
+                  "@__fjr_s",
+                  [
+                    "@get",
+                    "@__fjr_items",
+                    "@__fjr_i"
+                  ]
+                ]
+              ],
+              "@__fjr_s"
+            ]
+          ]
+        },
+        [
+          "@__fjr_loop",
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": 15
+  },
+  {
+    "source": "`%dist2%` <- function(a,b) (a-b)^2; 3 %dist2% 7",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_b0": [
+          "@function",
+          [
+            "@__fjr_b1",
+            "@__fjr_b2"
+          ],
+          [
+            "@pow",
+            [
+              "@minus",
+              "@__fjr_b1",
+              "@__fjr_b2"
+            ],
+            2
+          ]
+        ]
+      },
+      [
+        "@__fjr_b0",
+        3,
+        7
+      ]
+    ],
+    "expected": 16
+  },
+  {
+    "source": "sapply(1:5, function(x) x^2) (map kernel only)",
+    "ast": [
+      "@map",
+      [
+        "@function",
+        [
+          "@__fjr_b0"
+        ],
+        [
+          "@pow",
+          "@__fjr_b0",
+          2
+        ]
+      ],
+      [
+        "@range",
+        1,
+        6
+      ]
+    ],
+    "expected": [
+      1,
+      4,
+      9,
+      16,
+      25
+    ]
+  },
+  {
+    "source": "\"@x\"",
+    "ast": [
+      "@quote",
+      "@x"
+    ],
+    "expected": "@x"
+  },
+  {
+    "source": "\"!X\"",
+    "ast": [
+      "@quote",
+      "!X"
+    ],
+    "expected": "!X"
+  },
+  {
+    "source": "-5 %% 3",
+    "ast": [
+      "@mod",
+      -5,
+      3
+    ],
+    "expected": 1
+  },
+  {
+    "source": "-2^2",
+    "ast": [
+      "@negate",
+      [
+        "@pow",
+        2,
+        2
+      ]
+    ],
+    "expected": -4
+  },
+  {
+    "source": "2^3^2",
+    "ast": [
+      "@pow",
+      2,
+      [
+        "@pow",
+        3,
+        2
+      ]
+    ],
+    "expected": 512
+  }
+]

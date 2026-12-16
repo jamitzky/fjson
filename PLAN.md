@@ -409,3 +409,8 @@ Remaining S3/S5 interface work:
 - [ ] Whether and when to undertake partial self-hosting.
 
 **Reminder:** PR #69 and S1 are completed. Always re-inspect current code, CI and merge status before editing; milestone gates remain evidence-based and may be reprioritized.
+
+
+## fjR side quest handoff (2026-12-16)
+
+User authorized starting fjR after the major Studio refactor. See [fjR-plan.md](fjR-plan.md) and [studio/FJR.md](studio/FJR.md). R00 design and portable Core AST fixtures only; no Studio runtime or Core change. S3 remains partial; R10 acceleration requires a stable S4 execution contract. About reviewed against Studio 0.5.1; no visible release change. Baseline CI 49759430356 successful; new PR CI pending. No merge without user approval.
