@@ -435,7 +435,8 @@ class Parser {
           this.error('E_TYPE','R01 ordered comparison requires numeric scalars',op);
         left = this.node([name,left.ast,right.ast],'boolean',deepest,op);
       } else {
-        if (!numeric(left.type) || !numeric(right.type))
+        if ((!numeric(left.type) && left.type !== 'unknown') ||
+            (!numeric(right.type) && right.type !== 'unknown'))
           this.error('E_TYPE',op.value+' requires numeric scalar operands',op);
         const type = left.type === 'unknown' || right.type === 'unknown' ? 'unknown' :
           op.value === '/' || op.value === '^' ? 'number' :
