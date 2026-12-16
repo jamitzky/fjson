@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "scope": "planning-only",
+  "cases": [
+    {
+      "id": "arithmetic",
+      "program": [
+        "@plus",
+        3,
+        [
+          "@times",
+          4,
+          5
+        ]
+      ],
+      "expected": 23,
+      "policy": "pure"
+    },
+    {
+      "id": "identity",
+      "description": "Prove an exact integer identity for every input",
+      "policy": "pure"
+    },
+    {
+      "id": "conditional-host",
+      "description": "Reject a branch containing a host operation outside the policy",
+      "policy": "pure"
+    },
+    {
+      "id": "implicit-flow",
+      "description": "Reject public output selected by a secret condition",
+      "policy": "public-output"
+    }
+  ]
+}
