@@ -445,3 +445,22 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 ## fj@lean L01 resource-plan certificate
 
 Implemented the initial CLI and Lean policy model. See [fjLean-plan.md](fjLean-plan.md). The certificate covers declared resource plans and their call, grant and byte bounds. General FJSON semantics and Studio admission remain future milestones. Lean 4.19.0 is pinned for reproducible checks. No Studio UI or Core version change.
+
+## fj@lean L02a executable subset
+
+Added a Lean decoder and trace semantics for FJSON capability calls, sequencing and Boolean branching. The CLI accepts `--program`. Lean proves safety for both values of the immutable host flag and for trace prefixes. Tests compare traces with the existing interpreter using a recording host stub. Runtime enforcement, interpreter correspondence proofs and Studio admission remain future work. See [fjLean-plan.md](fjLean-plan.md).
+
+
+## fjR R02a (2026-12-16, PR pending)
+
+- R05a PR #99 merged after green CI and user authorization; Studio fourth frontend now in main.
+- R02a frontend-only addition: lexical assignments, eager positional function calls, recursion, scalar if/else, terminal return and custom `%name%` operators. No Core or host permissions changed, no new Studio module boundary, no release.
+- **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview updated to describe R02a bindings, functions and infixes accurately; still clearly not a new Studio 0.5.1 release. About changed; standalone builder must regenerate its output in CI. If a release is cut, update the version/date/notes explicitly.
+- Require fresh CI with Chromium offline parity and JS/Python fixtures; merge only on approval.
+
+## fjR R02b1 restricted while (2026-12-16, PR pending)
+
+- R02a PR #101 merged after full green CI and user authorization; core stays 0.3.
+- `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
+- **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
+- Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.

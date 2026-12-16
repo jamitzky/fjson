@@ -103,19 +103,55 @@ def lean_string(value):
     return "(String.mk [" + ", ".join(f"Char.ofNat {ord(c)}" for c in value) + "])"
 
 
+def lean_grant(op, resource):
+    return f"(⟨.{OPERATIONS[op][0]}, {lean_string(resource)}⟩ : FjLean.Grant)"
+
+
+def policy_definition(grants, max_calls, max_bytes):
+    gs = ", ".join(lean_grant(op, resource) for op, resource in grants)
+    return f"def policy : FjLean.Policy := ⟨[{gs}], {max_calls}, {max_bytes}⟩\n"
+
+
 def certificate(grants, max_calls, max_bytes, requests):
-    def grant(op, resource):
-        return f"(⟨.{OPERATIONS[op][0]}, {lean_string(resource)}⟩ : FjLean.Grant)"
-    gs = ", ".join(grant(op, resource) for op, resource in grants)
-    rs = ", ".join(f"(⟨{grant(op, resource)}, {size}⟩ : FjLean.Request)"
+    rs = ", ".join(f"(⟨{lean_grant(op, resource)}, {size}⟩ : FjLean.Request)"
                    for op, resource, size in requests)
-    return POLICY_SOURCE.read_text(encoding="utf-8") + f"""
-namespace FjLeanCertificate
-def policy : FjLean.Policy := ⟨[{gs}], {max_calls}, {max_bytes}⟩
-def requests : List FjLean.Request := [{rs}]
-theorem verified : FjLean.safe policy requests := by decide
-end FjLeanCertificate
-"""
+    return (POLICY_SOURCE.read_text(encoding="utf-8") + "\nnamespace FjLeanCertificate\n"
+            + policy_definition(grants, max_calls, max_bytes)
+            + f"def requests : List FjLean.Request := [{rs}]\n"
+            + "theorem verified : FjLean.safe policy requests := by decide\n"
+            + "end FjLeanCertificate\n")
+
+
+def lean_json(value, depth=0):
+    """Construct Lean JSON data without interpolating input as Lean syntax."""
+    if depth > 128:
+        raise ValueError("FJSON nesting limit exceeded")
+    if value is None:
+        return "Lean.Json.null"
+    if type(value) is bool:
+        return "Lean.Json.bool " + ("true" if value else "false")
+    if type(value) is int and 0 <= value <= 65536:
+        return f"(Lean.toJson ({value} : Nat))"
+    if isinstance(value, str):
+        if any(0xD800 <= ord(c) <= 0xDFFF for c in value):
+            raise ValueError("Invalid Unicode scalar")
+        return f"(Lean.Json.str {lean_string(value)})"
+    if isinstance(value, list):
+        return "(Lean.Json.arr #[" + ", ".join(lean_json(v, depth + 1) for v in value) + "])"
+    if isinstance(value, dict):
+        pairs = ", ".join(f"({lean_string(k)}, {lean_json(v, depth + 1)})" for k, v in value.items())
+        if any(0xD800 <= ord(c) <= 0xDFFF for k in value for c in k):
+            raise ValueError("Invalid Unicode scalar")
+        return "(Lean.Json.mkObj [" + pairs + "])"
+    raise ValueError("Unsupported FJSON value in program")
+
+
+def program_certificate(grants, max_calls, max_bytes, program):
+    return (POLICY_SOURCE.read_text(encoding="utf-8") + "\nnamespace FjLeanProgramCertificate\n"
+            + policy_definition(grants, max_calls, max_bytes)
+            + f"def source : Lean.Json := {lean_json(program)}\n"
+            + "theorem verified : FjLean.verifyProgram policy source := by decide\n"
+            + "end FjLeanProgramCertificate\n")
 
 
 def digest(data):
@@ -128,19 +164,22 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--plan", help="Declared resource requests JSON")
     source.add_argument("--fjson", help="FJSON expression containing a quoted literal resource plan")
+    source.add_argument("--program", help="FJSON capability program in the L02 subset")
     parser.add_argument("--lean", default="lean", help="Trusted Lean 4 executable")
     parser.add_argument("--emit", help="Write the generated Lean source for inspection")
     args = parser.parse_args(argv)
     try:
-        if args.fjson:
+        if args.program:
+            policy = normalize(read_json(args.policy), [])
+            source = program_certificate(*policy[:3], read_json(args.program))
+        elif args.fjson:
             expression = read_json(args.fjson)
             if not isinstance(expression, list) or len(expression) != 2 or expression[0] != "@quote":
                 raise ValueError("Only a literal @quote FJSON expression is supported")
             plan = expression[1]
+            source = certificate(*normalize(read_json(args.policy), plan))
         else:
-            plan = read_json(args.plan)
-        normalized = normalize(read_json(args.policy), plan)
-        source = certificate(*normalized)
+            source = certificate(*normalize(read_json(args.policy), read_json(args.plan)))
         if args.emit:
             Path(args.emit).write_text(source, encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="fjlean-") as directory:
@@ -154,7 +193,7 @@ def main(argv=None):
             return 1
         print(json.dumps({"verified": True, "status": "verified",
                           "certificateSha256": digest(source.encode()),
-                          "scope": "declared_resource_plan"}))
+                          "scope": "fjson_program_subset" if args.program else "declared_resource_plan"}))
         return 0
     except (OSError, ValueError, TypeError, RecursionError, subprocess.TimeoutExpired) as error:
         print(json.dumps({"verified": False, "status": "error", "diagnostic": str(error)}))

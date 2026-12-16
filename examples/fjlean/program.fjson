@@ -1,0 +1,9 @@
+[
+  "@if", "@flag",
+  ["@let", {"@discard": ["@apply", "@resource", ["@quote", [
+    {"operation": "read_file", "path": "input/measurements.txt", "bytes": 512}
+  ]]]}, ["@quote", null]],
+  ["@let", {"@discard": ["@apply", "@resource", ["@quote", [
+    {"operation": "sqlite_query", "query": "by_sensor", "bytes": 128}
+  ]]]}, ["@quote", null]]
+]

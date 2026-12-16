@@ -1,0 +1,42 @@
+[
+  {
+    "source": "i <- 0; while(i < 5) { i <- i + 1 }; i",
+    "expected": 5
+  },
+  {
+    "source": "i <- 1; total <- 0; while(i <= 5) { total <- total+i; i <- i+1 }; total",
+    "expected": 15
+  },
+  {
+    "source": "x <- 1; while(x < 100) { x <- x*2 }; x",
+    "expected": 128
+  },
+  {
+    "source": "x <- 0; while(FALSE) { x <- 1 }; x",
+    "expected": 0
+  },
+  {
+    "source": "x <- 0; while(x < 3) { x <- x+1 }; x+10",
+    "expected": 13
+  },
+  {
+    "source": "f <- function(n) { i <- 0; while(i < n) { i <- i+1 }; i }; f(7)",
+    "expected": 7
+  },
+  {
+    "source": "x <- 0; while(x < 2) { x <- x+1 }; while(x < 5) { x <- x+1 }; x",
+    "expected": 5
+  },
+  {
+    "source": "x <- 0; while(x < 2) { x <- x+1; x }; x",
+    "expected": 2
+  },
+  {
+    "source": "while(FALSE) {}",
+    "expected": null
+  },
+  {
+    "source": "x <- 0; while(x < 3) {\n x <- x + 1\n }\n x",
+    "expected": 3
+  }
+]

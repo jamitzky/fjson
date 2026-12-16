@@ -12,12 +12,26 @@ Verify explicitly specified FJSON resource behavior against a trusted policy bef
 - Positive and negative tests run against pinned Lean 4.19.0 in CI.
 - This checks declared plans. It does not evaluate arbitrary FJSON, verify SQL, establish information-flow security, or authorize Studio execution.
 
-## L02 — Executable FJSON subset
+## L02a — Executable FJSON subset (implemented)
 
-- Define a small syntax and operational semantics for capability calls and sequencing, then implement a translator that rejects unsupported forms.
-- Prove correspondence of the translator and the formal evaluator for the supported subset.
-- Add bounded branching and only then consider closures and recursion with explicit fuel.
-- Differential-test against the existing interpreter using shared fixtures.
+The CLI accepts a deliberately small FJSON program grammar with `--program`.
+The Lean decoder checks the JSON structure with a depth limit of 128. Supported forms are
+
+- `["@quote", null]` to stop.
+- `["@let", {"@discard": ["@apply", "@resource", ["@quote", [request]]]}, next]` to invoke a host capability and continue.
+- `["@if", condition, yes, no]` with a Boolean literal or the immutable host-provided `@flag`.
+
+Both values of the flag are checked. The call budget applies to each complete path. A literal condition can make a branch unreachable, but both branches must still decode. Resource results are discarded. The host must supply a Boolean flag and the resource binding.
+
+Lean defines a trace semantics and a big-step execution relation. Theorems establish their agreement, safety of all modeled executions of a verified program, and safety of prefixes. Differential tests compare both flag values against the existing Python FJSON interpreter with a recording host stub.
+
+The Python JSON-to-Lean serialization and correspondence to the production interpreter remain trusted/tested boundaries. The theorem covers the Lean model. It does not certify the host implementation or authorize real I/O.
+
+## L02b — Extend and justify the model
+
+- Specify and prove the JSON decoder correspondence to an independent source-level semantics.
+- Extend conditions and value handling only with explicit semantics and differential tests.
+- Consider closures and recursion with explicit fuel after the initial subset is stable.
 
 ## L03 — Certificate-bound execution
 
@@ -50,3 +64,11 @@ python -m fjson.lean_cli --policy examples/fjlean/policy.json --plan examples/fj
 Exit 0 means the generated theorem checked, 1 means verification failed, and 2 means invalid input or a tool error. `--emit` writes source for inspection, including on failure. The reported hash identifies the generated source. It is not a signed authorization token. The CLI trusts the installed Lean executable and the bundled policy definitions.
 
 The supported FJSON expression is exactly `["@quote", [...requests...]]`. Request entries declare `operation`, the corresponding `path`, `url` or `query`, and `bytes`. Sizes are declarations. Runtime enforcement and binding to real effects remain L03 work. Resource strings are compared exactly as supplied, without URL canonicalization.
+
+## Running L02a
+
+```sh
+python -m fjson.lean_cli --policy examples/fjlean/policy.json --program examples/fjlean/program.fjson --emit /tmp/Program.lean
+```
+
+The example checks both branches. A rejected or unsupported program produces a nonzero exit. The declared byte counts remain metadata. No resource call is executed by the CLI.

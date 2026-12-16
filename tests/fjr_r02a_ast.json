@@ -1,0 +1,128 @@
+[
+  {
+    "source": "x <- 2; x",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_b0": 2
+      },
+      "@__fjr_b0"
+    ],
+    "expected": 2
+  },
+  {
+    "source": "x <- 2; x <- x + 3; x",
+    "ast": [
+      "@let",
+      {
+        "@__fjr_b0": 2
+      },
+      [
+        "@let",
+        {
+          "@__fjr_b1": [
+            "@plus",
+            "@__fjr_b0",
+            3
+          ]
+        },
+        "@__fjr_b1"
+      ]
+    ],
+    "expected": 5
+  },
+  {
+    "source": "square <- function(x) x*x; square(5)",
+    "ast": [
+      "@letrec",
+      {
+        "@__fjr_b0": [
+          "@function",
+          [
+            "@__fjr_b1"
+          ],
+          [
+            "@times",
+            "@__fjr_b1",
+            "@__fjr_b1"
+          ]
+        ]
+      },
+      [
+        "@__fjr_b0",
+        5
+      ]
+    ],
+    "expected": 25
+  },
+  {
+    "source": "`%dist2%` <- function(a,b) (a-b)^2; 3 %dist2% 7",
+    "ast": [
+      "@letrec",
+      {
+        "@__fjr_b0": [
+          "@function",
+          [
+            "@__fjr_b1",
+            "@__fjr_b2"
+          ],
+          [
+            "@pow",
+            [
+              "@minus",
+              "@__fjr_b1",
+              "@__fjr_b2"
+            ],
+            2
+          ]
+        ]
+      },
+      [
+        "@__fjr_b0",
+        3,
+        7
+      ]
+    ],
+    "expected": 16
+  },
+  {
+    "source": "fact <- function(n) if(n<=1) 1 else n*fact(n-1); fact(5)",
+    "ast": [
+      "@letrec",
+      {
+        "@__fjr_b0": [
+          "@function",
+          [
+            "@__fjr_b1"
+          ],
+          [
+            "@if",
+            [
+              "@le",
+              "@__fjr_b1",
+              1
+            ],
+            1,
+            [
+              "@times",
+              "@__fjr_b1",
+              [
+                "@__fjr_b0",
+                [
+                  "@minus",
+                  "@__fjr_b1",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      [
+        "@__fjr_b0",
+        5
+      ]
+    ],
+    "expected": 120
+  }
+]

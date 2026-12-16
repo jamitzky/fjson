@@ -69,8 +69,8 @@ def run_suite(context, url, *, offline):
     page.locator("#run").click()
     expect(output).to_have_text("14")
     page.locator('.tab-slot[data-type="fjr"] .tab-select').last.click()
-    execute("x <- 2")
-    expect(output).to_contain_text("E_UNSUPPORTED")
+    execute("x <- 2; x + 3")
+    expect(output).to_have_text("5")
     execute("2 + 3 * 4")
 
     results = []
