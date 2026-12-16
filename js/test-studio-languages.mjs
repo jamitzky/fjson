@@ -51,7 +51,9 @@ assert.throws(() => convertLanguage('fjson', 'fjscript', '42'), /not supported/)
 assert.throws(() => convertLanguage('fjson', 'fjr', '42'), /not supported/);
 assert.throws(() => formatLanguage('fjr','2+3'), /not supported/);
 assert.equal(getLanguageDiagnostics('fjr','2+3').length,0);
-assert.match(getLanguageDiagnostics('fjr','x <- 2')[0].message,/E_UNSUPPORTED/);
+assert.deepEqual(getLanguageDiagnostics('fjr','x <- 2'),[]);
+assert.match(getLanguageDiagnostics('fjr','x <- unknown_name')[0].message,/E_UNSUPPORTED/);
+assert.equal(new Interpreter().eval(compileLanguage('fjr','x <- 2; x+3')),5);
 const rFjson = convertLanguage('fjr','fjson','2+3*4');
 assert.equal(new Interpreter().eval(compileLanguage('fjson',rFjson)),14);
 const rNice = convertLanguage('fjr','fjnice','2+3*4');
