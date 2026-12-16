@@ -1,15 +1,18 @@
 import FJSON.Basic
+import Lean
 
 namespace FJSON.Bindings
 
 inductive Ty where
   | int
   | bool
+  | json
   | fn : Ty → Ty → Ty
 
 def Ty.denote : Ty → Type
   | .int => Int
   | .bool => Bool
+  | .json => Lean.Json
   | .fn a b => a.denote → b.denote
 
 inductive Var : List Ty → Ty → Type where
@@ -28,6 +31,7 @@ def extend (env : Env Γ) (value : t.denote) : Env (t :: Γ) :=
 inductive Term : List Ty → Ty → Type where
   | int : Int → Term Γ .int
   | bool : Bool → Term Γ .bool
+  | quote : Lean.Json → Term Γ .json
   | var : Var Γ t → Term Γ t
   | add : Term Γ .int → Term Γ .int → Term Γ .int
   | mul : Term Γ .int → Term Γ .int → Term Γ .int
@@ -38,6 +42,7 @@ inductive Term : List Ty → Ty → Type where
 def eval (env : Env Γ) : Term Γ t → t.denote
   | .int n => n
   | .bool b => b
+  | .quote j => j
   | .var v => env v
   | .add x y => Int.add (eval env x) (eval env y)
   | .mul x y => Int.mul (eval env x) (eval env y)
@@ -102,5 +107,22 @@ def capturedDefault : DefaultFn .int .int :=
 
 example : invoke capturedDefault none = (8 : Int) := rfl
 example : invoke capturedDefault (some (20 : Int)) = (21 : Int) := rfl
+
+end FJSON.Bindings
+
+namespace FJSON.Bindings
+
+/-- Quoted JSON is a value, including names and arrays that resemble calls. -/
+theorem quote_correct (env : Env Γ) (j : Lean.Json) :
+    eval env (.quote j) = j := rfl
+
+theorem apply_quoted_value (env : Env Γ) (j : Lean.Json) :
+    eval env (.app (.lam (.var .here)) (.quote j)) = j := rfl
+
+def quotedCall : Lean.Json :=
+  .arr #[.str "@plus", Lean.toJson (1 : Int), Lean.toJson (2 : Int)]
+
+example : eval empty (.app (.lam (.var .here)) (.quote quotedCall)) =
+    quotedCall := rfl
 
 end FJSON.Bindings
