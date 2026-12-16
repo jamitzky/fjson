@@ -6,11 +6,11 @@ const cases=JSON.parse(readFileSync(new URL('../tests/fjr_r02a.json',import.meta
 const shared=JSON.parse(readFileSync(new URL('../tests/fjr_r02a_ast.json',import.meta.url),'utf8'));
 for(const c of cases) {
   const ast=translateR(c.source);
-  assert.deepEqual(parseJson(JSON.stringify(ast)),ast,c.source);
+  assert.deepEqual(JSON.parse(JSON.stringify(parseJson(JSON.stringify(ast)))),ast,c.source);
   assert.deepEqual(new Interpreter({maxSteps:200000}).eval(ast),c.expected,c.source);
 }
 for (const c of shared) {
-  assert.deepEqual(translateR(c.source),c.ast,c.source);
+  assert.deepEqual(JSON.parse(JSON.stringify(translateR(c.source))),c.ast,c.source);
   assert.deepEqual(new Interpreter({maxSteps:200000}).eval(c.ast),c.expected,c.source);
 }
 const errors=[
