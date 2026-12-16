@@ -427,5 +427,5 @@ User authorized starting fjR after the major Studio refactor. See [fjR-plan.md](
 
 - R05a PR #99 merged after green CI and user authorization; Studio fourth frontend now in main.
 - R02a frontend-only addition: lexical assignments, eager positional function calls, recursion, scalar if/else, terminal return and custom `%name%` operators. No Core or host permissions changed, no new Studio module boundary, no release.
-- **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview remains appropriately marked and caveats still apply. No visible About edit needed. If a release is cut, update the version/date/notes explicitly.
+- **About reviewed:** current Studio 0.5.1 release note remains accurate; unreleased fjR development preview updated to describe R02a bindings, functions and infixes accurately; still clearly not a new Studio 0.5.1 release. About changed; standalone builder must regenerate its output in CI. If a release is cut, update the version/date/notes explicitly.
 - Require fresh CI with Chromium offline parity and JS/Python fixtures; merge only on approval.
