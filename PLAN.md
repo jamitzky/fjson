@@ -428,3 +428,9 @@ User authorized starting fjR after the major Studio refactor. See [fjR-plan.md](
 Initial Studio simulation uses the existing Agent panel. A01 adds virtual filesystem, database and HTTPS fixtures with explicit policy and budgets. A02 exposes an opt-in simulation tool to the configured LLM. A03 shows decisions and audit records. The simulation has no real host I/O, FJSON proof checking or general information-flow analysis. Lean integration and real adapters remain future work.
 
 About reviewed at Studio 0.5.1. The released version remains unchanged for this development PR. Core stays at 0.3.
+
+## Agent real resources R01 (2026-12-16)
+
+- Implemented opt-in, exact-path private OPFS reads and create-only writes, plus exact HTTPS GET grants. Exclusive tool mode prevents other agent tools from bypassing the resource gate. Limits and content-free audit are per send.
+- Browser CORS and secure contexts apply. Resource results go to the configured model endpoint. This does not establish IFC or Lean proofs. Next: test actual browser I/O and add scoped SQLite or other adapters after policy review.
+- **About reviewed/updated:** added an unreleased resource preview. Studio release 0.5.1 and Core 0.3 remain unchanged.

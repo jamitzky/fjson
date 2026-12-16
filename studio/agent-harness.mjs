@@ -95,3 +95,104 @@ export function createAgentHarnessView() {
   root.append(run,report);
   return root;
 }
+
+// Real resources are deliberately separate from the simulation above.
+export function createAgentResources(input, {readFile, writeNewFile, fetchImpl=globalThis.fetch, signal}={}) {
+  const validPath=p=>typeof p==='string' && p.length<=240 && p.split('/').length<=12 &&
+    p.split('/').every(s=>/^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,79}$/.test(s) && s!=='.' && s!=='..');
+  const canonicalUrl=s=>{
+    if(typeof s!=='string'||s.length>2048)throw Error('Invalid URL');
+    const u=new URL(s);
+    if(u.protocol!=='https:'||u.username||u.password||u.hash)throw Error('HTTPS without credentials or fragment required');
+    return u.href;
+  };
+  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid resource policy');
+  const list=(key,validate)=>{
+    const a=input[key]??[];
+    if(!Array.isArray(a)||a.length>64)throw Error('Invalid '+key);
+    return new Set(a.map(v=>{if(!validate(v))throw Error('Invalid '+key);return v;}));
+  };
+  const read=list('readPaths',validPath),write=list('createPaths',validPath);
+  const urls=input.urls??[];
+  if(!Array.isArray(urls)||urls.length>64)throw Error('Invalid urls');
+  const allowedUrls=new Set(urls.map(canonicalUrl));
+  const integer=(key,def,max)=>{
+    const n=input[key]??def;
+    if(!Number.isSafeInteger(n)||n<1||n>max)throw Error('Invalid '+key);
+    return n;
+  };
+  const maxBytes=integer('maxBytes',16384,65536),maxCalls=integer('maxCalls',8,24);
+  let count=0;
+  const encoder=new TextEncoder(),audit=[];
+  const byteLength=s=>encoder.encode(s).length;
+  async function call(args) {
+    const op=args?.operation, resource=op==='https_get'?args?.url:args?.path;
+    const record={operation:typeof op==='string'?op.slice(0,40):'unknown',resource:typeof resource==='string'?resource.slice(0,2048):'',decision:'DENIED'};
+    try {
+      if(signal?.aborted)throw Error('Stopped');
+      if(++count>maxCalls)throw Error('Resource call budget exhausted');
+      let content;
+      if(op==='read_file'){
+        if(!validPath(resource)||!read.has(resource))throw Error('File read not granted');
+        content=await readFile(resource);
+      } else if(op==='create_file'){
+        if(!validPath(resource)||!write.has(resource))throw Error('File creation not granted');
+        if(typeof args.content!=='string'||byteLength(args.content)>maxBytes)throw Error('Content limit exceeded');
+        await writeNewFile(resource,args.content);
+        record.bytes=byteLength(args.content);
+        record.decision='ALLOWED';
+        return {created:resource};
+      } else if(op==='https_get'){
+        const url=canonicalUrl(resource);
+        if(!allowedUrls.has(url))throw Error('URL not granted');
+        const controller=new AbortController();
+        const abort=()=>controller.abort();
+        signal?.addEventListener('abort',abort,{once:true});
+        const timer=setTimeout(abort,10000);
+        try{
+          if(signal?.aborted)abort();
+          const response=await fetchImpl(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+          if(!response.ok)throw Error('HTTP '+response.status);
+          if(response.redirected)throw Error('Redirect denied');
+          const length=response.headers?.get('content-length');
+          if(length&&Number(length)>maxBytes){await response.body?.cancel();throw Error('Response limit exceeded');}
+          if(!response.body)content='';
+          else {
+            const reader=response.body.getReader(), chunks=[];
+            let size=0;
+            try{
+              for(;;){
+                const {done,value}=await reader.read();if(done)break;
+                size+=value.byteLength;
+                if(size>maxBytes){await reader.cancel();throw Error('Response limit exceeded');}
+                chunks.push(value);
+              }
+            }finally{reader.releaseLock();}
+            const bytes=new Uint8Array(size);let offset=0;
+            for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+            content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+          }
+        }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+      } else throw Error('Unknown resource operation');
+      if(typeof content!=='string'||byteLength(content)>maxBytes)throw Error('Content limit exceeded');
+      record.bytes=byteLength(content);record.decision='ALLOWED';
+      return {content};
+    } catch(e){record.error=String(e.message).slice(0,160);throw e;}
+    finally{audit.push(record);if(audit.length>64)audit.shift();}
+  }
+  return {call,audit};
+}
+
+export function createAgentResourceView() {
+  const root=document.createElement('details');root.className='llm-section';
+  const summary=document.createElement('summary');summary.textContent='Real resources · explicit grants';root.append(summary);
+  const note=document.createElement('p');note.textContent='Real access to private workspace files and exact HTTPS URLs. Results are sent to the configured model endpoint. Use only data suitable for that endpoint.';root.append(note);
+  const label=document.createElement('label'),enabled=document.createElement('input');enabled.type='checkbox';
+  label.append(enabled,document.createTextNode(' Enable real resources (exclusive tool mode)'));root.append(label);
+  const policyLabel=document.createElement('label');policyLabel.textContent='Resource policy JSON';
+  const policy=document.createElement('textarea');policy.rows=9;
+  policy.value=JSON.stringify({readPaths:[],createPaths:[],urls:[],maxBytes:16384,maxCalls:8},null,2);
+  policyLabel.append(policy);root.append(policyLabel);
+  const report=document.createElement('pre');report.setAttribute('role','status');root.append(report);
+  return {root,enabled,policy,report};
+}
