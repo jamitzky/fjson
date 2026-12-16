@@ -38,6 +38,7 @@ jobs:
           node js/test-modules.mjs
           node js/test-showcase.mjs
           node js/test-pages.mjs
+          node studio/test-agent-harness.mjs
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjr.mjs

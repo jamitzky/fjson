@@ -32,6 +32,7 @@ import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
+import { createAgentHarnessView, simulateAgentHarness } from '../studio/agent-harness.mjs';
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
 import { runWasmExpression, compileWasm, instantiateWasm } from '../compiler/wasm/compiler.mjs';
@@ -555,6 +556,7 @@ function exportLlmInspection(tab){
 
 // Remote model tools are capability-scoped; no Studio native bindings in evaluation.
 const agentToolSpecs=[
+ ['harness_simulate','Simulate a plan against the user configured policy. No real I/O.',{plan:{type:'array',items:{type:'object'}}},['plan']],
  ['app_list','List installed apps (metadata only)',{},[]],
  ['app_validate','Validate a declarative FJSON app from an accessible editor',{id:{type:'integer'}},['id']],
  ['app_preview','Open a validated app from an accessible editor without installing it',{id:{type:'integer'}},['id']],
@@ -1034,11 +1036,17 @@ function makeAgentView(tab,pane){
  const btn=(label,role,fn)=>{const b=el('button',label,role);b.type='button';b.addEventListener('click',fn);return b;};
  const send=btn('Send','send',()=>runAgent(tab)),stop=btn('Stop','stop',()=>a.controller?.abort()),clear=btn('New conversation','clear',()=>{a.messages=[];a.scope=null;log.replaceChildren();traceBody.textContent='';});
  stop.disabled=true;const row=el('div');row.className='docs-controls';row.append(send,stop,clear);
- root.append(cfg,log,composer,row,status,trace);for(const child of [cfg,log,composer,row,status,trace])child.style.flexShrink='0';pane.append(root);
- Object.assign(a,{endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,developApps,log,traceBody,prompt,status,send,stop,clear,cfg});
+ const harness=createAgentHarnessView();
+ const allowHarness=field(cfg,'Allow agent to run security simulations','input','harness-enabled','');allowHarness.type='checkbox';
+ root.append(cfg,harness,log,composer,row,status,trace);for(const child of [cfg,log,composer,row,status,trace])child.style.flexShrink='0';pane.append(root);
+ Object.assign(a,{harness,allowHarness,endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,developApps,log,traceBody,prompt,status,send,stop,clear,cfg});
 }
 function agentLog(a,role,value){const d=document.createElement('div');d.className='llm-message '+(role==='You'?'llm-user':'llm-assistant');const h=document.createElement('strong');h.textContent=role;const b=document.createElement('div');b.textContent=value;d.append(h,b);a.log.append(d);a.log.scrollTop=a.log.scrollHeight;}
 async function agentTool(tab,name,args,permissions){
+ if(name==='harness_simulate'){
+   if(!permissions.harness)throw Error('Simulation permission disabled');
+   return simulateAgentHarness(args.plan,tab.agent.harnessPolicy);
+ }
  if(name==='fs_list'||name==='fs_read'){
    if(!permissions.fsRead)throw Error('Workspace read permission disabled');
    return name==='fs_list'?{items:await workspaceList(args.path)}:{path:args.path,content:await workspaceRead(args.path)};
@@ -1132,12 +1140,14 @@ async function runAgent(tab){
  let url;try{url=new URL(a.endpoint.value);if(url.username||url.password||url.search||url.hash||!(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))))throw Error('Use HTTPS or HTTP loopback only');}catch(e){a.status.textContent=e.message;return;}
  const endpoint=url.href.replace(/\/+$/,'')+'/chat/completions';
  const controller=new AbortController();a.controller=controller;
- const permissions={existing:a.existing.checked,edit:a.edit.checked,evaluate:a.evaluate.checked,fsRead:a.fsRead.checked,fsWrite:a.fsWrite.checked,developApps:a.developApps.checked};
+ const permissions={harness:a.allowHarness.checked,existing:a.existing.checked,edit:a.edit.checked,evaluate:a.evaluate.checked,fsRead:a.fsRead.checked,fsWrite:a.fsWrite.checked,developApps:a.developApps.checked};
+ try {a.harnessPolicy=permissions.harness?JSON.parse(a.harness.querySelector('[data-harness="policy"]').value):null;}
+ catch(e){a.controller=null;a.status.textContent='Invalid harness policy JSON';return;}
  const key=a.key.value,model=a.model.value.trim(),system=a.system.value;
- const scope=JSON.stringify({endpoint,model,key,permissions,system});
+ const scope=JSON.stringify({endpoint,model,key,permissions,system,harnessPolicy:a.harnessPolicy});
  if(a.messages.length&&a.scope!==scope){a.controller=null;a.status.textContent='Start a new conversation before changing connection or permissions.';return;} a.scope=scope;
- const controls=[a.endpoint,a.key,a.model,a.system,a.existing,a.edit,a.evaluate,a.fsRead,a.fsWrite,a.developApps,a.send,a.clear,a.prompt];controls.forEach(c=>c.disabled=true);a.stop.disabled=false;
- const tools=agentToolSpecs.filter(([name])=>name.startsWith('app_')?permissions.developApps:name==='fjson_eval'?permissions.evaluate:['fs_list','fs_read','project_context'].includes(name)?permissions.fsRead:['fs_write','fs_mkdir'].includes(name)?permissions.fsWrite:true).map(([name,description,properties,required])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}}));
+ const controls=[a.allowHarness,a.harness.querySelector('[data-harness="policy"]'),a.endpoint,a.key,a.model,a.system,a.existing,a.edit,a.evaluate,a.fsRead,a.fsWrite,a.developApps,a.send,a.clear,a.prompt];controls.forEach(c=>c.disabled=true);a.stop.disabled=false;
+ const tools=agentToolSpecs.filter(([name])=>name==='harness_simulate'?permissions.harness:name.startsWith('app_')?permissions.developApps:name==='fjson_eval'?permissions.evaluate:['fs_list','fs_read','project_context'].includes(name)?permissions.fsRead:['fs_write','fs_mkdir'].includes(name)?permissions.fsWrite:true).map(([name,description,properties,required])=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}}));
  const current=()=>!controller.signal.aborted&&tabs.includes(tab);
  const messages=[...a.messages,{role:'user',content:prompt}];a.prompt.value='';a.cfg.open=false;agentLog(a,'You',prompt);
  let calls=0;

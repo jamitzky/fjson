@@ -512,6 +512,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         # Deterministic OpenAI-compatible mock: real browser harness, no external service.
         create('app-agent')
         agent = page.locator('.editor-pane[data-type="Agent"]').last
+        harness = agent.locator('[data-agent-harness]')
+        harness.locator('summary').click()
+        harness.get_by_label('Security scenario').select_option(label='Public report')
+        harness.get_by_role('button', name='Run simulation').click()
+        expect(harness.locator('[data-harness="report"]')).to_contain_text('"status": "ALLOWED"')
+        harness.get_by_label('Security scenario').select_option(label='Confidential upload')
+        harness.get_by_role('button', name='Run simulation').click()
+        expect(harness.locator('[data-harness="report"]')).to_contain_text('Confidential data cannot reach this sink')
+        harness.locator('summary').click()
         app_source = json.dumps({
             'id':'agent-counter','name':'Agent Counter','version':'1.0','permissions':[],
             'initialState':0,

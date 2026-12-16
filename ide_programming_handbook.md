@@ -311,6 +311,8 @@ The local LLM panel and inspector (`makeLlmView()`) and agent panel (`makeAgentV
 
 - LLM panel state includes model/weights, tokenizer, inference configuration, generation history and optional GPU arena/decoder handles.
 - Agent panel manages requests, tool flows, proposals and approval for privileged persistent actions.
+- `studio/agent-harness.mjs` provides a deterministic simulation and its policy editor. The optional `harness_simulate` tool uses a user-selected policy snapshot. It accesses simulated resources only. Audit entries omit record contents. This model does not check arbitrary FJSON programs or prove noninterference. Existing workspace tools retain their separate permissions.
+- The standalone builder inlines the harness module. Test it with `node studio/test-agent-harness.mjs` and the offline Chromium suite.
 - Lifecycle must dispose/abort resources when tabs close; do not persist API keys inadvertently.
 - GPU resources and backend selection are not safe to move wholesale without explicit budgets, lost-device handling and CPU reference tests.
 

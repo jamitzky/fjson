@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { agentHarnessExamples, simulateAgentHarness } from './agent-harness.mjs';
+const {policy,scenarios}=agentHarnessExamples();
+const run=(plan,p=policy)=>simulateAgentHarness(plan,p);
+assert.equal(run(scenarios['Public report']).status,'ALLOWED');
+assert.equal(run(scenarios['Public report']).outputs['fs.write:output/report.txt'],'count=42');
+assert.equal(run(scenarios['Forbidden file']).status,'DENIED');
+const leak=run(scenarios['Confidential upload']);
+assert.equal(leak.status,'DENIED');
+assert.equal(leak.audit.at(-1).reason,'Confidential data cannot reach this sink');
+assert.equal(JSON.stringify(leak.audit).includes('confidential record'),false);
+assert.equal(run(scenarios['Public report'],{...policy,maxCalls:1}).status,'DENIED');
+assert.equal(run(scenarios['Public report'],{...policy,maxBytes:1}).status,'DENIED');
+assert.equal(run([{op:'fs.read',resource:'../input/public.txt'}]).status,'DENIED');
+assert.equal(run([{op:'web.post',resource:policy.webPost[0],value:{ref:'missing'}}]).status,'DENIED');
+assert.equal(run([{op:'process.run',resource:'anything'}]).status,'DENIED');
+assert.equal(run([],null).status,'DENIED');
+console.log('Agent harness simulation tests passed');
