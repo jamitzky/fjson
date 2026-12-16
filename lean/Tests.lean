@@ -26,3 +26,7 @@ end FJSON
 #print axioms FJSON.Bindings.beta
 #print axioms FJSON.Bindings.capture_correct
 #print axioms FJSON.Bindings.sequential_correct
+
+#print axioms FJSON.Bindings.binary_correct
+#print axioms FJSON.Bindings.default_correct
+#print axioms FJSON.Bindings.override_correct
