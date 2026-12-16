@@ -20,7 +20,7 @@ R00 deliverables: this plan, studio/FJR.md, hand-written portable AST fixtures a
 
 | Card | Deliverables and acceptance | Status |
 |---|---|---|
-| R00 | Audit, design contract, portable AST sketches and baseline evidence; both runtime fixture runners green | REVIEW / CI pending |
+| R00 | Audit, design contract, portable AST sketches and baseline evidence; both runtime fixture runners green | DONE / PR #93 merged |
 | R01 | studio/fjr.mjs lexer/parser/scalar compiler, positions/error codes, precedence, quote safety, bounded input; scalar fixtures and Python evaluation parity via serialized emitted AST; colon/% parse and unsupported diagnostics | REVIEW / CI pending |
 | R05a | Fourth editor via languages facade, run/convert to FJSON and FJ@nice, interpreter-first, menu/tab/standalone, 4-language Chromium parity; no Workspace/App expansion yet | TODO |
 | R02 | Local binding IDs, <-, blocks, closures, recursion, if/for/while, break/next/return, own %name%; factorial 120, sum 55, nested control, local parameter assignment, captures, one-time operands, scope diagnostics; split into small PRs if needed | TODO |
@@ -51,15 +51,16 @@ factorial(5)=120; loop sum 1:10=55; custom squared distance 3 %dist2% 7=16; sapp
 - 2026-12-14 plan 1.0: ROMP/FJScript review, roadmap.
 - 2026-12-16 plan 1.1: refactor audit, early Studio slice.
 - 2026-12-16 plan 1.2: user requested lapply/sapply/plot/% infixes; added contracts.
-- 2026-12-16 R00 / plan 1.3: user authorized start; design audit, fixtures and CI wiring on feature/fjr-r00-design. Baseline CI verified; new CI pending; no local run (network unavailable), no production compiler. No Core or UI changes. About reviewed, no release bump. R00 CI 49766728835 passed; merged PR #93 as 1cf5490b26d49da0390b89222e5a07c19cdb00c5 on explicit user approval.
+- 2026-12-16 R00 complete: design PR #93 passed CI 49766728835 and was merged as 1cf5490 on explicit user authorization. No Core changes.
+- 2026-12-16 R01 started: feature/fjr-r01-expressions, PR #94. Pure scalar-expression frontend, JS interpreter tests plus shared JS/Python AST conformance fixtures; Studio and Core unchanged. Early CI identified malformed numeric-fragment diagnostic; fixed on branch. PR CI for latest head is the R01 acceptance gate; do not merge without approval.
 
 ```yaml
 core_version: '0.3'
 baseline_sha: 334182b99cf6cef0015b30f10a8b790aeabbfdf2
 baseline_ci: 49759430356
-active_card: R00
+active_card: R01
 status: review
-active_branch: feature/fjr-r00-design
-next_card: R01
-gate: R00 green CI and authorized merge
+active_branch: feature/fjr-r01-expressions
+next_card: R05a
+gate: R01 green CI and user-authorized merge
 ```
