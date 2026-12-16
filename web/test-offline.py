@@ -130,7 +130,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(5)
+        expect(page.locator('#new-menu-content button')).to_have_count(6)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Upper pane count is configured in Settings; width still caps the count.
