@@ -17,7 +17,7 @@ export function createEditorRefreshController({ lineCount, colorize, isActive })
   function updateCode(tab) {
     const view = tab?.view;
     if (!view?.source) return;
-    view.highlight.innerHTML = colorize(view.source.value, tab.language === 'nice');
+    view.highlight.innerHTML = colorize(view.source.value, tab.language === 'nice' || tab.language === 'fjr');
     view.highlight.scrollTop = view.source.scrollTop;
     view.highlight.scrollLeft = view.source.scrollLeft;
     if (isActive(tab)) updateLineCount(view.source);

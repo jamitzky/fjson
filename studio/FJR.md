@@ -1,6 +1,6 @@
 # fjR — frontend design contract (R00)
 
-Status: R00 design merged; R01 scalar-expression compiler in PR. No Studio registration, vectors, closures, runtime library or plotting shipped. Core 0.3 is frozen.
+Status: R00 and R01 merged; R05a Studio scalar-expression integration is in PR. No vectors, closures, runtime library or plotting shipped. Core 0.3 is frozen.
 Baseline: `334182b99cf6cef0015b30f10a8b790aeabbfdf2`, Studio 0.5.1. See [fjR-plan.md](../fjR-plan.md) for the next card.
 
 ## Pipeline and API
