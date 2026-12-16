@@ -9,9 +9,8 @@ const successes = [
   ['TRUE && FALSE',false], ['TRUE || FALSE',true], ['!TRUE',false],
   ['!(1 < 2)',false], ['!1 < 2',false], // R precedence: !(1 < 2).
   ['1 < 2 && 2 < 3',true], ['2==2.0',true], ['"@x"','@x'],
-  ["'!X'",'!X'], ["'Hi\n'.replace('_','_')",null] // removed below
+  ["'!X'",'!X']
 ];
-successes.pop(); // Keep source strings portable; explicit escaping tested next.
 successes.push(["'a\\nb'",'a\nb'], ['"\\u03c0"','π'], ['.5+1.5',2],
   ['1e2 + 5',105], ['TRUE == FALSE',false], ['NULL',null],
   ['# comment\r\n1 +\r\n 2 # continuation',3], ['(1 +\n 2)',3],
@@ -35,7 +34,7 @@ for (const [source, code] of [
   ['"a\\q"','E_UNSUPPORTED'], ['"\\u00xx"','E_SYNTAX'],
   ['3 %foo% 2','E_UNSUPPORTED'], ['1 %in% 2','E_UNSUPPORTED'],
   ['5 %/% 2','E_UNSUPPORTED'], ['1 %','E_SYNTAX'],
-  ['1:3','E_UNSUPPORTED'], ['1 |> abs()','E_UNSUPPORTED'],
+  ['1:3','E_UNSUPPORTED'], ['1 |> sqrt(2)','E_UNSUPPORTED'],
   ['2 & 1','E_UNSUPPORTED'], ['TRUE | FALSE','E_UNSUPPORTED'],
   ['1 && 2','E_TYPE'], ['TRUE + 1','E_TYPE'], ['sqrt(TRUE)','E_TYPE'],
   ['1 %% 2.5','E_TYPE'], ['TRUE == 1','E_TYPE'],
@@ -53,7 +52,6 @@ assert.throws(()=>translateR('1'.repeat(32769)),e=>e.code==='E_LIMIT');
 assert.throws(()=>translateR('('.repeat(129)+'1'+')'.repeat(129)),e=>e.code==='E_LIMIT');
 assert.throws(()=>translateR(Array.from({length:8200},()=> '1').join('+')),e=>e.code==='E_LIMIT');
 assert.throws(()=>translateR(null),TypeError);
-const at=assert.throws; // Source-position tests below use explicit catch.
 let error;
 try { translateR('1 +\n* 2'); } catch (e) { error=e; }
 assert.ok(error instanceof FJRSyntaxError);
