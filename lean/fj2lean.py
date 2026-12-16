@@ -74,16 +74,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["export", "check"])
     parser.add_argument("input", type=Path)
+    parser.add_argument("--bindings", action="store_true", help="enable experimental lexical fragment")
     args = parser.parse_args(argv)
     try:
         value = load_source(args.input)
-        if args.command == "export":
+        if args.bindings:
+            from bindings_lower import lower, export_bound
+            if args.command == "export":
+                sys.stdout.write(export_bound(value))
+            else:
+                ty, _ = lower(value)
+                print(json.dumps({"status": "SUPPORTED", "type": ty, "proof_checked": False}, sort_keys=True))
+        elif args.command == "export":
             sys.stdout.write(export(value))
         else:
             ty, _, _ = translate(value)
             print(json.dumps({"status": "SUPPORTED", "type": ty,
                               "proof_checked": False}, sort_keys=True))
-    except (InputError, OSError, RecursionError) as exc:
+    except (ValueError, OSError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
     return 0
