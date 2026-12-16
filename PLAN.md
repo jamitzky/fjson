@@ -1,5 +1,7 @@
 # FJSON Refactoring Master Plan
 
+**fj@lean L00 (2026-12-16)** — See the [CLI and formal verification roadmap](fjlean-plan.md) for milestones and the L01 handoff. About reviewed at Studio 0.5.1. Planning only, no visible release change.
+
 > **Status:** IN PROGRESS — Studio baseline PR #69 (draft); no functional refactor or verified complete regression baseline yet.
 > **Created:** 2026-12-13
 > **Repository:** jamitzky/fjson
