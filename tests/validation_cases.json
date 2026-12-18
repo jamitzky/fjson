@@ -1,0 +1,29 @@
+{
+  "programs": [
+    {"value":["@plus",1,2],"status":"valid","codes":[]},
+    {"value":["@plus",1],"status":"invalid","codes":["arity"]},
+    {"value":["@plus","bad",2],"status":"invalid","codes":["type"]},
+    {"value":["@quote",["@unknown",1]],"status":"valid","codes":[]},
+    {"value":{"@x":1,"data":2},"status":"invalid","codes":["bindings"]},
+    {"value":["@function",["@x","@x"],1],"status":"invalid","codes":["parameters"]},
+    {"value":["@let",{"@inc":["@function",["@x"],["@plus","@x",1]]},["@inc",41]],"status":"valid","codes":[]},
+    {"value":["@letrec",{"@f":["@function",["@x"],["@f","@x"]]},"@f"],"status":"undetermined","codes":["dynamic"]},
+    {"value":["@apply","@plus",[1,2]],"status":"undetermined","codes":["dynamic"]},
+    {"value":["@missing",1],"status":"undetermined","codes":["unresolved"]},
+    {"value":{"x":[1,2],"y":null},"status":"valid","codes":[]},
+    {"value":["@if",true,1],"status":"invalid","codes":["arity"]}
+  ],
+  "data": [
+    {"value":{"x":2},"schema":{"type":"object","properties":{"x":{"type":"integer","minimum":1}},"required":["x"],"additionalProperties":false},"status":"valid","codes":[]},
+    {"value":{"x":0,"y":1},"schema":{"type":"object","properties":{"x":{"minimum":1}},"additionalProperties":false},"status":"invalid","codes":["minimum","falseSchema"]},
+    {"value":{},"schema":{"required":["x"]},"status":"invalid","codes":["required"]},
+    {"value":[1,"a"],"schema":{"type":"array","items":{"type":"number"}},"status":"invalid","codes":["type"]},
+    {"value":3,"schema":{"$defs":{"n":{"type":"number"}},"$ref":"#/$defs/n"},"status":"valid","codes":[]},
+    {"value":3,"schema":{"$ref":"https://example.org/schema"},"status":"invalid","codes":["schema"]},
+    {"value":"a","schema":{"pattern":"a"},"status":"invalid","codes":["schema"]},
+    {"value":true,"schema":{"type":"number"},"status":"invalid","codes":["type"]},
+    {"value":"😀","schema":{"type":"string","maxLength":1},"status":"valid","codes":[]},
+    {"value":2,"schema":{"oneOf":[{"type":"number"},{"type":"integer"}]},"status":"invalid","codes":["oneOf"]},
+    {"value":{"a/b~":false},"schema":{"properties":{"a/b~":{"type":"string"}}},"status":"invalid","codes":["type"]}
+  ]
+}

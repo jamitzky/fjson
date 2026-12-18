@@ -96,6 +96,8 @@ class Element {
   append(...children) { for(const child of children){child.parent=this;this.children.push(child);} }
   remove() { if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this); }
   replaceChildren(...children) { this.children = []; this.append(...children); }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   click() { this.clicked = true; return this.listeners.get('click')?.(); }
   getBoundingClientRect() {
     return { height: this.tag === 'workarea' ? 600 : 230,
@@ -162,6 +164,7 @@ const ideIds = [
   '#results-grid','#lower-tabs','#upper-pane-count','#lower-pane-count','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light','#recovery-save','#recovery-restore','#recovery-clear',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
+  '#validation-open','#validation-close','#validation-panel','#validation-schema','#validation-before-run','#validation-result','#validation-check','#validation-attach','#validation-detach',
   '#run','#open','#save','#reset','#clear-output'
 ];
 const pageSource = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
@@ -328,6 +331,15 @@ async function checkIde(elements) {
   create('app-app-manager');find(pane(),n=>n.tag==='button'&&n.textContent==='Remove…').click();
   await find(pane(),n=>n.tag==='button'&&n.textContent==='Confirm removal').click();
   assert.equal(get('user-apps').children.length,0);
+  create('new-data');edit('{"x":1}');
+  get('validation-schema').value='{"type":"object","properties":{"x":{"type":"number"}},"required":["x"]}';
+  get('validation-attach').click();
+  assert.match(get('validation-result').textContent,/Schema attached/);
+  edit('{"x":"bad"}');run();assert.match(result(),/Unexpected value type/);
+  get('validation-detach').click();run();assert.deepEqual(JSON.parse(result()),{x:'bad'});
+  create('new-code');edit('["@plus",1]');get('validation-before-run').checked=true;run();
+  assert.match(result(),/Wrong number of arguments/);
+  get('validation-before-run').checked=false;
 }
 
 

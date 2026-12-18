@@ -35,6 +35,8 @@ jobs:
           node benchmarks/diffusion-wasm.mjs 128 30 --simd
           node compiler/wasm/benchmark.mjs 100000 9
           node js/test.mjs
+          node js/test-validation.mjs
+          python -m unittest discover -s tests -p test_validation.py
           node js/test-modules.mjs
           node js/test-showcase.mjs
           node js/test-pages.mjs

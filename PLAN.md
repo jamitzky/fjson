@@ -456,3 +456,10 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
 - **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
 - Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.
+
+## Optional input validation (2026-12-18, PR pending)
+
+- Added non-evaluating Python and JavaScript program checks, a bounded JSON Schema 2020-12 subset, CLI modes and shared fixtures. See VALIDATION.md for supported keywords and limitations.
+- Studio can attach session-only data schemas and opt into program checks. Agent tool arguments are checked before dispatch. Existing capability checks remain active.
+- **About reviewed/updated:** added an unreleased validation preview. Studio 0.5.1 and Core 0.3 remain unchanged. Standalone regenerated.
+- Require CI and Chromium offline parity before merge. No merge authorized.

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FJSON agent proposal envelope",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "program": {},
+    "requestId": {"type": "string", "minLength": 1, "maxLength": 128}
+  },
+  "required": ["version", "program", "requestId"],
+  "additionalProperties": false
+}

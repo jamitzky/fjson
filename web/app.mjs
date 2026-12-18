@@ -3,6 +3,7 @@ import { fredData, refsData, showcaseGroups, shellGroups, lessonSource } from '.
 import { tutorialGroups, tutorialSteps } from './tutorial.mjs';
 import { ModuleLoader } from '../js/modules.mjs';
 import { jModuleSource } from './j-library.mjs';
+import { validateProgram, validateData } from '../js/validation.mjs';
 import { studioDialectProfiles, studioDialectSources, studioAlgebraRegistry } from './dialect-library.mjs';
 import { referenceCatalog } from './reference-catalog.mjs';
 import { inspectAlgebra } from '../dialects/inspector.mjs';
@@ -1045,6 +1046,10 @@ function makeAgentView(tab,pane){
 }
 function agentLog(a,role,value){const d=document.createElement('div');d.className='llm-message '+(role==='You'?'llm-user':'llm-assistant');const h=document.createElement('strong');h.textContent=role;const b=document.createElement('div');b.textContent=value;d.append(h,b);a.log.append(d);a.log.scrollTop=a.log.scrollHeight;}
 async function agentTool(tab,name,args,permissions){
+ const spec=agentToolSpecs.find(([n])=>n===name);
+ if(!spec)throw Error('Unknown tool');
+ const checked=validateData(args,{type:'object',properties:spec[2],required:spec[3],additionalProperties:false});
+ if(checked.status!=='valid')throw Error('Invalid tool arguments: '+JSON.stringify(checked.diagnostics));
  if(permissions.real){
    if(name!=='resource_call'||!tab.agent.resourceSession)throw Error('Only scoped resource tools are available');
    try{return await tab.agent.resourceSession.call(args);}
@@ -1696,9 +1701,32 @@ function format(value) {
   return JSON.stringify(displayValue(value), null, 2) ?? 'undefined';
 }
 
+function checkedTabData(tab) {
+  const value = parseJson(tab.content);
+  if (tab.inputSchema !== undefined) {
+    const result = validateData(value, tab.inputSchema);
+    if (result.status !== 'valid') throw new Error(tab.label + ': ' + JSON.stringify(result.diagnostics));
+  }
+  return value;
+}
+
+function validationBindings() {
+  return [...interpreter.global.values.keys()].filter(name =>
+    !builtinBindings.has(name) || interpreter.global.values.get(name) !== builtinBindings.get(name))
+    .concat(tabs.filter(t => t.kind === 'data').map(t => t.binding));
+}
+
+function checkActiveInput() {
+  const tab = active;
+  if (!tab || !['data','code','shell'].includes(tab.kind)) throw Error('Select a code or data tab');
+  if (tab.kind === 'data') return validateData(parseJson(tab.content), parseJson(byId('validation-schema').value));
+  return validateProgram(compileLanguage(tab.language, tab.content, {operators:dialectOperators(tab)}),
+    {bindings:validationBindings()});
+}
+
 function bindDataTabs() {
   const values = tabs.filter(tab => tab.kind === 'data').map(tab => {
-    try { return [tab.binding, parseJson(tab.content)]; }
+    try { return [tab.binding, checkedTabData(tab)]; }
     catch (error) {
       throw new SyntaxError(tab.label + ' (' + tab.binding + '): ' + error.message);
     }
@@ -1844,7 +1872,7 @@ function runActive() {
     let result;
     if (tab.kind === 'data') {
       // A data tab is never evaluated as FJSON, even if it contains @ names.
-      result = parseJson(tab.content);
+      result = checkedTabData(tab);
       interpreter.eval({[tab.binding]: ['@quote', result]});
       setStatus(tab.binding + ' validiert und gebunden');
     } else {
@@ -1855,6 +1883,11 @@ function runActive() {
       }
       installDialect(tab);
       bindDataTabs();
+      if (byId('validation-before-run').checked) {
+        const check = validateProgram(compileLanguage(tab.language, tab.content, {operators:dialectOperators(tab)}),
+          {bindings:validationBindings()});
+        if (check.status === 'invalid') throw Error('Validation: ' + JSON.stringify(check.diagnostics));
+      }
       if(executionBackend==='gpu'){void runGpuStencilActive(tab);return;}
       result = evaluateStudio(tab.content, tab.language, dialectOperators(tab));
       setStatus(tab.label + ' ausgeführt · ' + interpreter.steps + ' Schritte');
@@ -2312,6 +2345,28 @@ byId('recovery-clear').addEventListener('click',()=>recoveryAction(()=>{
   if(globalThis.confirm&&!globalThis.confirm('Delete the saved recovery snapshot?'))return;
   sessionRecoveryStore.clear();
   setStatus('Recovery snapshot deleted.');
+}));
+action('validation-open',()=>byId('validation-panel').showModal());
+action('validation-close',()=>byId('validation-panel').close());
+const validationAction = fn => () => {
+  try {
+    const result = fn();
+    byId('validation-result').textContent = typeof result === 'string' ? result : JSON.stringify(result,null,2);
+  } catch (error) { byId('validation-result').textContent = error.message; }
+};
+action('validation-check',validationAction(checkActiveInput));
+action('validation-attach',validationAction(()=>{
+  if (active?.kind !== 'data') throw Error('Select a data tab first');
+  const schema = parseJson(byId('validation-schema').value);
+  const result = validateData(parseJson(active.content),schema);
+  if (result.status !== 'valid') return result;
+  active.inputSchema = schema;
+  return 'Schema attached to ' + active.binding;
+}));
+action('validation-detach',validationAction(()=>{
+  if (active?.kind !== 'data') throw Error('Select a data tab first');
+  delete active.inputSchema;
+  return 'Schema detached from ' + active.binding;
 }));
 action('settings-open',()=>{byId('settings-panel').hidden=false;});
 byId('settings-close').addEventListener('click',()=>{byId('settings-panel').hidden=true;});

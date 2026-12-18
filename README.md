@@ -70,6 +70,10 @@ Neue Funktionen ergänzen die bestehenden Signaturen: `@sum` und
 und `@divexact` (exakt teilbare sichere Ganzzahlen). Details:
 [SHOWCASE.md](SHOWCASE.md). Die Kernformen bleiben unverändert.
 
+## Eingabevalidierung
+
+Optionale Prüfungen für FJSON-Programme und JSON-Daten stehen in Python, JavaScript, CLI und Studio bereit. Umfang und Grenzen beschreibt [VALIDATION.md](VALIDATION.md).
+
 ## Grundidee
 
 Ein FJ@-Programm ist ein JSON-Wert. JSON-Zahlen, boolesche Werte, `null` und gewöhnliche Strings können Daten sein. Ein String, der mit `@` beginnt, ist dagegen ein **Bezeichner**: Er verweist auf eine Variable, ein Symbol oder eine Funktion. Beispielsweise bezeichnet `"@x"` einen gebundenen Wert und `"@plus"` eine Funktion. Ein unbekannter Bezeichner löst einen Fehler aus. Ein String wie `"!X"` bezeichnet einen logischen Variablenwert; dessen Namensbereich wird unten erklärt.
