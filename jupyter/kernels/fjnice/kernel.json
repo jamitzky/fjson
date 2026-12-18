@@ -1,0 +1,12 @@
+{
+  "display_name": "FJ@nice",
+  "language": "fjnice",
+  "argv": [
+    "python",
+    "-m",
+    "fjson_jupyter.kernel",
+    "fjnice",
+    "-f",
+    "{connection_file}"
+  ]
+}
