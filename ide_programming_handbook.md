@@ -78,6 +78,7 @@ Paths are relative to the repository root.
 | `web/dom.mjs` | DOM preview adapter, validation/painting of supported DOM representation. |
 | `web/showcase.mjs`, `web/tutorial.mjs`, `web/handbook-apps.mjs` | Bundled lessons, tutorials and handbook applications. |
 | `web/j-library.mjs`, `web/dialect-library.mjs`, `web/reference-catalog.mjs` | J library, dialect data, reference metadata. |
+| `js/validation.mjs` | Optional non-evaluating program and JSON Schema subset checks. Studio attaches data schemas in memory and checks agent tool arguments before dispatch. |
 | `js/fjson.mjs`, `js/registry.mjs`, `js/modules.mjs` | Core interpreter, registration and module loading. Core **0.3** is frozen. |
 | `studio/fjnice.mjs`, `studio/fjscript.mjs`, `studio/fjr.mjs` | FJ@nice, FJScript and fjR frontends (fjR R01 scalar subset). |
 | `studio/languages.mjs` | Common language-facing compile/format/convert/diagnostic API. |
