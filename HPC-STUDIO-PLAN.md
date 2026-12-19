@@ -183,3 +183,9 @@ Mandelbrot liegt als .fjpkg im gepinnten Online-Katalog. Der Menüeintrag öffne
 den App Manager. Dort kann die App nach Katalogdownload geprüft und installiert
 werden. Die installierte App läuft anschließend offline. Der Standalone-Build
 enthält den Mandelbrot-Quelltext nicht mehr. Weitere Apps folgen schrittweise.
+
+## M3b – Lorenz Explorer ausgelagert
+
+Lorenz liegt als .fjpkg im gepinnten Katalog. Der Menüeintrag öffnet den
+App Manager. Der Standalone-Build enthält den App-Quelltext nicht mehr.
+Nach der Installation ist die App offline nutzbar.

@@ -494,3 +494,9 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Mandelbrot aus dem Standalone und der eingebauten App-Registry entfernt.
 - Die App steht im gepinnten Katalog bereit. Der Menüeintrag führt zum App Manager.
 - About reviewed/updated: unreleased preview describes optional Mandelbrot. Core 0.3 und Studio 0.5.1 bleiben unverändert.
+
+## M3b – Lorenz als optionales App-Paket
+
+- Lorenz Explorer aus der eingebauten Registry und den Studio-Quellen entfernt.
+- Installation über den gepinnten Katalog oder eine lokale .fjpkg-Datei.
+- About reviewed/updated: unreleased preview includes Lorenz. Studio 0.5.1 und Core 0.3 unverändert.

@@ -2048,10 +2048,8 @@ action('new-fjr', () => newTab('code','fjr'));
 action('new-data', () => newTab('data'));
 action('new-nice-primary', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
-const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","chain":[["@at","@p",0],["@at","@p",2],["@get","@acc","chain"]]}]],["@range",100],{"p":[1,1,1],"chain":null}],"@points":["@map",["@function",["@i"],["@let",{"@node":["@reduce",["@function",["@node","@j"],["@at","@node",2]],["@range",["@minus",99,"@i"]],["@get","@trajectory","chain"]]},[["@at","@node",0],["@at","@node",1]]]],["@range",100]]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 100 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":"@points"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
 const studioApps=new Map([
  ['handbook-gallery',{id:'handbook-gallery',name:'Handbook Apps',kind:'app',singleton:true}],
- ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
  ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
  ['j-pde-diffusion',{id:'j-pde-diffusion',name:'FJSON/J 1D Diffusion',kind:'app',singleton:false}],
  ['j-pde-burgers',{id:'j-pde-burgers',name:'FJSON/J Burgers',kind:'app',singleton:false}],
@@ -2074,8 +2072,9 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
+byId('app-lorenz-explorer')?.addEventListener('click',()=>launchStudioApp('app-manager'));
 byId('app-mandelbrot-explorer')?.addEventListener('click',()=>launchStudioApp('app-manager'));
-for(const id of ['smollm','agent','function-explorer','app-manager','workspace','lorenz-explorer','handbook-gallery','j-diffusion-lab','j-pde-diffusion','j-pde-burgers','j-pde-kdv'])byId('app-'+id)?.addEventListener('click',()=>launchStudioApp(id));
+for(const id of ['smollm','agent','function-explorer','app-manager','workspace','handbook-gallery','j-diffusion-lab','j-pde-diffusion','j-pde-burgers','j-pde-kdv'])byId('app-'+id)?.addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));
