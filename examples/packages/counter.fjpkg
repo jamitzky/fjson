@@ -1,0 +1,20 @@
+{
+  "format": "fjson.extension",
+  "version": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "counter",
+    "kind": "app",
+    "version": "1.0.0",
+    "core": "0.3",
+    "entry": "counter.fjapp",
+    "files": {
+      "counter.fjapp": "e50bc4aaecafd8bea6c759598d585a93ac697d50c13a7e3f2dc2a53be537540d"
+    },
+    "dependencies": {},
+    "permissions": []
+  },
+  "files": {
+    "counter.fjapp": "ewogICJmb3JtYXQiOiAiZmpzb24uYXBwIiwKICAidmVyc2lvbiI6IDEsCiAgImxhbmd1YWdlIjogIm5pY2UiLAogICJzb3VyY2UiOiAibGV0KHtpbml0aWFsIDo9IHtcIm5cIjowfX0sIHtcImlkXCI6XCJjb3VudGVyXCIsXCJuYW1lXCI6XCJDb3VudGVyXCIsXCJ2ZXJzaW9uXCI6XCIxLjAuMFwiLFwicGVybWlzc2lvbnNcIjpbXSxcImluaXRpYWxTdGF0ZVwiOmluaXRpYWwsXCJ2aWV3XCI6cyAtPiB7XCJ0eXBlXCI6XCJjb2x1bW5cIixcImNoaWxkcmVuXCI6W3tcInR5cGVcIjpcInRleHRcIixcInRleHRcIjpzW1wiblwiXX0se1widHlwZVwiOlwiYnV0dG9uXCIsXCJhY3Rpb25cIjpcImluY1wiLFwidGV4dFwiOlwiSW5jcmVtZW50XCJ9XX0sXCJ1cGRhdGVcIjoocyxlKSAtPiB7XCJuXCI6c1tcIm5cIl0rMX19KSIKfQo="
+  }
+}

@@ -472,3 +472,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - The Agent resource panel can explicitly download the runtime or import a local copy. No SQLite network request occurs at startup. Existing query grants and worker limits remain in place.
 - Fresh local build measured 890012 bytes versus 1821067 bytes before extraction on this branch. Browser parity must be confirmed by CI.
 - **About reviewed/updated:** updated the unreleased SQLite preview in web/index.html. Studio 0.5.1 and Core 0.3 remain unchanged.
+
+
+## Local app packages M1b (2026-12-19, PR in progress)
+
+- Added explicit local .fjpkg inspection and installation in App Manager. Version 1 accepts one self-contained .fjapp, no dependencies or permissions. SHA-256 verifies entry integrity without authenticating the publisher.
+- Source is reviewed before installation. Package metadata is retained in the app record and verified on reload. Existing IDs cannot be replaced by import. OPFS is used when available, with a session-only fallback when storage is unavailable.
+- The package maker and counter example are in scripts/make-fjpackage.mjs and examples/packages/. Online catalog, general libraries and runtime packages remain future work.
+- **About reviewed/updated:** added an unreleased import preview. Studio 0.5.1 and Core 0.3 remain unchanged.

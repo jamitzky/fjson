@@ -418,6 +418,7 @@ button[hidden], [hidden] { display: none !important; }
         <h3>FJSON Studio <span id="studio-version">0.5.1</span></h3>
         <p>FJSON Core <strong id="core-version">0.3</strong> (frozen) · GNU GPL v3.0</p>
         <p>Studio release 0.5.1 · 2026-12-16</p>
+        <p><strong>Development preview (unreleased):</strong> App Manager can import reviewed local .fjpkg app packages with SHA-256 integrity checks.</p>
         <p><strong>Development preview (unreleased):</strong> Agent SQLite resources use an optional runtime that can be loaded explicitly from the website or imported from a local file.</p>
         <p><strong>Development preview (unreleased):</strong> The Agent panel can use explicitly granted workspace files and exact HTTPS GET URLs with bounded calls and an audit log. Data returned to the agent is sent to its configured model endpoint.</p>
         <p><strong>Development preview (unreleased):</strong> fjR editor with interpreter execution and conversion to FJSON/FJ@nice. Experimental support for local lexical assignments, eager positional functions, recursion, scalar if/else and custom %name% infixes. This is a restricted subset, not full R semantics: restricted braced while loops with existing local variables are experimental; mutable R environments, for loops, break/next, vectors, apply-family and plots remain unsupported. See <a href="https://github.com/jamitzky/fjson/blob/main/fjR-plan.md" target="_blank" rel="noopener noreferrer">fjR roadmap</a>.</p>
@@ -5780,13 +5781,48 @@ const {createAppManagerView}=(()=>{
 // editor access and registry changes remain with injected Studio callbacks.
 function createAppManagerView(tab, pane, {
   createElement, listApps, sourceDetails, openApp, editApp, exportApp,
-  removeApp, isBusy
+  removeApp, isBusy, inspectPackage, installPackage, packageMaxBytes
 }) {
   const root=createElement('article');root.className='help-body';
   const heading=createElement('h3');heading.textContent='Installed applications';
   const list=createElement('div'),status=createElement('p');
   status.dataset.appManager='status';
-  root.append(heading,list,status);pane.append(root);
+  const imports=createElement('section'),importTitle=createElement('h3');
+  importTitle.textContent='Import local app package';
+  const file=createElement('input');file.type='file';file.accept='.fjpkg,application/json';
+  file.setAttribute('aria-label','Select local FJSON package');
+  const preview=createElement('div'),importStatus=createElement('p');
+  importStatus.setAttribute('role','status');
+  let candidate=null,selection=0;
+  const install=createElement('button');install.type='button';install.textContent='Install reviewed package';install.disabled=true;
+  file.addEventListener('change',async()=>{
+    const current=++selection;candidate=null;install.disabled=true;preview.replaceChildren();
+    const selected=file.files[0];if(!selected)return;
+    importStatus.textContent='Checking package…';
+    try{
+      if(selected.size>packageMaxBytes)throw Error('Package exceeds size limit');
+      const result=await inspectPackage(new Uint8Array(await selected.arrayBuffer()));
+      if(current!==selection)return;
+      candidate=result.raw;
+      const title=createElement('p'),details=createElement('details'),summary=createElement('summary'),source=createElement('pre');
+      title.textContent=result.manifest.id+' · '+result.manifest.version+' · local file · SHA-256 verified · no permissions';
+      summary.textContent='Review source';source.textContent=result.document.source;
+      details.append(summary,source);preview.append(title,details);
+      importStatus.textContent='Review the source before installing.';install.disabled=false;
+    }catch(error){if(current===selection)importStatus.textContent='Package rejected: '+error.message;}
+  });
+  install.addEventListener('click',async()=>{
+    if(!candidate||isBusy())return;
+    file.disabled=install.disabled=true;
+    try{
+      const result=await installPackage(candidate);
+      importStatus.textContent=result.persisted?'Installed in OPFS.':'Installed for this session only.';
+      candidate=null;file.value='';preview.replaceChildren();
+    }catch(error){importStatus.textContent='Not installed: '+error.message;install.disabled=false;}
+    finally{file.disabled=false;}
+  });
+  imports.append(importTitle,file,preview,install,importStatus);
+  root.append(imports,heading,list,status);pane.append(root);
   const btn=(name,fn)=>{
     const b=createElement('button');b.type='button';b.textContent=name;
     b.addEventListener('click',fn);return b;
@@ -5796,7 +5832,7 @@ function createAppManagerView(tab, pane, {
     for(const app of listApps()){
       if(!app.user)continue;
       const row=createElement('section'),title=createElement('p');
-      title.textContent=app.name+' · '+app.version+' · '+(app.persisted?'OPFS':'session');
+      title.textContent=app.name+' · '+app.version+' · '+(app.persisted?'OPFS':'session')+(app.extensionPackage?' · local package':'');
       row.append(
         title,sourceDetails(app.source,app.language),
         btn('Open',()=>openApp(app)),
@@ -5833,6 +5869,93 @@ function createAppManagerView(tab, pane, {
 }
 
 return {createAppManagerView};
+})();
+const {readLocalExtensionPackage,LOCAL_PACKAGE_MAX_BYTES}=(()=>{
+// Validation only. A valid manifest does not authorize loading or execution.
+const kinds = new Set(['app', 'library', 'runtime']);
+const effects = new Set(['read', 'write', 'exec', 'network']);
+const idPattern = /^[a-z][a-z0-9-]{0,47}$/;
+const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const hashPattern = /^[a-f0-9]{64}$/;
+const record = value => value !== null && typeof value === 'object' &&
+  !Array.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+const safePath = path => typeof path === 'string' && path.length <= 240 &&
+  path.split('/').every(part => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(part) &&
+    part !== '.' && part !== '..' && !part.endsWith('.'));
+
+function validateExtensionManifest(value) {
+  const fail = message => { throw new TypeError('Invalid extension manifest: ' + message); };
+  if (!record(value)) fail('expected object');
+  const keys = new Set(['schemaVersion', 'id', 'kind', 'version', 'core', 'entry',
+    'files', 'dependencies', 'permissions']);
+  for (const key of Object.keys(value)) if (!keys.has(key)) fail('unknown field ' + key);
+  for (const key of keys) if (!Object.hasOwn(value, key)) fail('missing field ' + key);
+  if (value.schemaVersion !== 1) fail('unsupported schemaVersion');
+  if (typeof value.id !== 'string' || !idPattern.test(value.id)) fail('invalid id');
+  if (!kinds.has(value.kind)) fail('invalid kind');
+  if (typeof value.version !== 'string' || !versionPattern.test(value.version)) fail('invalid version');
+  if (value.core !== '0.3') fail('unsupported core');
+  if (!safePath(value.entry)) fail('invalid entry path');
+  if (!record(value.files) || !Object.keys(value.files).length) fail('files must be a nonempty object');
+  for (const [path, hash] of Object.entries(value.files)) {
+    if (!safePath(path) || typeof hash !== 'string' || !hashPattern.test(hash)) fail('invalid file or SHA-256');
+  }
+  if (!Object.hasOwn(value.files, value.entry)) fail('entry missing from files');
+  if (!record(value.dependencies)) fail('invalid dependencies');
+  for (const [id, version] of Object.entries(value.dependencies)) {
+    if (!idPattern.test(id) || id === value.id || typeof version !== 'string' ||
+      !versionPattern.test(version)) fail('invalid dependency');
+  }
+  if (!Array.isArray(value.permissions) || value.permissions.some(p => !effects.has(p)) ||
+    new Set(value.permissions).size !== value.permissions.length) fail('invalid permissions');
+  return value;
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Local package inspection never executes source or grants capabilities.
+
+const LOCAL_PACKAGE_MAX_BYTES = 262144;
+
+async function readLocalExtensionPackage(bytes) {
+  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > LOCAL_PACKAGE_MAX_BYTES)
+    throw Error('Invalid local package size');
+  const raw = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+  const pkg = JSON.parse(raw);
+  if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg) ||
+      Object.keys(pkg).some(k=>!['format','version','manifest','files'].includes(k)) ||
+      pkg.format !== 'fjson.extension' || pkg.version !== 1)
+    throw Error('Invalid local package format');
+  const manifest = validateExtensionManifest(pkg.manifest);
+  // Version 1 installs self-contained, capability-free apps only.
+  if (manifest.kind !== 'app' || manifest.permissions.length ||
+      Object.keys(manifest.dependencies).length || !manifest.entry.endsWith('.fjapp'))
+    throw Error('Only standalone apps without permissions are supported');
+  if (Object.keys(manifest.files).length !== 1 || !pkg.files ||
+      typeof pkg.files !== 'object' || Array.isArray(pkg.files) ||
+      Object.keys(pkg.files).length !== 1 || !Object.hasOwn(pkg.files, manifest.entry))
+    throw Error('Package must contain exactly the declared app entry');
+  const encoded = pkg.files[manifest.entry];
+  if (typeof encoded !== 'string' || encoded.length > 174764 ||
+      encoded.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded))
+    throw Error('Invalid package entry encoding');
+  const binary = atob(encoded);
+  if (btoa(binary) !== encoded || binary.length > 131072) throw Error('Invalid package entry size');
+  const entryBytes = Uint8Array.from(binary, c=>c.charCodeAt(0));
+  if (!globalThis.crypto?.subtle) throw Error('Package verification requires a secure context');
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', entryBytes));
+  const hash = Array.from(digest, b=>b.toString(16).padStart(2,'0')).join('');
+  if (hash !== manifest.files[manifest.entry]) throw Error('Package entry integrity check failed');
+  const document = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(entryBytes));
+  if (!document || typeof document !== 'object' || Array.isArray(document) ||
+      Object.keys(document).some(k=>!['format','version','language','source'].includes(k)) ||
+      document.format !== 'fjson.app' || document.version !== 1 ||
+      !['json','nice'].includes(document.language) ||
+      typeof document.source !== 'string' || !document.source.length || document.source.length > 32768)
+    throw Error('Invalid packaged app document');
+  return {manifest, document, raw, hash};
+}
+
+return {readLocalExtensionPackage,LOCAL_PACKAGE_MAX_BYTES};
 })();
 const {createJPdeControls}=(()=>{
 // SPDX-License-Identifier: GPL-3.0-only
@@ -9351,14 +9474,49 @@ async function loadUserApps(){
  try{const dir=await appDirectory();let count=0;for await(const [name,handle] of dir.entries()){
    if(++count>128)break;
    if(handle.kind!=='file'||!name.endsWith('.json'))continue;
-   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;app.persisted=true;studioApps.set(app.id,app);}catch{}
- }refreshUserAppMenu();}catch{} 
+   try{
+     const file=await handle.getFile();if(file.size>524288)continue;
+     const data=JSON.parse(await file.text());
+     let pkg=null;
+     if(data.extensionPackage!==undefined){
+       if(typeof data.extensionPackage!=='string')continue;
+       pkg=await readLocalExtensionPackage(new TextEncoder().encode(data.extensionPackage));
+       if(pkg.document.source!==data.source||pkg.document.language!==data.language)continue;
+     }
+     const app=compileUserApp(data.source,data.language);
+     if(name!==app.id+'.json'||studioApps.has(app.id)||
+       (pkg&&(pkg.manifest.id!==app.id||pkg.manifest.version!==app.version)))continue;
+     if(pkg)app.extensionPackage=pkg.raw;
+     app.persisted=true;studioApps.set(app.id,app);
+   }catch{}
+ }refreshUserAppMenu();}catch{}
 }
 let appRegistrationBusy=false;
 async function saveUserApp(app){
  const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();
- try{await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ try{await w.write(JSON.stringify({source:app.source,language:app.language,...(app.extensionPackage?{extensionPackage:app.extensionPackage}:{})}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
  app.persisted=true;
+}
+async function installLocalExtension(raw){
+ if(appRegistrationBusy)throw Error('App registry busy');
+ appRegistrationBusy=true;
+ try{
+   const pkg=await readLocalExtensionPackage(new TextEncoder().encode(raw));
+   const app=compileUserApp(pkg.document.source,pkg.document.language);
+   if(app.id!==pkg.manifest.id||app.version!==pkg.manifest.version)throw Error('App identity differs from manifest');
+   if(studioApps.has(app.id))throw Error('App ID already installed');
+   if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
+   app.extensionPackage=JSON.stringify(JSON.parse(pkg.raw));
+   let dir=null;
+   try{dir=await appDirectory();}catch{}
+   if(dir){
+     try{await dir.getFileHandle(app.id+'.json');throw Error('App file already exists');}
+     catch(error){if(error.name!=='NotFoundError')throw error;}
+     await saveUserApp(app);
+   }else app.persisted=false;
+   studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();
+   return {persisted:app.persisted};
+ }finally{appRegistrationBusy=false;}
 }
 function refreshAppManagers(){for(const t of tabs)if(t.app?.id==='app-manager')t.view?.refreshApps?.();}
 async function registerEditorApp(preview=false,replace=false){
@@ -9433,6 +9591,7 @@ function makeAppManagerView(tab,pane){
  createAppManagerView(tab,pane,{
   createElement:tag=>document.createElement(tag),
   listApps:()=>studioApps.values(),
+  inspectPackage:readLocalExtensionPackage,installPackage:installLocalExtension,packageMaxBytes:LOCAL_PACKAGE_MAX_BYTES,
   sourceDetails:makeAppSourceDetails,
   openApp:app=>launchStudioApp(app.id),
   editApp:app=>{
@@ -9443,9 +9602,9 @@ function makeAppManagerView(tab,pane){
    activateTab(t);
   },
   exportApp:app=>{
-   const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
+   const url=URL.createObjectURL(new Blob([app.extensionPackage??JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
    const anchor=document.createElement('a');
-   anchor.href=url;anchor.download=app.id+'.app.json';anchor.click();
+   anchor.href=url;anchor.download=app.id+(app.extensionPackage?'.fjpkg':'.app.json');anchor.click();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
   },
   isBusy:()=>appRegistrationBusy,

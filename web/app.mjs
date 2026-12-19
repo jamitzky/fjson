@@ -28,6 +28,7 @@ import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
 import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
 import { createAppManagerView } from '../studio/app-manager-view.mjs';
+import { readLocalExtensionPackage, LOCAL_PACKAGE_MAX_BYTES } from '../studio/extensions/local-package.mjs';
 import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
@@ -760,14 +761,49 @@ async function loadUserApps(){
  try{const dir=await appDirectory();let count=0;for await(const [name,handle] of dir.entries()){
    if(++count>128)break;
    if(handle.kind!=='file'||!name.endsWith('.json'))continue;
-   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;app.persisted=true;studioApps.set(app.id,app);}catch{}
- }refreshUserAppMenu();}catch{} 
+   try{
+     const file=await handle.getFile();if(file.size>524288)continue;
+     const data=JSON.parse(await file.text());
+     let pkg=null;
+     if(data.extensionPackage!==undefined){
+       if(typeof data.extensionPackage!=='string')continue;
+       pkg=await readLocalExtensionPackage(new TextEncoder().encode(data.extensionPackage));
+       if(pkg.document.source!==data.source||pkg.document.language!==data.language)continue;
+     }
+     const app=compileUserApp(data.source,data.language);
+     if(name!==app.id+'.json'||studioApps.has(app.id)||
+       (pkg&&(pkg.manifest.id!==app.id||pkg.manifest.version!==app.version)))continue;
+     if(pkg)app.extensionPackage=pkg.raw;
+     app.persisted=true;studioApps.set(app.id,app);
+   }catch{}
+ }refreshUserAppMenu();}catch{}
 }
 let appRegistrationBusy=false;
 async function saveUserApp(app){
  const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();
- try{await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ try{await w.write(JSON.stringify({source:app.source,language:app.language,...(app.extensionPackage?{extensionPackage:app.extensionPackage}:{})}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
  app.persisted=true;
+}
+async function installLocalExtension(raw){
+ if(appRegistrationBusy)throw Error('App registry busy');
+ appRegistrationBusy=true;
+ try{
+   const pkg=await readLocalExtensionPackage(new TextEncoder().encode(raw));
+   const app=compileUserApp(pkg.document.source,pkg.document.language);
+   if(app.id!==pkg.manifest.id||app.version!==pkg.manifest.version)throw Error('App identity differs from manifest');
+   if(studioApps.has(app.id))throw Error('App ID already installed');
+   if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
+   app.extensionPackage=JSON.stringify(JSON.parse(pkg.raw));
+   let dir=null;
+   try{dir=await appDirectory();}catch{}
+   if(dir){
+     try{await dir.getFileHandle(app.id+'.json');throw Error('App file already exists');}
+     catch(error){if(error.name!=='NotFoundError')throw error;}
+     await saveUserApp(app);
+   }else app.persisted=false;
+   studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();
+   return {persisted:app.persisted};
+ }finally{appRegistrationBusy=false;}
 }
 function refreshAppManagers(){for(const t of tabs)if(t.app?.id==='app-manager')t.view?.refreshApps?.();}
 async function registerEditorApp(preview=false,replace=false){
@@ -842,6 +878,7 @@ function makeAppManagerView(tab,pane){
  createAppManagerView(tab,pane,{
   createElement:tag=>document.createElement(tag),
   listApps:()=>studioApps.values(),
+  inspectPackage:readLocalExtensionPackage,installPackage:installLocalExtension,packageMaxBytes:LOCAL_PACKAGE_MAX_BYTES,
   sourceDetails:makeAppSourceDetails,
   openApp:app=>launchStudioApp(app.id),
   editApp:app=>{
@@ -852,9 +889,9 @@ function makeAppManagerView(tab,pane){
    activateTab(t);
   },
   exportApp:app=>{
-   const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
+   const url=URL.createObjectURL(new Blob([app.extensionPackage??JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
    const anchor=document.createElement('a');
-   anchor.href=url;anchor.download=app.id+'.app.json';anchor.click();
+   anchor.href=url;anchor.download=app.id+(app.extensionPackage?'.fjpkg':'.app.json');anchor.click();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
   },
   isBusy:()=>appRegistrationBusy,

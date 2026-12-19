@@ -17,7 +17,7 @@ Annahme: Mit „HPGL“ ist HPL (High Performance LINPACK) gemeint. Falls HPGL a
 
 ## 2. Ausgangslage
 
-Im Repository sind bereits ein modularer Standalone-Build (web/build-standalone.mjs), App-Worker, eine App-Ansicht mit begrenzten UI-Komponenten, Sprachfrontends sowie Host-Sicherheitsregeln vorhanden. Die Distribution bindet derzeit auch größere Module ein, darunter SQLite. web/DESIGN-MANIFEST.md fordert eine einzelne, ohne Netzwerk lauffähige HTML-Datei. PLAN.md und ide_programming_handbook.md sind bei der Umsetzung abzugleichen.
+Im Repository sind bereits ein modularer Standalone-Build (web/build-standalone.mjs), App-Worker, eine App-Ansicht mit begrenzten UI-Komponenten, Sprachfrontends sowie Host-Sicherheitsregeln vorhanden. Die ursprüngliche Distribution band auch größere Module ein, darunter SQLite. web/DESIGN-MANIFEST.md fordert eine einzelne, ohne Netzwerk lauffähige HTML-Datei. PLAN.md und ide_programming_handbook.md sind bei der Umsetzung abzugleichen.
 
 Vor dem Umbau aktuelle main-Version, offene PRs, tatsächliche Modulgrößen und CI prüfen. Die hier genannten Pfade für neue Komponenten sind Vorschläge.
 
@@ -160,3 +160,11 @@ M0 starten und zunächst Größen, Abhängigkeiten und Offline-Vertrag erfassen.
 - Ausgangspunkt: `37aa18101dbcd5471dda9e1b4c783f242122385f`. Siehe [HPC-STUDIO-BASELINE.md](HPC-STUDIO-BASELINE.md).
 - Erste lokale Manifestvalidierung und Node-Tests liegen unter `studio/extensions/`. Es gibt noch keinen Paketloader, keine Installation und keine Berechtigungsvergabe.
 - M0 bleibt offen bis Startzeit, App-Inventar und vollständige Offline-Tests gemessen sind. M1 ist teilweise umgesetzt.
+
+
+## M1b – Lokaler App-Paketimport (2026-12-19)
+
+- App Manager prüft und importiert lokale .fjpkg-Dateien nach Quelltextprüfung und Bestätigung. Version 1 unterstützt genau eine .fjapp ohne Abhängigkeiten oder Rechte.
+- Manifest und SHA-256 prüfen den Inhalt. Die Prüfsumme bestätigt keine Herausgeberschaft. Import überschreibt keine vorhandene App-ID.
+- Pakete werden mit der App in OPFS gespeichert und beim Laden erneut geprüft. Ohne OPFS bleibt die Installation für die Sitzung verfügbar.
+- Beispiel und Erzeugung sind unter examples/packages/ und scripts/make-fjpackage.mjs zu finden. Online-Katalog und allgemeine Library-/Runtime-Pakete bleiben offen.
