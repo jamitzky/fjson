@@ -480,3 +480,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Source is reviewed before installation. Package metadata is retained in the app record and verified on reload. Existing IDs cannot be replaced by import. OPFS is used when available, with a session-only fallback when storage is unavailable.
 - The package maker and counter example are in scripts/make-fjpackage.mjs and examples/packages/. Online catalog, general libraries and runtime packages remain future work.
 - **About reviewed/updated:** added an unreleased import preview. Studio 0.5.1 and Core 0.3 remain unchanged.
+
+
+## M2 – Kuratierter Online-Katalog (2026-12-19, PR in progress)
+
+- App Manager lädt den gepinnten Katalog und einzelne Pakete jeweils erst nach Benutzeraktion. Der Paketimport prüft Hash und Identität und verlangt die Quelltextfreigabe.
+- Katalog und Pakete werden als versionierte, inhaltsadressierte Pages-Artefakte veröffentlicht. Installierte Online-Pakete erhalten die Kennzeichnung „Internet geladen“ und bleiben nach Speicherung offline nutzbar.
+- Katalog mit node scripts/build-extension-catalog.mjs erstellen und mit --check prüfen. Historische Katalogdateien bei Updates behalten.
+- **About reviewed/updated:** unreleased catalog preview added. Studio 0.5.1 und Core 0.3 unverändert.

@@ -26,8 +26,10 @@ const handlers={
  exportApp:a=>actions.push(['export',a.id]),
  isBusy:()=>busy,
  packageMaxBytes:262144,
+ loadCatalog:async()=>[{id:"example",name:"Example",version:"1.0.0",description:"Demo",bytes:1}],
+ downloadCatalogPackage:async id=>({pkg:{raw:"online",manifest:{id,version:"1.0.0"},document:{source:"source"}},origin:{kind:"internet"}}),
  inspectPackage:async bytes=>{if(!bytes.length)throw Error("Invalid package");return {raw:"verified",manifest:{id:"example",version:"1.0.0"},document:{source:"source"}};},
- installPackage:async raw=>{actions.push(["install",raw]);return {persisted:true};},
+ installPackage:async (raw,origin)=>{actions.push(["install",raw,origin]);return {persisted:true};},
  removeApp:async a=>{
   actions.push(['remove',a.id]);
   if(fail)throw Error('Storage write failed');
@@ -42,7 +44,7 @@ const view=createAppManagerView(tab,pane,handlers);
 assert.equal(view.root.className,'help-body');
 assert(all(view.root).some(n=>n.textContent==='Installed applications'));
 assert.equal(typeof tab.view.refreshApps,'function');
-assert.equal(all(pane).filter(n=>n.tag==='section').length,3);
+assert.equal(all(pane).filter(n=>n.tag==='section').length,4);
 assert.equal(all(pane).some(n=>n.textContent==='Built in'),false);
 assert(all(pane).some(n=>n.textContent==='Test App · 1.0 · OPFS'));
 assert.deepEqual(actions[0],['source','1+2','nice']);
@@ -85,4 +87,9 @@ file.files=[{size:0,arrayBuffer:async()=>new ArrayBuffer(0)}];
 await file.listeners.get('change')();
 assert.equal(install.disabled,true);
 assert(all(pane).some(n=>n.textContent.includes('Package rejected')));
+await button(pane,'Load online catalog').click();
+await button(pane,'Download for review').click();
+assert(all(pane).some(n=>n.textContent.includes('Internet geladen')));
+await install.click();
+assert(actions.some(a=>a[0]==='install'&&a[1]==='online'&&a[2]?.kind==='internet'));
 console.log('S3b App Manager: display, callback dispatch, confirmation, busy guard, error/retry and remove passed');

@@ -18,3 +18,17 @@ The document's app ID and version must match the manifest at installation.
 The command refuses to overwrite an existing output file. Installed packages
 are stored with their app in OPFS when available. Export the package for a
 backup. Editing and registering a user app creates an ordinary user app.
+
+
+## Online catalog
+
+Load the catalog in App Manager, then choose Download for review on an entry.
+Each action makes a network request. Installation still requires confirmation.
+The index hash is pinned in catalog-pin.mjs; packages are checked against the
+index. Installed entries are marked Internet geladen and can run offline.
+
+Edit examples/packages/catalog.json and run node scripts/build-extension-catalog.mjs.
+Commit the generated pin, index and package assets. Keep historical assets
+so previously distributed Studio builds can still fetch their pinned catalog.
+CI verifies generated files with --check. The pin authenticates the index
+relative to the Studio build; trust in the build itself is still required.

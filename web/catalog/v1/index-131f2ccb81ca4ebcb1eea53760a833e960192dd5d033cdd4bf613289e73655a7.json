@@ -1,0 +1,14 @@
+{
+  "format": "fjson.catalog",
+  "version": 1,
+  "entries": [
+    {
+      "id": "counter",
+      "version": "1.0.0",
+      "name": "Counter",
+      "description": "Small FJSON counter app demonstrating local state and button events.",
+      "sha256": "e5e79ea33d97cea68df8c99731f3f9219de07232b63a170545bf520102791dd7",
+      "bytes": 956
+    }
+  ]
+}

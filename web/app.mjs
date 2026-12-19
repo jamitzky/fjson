@@ -29,6 +29,7 @@ import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-w
 import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
 import { createAppManagerView } from '../studio/app-manager-view.mjs';
 import { readLocalExtensionPackage, LOCAL_PACKAGE_MAX_BYTES } from '../studio/extensions/local-package.mjs';
+import { createOnlineCatalogClient, verifyCatalogPackage } from '../studio/extensions/online-catalog.mjs';
 import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
@@ -762,18 +763,23 @@ async function loadUserApps(){
    if(++count>128)break;
    if(handle.kind!=='file'||!name.endsWith('.json'))continue;
    try{
-     const file=await handle.getFile();if(file.size>524288)continue;
+     const file=await handle.getFile();if(file.size>1048576)continue;
      const data=JSON.parse(await file.text());
      let pkg=null;
      if(data.extensionPackage!==undefined){
        if(typeof data.extensionPackage!=='string')continue;
        pkg=await readLocalExtensionPackage(new TextEncoder().encode(data.extensionPackage));
        if(pkg.document.source!==data.source||pkg.document.language!==data.language)continue;
+       if(data.extensionOrigin){
+         const verified=await verifyCatalogPackage(data.extensionPackage,data.extensionOrigin);
+         pkg=verified.pkg;
+       }
      }
      const app=compileUserApp(data.source,data.language);
      if(name!==app.id+'.json'||studioApps.has(app.id)||
        (pkg&&(pkg.manifest.id!==app.id||pkg.manifest.version!==app.version)))continue;
      if(pkg)app.extensionPackage=pkg.raw;
+     if(pkg&&data.extensionOrigin)app.extensionOrigin=data.extensionOrigin;
      app.persisted=true;studioApps.set(app.id,app);
    }catch{}
  }refreshUserAppMenu();}catch{}
@@ -781,19 +787,25 @@ async function loadUserApps(){
 let appRegistrationBusy=false;
 async function saveUserApp(app){
  const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();
- try{await w.write(JSON.stringify({source:app.source,language:app.language,...(app.extensionPackage?{extensionPackage:app.extensionPackage}:{})}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ try{await w.write(JSON.stringify({source:app.source,language:app.language,...(app.extensionPackage?{extensionPackage:app.extensionPackage}:{}),...(app.extensionOrigin?{extensionOrigin:app.extensionOrigin}:{})}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
  app.persisted=true;
 }
-async function installLocalExtension(raw){
+async function installLocalExtension(raw,origin=null){
  if(appRegistrationBusy)throw Error('App registry busy');
  appRegistrationBusy=true;
  try{
-   const pkg=await readLocalExtensionPackage(new TextEncoder().encode(raw));
+   let pkg;
+   if(origin){
+     const verified=await verifyCatalogPackage(raw,origin);
+     if(!verified.current)throw Error('Catalog is no longer current');
+     pkg=verified.pkg;
+   }else pkg=await readLocalExtensionPackage(new TextEncoder().encode(raw));
    const app=compileUserApp(pkg.document.source,pkg.document.language);
    if(app.id!==pkg.manifest.id||app.version!==pkg.manifest.version)throw Error('App identity differs from manifest');
    if(studioApps.has(app.id))throw Error('App ID already installed');
    if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
-   app.extensionPackage=JSON.stringify(JSON.parse(pkg.raw));
+   app.extensionPackage=origin?pkg.raw:JSON.stringify(JSON.parse(pkg.raw));
+   if(origin)app.extensionOrigin=origin;
    let dir=null;
    try{dir=await appDirectory();}catch{}
    if(dir){
@@ -875,10 +887,14 @@ async function saveWorkspaceEditor(){
 }
 async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=serializeWorkspaceTab(t);try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
+ let catalog;
+ const getCatalog=()=>catalog??=createOnlineCatalogClient({baseUrl:location.protocol==='file:'?
+   'https://jamitzky.github.io/fjson/web/catalog/v1/':new URL('./catalog/v1/',document.baseURI).href});
  createAppManagerView(tab,pane,{
   createElement:tag=>document.createElement(tag),
   listApps:()=>studioApps.values(),
   inspectPackage:readLocalExtensionPackage,installPackage:installLocalExtension,packageMaxBytes:LOCAL_PACKAGE_MAX_BYTES,
+  loadCatalog:()=>getCatalog().load(),downloadCatalogPackage:id=>getCatalog().download(id),
   sourceDetails:makeAppSourceDetails,
   openApp:app=>launchStudioApp(app.id),
   editApp:app=>{

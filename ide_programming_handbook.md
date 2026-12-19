@@ -481,3 +481,20 @@ Beispielpakete lassen sich mit
 erstellen. Die Tests laufen mit
 `node --test studio/extensions/test-manifest.mjs studio/extensions/test-local-package.mjs`
 und `python web/test-extension-package.py`.
+
+
+### Online-Katalog
+
+Der App Manager erzeugt den Client erst bei Bedarf. Der Klick auf „Load online catalog“
+lädt einen inhaltsadressierten Index aus dem Pages-Verzeichnis und prüft den
+im Studio eingebauten SHA-256-Pin. „Download for review“ lädt genau ein Paket.
+Größe, Hash und Identität müssen zum Index passen. Die Installation verwendet
+denselben lokalen Prüf- und Freigabeweg wie der Dateiimport. OPFS speichert
+den Katalognachweis mit dem Paket; beim Wiederherstellen wird er erneut geprüft.
+
+Die Katalogdateien entstehen mit node scripts/build-extension-catalog.mjs.
+CI prüft sie mit --check und kopiert web/catalog nach Pages. Bei Änderungen
+historische Index- und Paketdateien behalten. Der Pin bindet den Katalog an
+den jeweiligen Studio-Build. Gespeicherte historische Nachweise werden gegen
+ihren damaligen gespeicherten Hash geprüft und sind keine unabhängige
+Authentifizierung durch den aktuellen Build.

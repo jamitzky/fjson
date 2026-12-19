@@ -168,3 +168,11 @@ M0 starten und zunächst Größen, Abhängigkeiten und Offline-Vertrag erfassen.
 - Manifest und SHA-256 prüfen den Inhalt. Die Prüfsumme bestätigt keine Herausgeberschaft. Import überschreibt keine vorhandene App-ID.
 - Pakete werden mit der App in OPFS gespeichert und beim Laden erneut geprüft. Ohne OPFS bleibt die Installation für die Sitzung verfügbar.
 - Beispiel und Erzeugung sind unter examples/packages/ und scripts/make-fjpackage.mjs zu finden. Online-Katalog und allgemeine Library-/Runtime-Pakete bleiben offen.
+
+
+## M2a – Gepinnter Online-App-Katalog (2026-12-19)
+
+- Der App Manager lädt Index und Pakete nach getrennten Klicks. SHA-256 des Index ist im Studio-Build gepinnt. Paketgröße, Hash und App-Identität werden geprüft.
+- Pages veröffentlicht inhaltsadressierte Kataloge und Pakete. Historische Dateien müssen erhalten bleiben, damit ältere Studio-Versionen ihre Kataloge weiter erreichen.
+- Die Herkunft wird mit dem Paket gespeichert und beim Laden geprüft. Bei älteren Pins wird die gespeicherte Katalogprüfung gegen den damaligen Hash wiederholt.
+- Allgemeine Libraries, Runtime-Pakete und automatische Updates bleiben offen.

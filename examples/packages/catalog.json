@@ -1,0 +1,7 @@
+[
+  {
+    "file": "examples/packages/counter.fjpkg",
+    "name": "Counter",
+    "description": "Small FJSON counter app demonstrating local state and button events."
+  }
+]

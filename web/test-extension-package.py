@@ -19,6 +19,26 @@ try:
         if os.environ.get("CHROMIUM_EXECUTABLE"):
             options["executable_path"] = os.environ["CHROMIUM_EXECUTABLE"]
         browser = pw.chromium.launch(**options)
+        online = browser.new_context()
+        page = online.new_page()
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
+        page.goto(f"http://127.0.0.1:{server.server_port}/web/index.html")
+        page.locator("#apps-menu-button").click()
+        page.locator("#app-app-manager").click()
+        assert not any("/catalog/" in url for url in requests)
+        page.get_by_role("button", name="Load online catalog").click()
+        page.get_by_text("Verified catalog", exact=False).wait_for()
+        assert not any(".fjpkg" in url for url in requests)
+        page.get_by_role("button", name="Download for review").first.click()
+        page.get_by_text("Internet geladen", exact=False).wait_for()
+        page.get_by_role("button", name="Install reviewed package").click()
+        page.get_by_text("Counter · 1.0.0 · OPFS · Internet geladen", exact=True).wait_for()
+        page.reload()
+        page.locator("#apps-menu-button").click()
+        page.locator("#app-app-manager").click()
+        page.get_by_text("Counter · 1.0.0 · OPFS · Internet geladen", exact=True).wait_for()
+        online.close()
         for offline in (False, True):
             context = browser.new_context()
             page = context.new_page()
@@ -31,6 +51,7 @@ try:
             file = page.get_by_label("Select local FJSON package")
             install = page.get_by_role("button", name="Install reviewed package")
             assert install.is_disabled()
+            assert not any("/catalog/" in url for url in requests)
             bad = json.loads((root / "examples/packages/counter.fjpkg").read_text())
             bad["manifest"]["files"]["counter.fjapp"] = "0" * 64
             file.set_input_files({"name": "bad.fjpkg", "mimeType": "application/json",

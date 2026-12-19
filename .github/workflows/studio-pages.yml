@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '24'
       - name: Build standalone IDE
-        run: node web/build-standalone.mjs
+        run: |
+          node web/build-standalone.mjs
+          node scripts/check-standalone-syntax.mjs
       - name: Interpreter, modules, examples and IDE regression tests
         run: |
           node compiler/wasm/test.mjs
@@ -41,7 +43,8 @@ jobs:
           node studio/test-agent-harness.mjs
           node studio/test-agent-resources.mjs
           node studio/test-sqlite-resource.mjs
-          node --test studio/extensions/test-manifest.mjs studio/extensions/test-local-package.mjs
+          node --test studio/extensions/test-manifest.mjs studio/extensions/test-local-package.mjs studio/extensions/test-online-catalog.mjs
+          node scripts/build-extension-catalog.mjs --check
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjr.mjs
@@ -95,6 +98,7 @@ jobs:
           mkdir -p dist/web/optional
           cp web/optional/sqljs.mjs dist/web/optional/sqljs.mjs
           cp web/optional/sqljs-LICENSE.txt dist/web/optional/sqljs-LICENSE.txt
+          cp -R web/catalog dist/web/catalog
           node handbook/build.mjs dist/handbook
           node handbook/test-build.mjs dist/handbook
           cp LICENSE dist/LICENSE.txt
