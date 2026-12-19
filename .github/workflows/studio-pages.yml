@@ -92,6 +92,9 @@ jobs:
           cp web/site.html dist/index.html
           cp web/fjson-studio.html dist/web/fjson-studio.html
           cp web/fjson-studio.html dist/web/index.html
+          mkdir -p dist/web/optional
+          cp web/optional/sqljs.mjs dist/web/optional/sqljs.mjs
+          cp web/optional/sqljs-LICENSE.txt dist/web/optional/sqljs-LICENSE.txt
           node handbook/build.mjs dist/handbook
           node handbook/test-build.mjs dist/handbook
           cp LICENSE dist/LICENSE.txt

@@ -32,7 +32,7 @@ import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
-import { createSqliteQuery } from '../studio/sqlite-resource.mjs';
+import { createSqliteQuery, loadSqliteRuntime, sqliteRuntimeReady } from '../studio/sqlite-resource.mjs';
 import { createAgentHarnessView, simulateAgentHarness, createAgentResources, createAgentResourceView } from '../studio/agent-harness.mjs';
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
@@ -1039,6 +1039,39 @@ function makeAgentView(tab,pane){
  const send=btn('Send','send',()=>runAgent(tab)),stop=btn('Stop','stop',()=>a.controller?.abort()),clear=btn('New conversation','clear',()=>{a.messages=[];a.scope=null;log.replaceChildren();traceBody.textContent='';});
  stop.disabled=true;const row=el('div');row.className='docs-controls';row.append(send,stop,clear);
  const harness=createAgentHarnessView(), resources=createAgentResourceView();
+ // SQLite is optional. Only these explicit UI actions load runtime bytes.
+ const loadRuntime=async getBytes=>{
+   resources.sqliteLoad.disabled=resources.sqliteFile.disabled=true;
+   resources.sqliteStatus.textContent='Loading and verifying SQLite runtime…';
+   try{await loadSqliteRuntime(await getBytes());resources.sqliteStatus.textContent='SQLite runtime verified and ready for this session.';}
+   catch(e){resources.sqliteStatus.textContent='SQLite unavailable: '+e.message;}
+   finally{resources.sqliteLoad.disabled=resources.sqliteFile.disabled=false;resources.sqliteFile.value='';}
+ };
+ if(sqliteRuntimeReady())resources.sqliteStatus.textContent='SQLite runtime verified and ready for this session.';
+ resources.sqliteFile.addEventListener('change',()=>{
+   const file=resources.sqliteFile.files[0];if(!file)return;
+   loadRuntime(async()=>{
+     if(file.size>2097152)throw Error('Runtime file too large');
+     return new Uint8Array(await file.arrayBuffer());
+   });
+ });
+ resources.sqliteLoad.addEventListener('click',()=>loadRuntime(async()=>{
+   const url=location.protocol==='file:'?'https://jamitzky.github.io/fjson/web/optional/sqljs.mjs':
+     new URL('./optional/sqljs.mjs',document.baseURI).href;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   try{
+     const response=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok||!response.body)throw Error('Runtime download failed');
+     if(Number(response.headers.get('content-length'))>2097152){await response.body.cancel();throw Error('Runtime too large');}
+     const reader=response.body.getReader(),chunks=[];let size=0;
+     try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;
+       if(size>2097152){await reader.cancel();throw Error('Runtime too large');}chunks.push(value);
+     }}finally{reader.releaseLock();}
+     const bytes=new Uint8Array(size);let offset=0;
+     for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;
+   }finally{clearTimeout(timer);}
+ }));
+
  const allowHarness=field(cfg,'Allow agent to run security simulations','input','harness-enabled','');allowHarness.type='checkbox';
  root.append(cfg,harness,resources.root,log,composer,row,status,trace);for(const child of [cfg,log,composer,row,status,trace])child.style.flexShrink='0';pane.append(root);
  Object.assign(a,{harness,resources,allowHarness,endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,developApps,log,traceBody,prompt,status,send,stop,clear,cfg});

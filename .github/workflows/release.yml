@@ -38,6 +38,8 @@ jobs:
           node web/build-standalone.mjs
           mkdir -p release
           cp web/fjson-studio.html release/FJ-Studio.html
+          cp web/optional/sqljs.mjs release/sqljs.mjs
+          cp studio/vendor/sqljs-LICENSE.txt release/sqljs-LICENSE.txt
           cp LICENSE release/LICENSE.txt
       - name: Run Python tests
         run: python -m unittest discover -s tests

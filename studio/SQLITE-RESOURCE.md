@@ -25,4 +25,19 @@ For an existing database, upload a checkpointed `.db`, `.sqlite` or `.sqlite3` f
 
 Only configured SELECT/WITH statements are accepted, with SQLite query_only enabled. One statement is allowed per query. Parameters are bound as values. Row and UTF-8 response limits reject oversized results. A disposable Worker has a five-second timeout. BLOB results are unsupported. SQL setup is trusted user configuration. This capability gate does not prove information-flow safety or establish Lean verification.
 
-The bundled sql.js 1.13.0 runtime is MIT licensed. Its license is in `vendor/sqljs-LICENSE.txt`. SQLite is public domain.
+The optional sql.js 1.13.0 runtime is MIT licensed. Its license is in `vendor/sqljs-LICENSE.txt`. SQLite is public domain.
+
+## Load the optional runtime
+
+In Agent → Real resources, choose **Load SQLite from website** to explicitly
+download the runtime. In an offline standalone session, select a local
+`sqljs.mjs` using the file input instead. The file is available in the
+repository at `studio/vendor/sqljs.mjs`, or in the published site at
+`web/optional/sqljs.mjs` after the standalone build. Save it before going
+offline. Loading is session-local and does not grant query permissions.
+
+Both paths verify the pinned SHA-256 before creating any worker. Web Crypto
+requires a secure context, including supported local file contexts. A failed
+verification leaves the runtime unavailable. The base HTML makes no SQLite
+network request on startup. Rebuild with `node web/build-standalone.mjs` to
+produce the separate site asset and verify the pinned hash.

@@ -464,3 +464,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - M0 teilweise erfasst. M1a ergänzt eine isolierte Manifestvalidierung mit Node-Tests. Loader, UI und Netzwerkzugriff bleiben offen.
 - **About reviewed:** Studio 0.5.1 und Core 0.3 bleiben unverändert. Keine sichtbare Funktion oder neue Veröffentlichung in diesem Schritt. Standalone wird in CI aus den bestehenden Quellen gebaut.
 - Vor Abschluss M0 die übrigen Messungen und Offline-CI prüfen. Kein Merge ohne Freigabe.
+
+
+## SQLite runtime extraction (2026-12-19, PR in progress)
+
+- Extracted sql.js and its WASM payload from the standalone HTML. The build generates a separate Pages asset and verifies its SHA-256 against the pinned value.
+- The Agent resource panel can explicitly download the runtime or import a local copy. No SQLite network request occurs at startup. Existing query grants and worker limits remain in place.
+- Fresh local build measured 890012 bytes versus 1821067 bytes before extraction on this branch. Browser parity must be confirmed by CI.
+- **About reviewed/updated:** updated the unreleased SQLite preview in web/index.html. Studio 0.5.1 and Core 0.3 remain unchanged.
