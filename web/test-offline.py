@@ -1,3 +1,4 @@
+import re
 """Run the actual generated file alone with Chromium offline."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -602,7 +603,55 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         manager.get_by_label('Select local FJSON package').set_input_files(str(ROOT / 'examples/packages/mandelbrot.fjpkg'))
         expect(manager.get_by_text('Review the source before installing.')).to_be_visible()
         manager.get_by_role('button', name='Install reviewed package').click()
-        expect(manager.get_by_text('Installed for this session only.', exact=True)).to_be_visible()
+        expect(manager.get_by_text(re.compile(r'^Installed (in OPFS|for this session only)\.
+        page.locator('#apps-menu-button').click()
+        page.locator('#user-apps [data-app-id="mandelbrot-explorer"]').click()
+        canvas = science.locator('canvas[data-app-canvas]')
+        expect(canvas).to_be_visible()
+        pixels = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")
+        assert len(pixels)==12*12*4
+        expected = []
+        for i in range(144):
+            a = -.65+(i%12-5.5)*.25
+            b = (i//12-5.5)*.25
+            x=y=0
+            n=0
+            for _ in range(8):
+                if x*x+y*y<4:
+                    x,y,n=x*x-y*y+a,2*x*y+b,n+1
+            v=0 if n==8 else 30*n
+            expected.extend([v,v,v,255])
+        assert pixels==expected
+        science.get_by_label('zoom',exact=True).evaluate("(e) => {e.value='2';e.dispatchEvent(new Event('change',{bubbles:true}));}")
+        expect(science.locator('[data-app="status"]')).to_have_text('')
+        after = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")
+        assert after != pixels
+        print('Pure FJSON scientific apps: Lorenz parameter update and Mandelbrot pixel reference passed')
+        # Worker isolation: stop terminates the runtime; restart restores initial state.
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        expect(canvas).to_be_visible()
+        assert canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)") == pixels
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        # Trigger stop in the same browser task, before the worker reply is delivered.
+        science.evaluate("""pane => {
+            const buttons = [...pane.querySelectorAll('button')];
+            buttons.find(b => b.textContent==='Restart app').click();
+            buttons.find(b => b.textContent==='Stop computation').click();
+        }""")
+        expect(science.locator('[data-app="status"]')).to_contain_text('Stopped')
+        science.get_by_role('button',name='Restart app',exact=True).click()
+        expect(canvas).to_be_visible()
+        print('App worker restart and cancellation passed')
+
+
+
+    
+        context.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    browser.close()
+))).to_be_visible()
         page.locator('#apps-menu-button').click()
         page.locator('#user-apps [data-app-id="mandelbrot-explorer"]').click()
         canvas = science.locator('canvas[data-app-canvas]')
