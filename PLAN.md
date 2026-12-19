@@ -456,3 +456,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
 - **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
 - Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.
+
+
+## HPC und modulare Studio-Erweiterungen (2026-12-19, PR in Arbeit)
+
+- Roadmap: [HPC-STUDIO-PLAN.md](HPC-STUDIO-PLAN.md). Erste Bestandsaufnahme: [HPC-STUDIO-BASELINE.md](HPC-STUDIO-BASELINE.md).
+- M0 teilweise erfasst. M1a ergänzt eine isolierte Manifestvalidierung mit Node-Tests. Loader, UI und Netzwerkzugriff bleiben offen.
+- **About reviewed:** Studio 0.5.1 und Core 0.3 bleiben unverändert. Keine sichtbare Funktion oder neue Veröffentlichung in diesem Schritt. Standalone wird in CI aus den bestehenden Quellen gebaut.
+- Vor Abschluss M0 die übrigen Messungen und Offline-CI prüfen. Kein Merge ohne Freigabe.
