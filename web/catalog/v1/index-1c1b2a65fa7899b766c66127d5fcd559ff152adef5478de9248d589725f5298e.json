@@ -1,0 +1,30 @@
+{
+  "format": "fjson.catalog",
+  "version": 1,
+  "entries": [
+    {
+      "id": "counter",
+      "version": "1.0.0",
+      "name": "Counter",
+      "description": "Small FJSON counter app demonstrating local state and button events.",
+      "sha256": "e5e79ea33d97cea68df8c99731f3f9219de07232b63a170545bf520102791dd7",
+      "bytes": 956
+    },
+    {
+      "id": "lorenz-explorer",
+      "version": "1.0.0",
+      "name": "Lorenz Explorer",
+      "description": "Interactive Lorenz system with a rho control and an x-z trajectory plot.",
+      "sha256": "665647e0dcda2aeb3e690075b42f68608115ae397f17ecda4aca8185989203ed",
+      "bytes": 2588
+    },
+    {
+      "id": "mandelbrot-explorer",
+      "version": "1.0.0",
+      "name": "Mandelbrot Explorer",
+      "description": "Interactive Mandelbrot visualization with zoom control and grayscale canvas.",
+      "sha256": "a8dfed611899ebdebae1c0662d6b5d2e2c763618b4ebb79b49154422f1439f14",
+      "bytes": 2376
+    }
+  ]
+}

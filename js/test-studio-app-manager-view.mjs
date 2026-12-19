@@ -4,7 +4,8 @@ import {createAppManagerView} from '../studio/app-manager-view.mjs';
 function el(tag) {
  const listeners=new Map();
  return {
-  tag,listeners,dataset:{},children:[],className:'',textContent:'',disabled:false,
+  tag,listeners,dataset:{},attributes:{},children:[],className:'',textContent:'',disabled:false,
+  setAttribute(name,value){this.attributes[name]=value;},
   append(...nodes){this.children.push(...nodes);},
   replaceChildren(...nodes){this.children=[...nodes];},
   addEventListener(name,fn){listeners.set(name,fn);},
@@ -24,6 +25,11 @@ const handlers={
  editApp:a=>actions.push(['edit',a.id]),
  exportApp:a=>actions.push(['export',a.id]),
  isBusy:()=>busy,
+ packageMaxBytes:262144,
+ loadCatalog:async()=>[{id:"example",name:"Example",version:"1.0.0",description:"Demo",bytes:1}],
+ downloadCatalogPackage:async id=>({pkg:{raw:"online",manifest:{id,version:"1.0.0"},document:{source:"source"}},origin:{kind:"internet"}}),
+ inspectPackage:async bytes=>{if(!bytes.length)throw Error("Invalid package");return {raw:"verified",manifest:{id:"example",version:"1.0.0"},document:{source:"source"}};},
+ installPackage:async (raw,origin)=>{actions.push(["install",raw,origin]);return {persisted:true};},
  removeApp:async a=>{
   actions.push(['remove',a.id]);
   if(fail)throw Error('Storage write failed');
@@ -36,9 +42,9 @@ const handlers={
 };
 const view=createAppManagerView(tab,pane,handlers);
 assert.equal(view.root.className,'help-body');
-assert.equal(view.root.children[0].textContent,'Installed applications');
+assert(all(view.root).some(n=>n.textContent==='Installed applications'));
 assert.equal(typeof tab.view.refreshApps,'function');
-assert.equal(all(pane).filter(n=>n.tag==='section').length,2);
+assert.equal(all(pane).filter(n=>n.tag==='section').length,4);
 assert.equal(all(pane).some(n=>n.textContent==='Built in'),false);
 assert(all(pane).some(n=>n.textContent==='Test App · 1.0 · OPFS'));
 assert.deepEqual(actions[0],['source','1+2','nice']);
@@ -67,4 +73,23 @@ assert.equal(view.status.textContent,'Removed Test App; open instances are uncha
 assert(all(pane).some(n=>n.textContent==='No user apps installed'));
 tab.view.refreshApps();
 assert(all(pane).some(n=>n.textContent==='No user apps installed'));
+const file=all(pane).find(n=>n.tag==='input');
+const install=button(pane,'Install reviewed package');
+assert.equal(install.disabled,true);
+file.files=[{size:1,arrayBuffer:async()=>new Uint8Array([1]).buffer}];
+await file.listeners.get('change')();
+assert.equal(install.disabled,false);
+assert(all(pane).some(n=>n.textContent.includes('SHA-256 verified')));
+busy=true;await install.click();assert(!actions.some(a=>a[0]==='install'));
+busy=false;await install.click();assert(actions.some(a=>a[0]==='install'&&a[1]==='verified'));
+assert.equal(install.disabled,true);
+file.files=[{size:0,arrayBuffer:async()=>new ArrayBuffer(0)}];
+await file.listeners.get('change')();
+assert.equal(install.disabled,true);
+assert(all(pane).some(n=>n.textContent.includes('Package rejected')));
+await button(pane,'Load online catalog').click();
+await button(pane,'Download for review').click();
+assert(all(pane).some(n=>n.textContent.includes('Internet geladen')));
+await install.click();
+assert(actions.some(a=>a[0]==='install'&&a[1]==='online'&&a[2]?.kind==='internet'));
 console.log('S3b App Manager: display, callback dispatch, confirmation, busy guard, error/retry and remove passed');

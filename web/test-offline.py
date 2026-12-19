@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 import shutil
 import os
 import json
+import re
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -588,7 +589,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(counter.get_by_text('1',exact=True)).to_be_visible()
         print('Agent mock tool calling, functional tests, explicit approval and persistent app reload passed')
         # Scientific reference apps are pure FJSON; compare rendered points and pixels.
-        create('app-lorenz-explorer')
+        create('app-app-manager')
+        lorenz_manager = page.locator('.editor-pane.active[data-type="App"]')
+        lorenz_manager.get_by_label('Select local FJSON package').set_input_files(str(ROOT / 'examples/packages/lorenz.fjpkg'))
+        expect(lorenz_manager.get_by_text('Review the source before installing.')).to_be_visible()
+        lorenz_manager.get_by_role('button', name='Install reviewed package').click()
+        expect(lorenz_manager.get_by_text(re.compile(r'^Installed (in OPFS|for this session only)\.$'))).to_be_visible()
+        page.locator('#apps-menu-button').click()
+        page.locator('#user-apps [data-app-id="lorenz-explorer"]').click()
         science = page.locator('.editor-pane.active[data-type="App"]')
         line = science.locator('svg[data-app-plot] polyline')
         expect(line).to_be_visible()
@@ -597,7 +605,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         science.get_by_label('rho',exact=True).evaluate("(e) => {e.value='10';e.dispatchEvent(new Event('change',{bubbles:true}));}")
         expect(science.get_by_text('10',exact=True)).to_be_visible()
         expect(line).not_to_have_attribute('points',before)
-        create('app-mandelbrot-explorer')
+        create('app-app-manager')
+        manager = page.locator('.editor-pane.active[data-type="App"]')
+        manager.get_by_label('Select local FJSON package').set_input_files(str(ROOT / 'examples/packages/mandelbrot.fjpkg'))
+        expect(manager.get_by_text('Review the source before installing.')).to_be_visible()
+        manager.get_by_role('button', name='Install reviewed package').click()
+        expect(manager.get_by_text(re.compile(r'^Installed (in OPFS|for this session only)\.$'))).to_be_visible()
+        page.locator('#apps-menu-button').click()
+        page.locator('#user-apps [data-app-id="mandelbrot-explorer"]').click()
         canvas = science.locator('canvas[data-app-canvas]')
         expect(canvas).to_be_visible()
         pixels = canvas.evaluate("c => Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)")

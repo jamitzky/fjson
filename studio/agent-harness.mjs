@@ -192,6 +192,12 @@ export function createAgentResourceView() {
   const root=document.createElement('details');root.className='llm-section';
   const summary=document.createElement('summary');summary.textContent='Real resources · explicit grants';root.append(summary);
   const note=document.createElement('p');note.textContent='Real access to private workspace files and exact HTTPS URLs. Results are sent to the configured model endpoint. Use only data suitable for that endpoint.';root.append(note);
+  const sqliteControls=document.createElement('div');
+  const sqliteLoad=document.createElement('button');sqliteLoad.type='button';sqliteLoad.textContent='Load SQLite from website';
+  const sqliteFile=document.createElement('input');sqliteFile.type='file';sqliteFile.accept='.mjs,.js';sqliteFile.setAttribute('aria-label','Import local SQLite runtime');
+  const sqliteStatus=document.createElement('p');sqliteStatus.setAttribute('role','status');
+  sqliteStatus.textContent='SQLite runtime not loaded. Loading from the website makes a network request.';
+  sqliteControls.append(sqliteLoad,document.createTextNode(' or import a local runtime file '),sqliteFile,sqliteStatus);root.append(sqliteControls);
   const label=document.createElement('label'),enabled=document.createElement('input');enabled.type='checkbox';
   label.append(enabled,document.createTextNode(' Enable real resources (exclusive tool mode)'));root.append(label);
   const policyLabel=document.createElement('label');policyLabel.textContent='Resource policy JSON';
@@ -199,5 +205,5 @@ export function createAgentResourceView() {
   policy.value=JSON.stringify({readPaths:[],createPaths:[],urls:[],sqlite:null,maxBytes:16384,maxCalls:8},null,2);
   policyLabel.append(policy);root.append(policyLabel);
   const report=document.createElement('pre');report.setAttribute('role','status');root.append(report);
-  return {root,enabled,policy,report};
+  return {root,enabled,policy,report,sqliteLoad,sqliteFile,sqliteStatus};
 }

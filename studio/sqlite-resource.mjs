@@ -59,8 +59,37 @@ export function sqliteWorkerMain(initSqlJs,sqliteWasmBase64) {
   };
 }
 
+// The optional runtime is never fetched by the adapter. The UI must explicitly
+// load a verified copy before a query can be created.
+export const SQLITE_RUNTIME_SHA256 = '7905e0f8e769a8df3f05a24b4e9d8edc261dc1933913f435d0aba9cac3329d52';
+let sqliteRuntimeWorkerSource = null;
+
+export function sqliteRuntimeReady() {
+  return sqliteRuntimeWorkerSource !== null;
+}
+
+export async function loadSqliteRuntime(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > 2097152 || !bytes.byteLength)
+    throw Error('Invalid SQLite runtime size');
+  if (!globalThis.crypto?.subtle) throw Error('SQLite integrity verification requires a secure context');
+  // Copy before the asynchronous digest so callers cannot change the bytes
+  // between verification and use.
+  const copy = Uint8Array.from(bytes);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', copy));
+  const hex = Array.from(digest, b=>b.toString(16).padStart(2,'0')).join('');
+  if (hex !== SQLITE_RUNTIME_SHA256) throw Error('SQLite runtime integrity check failed');
+  const vendor = new TextDecoder('utf-8', {fatal:true}).decode(copy);
+  const exportLine = /^export \{ initSqlJs, sqliteWasmBase64 \};\s*$/m;
+  if (!exportLine.test(vendor)) throw Error('Invalid SQLite runtime module');
+  sqliteRuntimeWorkerSource = vendor.replace(exportLine, '') + '\n' +
+    validateSqlitePolicy.toString() + '\n' + runSqliteQuery.toString() + '\n' +
+    sqliteWorkerMain.toString() + '\nsqliteWorkerMain(initSqlJs,sqliteWasmBase64);';
+}
+
 export function createSqliteQuery(policy,{readDatabase}={}) {
   const config=validateSqlitePolicy(policy);
+  if(!sqliteRuntimeWorkerSource)throw Error('Load the optional SQLite runtime first');
+  const workerSource=sqliteRuntimeWorkerSource;
   return async function query(name,params,maxBytes,signal){
     if(typeof name!=='string'||!Object.hasOwn(config.queries,name))return Promise.reject(Error('SQLite query not granted'));
     if(!Array.isArray(params)||params.length>32||JSON.stringify(params).length>8192)return Promise.reject(Error('Invalid SQLite parameters'));
@@ -77,10 +106,8 @@ export function createSqliteQuery(policy,{readDatabase}={}) {
       const abort=()=>finish(Error('Stopped'));
       const timer=setTimeout(()=>finish(Error('SQLite query timed out')),5000);
       try{
-        if(typeof sqliteWorkerSource==='string'){
-          url=URL.createObjectURL(new Blob([sqliteWorkerSource],{type:'text/javascript'}));
-          worker=new Worker(url);
-        }else worker=new Worker(new URL('../studio/sqlite-resource-worker.mjs',document.baseURI),{type:'module'});
+        url=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+        worker=new Worker(url);
         worker.onmessage=({data})=>data?.error?finish(Error(data.error)):finish(null,data.result);
         worker.onerror=()=>finish(Error('SQLite worker failed'));
         signal?.addEventListener('abort',abort,{once:true});

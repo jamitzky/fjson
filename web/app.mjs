@@ -28,11 +28,13 @@ import { createStudioSettingsStore } from '../studio/settings-persistence.mjs';
 import { createStudioAppWorker, createAppWorkerTransport } from '../studio/app-worker-transport.mjs';
 import { createSessionRecoveryStore } from '../studio/session-recovery.mjs';
 import { createAppManagerView } from '../studio/app-manager-view.mjs';
+import { readLocalExtensionPackage, LOCAL_PACKAGE_MAX_BYTES } from '../studio/extensions/local-package.mjs';
+import { createOnlineCatalogClient, verifyCatalogPackage } from '../studio/extensions/online-catalog.mjs';
 import { createJPdeControls } from '../studio/j-pde-controls.mjs';
 import { niceExamples, niceHandbook, niceDocs, studioDoku } from '../studio/help.mjs';
 import { handbookApps } from './handbook-apps.mjs';
 
-import { createSqliteQuery } from '../studio/sqlite-resource.mjs';
+import { createSqliteQuery, loadSqliteRuntime, sqliteRuntimeReady } from '../studio/sqlite-resource.mjs';
 import { createAgentHarnessView, simulateAgentHarness, createAgentResources, createAgentResourceView } from '../studio/agent-harness.mjs';
 import { createDomAdapter, paintDomPreview } from './dom.mjs';
 
@@ -760,14 +762,60 @@ async function loadUserApps(){
  try{const dir=await appDirectory();let count=0;for await(const [name,handle] of dir.entries()){
    if(++count>128)break;
    if(handle.kind!=='file'||!name.endsWith('.json'))continue;
-   try{const file=await handle.getFile();if(file.size>200000)continue;const data=JSON.parse(await file.text()),app=compileUserApp(data.source,data.language);if(name!==app.id+'.json'||studioApps.has(app.id))continue;app.persisted=true;studioApps.set(app.id,app);}catch{}
- }refreshUserAppMenu();}catch{} 
+   try{
+     const file=await handle.getFile();if(file.size>1048576)continue;
+     const data=JSON.parse(await file.text());
+     let pkg=null;
+     if(data.extensionPackage!==undefined){
+       if(typeof data.extensionPackage!=='string')continue;
+       pkg=await readLocalExtensionPackage(new TextEncoder().encode(data.extensionPackage));
+       if(pkg.document.source!==data.source||pkg.document.language!==data.language)continue;
+       if(data.extensionOrigin){
+         const verified=await verifyCatalogPackage(data.extensionPackage,data.extensionOrigin);
+         pkg=verified.pkg;
+       }
+     }
+     const app=compileUserApp(data.source,data.language);
+     if(name!==app.id+'.json'||studioApps.has(app.id)||
+       (pkg&&(pkg.manifest.id!==app.id||pkg.manifest.version!==app.version)))continue;
+     if(pkg)app.extensionPackage=pkg.raw;
+     if(pkg&&data.extensionOrigin)app.extensionOrigin=data.extensionOrigin;
+     app.persisted=true;studioApps.set(app.id,app);
+   }catch{}
+ }refreshUserAppMenu();}catch{}
 }
 let appRegistrationBusy=false;
 async function saveUserApp(app){
  const dir=await appDirectory(),h=await dir.getFileHandle(app.id+'.json',{create:true}),w=await h.createWritable();
- try{await w.write(JSON.stringify({source:app.source,language:app.language}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+ try{await w.write(JSON.stringify({source:app.source,language:app.language,...(app.extensionPackage?{extensionPackage:app.extensionPackage}:{}),...(app.extensionOrigin?{extensionOrigin:app.extensionOrigin}:{})}));await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
  app.persisted=true;
+}
+async function installLocalExtension(raw,origin=null){
+ if(appRegistrationBusy)throw Error('App registry busy');
+ appRegistrationBusy=true;
+ try{
+   let pkg;
+   if(origin){
+     const verified=await verifyCatalogPackage(raw,origin);
+     if(!verified.current)throw Error('Catalog is no longer current');
+     pkg=verified.pkg;
+   }else pkg=await readLocalExtensionPackage(new TextEncoder().encode(raw));
+   const app=compileUserApp(pkg.document.source,pkg.document.language);
+   if(app.id!==pkg.manifest.id||app.version!==pkg.manifest.version)throw Error('App identity differs from manifest');
+   if(studioApps.has(app.id))throw Error('App ID already installed');
+   if([...studioApps.values()].filter(a=>a.user).length>=128)throw Error('App registry limit');
+   app.extensionPackage=origin?pkg.raw:JSON.stringify(JSON.parse(pkg.raw));
+   if(origin)app.extensionOrigin=origin;
+   let dir=null;
+   try{dir=await appDirectory();}catch{}
+   if(dir){
+     try{await dir.getFileHandle(app.id+'.json');throw Error('App file already exists');}
+     catch(error){if(error.name!=='NotFoundError')throw error;}
+     await saveUserApp(app);
+   }else app.persisted=false;
+   studioApps.set(app.id,app);refreshUserAppMenu();refreshAppManagers();
+   return {persisted:app.persisted};
+ }finally{appRegistrationBusy=false;}
 }
 function refreshAppManagers(){for(const t of tabs)if(t.app?.id==='app-manager')t.view?.refreshApps?.();}
 async function registerEditorApp(preview=false,replace=false){
@@ -839,9 +887,14 @@ async function saveWorkspaceEditor(){
 }
 async function saveAllWorkspace(){const linked=tabs.filter(t=>['code','data'].includes(t.kind)&&t.workspacePath&&t.dirty),failures=[];for(const t of linked){const content=serializeWorkspaceTab(t);try{await workspaceWrite(t.workspacePath,content,t.workspacePrevious);t.workspacePrevious=content;t.dirty=false;}catch(e){failures.push(`${t.workspacePath}: ${e.message}`);}}renderTabs();setStatus(failures.length?`Gespeichert: ${linked.length-failures.length}; Fehler: ${failures.join('; ')}`:`${linked.length} Workspace-Datei(en) gespeichert`,!!failures.length);}
 function makeAppManagerView(tab,pane){
+ let catalog;
+ const getCatalog=()=>catalog??=createOnlineCatalogClient({baseUrl:location.protocol==='file:'?
+   'https://jamitzky.github.io/fjson/web/catalog/v1/':new URL('./catalog/v1/',document.baseURI).href});
  createAppManagerView(tab,pane,{
   createElement:tag=>document.createElement(tag),
   listApps:()=>studioApps.values(),
+  inspectPackage:readLocalExtensionPackage,installPackage:installLocalExtension,packageMaxBytes:LOCAL_PACKAGE_MAX_BYTES,
+  loadCatalog:()=>getCatalog().load(),downloadCatalogPackage:id=>getCatalog().download(id),
   sourceDetails:makeAppSourceDetails,
   openApp:app=>launchStudioApp(app.id),
   editApp:app=>{
@@ -852,9 +905,9 @@ function makeAppManagerView(tab,pane){
    activateTab(t);
   },
   exportApp:app=>{
-   const url=URL.createObjectURL(new Blob([JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
+   const url=URL.createObjectURL(new Blob([app.extensionPackage??JSON.stringify({source:app.source,language:app.language},null,2)],{type:'application/json'}));
    const anchor=document.createElement('a');
-   anchor.href=url;anchor.download=app.id+'.app.json';anchor.click();
+   anchor.href=url;anchor.download=app.id+(app.extensionPackage?'.fjpkg':'.app.json');anchor.click();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
   },
   isBusy:()=>appRegistrationBusy,
@@ -1039,6 +1092,39 @@ function makeAgentView(tab,pane){
  const send=btn('Send','send',()=>runAgent(tab)),stop=btn('Stop','stop',()=>a.controller?.abort()),clear=btn('New conversation','clear',()=>{a.messages=[];a.scope=null;log.replaceChildren();traceBody.textContent='';});
  stop.disabled=true;const row=el('div');row.className='docs-controls';row.append(send,stop,clear);
  const harness=createAgentHarnessView(), resources=createAgentResourceView();
+ // SQLite is optional. Only these explicit UI actions load runtime bytes.
+ const loadRuntime=async getBytes=>{
+   resources.sqliteLoad.disabled=resources.sqliteFile.disabled=true;
+   resources.sqliteStatus.textContent='Loading and verifying SQLite runtime…';
+   try{await loadSqliteRuntime(await getBytes());resources.sqliteStatus.textContent='SQLite runtime verified and ready for this session.';}
+   catch(e){resources.sqliteStatus.textContent='SQLite unavailable: '+e.message;}
+   finally{resources.sqliteLoad.disabled=resources.sqliteFile.disabled=false;resources.sqliteFile.value='';}
+ };
+ if(sqliteRuntimeReady())resources.sqliteStatus.textContent='SQLite runtime verified and ready for this session.';
+ resources.sqliteFile.addEventListener('change',()=>{
+   const file=resources.sqliteFile.files[0];if(!file)return;
+   loadRuntime(async()=>{
+     if(file.size>2097152)throw Error('Runtime file too large');
+     return new Uint8Array(await file.arrayBuffer());
+   });
+ });
+ resources.sqliteLoad.addEventListener('click',()=>loadRuntime(async()=>{
+   const url=location.protocol==='file:'?'https://jamitzky.github.io/fjson/web/optional/sqljs.mjs':
+     new URL('./optional/sqljs.mjs',document.baseURI).href;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   try{
+     const response=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok||!response.body)throw Error('Runtime download failed');
+     if(Number(response.headers.get('content-length'))>2097152){await response.body.cancel();throw Error('Runtime too large');}
+     const reader=response.body.getReader(),chunks=[];let size=0;
+     try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;
+       if(size>2097152){await reader.cancel();throw Error('Runtime too large');}chunks.push(value);
+     }}finally{reader.releaseLock();}
+     const bytes=new Uint8Array(size);let offset=0;
+     for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;
+   }finally{clearTimeout(timer);}
+ }));
+
  const allowHarness=field(cfg,'Allow agent to run security simulations','input','harness-enabled','');allowHarness.type='checkbox';
  root.append(cfg,harness,resources.root,log,composer,row,status,trace);for(const child of [cfg,log,composer,row,status,trace])child.style.flexShrink='0';pane.append(root);
  Object.assign(a,{harness,resources,allowHarness,endpoint,key,model,system,existing,edit,evaluate,fsRead,fsWrite,developApps,log,traceBody,prompt,status,send,stop,clear,cfg});
@@ -1962,11 +2048,8 @@ action('new-fjr', () => newTab('code','fjr'));
 action('new-data', () => newTab('data'));
 action('new-nice-primary', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
-const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","chain":[["@at","@p",0],["@at","@p",2],["@get","@acc","chain"]]}]],["@range",100],{"p":[1,1,1],"chain":null}],"@points":["@map",["@function",["@i"],["@let",{"@node":["@reduce",["@function",["@node","@j"],["@at","@node",2]],["@range",["@minus",99,"@i"]],["@get","@trajectory","chain"]]},[["@at","@node",0],["@at","@node",1]]]],["@range",100]]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 100 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":"@points"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]},"mandel":{"id":"mandelbrot-explorer","name":"Mandelbrot Explorer","version":"1.0","permissions":[],"initialState":1,"view":["@function",["@zoom"],["@let",{"@pixels":["@map",["@function",["@idx"],["@let",{"@a":["@plus",-0.65,["@divide",["@times",["@minus",["@mod","@idx",12],5.5],0.25],"@zoom"]],"@b":["@divide",["@times",["@minus",["@floor",["@divide","@idx",12]],5.5],0.25],"@zoom"],"@result":["@reduce",["@function",["@p","@i"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@n":["@at","@p",2],"@r":["@plus",["@times","@x","@x"],["@times","@y","@y"]]},["@if",["@lt","@r",4],[["@plus",["@minus",["@times","@x","@x"],["@times","@y","@y"]],"@a"],["@plus",["@times",2,["@times","@x","@y"]],"@b"],["@plus","@n",1]],"@p"]]],["@range",8],[0,0,0]]},["@if",["@eq",["@at","@result",2],8],0,["@times",30,["@at","@result",2]]]]],["@range",144]]},{"type":"column","children":[{"type":"text","text":"Mandelbrot preview: 12 x 12, 8 iterations"},{"type":"slider","action":"zoom","min":1,"max":4,"step":0.5,"value":"@zoom"},{"type":"canvas","width":12,"height":12,"pixels":"@pixels"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
 const studioApps=new Map([
  ['handbook-gallery',{id:'handbook-gallery',name:'Handbook Apps',kind:'app',singleton:true}],
- ['lorenz-explorer',{id:'lorenz-explorer',name:'Lorenz Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.lorenz)}],
- ['mandelbrot-explorer',{id:'mandelbrot-explorer',name:'Mandelbrot Explorer',kind:'app',singleton:false,declarative:true,language:'json',source:JSON.stringify(scientificAppSources.mandel)}],
  ['j-diffusion-lab',{id:'j-diffusion-lab',name:'FJSON/J Diffusion Lab',kind:'app',singleton:false}],
  ['j-pde-diffusion',{id:'j-pde-diffusion',name:'FJSON/J 1D Diffusion',kind:'app',singleton:false}],
  ['j-pde-burgers',{id:'j-pde-burgers',name:'FJSON/J Burgers',kind:'app',singleton:false}],
@@ -1989,7 +2072,9 @@ function launchStudioApp(id){
  const existing=app.singleton&&tabs.find(t=>t.app?.id===id);
  return existing?(activateTab(existing),existing):addTab(app.kind,false,'json',app);
 }
-for(const id of ['smollm','agent','function-explorer','app-manager','workspace','lorenz-explorer','mandelbrot-explorer','handbook-gallery','j-diffusion-lab','j-pde-diffusion','j-pde-burgers','j-pde-kdv'])byId('app-'+id)?.addEventListener('click',()=>launchStudioApp(id));
+byId('app-lorenz-explorer')?.addEventListener('click',()=>launchStudioApp('app-manager'));
+byId('app-mandelbrot-explorer')?.addEventListener('click',()=>launchStudioApp('app-manager'));
+for(const id of ['smollm','agent','function-explorer','app-manager','workspace','handbook-gallery','j-diffusion-lab','j-pde-diffusion','j-pde-burgers','j-pde-kdv'])byId('app-'+id)?.addEventListener('click',()=>launchStudioApp(id));
 byId('app-preview-editor').addEventListener('click',()=>registerEditorApp(true));
 byId('app-register-editor').addEventListener('click',()=>registerEditorApp(false));
 byId('app-update-editor').addEventListener('click',()=>registerEditorApp(false,true));

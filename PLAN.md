@@ -456,3 +456,47 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
 - **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
 - Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.
+
+
+## HPC und modulare Studio-Erweiterungen (2026-12-19, PR in Arbeit)
+
+- Roadmap: [HPC-STUDIO-PLAN.md](HPC-STUDIO-PLAN.md). Erste Bestandsaufnahme: [HPC-STUDIO-BASELINE.md](HPC-STUDIO-BASELINE.md).
+- M0 teilweise erfasst. M1a ergänzt eine isolierte Manifestvalidierung mit Node-Tests. Loader, UI und Netzwerkzugriff bleiben offen.
+- **About reviewed:** Studio 0.5.1 und Core 0.3 bleiben unverändert. Keine sichtbare Funktion oder neue Veröffentlichung in diesem Schritt. Standalone wird in CI aus den bestehenden Quellen gebaut.
+- Vor Abschluss M0 die übrigen Messungen und Offline-CI prüfen. Kein Merge ohne Freigabe.
+
+
+## SQLite runtime extraction (2026-12-19, PR in progress)
+
+- Extracted sql.js and its WASM payload from the standalone HTML. The build generates a separate Pages asset and verifies its SHA-256 against the pinned value.
+- The Agent resource panel can explicitly download the runtime or import a local copy. No SQLite network request occurs at startup. Existing query grants and worker limits remain in place.
+- Fresh local build measured 890012 bytes versus 1821067 bytes before extraction on this branch. Browser parity must be confirmed by CI.
+- **About reviewed/updated:** updated the unreleased SQLite preview in web/index.html. Studio 0.5.1 and Core 0.3 remain unchanged.
+
+
+## Local app packages M1b (2026-12-19, PR in progress)
+
+- Added explicit local .fjpkg inspection and installation in App Manager. Version 1 accepts one self-contained .fjapp, no dependencies or permissions. SHA-256 verifies entry integrity without authenticating the publisher.
+- Source is reviewed before installation. Package metadata is retained in the app record and verified on reload. Existing IDs cannot be replaced by import. OPFS is used when available, with a session-only fallback when storage is unavailable.
+- The package maker and counter example are in scripts/make-fjpackage.mjs and examples/packages/. Online catalog, general libraries and runtime packages remain future work.
+- **About reviewed/updated:** added an unreleased import preview. Studio 0.5.1 and Core 0.3 remain unchanged.
+
+
+## M2 – Kuratierter Online-Katalog (2026-12-19, PR in progress)
+
+- App Manager lädt den gepinnten Katalog und einzelne Pakete jeweils erst nach Benutzeraktion. Der Paketimport prüft Hash und Identität und verlangt die Quelltextfreigabe.
+- Katalog und Pakete werden als versionierte, inhaltsadressierte Pages-Artefakte veröffentlicht. Installierte Online-Pakete erhalten die Kennzeichnung „Internet geladen“ und bleiben nach Speicherung offline nutzbar.
+- Katalog mit node scripts/build-extension-catalog.mjs erstellen und mit --check prüfen. Historische Katalogdateien bei Updates behalten.
+- **About reviewed/updated:** unreleased catalog preview added. Studio 0.5.1 und Core 0.3 unverändert.
+
+## M3a – Mandelbrot als optionales App-Paket
+
+- Mandelbrot aus dem Standalone und der eingebauten App-Registry entfernt.
+- Die App steht im gepinnten Katalog bereit. Der Menüeintrag führt zum App Manager.
+- About reviewed/updated: unreleased preview describes optional Mandelbrot. Core 0.3 und Studio 0.5.1 bleiben unverändert.
+
+## M3b – Lorenz als optionales App-Paket
+
+- Lorenz Explorer aus der eingebauten Registry und den Studio-Quellen entfernt.
+- Installation über den gepinnten Katalog oder eine lokale .fjpkg-Datei.
+- About reviewed/updated: unreleased preview includes Lorenz. Studio 0.5.1 und Core 0.3 unverändert.

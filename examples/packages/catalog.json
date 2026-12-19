@@ -1,0 +1,17 @@
+[
+  {
+    "file": "examples/packages/counter.fjpkg",
+    "name": "Counter",
+    "description": "Small FJSON counter app demonstrating local state and button events."
+  },
+  {
+    "file": "examples/packages/mandelbrot.fjpkg",
+    "name": "Mandelbrot Explorer",
+    "description": "Interactive Mandelbrot visualization with zoom control and grayscale canvas."
+  },
+  {
+    "file": "examples/packages/lorenz.fjpkg",
+    "name": "Lorenz Explorer",
+    "description": "Interactive Lorenz system with a rho control and an x-z trajectory plot."
+  }
+]

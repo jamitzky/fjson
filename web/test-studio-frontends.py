@@ -88,10 +88,17 @@ def run_suite(context, url, *, offline):
         expect(output).to_have_text(expected)
         results.append(output.inner_text())
 
-    # Built-in scientific app runs inside the existing sandboxed Worker.
-    # Check identical deterministic SVG output and safe restart in both editions.
+    # Install the same local package in each edition without network access.
+    # Check identical deterministic SVG output and safe restart.
     page.locator("#apps-menu-button").click()
-    page.locator("#app-lorenz-explorer").click()
+    page.locator("#app-app-manager").click()
+    manager = page.locator('.editor-pane.active[data-type="App"]')
+    manager.get_by_label("Select local FJSON package").set_input_files(str(ROOT / "examples/packages/lorenz.fjpkg"))
+    expect(manager.get_by_text("Review the source before installing.")).to_be_visible()
+    manager.get_by_role("button", name="Install reviewed package").click()
+    expect(manager.get_by_text("Lorenz Explorer · 1.0.0", exact=False)).to_be_visible()
+    page.locator("#apps-menu-button").click()
+    page.locator('#user-apps [data-app-id="lorenz-explorer"]').click()
     lab = page.locator('.editor-pane.active[data-type="App"]')
     line = lab.locator("svg[data-app-plot] polyline")
     expect(line).to_be_visible()
