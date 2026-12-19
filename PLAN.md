@@ -488,3 +488,9 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - Katalog und Pakete werden als versionierte, inhaltsadressierte Pages-Artefakte veröffentlicht. Installierte Online-Pakete erhalten die Kennzeichnung „Internet geladen“ und bleiben nach Speicherung offline nutzbar.
 - Katalog mit node scripts/build-extension-catalog.mjs erstellen und mit --check prüfen. Historische Katalogdateien bei Updates behalten.
 - **About reviewed/updated:** unreleased catalog preview added. Studio 0.5.1 und Core 0.3 unverändert.
+
+## M3a – Mandelbrot als optionales App-Paket
+
+- Mandelbrot aus dem Standalone und der eingebauten App-Registry entfernt.
+- Die App steht im gepinnten Katalog bereit. Der Menüeintrag führt zum App Manager.
+- About reviewed/updated: unreleased preview describes optional Mandelbrot. Core 0.3 und Studio 0.5.1 bleiben unverändert.

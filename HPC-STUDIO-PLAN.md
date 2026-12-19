@@ -176,3 +176,10 @@ M0 starten und zunächst Größen, Abhängigkeiten und Offline-Vertrag erfassen.
 - Pages veröffentlicht inhaltsadressierte Kataloge und Pakete. Historische Dateien müssen erhalten bleiben, damit ältere Studio-Versionen ihre Kataloge weiter erreichen.
 - Die Herkunft wird mit dem Paket gespeichert und beim Laden geprüft. Bei älteren Pins wird die gespeicherte Katalogprüfung gegen den damaligen Hash wiederholt.
 - Allgemeine Libraries, Runtime-Pakete und automatische Updates bleiben offen.
+
+## M3a – Mandelbrot Explorer ausgelagert
+
+Mandelbrot liegt als .fjpkg im gepinnten Online-Katalog. Der Menüeintrag öffnet
+den App Manager. Dort kann die App nach Katalogdownload geprüft und installiert
+werden. Die installierte App läuft anschließend offline. Der Standalone-Build
+enthält den Mandelbrot-Quelltext nicht mehr. Weitere Apps folgen schrittweise.
