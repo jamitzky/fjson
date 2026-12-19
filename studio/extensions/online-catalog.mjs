@@ -87,7 +87,7 @@ export function createOnlineCatalogClient({baseUrl,fetchImpl=globalThis.fetch}={
       const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
       const origin={kind:'internet',catalogSha256:CATALOG_SHA256,catalog:loaded.raw};
       const verified=await verifyCatalogPackage(raw,origin);
-      return {raw:verified.pkg.raw,origin};
+      return {raw:verified.pkg.raw,pkg:verified.pkg,origin};
     }
   };
 }

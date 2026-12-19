@@ -25,7 +25,7 @@ test('downloads only on request, verifies index and package and retains provenan
  await assert.rejects(client.download(entry.id),/Load the catalog/);
  assert.equal((await client.load())[0].id,entry.id);assert.equal(m.calls.length,1);
  const result=await client.download(entry.id);assert.equal(m.calls.length,2);
- assert.equal(result.origin.kind,'internet');
+ assert.equal(result.origin.kind,'internet');assert.equal(result.pkg.manifest.id,entry.id);
  const verified=await verifyCatalogPackage(result.raw,result.origin);
  assert.equal(verified.current,true);assert.equal(verified.pkg.manifest.id,entry.id);
  await assert.rejects(client.download('../secret'),/Unknown/);
