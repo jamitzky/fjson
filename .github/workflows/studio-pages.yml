@@ -41,6 +41,7 @@ jobs:
           node studio/test-agent-harness.mjs
           node studio/test-agent-resources.mjs
           node studio/test-sqlite-resource.mjs
+          node --test studio/extensions/test-manifest.mjs
           node web/test-reference.mjs
           node js/sync-registry.mjs --check
           node js/test-fjr.mjs
