@@ -23,13 +23,23 @@ export function normalizeStudioSettings(input = {}) {
       weights[count]=row.map(w=>w/total);
     }
   }
+  const lowerWeights = {};
+  if(value.lowerPaneWeights && typeof value.lowerPaneWeights==='object' && !Array.isArray(value.lowerPaneWeights)){
+    for(let count=2;count<=3;count++){
+      const row=value.lowerPaneWeights[count];
+      if(!Array.isArray(row)||row.length!==count||row.some(w=>typeof w!=='number'||!Number.isFinite(w)||w<=0))continue;
+      const total=row.reduce((sum,w)=>sum+w,0);
+      if(Number.isFinite(total)&&total>0)lowerWeights[count]=row.map(w=>w/total);
+    }
+  }
   return {
     theme: value.theme==='light'?'light':'dark',
     upperPaneLimit:between(value.upperPaneLimit,1,12,3),
-    lowerPaneCount:between(value.lowerPaneCount,1,3,1),
+    lowerPaneCount:between(value.lowerPaneCount,1,3,3),
     fontSize:between(value.fontSize,11,24,15),
     formatWidth:between(value.formatWidth,40,160,88),
-    paneWeights:weights
+    paneWeights:weights,
+    lowerPaneWeights:lowerWeights
   };
 }
 
@@ -39,8 +49,13 @@ export function createStudioSettingsStore({storage}) {
       const raw=storage?.getItem(SETTINGS_KEY);
       if(raw) {
         const parsed=JSON.parse(raw);
-        if(parsed && parsed.version===1)
+        if(parsed && parsed.version===1){
+          // Earlier Studio builds saved the single-pane default on startup.
+          // Enable the new multi-pane default once for those settings.
+          if(!Object.hasOwn(parsed,'lowerPaneWeights') && parsed.lowerPaneCount===1)
+            parsed.lowerPaneCount=3;
           return normalizeStudioSettings(parsed);
+        }
       }
     } catch {}
     let theme='dark';

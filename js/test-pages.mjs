@@ -93,10 +93,17 @@ class Element {
   }
   addEventListener(name, fn) { this.listeners.set(name, fn); }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  get parentElement(){return this.parent;}
+  get firstChild(){return this.children[0]??null;}
+  get classList(){return {
+    toggle:(name,on)=>{const classes=new Set(this.className.split(/\s+/).filter(Boolean));if(on)classes.add(name);else classes.delete(name);this.className=[...classes].join(' ');},
+    add:name=>this.classList.toggle(name,true),remove:name=>this.classList.toggle(name,false)
+  };}
   append(...children) { for(const child of children){child.parent=this;this.children.push(child);} }
   remove() { if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this); }
   replaceChildren(...children) { this.children = []; this.append(...children); }
-  click() { this.clicked = true; return this.listeners.get('click')?.(); }
+  focus() {}
+  click() { this.clicked = true; return (this.listeners.get('click')??this.onclick)?.(); }
   getBoundingClientRect() {
     return { height: this.tag === 'workarea' ? 600 : 230,
       width: this.tag === 'top-pane' ? 1000 : this.tag === 'lower-pane' ? 800 :
@@ -113,18 +120,13 @@ function documentFor(ids) {
       id === '#lower-pane' ? 'lower-pane' :
         id === '#shell-pane' ? 'shell-pane' : 'div')]));
   elements.created = [];
-  // Model the lower tab strip's actual DOM order, not just isolated buttons.
-  for (const name of ['results','info','html']) {
-    const button = elements.get('#lower-'+name);
-    if (button && elements.has('#lower-tabs')) {
-      button.id = 'lower-'+name;
-      elements.get('#lower-tabs').append(button);
-    }
-  }
+  if(elements.has('#results-grid'))elements.get('#results-grid').getBoundingClientRect=()=>({width:200,height:230});
   if (elements.has('#upper-pane-count')) elements.get('#upper-pane-count').value = '3';
   if (elements.has('#lower-pane-count')) elements.get('#lower-pane-count').value = '1';
   globalThis.document = {
-    querySelector: selector => elements.get(selector),
+    querySelector: selector => elements.get(selector)??elements.created.find(e=>'#'+e.id===selector),
+    querySelectorAll: () => [],
+    createTextNode: value => {const e=new Element('#text');e.textContent=value;return e;},
     createElement: tag => {
       const element = new Element(tag);
       elements.created.push(element);
@@ -154,12 +156,12 @@ assert.equal(browser.get('#results').children.length, browserCount);
 const ideIds = [
   '#tabs','#output','#output-count','#status','.statusbar','#binding-info','#line-count',
   '#editor-grid','#definitions','#definitions-count','#workarea','#output-pane','#splitter',
-  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-script','#new-fjr','#new-data','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-j-pde-diffusion','#app-j-pde-burgers','#app-j-pde-kdv','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
+  '#new-menu','#new-menu-button','#new-menu-content','#new-nice-primary','#new-code','#new-nice','#new-script','#new-fjr','#new-data','#new-results','#new-info','#new-terminal','#new-html','#apps-menu','#apps-menu-button','#apps-menu-content','#app-j-diffusion-lab','#app-j-pde-diffusion','#app-j-pde-burgers','#app-j-pde-kdv','#app-handbook-gallery','#app-smollm','#app-agent','#app-function-explorer','#app-lorenz-explorer','#app-mandelbrot-explorer','#user-apps','#app-preview-editor','#app-register-editor','#app-update-editor','#app-app-manager','#app-workspace','#app-save-workspace','#compute-menu','#compute-menu-button','#compute-menu-content',
   '#examples-menu','#examples-menu-button','#examples-menu-content','#code-menu','#code-menu-button','#code-menu-content','#shell-menu','#shell-menu-button','#shell-menu-content',
   '#tutorial-menu','#tutorial-menu-button','#tutorial-menu-content','#tutorial-panel','#tutorial-title','#tutorial-progress','#tutorial-body',
   '#tutorial-close','#tutorial-prev','#tutorial-next','#tutorial-run','#file-input','#open-weights','#close-weights','#weights-input','#open-stream-weights','#prepare-weights','#discard-weights','#run-llm-step','#generate-text','#stop-generation','#open-tokenizer','#close-tokenizer','#tokenizer-input',
   '#format-json','#format-code','#to-nice','#to-fjson','#docs-open','#handbook-open','#about-open','#about-panel','#about-close',
-  '#results-grid','#lower-tabs','#upper-pane-count','#lower-pane-count','#lower-results','#lower-info','#lower-html','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light','#recovery-save','#recovery-restore','#recovery-clear',
+  '#results-grid','#lower-tabs','#upper-pane-count','#lower-pane-count','#lower-empty','#terminal-pane','#terminal-body','#html-pane','#html-preview','#definitions-pane','#execution-backend','#backend-info','#wasm-code','#open-data','#save-data','#webgpu-check','#gpu-transformer-check','#gpu-init','#gpu-read','#gpu-close','#settings-open','#settings-panel','#settings-close','#font-size','#format-width','#reset-widths','#theme-dark','#theme-light','#recovery-save','#recovery-restore','#recovery-clear',
   ...['layout','format','file','help','misc'].flatMap(id=>['#'+id+'-menu-content','#'+id+'-menu-button']),
   '#layout-auto',...Array.from({length:12},(_,i)=>'#layout-'+(i+1)),
   '#run','#open','#save','#reset','#clear-output'
@@ -184,7 +186,7 @@ assert.doesNotMatch(pageSource,/id="(?:run-shell|shell-pane|data-pane|column-spl
 assert.match(styleSource,/\.workarea\s*\{[^}]*grid-template-rows:/);
 
 async function checkIde(elements) {
-  const get=id=>elements.get('#'+id), tabs=get('tabs'), output=get('output');
+  const get=id=>document.querySelector('#'+id), tabs=get('tabs'), output=get('output');
   const pane=()=>get('editor-grid').children.find(p=>p.className==='editor-pane active');
   const editor=()=>pane()?.children[1]?.children[1];
   const helpBody=()=>pane()?.children[2];
@@ -216,6 +218,10 @@ async function checkIde(elements) {
   get('lower-info').click();assert.equal(get('definitions-pane').hidden,false);assert.equal(get('output-pane').hidden,true);assert.equal(get('run').disabled,false);
   get('lower-html').click();assert.equal(get('html-pane').hidden,false);assert.equal(type(),'fjson');
   get('lower-results').click();assert.equal(get('output-pane').hidden,false);
+  get('new-terminal').click();assert.equal(get('lower-terminal-2').attributes.get('aria-selected'),'true');
+  get('lower-terminal-2').parentElement.children[1].click();assert.equal(get('lower-terminal-2').parentElement.parent.children.includes(get('lower-terminal-2').parentElement),false);
+  get('lower-info').parentElement.children[1].click();get('new-info').click();
+  assert.equal(get('lower-info').attributes.get('aria-selected'),'true');get('lower-results').click();
   get('upper-pane-count').value='2';get('upper-pane-count').listeners.get('change')();
   assert.equal(get('editor-grid').children.filter(p=>p.className.startsWith('editor-pane')&&!p.hidden).length,2);
   const vertical=get('editor-grid').children.find(p=>p.className==='vertical-splitter');

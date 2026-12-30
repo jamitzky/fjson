@@ -41,11 +41,45 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                 page.locator('#misc-menu-button').click()
             return
         page.locator('#'+menu+'-menu-button').click()
+        if menu == 'format':
+            group = page.locator('.format-submenu').nth(0 if action.startswith('to-') else 1)
+            group.locator('summary').click()
         page.locator('#'+action).click()
     def create(kind):
         menu = 'new' if kind == 'app-workspace' else 'file' if kind == 'app-save-workspace' else 'help' if kind == 'app-docs' else 'apps' if kind.startswith('app-') else 'new'
         page.locator('#'+menu+'-menu-button').click()
         page.locator('#'+('docs-open' if kind == 'app-docs' else kind)).click()
+    def lower_count(value):
+        page.locator('#misc-menu-button').click()
+        page.locator('#settings-open').click()
+        field=page.locator('#lower-pane-count')
+        field.fill(str(value))
+        field.dispatch_event('change')
+        page.locator('#settings-close').click()
+    lower_count(2)
+    page.locator('#lower-results').click()
+    separator=page.locator('.lower-splitter')
+    expect(separator).to_have_count(1)
+    before=page.locator('#results-grid').get_attribute('style')
+    separator.focus()
+    separator.press('ArrowRight')
+    assert page.locator('#results-grid').get_attribute('style') != before
+    lower_count(1)
+    expect(separator).to_have_count(0)
+    # Lower views use the same closeable tab strip as the editors.
+    page.locator('#lower-terminal').click()
+    page.locator('#terminal-body input').fill('@plus 20 22')
+    page.locator('#terminal-body input').press('Enter')
+    expect(page.locator('#terminal-body pre')).to_contain_text('42')
+    create('new-terminal')
+    expect(page.locator('#lower-terminal-2')).to_have_attribute('aria-selected','true')
+    expect(page.locator('#terminal-body-terminal-2 pre')).not_to_contain_text('42')
+    page.locator('#lower-terminal-2').locator('..').locator('.tab-close').click()
+    expect(page.locator('#lower-terminal-2')).to_have_count(0)
+    page.locator('#lower-info').locator('..').locator('.tab-close').click()
+    create('new-info')
+    expect(page.locator('#lower-info')).to_have_attribute('aria-selected','true')
+    page.locator('#lower-results').click()
     def run(text=None):
         if text is not None:
             editor.fill(text)
@@ -56,7 +90,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator('.editor-pane:visible')).to_have_count(3)
     create('app-j-diffusion-lab')
     expect(page.locator('.editor-pane.active .j-diffusion-lab')).to_be_visible()
-    page.locator('.tab-slot.active .tab-close').click()
+    page.locator('#tabs .tab-slot.active .tab-close').click()
     expect(tabs).to_have_count(3)
     select(0)
     for app_id in ['app-j-pde-diffusion','app-j-pde-burgers','app-j-pde-kdv']:
@@ -70,7 +104,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert report_data['results'][1]['backend']=='WASM FP64 scalar'
         assert report_data['results'][1]['maxAbsError'] < 1e-10,report_data
         expect(lab.locator('[data-pde="plot"] svg')).to_be_visible()
-        page.locator('.tab-slot.active .tab-close').click()
+        page.locator('#tabs .tab-slot.active .tab-close').click()
         expect(tabs).to_have_count(3)
         select(0)
     run()
@@ -130,7 +164,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(editor).to_be_visible()
         page.locator('#lower-results').click()
         page.locator('#new-menu-button').click()
-        expect(page.locator('#new-menu-content button')).to_have_count(7)
+        expect(page.locator('#new-menu-content button')).to_have_count(11)
         assert page.evaluate('new Set([...document.querySelectorAll(".toolbar > button, .toolbar > .showcase-menu > button")].map(e=>Math.round(e.getBoundingClientRect().top))).size <= 2')
         page.locator('#new-menu-button').click()
     # Upper pane count is configured in Settings; width still caps the count.
@@ -217,7 +251,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     menu_action('format','format-code')
     expect(editor).to_have_value('do\n  x := 2,\n  x .+. 3\nend')
     menu_action('format','to-fjson')
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjson')
+    expect(page.locator('#tabs .tab-slot.active')).to_have_attribute('data-type','fjson')
     run()
     expect(result).to_have_text('5')
     menu_action('format','to-nice')
@@ -285,20 +319,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     llm.locator('[data-llm="load"]').click()
     expect(llm.locator('[data-llm="status"]')).to_contain_text('Select exactly')
     create('app-smollm')
-    expect(page.locator('.tab-slot[data-type="LLM"]')).to_have_count(1)
-    page.locator('.tab-slot.active .tab-close').click()
+    expect(page.locator('#tabs .tab-slot[data-type="LLM"]')).to_have_count(1)
+    page.locator('#tabs .tab-slot.active .tab-close').click()
     # Dedicated data actions also work when Doku is active.
     # Load pure JSON into a new data tab while Doku is selected.
     with page.expect_file_chooser() as picker:
         menu_action('file','open-data')
     picker.value.set_files({'name':'test-data.json','mimeType':'application/json','buffer':b'{"@literal":["@plus",1,2]}'})
-    expect(page.locator('.tab-slot.active')).to_have_attribute('data-type','fjdata')
+    expect(page.locator('#tabs .tab-slot.active')).to_have_attribute('data-type','fjdata')
     run()
     assert json.loads(result.inner_text()) == {"@literal":["@plus",1,2]}
     with page.expect_download() as downloaded_data:
         menu_action('file','save-data')
     assert downloaded_data.value.suggested_filename == 'test-data.json'
-    page.locator('.tab-slot.active .tab-close').click()
+    page.locator('#tabs .tab-slot.active .tab-close').click()
 
     # DOM preview is declarative, local and free of script/network capabilities.
     create('new-nice')

@@ -259,7 +259,8 @@ class FnParser {
         this.i++;x={};
         if(!this.at("PUNCT","}"))for(;;){
           const key=this.at("STRING")?JSON.parse(this.take("STRING")[1]):this.take("IDENT")[1];
-          this.take("PUNCT",":");
+          if(this.at("ASSIGN"))this.take("ASSIGN");
+          else this.take("PUNCT",":");
           if(Object.hasOwn(x,"@"+key))throw new NiceParseError("Doppelte Bindung");
           x["@"+key]=this.expr(0);
           if(!this.at("PUNCT",","))break;
@@ -571,12 +572,14 @@ export function formatNice(source, width = 88, operators) {
 // for values whose representation cannot be expressed safely in prefix form.
 export function coreToExtend(value) {
   const fallback=v=>'core('+JSON.stringify(JSON.stringify(v))+')';
-  const name=s=>typeof s==='string' && /^@[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*$/u.test(s);
+  const name=s=>typeof s==='string' && s.startsWith('@') && (niceWord(s.slice(1)) || niceSymbol(s.slice(1)));
   function render(v){
     if(name(v))return v.slice(1);
+    if(typeof v==='string' && /^![A-Z][A-Za-z0-9_]*$/.test(v))return v;
+    if(typeof v==='string' && v.startsWith('@'))return fallback(v);
     if(v===null||typeof v!=='object')return JSON.stringify(v);
     if(Array.isArray(v)){
-      if(v[0]==='@quote')return fallback(v);
+      if(v[0]==='@quote' && v.length===2)return '@quote ('+render(v[1])+')';
       if(name(v[0])){
         const head=v[0].slice(1);
         if(head==='function' && Array.isArray(v[1]) && v[1].every(name))
@@ -584,14 +587,17 @@ export function coreToExtend(value) {
         if(['let','letrec'].includes(head)&&v[1]&&!Array.isArray(v[1])&&typeof v[1]==='object'){
           const entries=Object.entries(v[1]);
           if(!entries.every(([k])=>name(k)&&!k.slice(1).includes('@')))return fallback(v);
-          const bindings='{'+entries.map(([k,x])=>k.slice(1)+': ('+render(x)+')').join(', ')+'}';
+          const bindings='{'+entries.map(([k,x])=>k.slice(1)+' := ('+render(x)+')').join(', ')+'}';
           return '@'+head+' '+bindings+' ('+render(v[2])+')';
         }
         return '@'+head+v.slice(1).map(x=>' ('+render(x)+')').join('');
       }
       return '['+v.map(render).join(', ')+']';
     }
-    if(Object.keys(v).some(k=>k.startsWith('@')))return fallback(v);
+    const entries=Object.entries(v);
+    if(entries.length && entries.every(([k])=>name(k) && !k.slice(1).includes('@')))
+      return '{'+entries.map(([k,x])=>k.slice(1)+' := ('+render(x)+')').join(', ')+'}';
+    if(entries.some(([k])=>k.startsWith('@')))return fallback(v);
     return '{'+Object.entries(v).map(([k,x])=>JSON.stringify(k)+': '+render(x)).join(', ')+'}';
   }
   const source=render(value);
