@@ -24,7 +24,7 @@ const definitions = Object.freeze({
 });
 
 function languageId(id) {
-  const resolved = aliases[id] || id;
+  const resolved = id==='json'?'fjson':aliases[id] || id;
   if (!Object.hasOwn(definitions, resolved)) throw new RangeError('Unknown FJSON language: ' + String(id));
   return resolved;
 }

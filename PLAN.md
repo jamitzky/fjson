@@ -469,3 +469,7 @@ with closeable sessions and basic in-memory file commands. Regression
 tests live in js/test-extend-terminal.mjs. About reviewed/updated for the
 unreleased preview. Core 0.3 remains unchanged. Browser acceptance and
 Python parity remain open.
+
+### Extend format menu
+Added conversion to a new extend tab and in-place formatting. About reviewed
+and unchanged because the existing extend preview already covers this UI.

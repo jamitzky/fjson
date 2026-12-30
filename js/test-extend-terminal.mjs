@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {translateNice,coreToExtend,formatNice} from '../studio/fjnice.mjs';
-import {compileLanguage,convertLanguage} from '../studio/languages.mjs';
+import {compileLanguage,convertLanguage,formatLanguage} from '../studio/languages.mjs';
 import {Interpreter} from './fjson.mjs';
 const cases=[
  ['@plus 1 2',3],
@@ -20,3 +20,6 @@ for(const [source,expected] of cases){
 }
 assert.deepEqual(compileLanguage('fjson',convertLanguage('extend','fjson','@plus 1 2')),['@plus',1,2]);
 console.log(cases.length+' extend cases passed');
+assert.equal(compileLanguage('extend',convertLanguage('fjson','extend','["@plus",1,2]'))[0],'@plus');
+assert.equal(new Interpreter().eval(compileLanguage('extend',convertLanguage('fjnice','extend','2+3'))),5);
+assert.equal(new Interpreter().eval(compileLanguage('extend',formatLanguage('extend','@plus 2 3'))),5);
