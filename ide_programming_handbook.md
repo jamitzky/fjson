@@ -191,7 +191,7 @@ When adding a tab type, update the model/dispatch/close lifecycle and standalone
 
 ### Upper and lower panes
 
-`studio/layout-model.mjs`: `lowerPaneSelection`, `clampPaneCount`, `paneColumns`, `resizedPaneWeights`. The upper splitter controller owns user interactions with pane widths. The lower controller manages Results, Info and HTML selection; these can be displayed side by side according to preferences.
+`studio/layout-model.mjs`: `lowerPaneSelection`, `clampPaneCount`, `paneColumns`, `resizedPaneWeights`. The lower controller creates, closes and reorders Results, Info, HTML and Terminal tabs. Results, Info and HTML reopen as single views. Each Terminal creates an independent panel and session. Both areas use vertical splitters with pointer and keyboard support. Lower splitters are rebuilt when visible tabs change, and their width preferences are stored separately. Window width and the configured pane limit determine how many tabs can appear side by side.
 
 `layoutPanes()` in `app.mjs` reconciles visible tabs, pane focus, CSS geometry and tab strip. `focusTab()` changes active/recency without re-creating the underlying tab. Test responsive widths and accessible keyboard/pointer behavior whenever layout changes.
 
@@ -459,7 +459,8 @@ The extend editor uses the shared FJNice parser and canonical FJSON runtime.
 Prefix calls and pipe stages lower to existing core forms. The formatter
 preserves the tree using the existing core escape when necessary.
 
-The lower Terminal panel hosts multiple closeable sessions. Each has a
+The lower tab strip hosts closeable Terminal sessions created through New.
+Each has a
 working directory, input history and an in-memory filesystem seeded with
 examples/hello.fjnice. Commands are registered as Studio native functions
 when a terminal executes. They share the interpreter and definitions with

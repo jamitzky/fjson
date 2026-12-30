@@ -1,74 +1,60 @@
 import assert from 'node:assert/strict';
-import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
-import { lowerPaneSelection } from '../studio/layout-model.mjs';
+import {createLowerPaneController} from '../studio/lower-pane-controller.mjs';
+import {lowerPaneSelection,paneColumns,resizedPaneWeights} from '../studio/layout-model.mjs';
+import {wireVerticalSplitter} from '../studio/layout-controller.mjs';
 
-function el(id) {
-  const events=new Map(), attr=new Map(), classes=new Set(), css=new Map();
-  return {
-    id, events, attr, css, style:{setProperty:(name,value)=>css.set(name,value)},
-    classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-    children:[], hidden:false, draggable:false, focused:false, tabIndex:0,
-    addEventListener:(name,fn)=>events.set(name,fn),
-    setAttribute:(name,value)=>attr.set(name,value),
-    getAttribute:name=>attr.get(name),
-    getBoundingClientRect:()=>({left:0,width:100}),
-    focus(){this.focused=true;},
-    dispatch(name,fields={}){events.get(name)?.(fields);}
-  };
+class Element {
+  constructor(tag='div',id=''){
+    this.tag=tag;this.id=id;this.children=[];this.attributes=new Map();this.events=new Map();this.css=new Map();
+    this.style={setProperty:(k,v)=>this.css.set(k,v)};
+    const classes=new Set();
+    this.classList={add:k=>classes.add(k),remove:k=>classes.delete(k),
+      toggle:(k,on)=>on?classes.add(k):classes.delete(k),contains:k=>classes.has(k)};
+    this.dataset={};
+  }
+  append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}}
+  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(x=>x!==this);}
+  setAttribute(k,v){this.attributes.set(k,v);}
+  getAttribute(k){return this.attributes.get(k);}
+  addEventListener(k,fn){this.events.set(k,fn);}
+  dispatch(k,e={}){(this.events.get(k)??this['on'+k])?.(e);}
+  focus(){this.focused=true;}
 }
-const buttons=['results','info','html'].map(name=>el('lower-'+name));
-const strip=el('lower-tabs');
-strip.children=buttons;
-strip.insertBefore=(from,to)=>{
-  strip.children.splice(strip.children.indexOf(from),1);
-  const i=to?strip.children.indexOf(to):-1;
-  strip.children.splice(i<0?strip.children.length:i,0,from);
-};
-for(const button of buttons)Object.defineProperty(button,'nextSibling',{get:()=>strip.children[strip.children.indexOf(button)+1]??null});
-const store=new Map([['lower-tabs',strip],['results-grid',el('results-grid')]]);
-const ids={results:'output-pane',info:'definitions-pane',html:'html-pane'};
-for(const [i,name] of ['results','info','html'].entries()){
-  store.set('lower-'+name,buttons[i]);
-  store.set(ids[name],el(ids[name]));
-}
-let selected='results', paneCount=2;
-const byId=id=>store.get(id);
-const controller=createLowerPaneController({byId,computeSelection:lowerPaneSelection,onSelect:name=>{selected=name;}});
-assert(Object.isFrozen(controller));
-controller.bind(()=>paneCount);
-controller.select('results',paneCount);
+const root=new Element();
+for(const id of ['results-grid','lower-tabs','output-pane','definitions-pane','html-pane','terminal-pane','lower-empty'])
+  root.append(new Element('div',id));
+function find(node,id){if(node.id===id)return node;for(const child of node.children){const found=find(child,id);if(found)return found;}}
+const byId=id=>find(root,id);
+globalThis.document={createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element('#text'),{textContent:text})};
+const weights=new Map();let selected, count=3;
+const controller=createLowerPaneController({
+  byId,computeSelection:lowerPaneSelection,onSelect:(_kind,id)=>{selected=id;},
+  wireSplitter:wireVerticalSplitter,
+  readWeights:n=>(weights.get(n)??Array(n).fill(1/n)).slice(),
+  resizePair:(n,i,delta,initial)=>{const w=resizedPaneWeights(n,i,delta,900,initial);if(w)weights.set(n,w);},
+  applyWidths:n=>byId('results-grid').style.setProperty('--lower-columns',paneColumns(n,weights.get(n)))
+});
+controller.bind(()=>count);
 assert.equal(selected,'results');
 assert.equal(byId('output-pane').hidden,false);
 assert.equal(byId('definitions-pane').hidden,false);
-assert.equal(byId('html-pane').hidden,true);
-assert.equal(byId('results-grid').css.get('--lower-pane-count'),'2');
-assert.equal(byId('lower-results').getAttribute('aria-selected'),'true');
-assert.equal(byId('lower-info').tabIndex,-1);
-
-let prevented=0;
-byId('lower-results').dispatch('keydown',{key:'ArrowRight',preventDefault:()=>prevented++});
-assert.equal(selected,'info');
-assert(byId('lower-info').focused);
-assert.equal(prevented,1);
-byId('lower-info').dispatch('keydown',{key:'End',preventDefault:()=>prevented++});
-assert.equal(selected,'html');
-assert.equal(byId('output-pane').hidden,true);
-assert.equal(byId('html-pane').hidden,false);
-paneCount=3;
-byId('lower-results').dispatch('click');
-assert.equal(selected,'results');
-assert.equal(byId('html-pane').hidden,false);
-assert.equal(byId('results-grid').css.get('--lower-pane-count'),'3');
-
-const transfer={value:null,setData(_type,v){this.value=v;},getData(){return this.value;}};
-byId('lower-results').dispatch('dragstart',{dataTransfer:transfer});
-let blocked=0;
-byId('lower-html').dispatch('dragover',{preventDefault:()=>blocked++});
-assert.equal(blocked,1);
-byId('lower-html').dispatch('drop',{clientX:150,dataTransfer:transfer,preventDefault:()=>blocked++});
-assert.deepEqual(controller.names(),['info','html','results']);
-assert.equal(selected,'results','reorder keeps current selected pane');
-byId('lower-results').dispatch('dragend');
-assert.equal(byId('lower-results').classList.contains('dragging'),false);
-assert.equal(byId('lower-results').getAttribute('aria-selected'),'true');
-console.log('S3b lower pane: selection, ARIA, keyboard, layout count and drag order passed');
+assert.equal(byId('terminal-pane').hidden,false);
+const splitters=()=>byId('results-grid').children.filter(e=>e.className==='vertical-splitter lower-splitter');
+assert.equal(splitters().length,2);
+splitters()[0].dispatch('keydown',{key:'ArrowRight',preventDefault(){}});
+assert.ok(weights.get(3)[0]>1/3);
+splitters()[1].dispatch('pointerdown',{clientX:100,pointerId:1});
+splitters()[1].dispatch('pointermove',{clientX:125});
+splitters()[1].dispatch('pointerup');
+controller.close('info');
+assert.equal(controller.names().length,3);
+assert.equal(splitters().length,2);
+controller.close('terminal');
+assert.equal(splitters().length,1);
+controller.close('html');
+assert.equal(splitters().length,0);
+controller.create('terminal',count);
+assert.equal(splitters().length,1);
+controller.select('results',1);
+assert.equal(splitters().length,0);
+console.log('Lower tabs, splitter drag, keyboard and closing passed');

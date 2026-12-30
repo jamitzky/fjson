@@ -484,3 +484,36 @@ existing editor supports the syntax without new controls.
 The terminal and editor now load registered modules referenced by executable
 expressions before evaluation. Quoted data is skipped. About reviewed and
 unchanged for this correction.
+
+### Extend binding syntax
+Prefix let/letrec now accept `:=` as well as `:` in binding objects.
+Added evaluation and formatting regression cases. About reviewed and updated
+in the unreleased preview; Studio and Core versions remain unchanged.
+Standalone rebuilt. Node tests passed. Offline Chromium verification remains
+pending because the local Chromium executable is unavailable.
+
+### Extend conversion
+Fixed conversion of quotations, logical variables, symbolic names and
+binding objects to prefix syntax. The shared corpus covers 121 successful
+FJSON-to-extend round trips. About reviewed and updated in the unreleased
+preview; Studio and Core versions remain unchanged. Standalone rebuilt.
+Offline Chromium verification remains pending in this environment.
+
+### Lower pane splitters
+Added vertical splitters with pointer and arrow-key resizing. Closing or
+switching tabs rebuilds the visible splitters and redistributes available
+space. Lower width preferences are stored separately. The lower area now
+defaults to up to three panes, limited by available width. Older saved
+single-pane defaults migrate to three on first load. About reviewed and
+updated for the unreleased preview. Core 0.3 and Studio 0.5.1 remain unchanged.
+Node layout, settings and standalone parity tests passed. Chromium testing
+remains pending in this environment.
+
+### Studio output tabs and Format menu
+Lower views now use closeable, reorderable tabs matching the editor strip.
+New opens Results, Info, HTML and independent Terminal sessions. Format
+groups conversion and formatting by FJSON, FJ@ext and FJ@nice.
+About reviewed and updated in the unreleased preview. Core remains 0.3
+and Studio version remains 0.5.1. Standalone rebuilt. Node IDE and build
+parity tests passed. Chromium browser tests are updated and remain pending
+because Chromium is unavailable locally.

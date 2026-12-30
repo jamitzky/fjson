@@ -13,7 +13,7 @@ import { tabType, paneCapacityForWidth, describeDataBindings } from '../studio/t
 import { prioritizeTab, visibleTabSelection, closeTabSelection, reorderTab } from '../studio/tab-lifecycle.mjs';
 import { createStudioCommandRegistry } from '../studio/commands.mjs';
 import { lowerPaneSelection, clampPaneCount, paneColumns, resizedPaneWeights } from '../studio/layout-model.mjs';
-import { createUpperSplitterController } from '../studio/layout-controller.mjs';
+import { createUpperSplitterController, wireVerticalSplitter } from '../studio/layout-controller.mjs';
 import { createLowerPaneController } from '../studio/lower-pane-controller.mjs';
 import { createResultsController } from '../studio/results-controller.mjs';
 import { createEditorRefreshController } from '../studio/editor-controller.mjs';
@@ -95,6 +95,7 @@ let upperPaneLimit = 3;
 let lowerPaneCount = 1;
 let formatWidth = 88;
 const paneWeights = new Map();
+const lowerPaneWeights = new Map();
 let pendingFileMode = null;
 let pendingFileTab = null;
 const previewTab={id:0,kind:'html',label:'HTML',domTree:{tag:'div',attrs:{},children:[]},view:null};
@@ -102,14 +103,29 @@ let lowerSelection='results';
 const lowerPaneController = createLowerPaneController({
   byId,
   computeSelection: lowerPaneSelection,
-  onSelect: selected => { lowerSelection = selected; }
+  wireSplitter: wireVerticalSplitter,
+  readWeights: n => (lowerPaneWeights.get(n) ?? Array.from({length:n},()=>1/n)).slice(),
+  resizePair: resizeLowerPair,
+  applyWidths: applyLowerWidths,
+  onSelect: (kind,id,visible) => {
+    lowerSelection = id;
+    for(const key of visible){
+      const state=terminalSessions.get(key);
+      if(state && !byId(terminalBodyId(state)).firstChild)renderTerminal(state,kind==='terminal');
+    }
+  },
+  onCreate: (kind,id) => {if(kind==='terminal'){const state=createTerminalSession();state.tabId=id;terminalSessions.set(id,state);}},
+  onClose: (kind,id) => {if(kind==='terminal')terminalSessions.delete(id);}
 });
 function selectLower(name) {
-  lowerPaneController.select(name,lowerPaneCount);
+  lowerPaneController.select(name,lowerDisplayCount());
+}
+function lowerDisplayCount(){
+  return paneCapacityForWidth(byId('results-grid').getBoundingClientRect().width,lowerPaneCount);
 }
 // Terminal commands operate on a session-local virtual filesystem.
 const terminalSessions=new Map();
-let terminalNumber=0, activeTerminal=null;
+let terminalNumber=0;
 function createTerminalSession(){
   const files=new Map([['/',null],['/examples',null],['/examples/hello.fjnice','@plus 1 2']]);
   const state={id:++terminalNumber,cwd:'/',history:[],files};
@@ -159,19 +175,10 @@ function installTerminalBindings(state){
     interpreter.global.values.set('@'+name,interpreter.global.values.get(key));
   }
 }
-function renderTerminal(){
-  const strip=byId('terminal-tabs'),body=byId('terminal-body');
-  strip.replaceChildren();body.replaceChildren();
-  for(const state of terminalSessions.values()){
-    const group=document.createElement('span');group.className='terminal-tab';
-    const choose=document.createElement('button');choose.textContent='Shell '+state.id;choose.setAttribute('aria-pressed',String(state===activeTerminal));
-    choose.onclick=()=>{activeTerminal=state;renderTerminal();};
-    const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Close shell '+state.id);
-    close.onclick=()=>{terminalSessions.delete(state.id);if(activeTerminal===state)activeTerminal=terminalSessions.values().next().value??null;renderTerminal();};
-    group.append(choose,close);strip.append(group);
-  }
-  if(!activeTerminal){body.textContent='Mit + Tab eine Shell öffnen.';return;}
-  const state=activeTerminal;
+function terminalBodyId(state){return state.tabId==='terminal'?'terminal-body':'terminal-body-'+state.tabId;}
+function renderTerminal(state,focus=true){
+  const body=byId(terminalBodyId(state));
+  body.replaceChildren();
   const log=document.createElement('pre');log.textContent=state.log??'iFJNice · @help für Befehle\n';body.append(log);
   const line=document.createElement('div');line.className='terminal-line';
   const prompt=document.createElement('span');prompt.textContent=state.cwd+' ❯ ';
@@ -188,11 +195,11 @@ function renderTerminal(){
       e.preventDefault();const m=input.value.match(/[@\w]*$/);const stem=m?.[0]??'';
       const options=Object.keys(terminalCommands(state)).map(n=>'@'+n).filter(n=>n.startsWith(stem));
       if(options.length===1){input.value=input.value.slice(0,input.value.length-stem.length)+options[0];state.draft=input.value;}
-      else if(options.length>1){state.log=(state.log??'')+options.join('  ')+'\n';renderTerminal();}
+      else if(options.length>1){state.log=(state.log??'')+options.join('  ')+'\n';renderTerminal(state);}
       return;
     }
-    if(e.key==='l'&&e.ctrlKey){e.preventDefault();state.log='';renderTerminal();return;}
-    if(e.key==='c'&&e.ctrlKey){e.preventDefault();state.draft='';state.log=(state.log??'')+state.cwd+' ❯ '+input.value+'^C\n';renderTerminal();return;}
+    if(e.key==='l'&&e.ctrlKey){e.preventDefault();state.log='';renderTerminal(state);return;}
+    if(e.key==='c'&&e.ctrlKey){e.preventDefault();state.draft='';state.log=(state.log??'')+state.cwd+' ❯ '+input.value+'^C\n';renderTerminal(state);return;}
     if(e.key!=='Enter')return;
     const source=input.value.trim();if(!source)return;
     const promptText=state.cwd+' ❯ '+source;
@@ -208,13 +215,10 @@ function renderTerminal(){
         state.log+=format(result)+'\n';renderDefinitions();
       }
     }catch(error){state.log+=error.name+': '+error.message+'\n';}
-    renderTerminal();
+    renderTerminal(state);
   };
-  input.focus();body.scrollTop=body.scrollHeight;
+  if(focus)input.focus();body.scrollTop=body.scrollHeight;
 }
-if(byId('terminal-new'))byId('terminal-new').onclick=()=>{
-  const state=createTerminalSession();terminalSessions.set(state.id,state);activeTerminal=state;renderTerminal();
-};
 function initPreview(){
   if(previewTab.view)return;
   const host=byId('html-preview');
@@ -223,7 +227,7 @@ function initPreview(){
   const root=document.createElement('div');root.className='preview';shadow.append(style,root);previewTab.view={previewRoot:root};
 }
 const domAdapter=createDomAdapter({target:()=>previewTab,paint:tab=>{initPreview();paintDomPreview(tab.view.previewRoot,tab.domTree,event=>domAdapter.dispatch(tab,event));selectLower('html');},accepts:(fn,n)=>interpreter.accepts(fn,n),invoke:(tab,fn,event)=>{try{interpreter.steps=0;const result=interpreter.invoke(fn,[event],0);appendOutput(tab,format(result),false);renderDefinitions();}catch(e){appendOutput(tab,e.name+': '+e.message,true);setStatus(e.message,true);selectLower('results');}},onError:e=>setStatus(e.message,true)});
-lowerPaneController.bind(() => lowerPaneCount);
+lowerPaneController.bind(lowerDisplayCount);
 selectLower('results');
 const studioMatrixDoc={name:'@matmul@linalg',module:'linalg',kind:'function',arity:2,desc:'Checked f64 matrix multiplication, rectangular numeric arrays',pure:true,effects:[]};
 function studioMatrixMultiply(a,b){
@@ -488,8 +492,8 @@ function syncToolbar() {
   if(byId('to-extend'))byId('to-extend').disabled = !executable || active.kind === 'data' || !['json','nice','fjr','script'].includes(active.language);
   byId('format-json').disabled = !executable || active.language !== 'json';
   byId('format-code').disabled = !executable || active.language !== 'nice';
-  byId('to-nice').disabled = !executable || active.kind === 'data' || !['json','fjr','extend'].includes(active.language);
-  byId('to-fjson').disabled = !executable || active.kind === 'data' || !['nice','fjr','extend'].includes(active.language);
+  byId('to-nice').disabled = !executable || active.kind === 'data' || !['json','fjr','extend','script'].includes(active.language);
+  byId('to-fjson').disabled = !executable || active.kind === 'data' || !['nice','fjr','extend','script'].includes(active.language);
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
   else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Reference' : 'Kein Tab';
@@ -498,6 +502,16 @@ function syncToolbar() {
 function applyPaneWidths() {
   const n=visibleTabs.length;
   editorGrid.style.setProperty('--pane-columns',paneColumns(n,paneWeights.get(n)));
+}
+function applyLowerWidths(n) {
+  byId('results-grid').style.setProperty('--lower-columns',paneColumns(n,lowerPaneWeights.get(n)));
+}
+function resizeLowerPair(n,index,delta,initial) {
+  const weights=resizedPaneWeights(n,index,delta,byId('results-grid').getBoundingClientRect().width,initial);
+  if(!weights)return;
+  lowerPaneWeights.set(n,weights);
+  applyLowerWidths(n);
+  persistStudioSettings();
 }
 function resizePair(index, delta, initial) {
   const n=visibleTabs.length;
@@ -2073,6 +2087,8 @@ action('new-nice', () => newTab('code','nice'));
 action('new-script', () => newTab('code','script'));
 action('new-fjr', () => newTab('code','fjr'));
 action('new-data', () => newTab('data'));
+for(const kind of ['results','info','terminal','html'])
+  action('new-'+kind,()=>lowerPaneController.create(kind,lowerDisplayCount()));
 action('new-nice-primary', () => newTab('code','nice'));
 // Built-in scientific examples use the same declarative runtime as user apps.
 const scientificAppSources={"lorenz":{"id":"lorenz-explorer","name":"Lorenz Explorer","version":"1.0","permissions":[],"initialState":28,"view":["@function",["@rho"],["@let",{"@step":["@function",["@p"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@z":["@at","@p",2]},[["@plus","@x",["@times",0.01,["@times",10,["@minus","@y","@x"]]]],["@plus","@y",["@times",0.01,["@minus",["@times","@x",["@minus","@rho","@z"]],"@y"]]],["@plus","@z",["@times",0.01,["@minus",["@times","@x","@y"],["@times",2.6666666666666665,"@z"]]]]]]],"@trajectory":["@reduce",["@function",["@acc","@i"],["@let",{"@p":["@step",["@get","@acc","p"]]},{"p":"@p","chain":[["@at","@p",0],["@at","@p",2],["@get","@acc","chain"]]}]],["@range",100],{"p":[1,1,1],"chain":null}],"@points":["@map",["@function",["@i"],["@let",{"@node":["@reduce",["@function",["@node","@j"],["@at","@node",2]],["@range",["@minus",99,"@i"]],["@get","@trajectory","chain"]]},[["@at","@node",0],["@at","@node",1]]]],["@range",100]]},{"type":"column","children":[{"type":"text","text":"Lorenz system: Euler dt=0.01, 100 steps, x-z projection"},{"type":"text","text":"@rho"},{"type":"slider","action":"rho","min":5,"max":45,"step":1,"value":"@rho"},{"type":"plot","mode":"line","points":"@points"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]},"mandel":{"id":"mandelbrot-explorer","name":"Mandelbrot Explorer","version":"1.0","permissions":[],"initialState":1,"view":["@function",["@zoom"],["@let",{"@pixels":["@map",["@function",["@idx"],["@let",{"@a":["@plus",-0.65,["@divide",["@times",["@minus",["@mod","@idx",12],5.5],0.25],"@zoom"]],"@b":["@divide",["@times",["@minus",["@floor",["@divide","@idx",12]],5.5],0.25],"@zoom"],"@result":["@reduce",["@function",["@p","@i"],["@let",{"@x":["@at","@p",0],"@y":["@at","@p",1],"@n":["@at","@p",2],"@r":["@plus",["@times","@x","@x"],["@times","@y","@y"]]},["@if",["@lt","@r",4],[["@plus",["@minus",["@times","@x","@x"],["@times","@y","@y"]],"@a"],["@plus",["@times",2,["@times","@x","@y"]],"@b"],["@plus","@n",1]],"@p"]]],["@range",8],[0,0,0]]},["@if",["@eq",["@at","@result",2],8],0,["@times",30,["@at","@result",2]]]]],["@range",144]]},{"type":"column","children":[{"type":"text","text":"Mandelbrot preview: 12 x 12, 8 iterations"},{"type":"slider","action":"zoom","min":1,"max":4,"step":0.5,"value":"@zoom"},{"type":"canvas","width":12,"height":12,"pixels":"@pixels"}]}]],"update":["@function",["@s","@e"],["@get","@e","value"]]}};
@@ -2374,7 +2390,8 @@ function persistStudioSettings(){
   studioSettingsStore.save({
     theme:currentStudioTheme,upperPaneLimit,lowerPaneCount,
     fontSize:byId('font-size').value,formatWidth,
-    paneWeights:Object.fromEntries([...paneWeights].map(([count,weights])=>[count,weights.slice()]))
+    paneWeights:Object.fromEntries([...paneWeights].map(([count,weights])=>[count,weights.slice()])),
+    lowerPaneWeights:Object.fromEntries([...lowerPaneWeights].map(([count,weights])=>[count,weights.slice()]))
   });
 }
 function setUpperPaneLimit(value){upperPaneLimit=clampPaneCount(value,12);byId('upper-pane-count').value=String(upperPaneLimit);layoutPanes();persistStudioSettings();}
@@ -2441,11 +2458,14 @@ byId('format-width').addEventListener('change',()=>{
   persistStudioSettings();
 });
 byId('reset-widths').addEventListener('click',()=>{
-  paneWeights.clear();applyPaneWidths();persistStudioSettings();
+  paneWeights.clear();lowerPaneWeights.clear();applyPaneWidths();
+  selectLower(lowerSelection);persistStudioSettings();
 });
 const savedStudioSettings=studioSettingsStore.load();
 for(const [count,weights] of Object.entries(savedStudioSettings.paneWeights))
   paneWeights.set(Number(count),weights);
+for(const [count,weights] of Object.entries(savedStudioSettings.lowerPaneWeights))
+  lowerPaneWeights.set(Number(count),weights);
 byId('font-size').value=String(savedStudioSettings.fontSize);
 document.documentElement?.style.setProperty('--editor-font',savedStudioSettings.fontSize+'px');
 formatWidth=savedStudioSettings.formatWidth;
@@ -2462,6 +2482,7 @@ function closeMenu(content, button) {
 
 function closeAllMenus(){
   for(const [content,button] of [...rootMenus,...helpMenus])closeMenu(content,button);
+  for(const submenu of document.querySelectorAll('.format-submenu'))submenu.open=false;
 }
 function toggleMenu(content,button){
   const opening=content.hidden;
@@ -2608,8 +2629,11 @@ document.addEventListener?.('click',event=>{
 document.addEventListener?.('keydown',event=>{
   if(event.key==='Escape'){closeAllMenus();tutorialPanel.hidden=true;byId('settings-panel').hidden=true;closeAbout();}
 });
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layoutPanes()).observe(editorGrid);
-else if(typeof window!=='undefined')window.addEventListener('resize',layoutPanes);
+function refreshResponsivePanes(){layoutPanes();selectLower(lowerSelection);}
+if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(refreshResponsivePanes);
+  observer.observe(editorGrid);observer.observe(byId('results-grid'));
+}else if(typeof window!=='undefined')window.addEventListener('resize',refreshResponsivePanes);
 
 setUpperPaneLimit(upperPaneLimit);
 setLowerPaneCount(lowerPaneCount);
@@ -2626,6 +2650,3 @@ if(requestedHandbookPart && /^(?:[1-9]|1[0-7])$/.test(requestedHandbookPart)){
  const entry=handbookApps.find(app=>String(app.part)===requestedHandbookPart);
  if(entry)launchStudioApp(entry.id);
 }
-
-// Open the initial terminal session; additional sessions are created with + Tab.
-byId('terminal-new')?.click();

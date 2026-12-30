@@ -3,8 +3,8 @@ import { normalizeStudioSettings, createStudioSettingsStore } from '../studio/se
 
 const defaults=normalizeStudioSettings();
 assert.deepEqual(defaults,{
- theme:'dark',upperPaneLimit:3,lowerPaneCount:1,
- fontSize:15,formatWidth:88,paneWeights:{}
+ theme:'dark',upperPaneLimit:3,lowerPaneCount:3,
+ fontSize:15,formatWidth:88,paneWeights:{},lowerPaneWeights:{}
 });
 const broken=normalizeStudioSettings({
  theme:'ultraviolet',upperPaneLimit:-9,lowerPaneCount:999,
@@ -30,17 +30,19 @@ const store=createStudioSettingsStore({storage});
 assert(Object.isFrozen(store));
 data.set('fjson-theme','light');
 assert.equal(store.load().theme,'light','must migrate existing legacy theme');
+data.set('fjson-studio-settings-v1',JSON.stringify({version:1,lowerPaneCount:1}));
+assert.equal(store.load().lowerPaneCount,3,'migrate the old single-pane default');
 assert.equal(store.save({theme:'light',upperPaneLimit:5,lowerPaneCount:2,
  fontSize:17,formatWidth:100,paneWeights:{2:[.4,.6]}}),true);
 assert.equal(data.get('fjson-theme'),'light','legacy theme backwards compatibility');
 assert.deepEqual(store.load(),{
  theme:'light',upperPaneLimit:5,lowerPaneCount:2,
- fontSize:17,formatWidth:100,paneWeights:{2:[.4,.6]}
+ fontSize:17,formatWidth:100,paneWeights:{2:[.4,.6]},lowerPaneWeights:{}
 });
 const stored=JSON.parse(data.get('fjson-studio-settings-v1'));
 assert.equal(stored.version,1);
 assert.deepEqual(Object.keys(stored).sort(),[
- 'version','theme','upperPaneLimit','lowerPaneCount','fontSize','formatWidth','paneWeights'
+ 'version','theme','upperPaneLimit','lowerPaneCount','fontSize','formatWidth','paneWeights','lowerPaneWeights'
 ].sort(),'never persist source code, tokens, API keys or tab contents');
 
 data.set('fjson-studio-settings-v1','{ invalid JSON');
