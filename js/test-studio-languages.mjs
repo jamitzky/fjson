@@ -6,7 +6,7 @@ import {
 } from '../studio/languages.mjs';
 
 const ids = languages.list().map(x => x.id);
-assert.deepEqual(ids, ['fjson', 'fjnice', 'fjscript', 'fjr']);
+assert.deepEqual(ids, ['fjson', 'fjnice', 'fjscript', 'fjr', 'extend']);
 assert.deepEqual(listLanguages().map(x => x.id), ids);
 assert.equal(languages.list()[0].formats, true);
 assert.equal(languages.list()[2].formats, false);

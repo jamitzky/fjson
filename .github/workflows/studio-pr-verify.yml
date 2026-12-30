@@ -1,0 +1,35 @@
+name: Studio PR verification
+on:
+  pull_request:
+    paths:
+      - 'studio/**'
+      - 'web/**'
+      - 'js/**'
+      - '.github/workflows/studio-pr-verify.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and verify
+        run: |
+          node web/build-standalone.mjs
+          node js/test-fjnice-shared.mjs
+          node js/test-extend-terminal.mjs
+          node js/test-fjscript.mjs
+          node js/test-pages.mjs
+          mkdir -p dist/web
+          cp web/fjson-studio.html dist/web/fjson-studio.html
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python web/test-offline.py
+          python web/test-studio-frontends.py

@@ -3,7 +3,7 @@
 // Constructed only by trusted Studio UI, never exposed to untrusted Apps.
 
 export function createLowerPaneController({ byId, computeSelection, onSelect }) {
-  const panelIds = Object.freeze({results:'output-pane',info:'definitions-pane',html:'html-pane'});
+  const panelIds = Object.freeze({results:'output-pane',info:'definitions-pane',html:'html-pane',terminal:'terminal-pane'});
   let dragged = null;
 
   function names() {
@@ -34,8 +34,9 @@ export function createLowerPaneController({ byId, computeSelection, onSelect }) 
   }
 
   function bind(paneCount) {
-    for (const name of ['results', 'info', 'html']) {
+    for (const name of ['results', 'info', 'html', 'terminal']) {
       const button = byId('lower-' + name);
+      if (!button) continue;
       button.addEventListener('click', () => select(name, paneCount()));
       button.addEventListener('keydown', event => {
         const ordered = names(), i = ordered.indexOf(name);
