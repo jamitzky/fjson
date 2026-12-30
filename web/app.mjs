@@ -210,7 +210,7 @@ function renderTerminal(){
   };
   input.focus();body.scrollTop=body.scrollHeight;
 }
-byId('terminal-new').onclick=()=>{
+if(byId('terminal-new'))byId('terminal-new').onclick=()=>{
   const state=createTerminalSession();terminalSessions.set(state.id,state);activeTerminal=state;renderTerminal();
 };
 function initPreview(){
@@ -2621,4 +2621,4 @@ if(requestedHandbookPart && /^(?:[1-9]|1[0-7])$/.test(requestedHandbookPart)){
 }
 
 // Open the initial terminal session; additional sessions are created with + Tab.
-byId('terminal-new').click();
+byId('terminal-new')?.click();

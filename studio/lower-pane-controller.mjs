@@ -36,6 +36,7 @@ export function createLowerPaneController({ byId, computeSelection, onSelect }) 
   function bind(paneCount) {
     for (const name of ['results', 'info', 'html', 'terminal']) {
       const button = byId('lower-' + name);
+      if (!button) continue;
       button.addEventListener('click', () => select(name, paneCount()));
       button.addEventListener('keydown', event => {
         const ordered = names(), i = ordered.indexOf(name);
