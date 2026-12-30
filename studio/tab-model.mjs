@@ -7,6 +7,7 @@ export function tabType(tab) {
     : tab.kind === 'llm' ? 'LLM'
     : tab.kind === 'docs' ? 'Reference'
     : tab.kind === 'data' ? 'json-data'
+    : tab.language === 'extend' ? 'fjson@extend'
     : tab.language === 'nice' ? 'fjnice'
     : tab.language === 'script' ? 'fjscript'
     : tab.language === 'fjr' ? 'fjr'

@@ -2,7 +2,7 @@
 // S2a: pure language boundary. No execution, DOM, filesystem or host privileges.
 // Keep the frozen FJSON Core 0.3 parser as the canonical AST validator.
 import { parseJson } from '../js/fjson.mjs';
-import { translateNice, coreToNice, formatNice, formatFjson } from './fjnice.mjs';
+import { translateNice, coreToNice, coreToExtend, formatNice, formatFjson } from './fjnice.mjs';
 import { translateScript } from './fjscript.mjs';
 import { translateR } from './fjr.mjs';
 
@@ -17,6 +17,7 @@ const aliases = Object.freeze({
 
 const definitions = Object.freeze({
   fjson: Object.freeze({ id: 'fjson', label: 'FJSON', extension: '.fjson', formats: true }),
+  extend: Object.freeze({ id:'extend', label:'fjson@extend', extension:'.fjext', formats:true }),
   fjnice: Object.freeze({ id: 'fjnice', label: 'FJ@nice', extension: '.fjnice', formats: true }),
   fjscript: Object.freeze({ id: 'fjscript', label: 'FJScript', extension: '.fjs', formats: false }),
   fjr: Object.freeze({ id: 'fjr', label: 'fjR', extension: '.fjr', formats: false })
@@ -44,7 +45,7 @@ export function compileLanguage(language, source, options = {}) {
   // A JSON roundtrip enforces the established portable AST format also used
   // by Studio before this boundary was introduced. No host eval is involved.
   if (id === 'fjson') return parseJson(text);
-  const translated = id === 'fjnice' ? translateNice(text, operators) :
+  const translated = id === 'fjnice' || id === 'extend' ? translateNice(text, operators) :
     id === 'fjscript' ? translateScript(text) : translateR(text);
   return parseJson(JSON.stringify(translated));
 }
@@ -54,6 +55,7 @@ export function formatLanguage(language, source, options = {}) {
   const text = sourceText(source);
   const width = options.width ?? 88;
   if (id === 'fjson') return formatFjson(text, width);
+  if (id === 'extend') return coreToExtend(compileLanguage(id,text,options));
   if (id === 'fjnice') return formatNice(text, width, options.operators);
   throw new RangeError('Formatting is not supported for ' + id);
 }
@@ -61,6 +63,7 @@ export function formatLanguage(language, source, options = {}) {
 export function convertLanguage(from, to, source, options = {}) {
   const target = languageId(to);
   const ast = compileLanguage(from, source, options);
+  if (target === 'extend') return coreToExtend(ast);
   if (target === 'fjson') return formatFjson(JSON.stringify(ast), options.width ?? 88);
   if (target === 'fjnice') return formatNice(coreToNice(ast), options.width ?? 88, options.operators);
   throw new RangeError('Conversion to ' + target + ' is not supported');

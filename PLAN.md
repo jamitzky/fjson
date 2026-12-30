@@ -461,3 +461,11 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 
 - 2026-12-30 · [fjson@extend und iFJNice-Terminal](docs/fjnice-prefix-calls.md) – Gemeinsame FJNice-Syntax P01–P04, gleichberechtigter Sprachtyp E01–E02 und Terminal mit Basisbefehlen T01–T03. Keine Änderung des Refactoring-Umfangs oder von Core 0.3. Nächster Schritt für diese Erweiterung ist P01.
 - About reviewed/updated – unverändert, da dieser Entwurf keine Studio-Funktion veröffentlicht.
+
+### fjson@extend / iFJNice development preview
+
+Implemented a JavaScript prefix parser, extend editor, lower terminal
+with closeable sessions and basic in-memory file commands. Regression
+tests live in js/test-extend-terminal.mjs. About reviewed/updated for the
+unreleased preview. Core 0.3 remains unchanged. Browser acceptance and
+Python parity remain open.

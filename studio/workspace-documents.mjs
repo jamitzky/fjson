@@ -6,6 +6,7 @@ export function workspaceFileType(path) {
   const name=path.toLowerCase();
   if(name.endsWith('.fjapp'))return 'fjapp';
   if(name.endsWith('.fjdata'))return 'fjdata';
+  if(name.endsWith('.fjext'))return 'fjext';
   if(name.endsWith('.fjnice')||name.endsWith('.fjn'))return 'fjnice';
   if(name.endsWith('.fjson')||name.endsWith('.fjson.json'))return 'fjson';
   if(name.endsWith('.json'))return 'fjdata';
@@ -19,7 +20,7 @@ export function workspaceFilename(path) {
 }
 export function workspaceExtension(fileType) {
   return fileType==='fjapp'?'.fjapp':fileType==='fjdata'?'.fjdata':
-    fileType==='fjnice'?'.fjnice':'.fjson';
+    fileType==='fjext'?'.fjext':fileType==='fjnice'?'.fjnice':'.fjson';
 }
 export function workspacePathWithExtension(path,extension) {
   return /\.[a-z0-9]+$/i.test(path)?path:path+extension;
@@ -43,7 +44,7 @@ export function associateWorkspaceTab(tab,path,doc,{resetModule=false}={}) {
 export function createWorkspaceDocumentService({workspaceRead,parseJson,compileUserApp,compileLanguage,dialectOperators}) {
   async function readWorkspaceDocument(path) {
     const raw=await workspaceRead(path),fileType=workspaceFileType(path);
-    let content=raw,language=fileType==='fjnice'?'nice':'json';
+    let content=raw,language=fileType==='fjext'?'extend':fileType==='fjnice'?'nice':'json';
     if(fileType==='fjapp') {
       const app=parseJson(raw);
       if(!app||app.format!=='fjson.app'||app.version!==1||

@@ -107,6 +107,112 @@ const lowerPaneController = createLowerPaneController({
 function selectLower(name) {
   lowerPaneController.select(name,lowerPaneCount);
 }
+// Terminal commands operate on a session-local virtual filesystem.
+const terminalSessions=new Map();
+let terminalNumber=0, activeTerminal=null;
+function createTerminalSession(){
+  const files=new Map([['/',null],['/examples',null],['/examples/hello.fjnice','@plus 1 2']]);
+  const state={id:++terminalNumber,cwd:'/',history:[],files};
+  return state;
+}
+function terminalPath(state,path='.'){
+  if(typeof path!=='string')throw Error('Expected a path string');
+  const parts=(path.startsWith('/')?path:state.cwd+'/'+path).split('/');
+  const out=[];for(const p of parts){if(!p||p==='.')continue;if(p==='..')out.pop();else out.push(p);}
+  return '/'+out.join('/');
+}
+function terminalCommands(state){
+  const files=state.files, path=p=>terminalPath(state,p);
+  const parent=p=>p.slice(0,p.lastIndexOf('/'))||'/';
+  const need=p=>{if(!files.has(p))throw Error('No such path: '+p);return p;};
+  const dest=p=>{if(files.get(parent(p))!==null)throw Error('Directory missing: '+parent(p));return p;};
+  return {
+    pwd:()=>state.cwd,
+    cd:(p='/')=>{p=need(path(p));if(files.get(p)!==null)throw Error('Not a directory');state.cwd=p;return p;},
+    ls:(pattern='*')=>{
+      const dir=state.cwd;
+      const re=new RegExp('^'+String(pattern).split('*').map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$');
+      return [...files.keys()].filter(p=>p!==dir&&parent(p)===dir&&re.test(p.split('/').at(-1))).map(p=>p.split('/').at(-1)).sort();
+    },
+    tree:()=>[...files.keys()].filter(p=>p===state.cwd||p.startsWith(state.cwd==='/'?'/':state.cwd+'/')).sort(),
+    mkdir:p=>{p=dest(path(p));if(files.has(p))throw Error('Path exists');files.set(p,null);return p;},
+    cat:p=>{p=need(path(p));if(files.get(p)===null)throw Error('Is a directory');return files.get(p);},
+    write:(p,text)=>{p=dest(path(p));if(files.has(p))throw Error('Path exists');if(typeof text!=='string')throw Error('Expected text');files.set(p,text);return p;},
+    cp:(a,b)=>{a=need(path(a));b=dest(path(b));if(files.has(b)||files.get(a)===null)throw Error('Expected file and new destination');files.set(b,files.get(a));return b;},
+    mv:(a,b)=>{a=need(path(a));b=dest(path(b));if(files.has(b)||files.get(a)===null)throw Error('Expected file and new destination');files.set(b,files.get(a));files.delete(a);return b;},
+    rm:p=>{p=need(path(p));if(files.get(p)===null)throw Error('Directory removal disabled');files.delete(p);return true;},
+    echo:x=>x,
+    history:()=>state.history.slice(),
+    help:()=>['pwd','cd','ls','tree','mkdir','cat','write','cp','mv','rm','echo','history','help','clear']
+  };
+}
+function installTerminalBindings(state){
+  const commands=terminalCommands(state);
+  for(const [name,fn] of Object.entries(commands)){
+    // Reuse Studio's checked native registration and expose a session-local alias.
+    const key='@terminal_'+name+'@dom';
+    if(!interpreter.global.values.has(key))interpreter.registerStudioNative(key,null,fn);
+    else {
+      interpreter.global.values.delete(key);
+      interpreter.registerStudioNative(key,null,fn);
+    }
+    interpreter.global.values.set('@'+name,interpreter.global.values.get(key));
+  }
+}
+function renderTerminal(){
+  const strip=byId('terminal-tabs'),body=byId('terminal-body');
+  strip.replaceChildren();body.replaceChildren();
+  for(const state of terminalSessions.values()){
+    const group=document.createElement('span');group.className='terminal-tab';
+    const choose=document.createElement('button');choose.textContent='Shell '+state.id;choose.setAttribute('aria-pressed',String(state===activeTerminal));
+    choose.onclick=()=>{activeTerminal=state;renderTerminal();};
+    const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Close shell '+state.id);
+    close.onclick=()=>{terminalSessions.delete(state.id);if(activeTerminal===state)activeTerminal=terminalSessions.values().next().value??null;renderTerminal();};
+    group.append(choose,close);strip.append(group);
+  }
+  if(!activeTerminal){body.textContent='Mit + Tab eine Shell öffnen.';return;}
+  const state=activeTerminal;
+  const log=document.createElement('pre');log.textContent=state.log??'iFJNice · @help für Befehle\n';body.append(log);
+  const line=document.createElement('div');line.className='terminal-line';
+  const prompt=document.createElement('span');prompt.textContent=state.cwd+' ❯ ';
+  const input=document.createElement('input');input.className='terminal-input';input.setAttribute('aria-label','FJNice terminal input');input.value=state.draft??'';
+  line.append(prompt,input);body.append(line);
+  let index=state.history.length;
+  input.oninput=()=>{state.draft=input.value;};
+  input.onkeydown=e=>{
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();index=Math.max(0,Math.min(state.history.length,index+(e.key==='ArrowUp'?-1:1)));
+      input.value=state.history[index]??'';state.draft=input.value;return;
+    }
+    if(e.key==='Tab'){
+      e.preventDefault();const m=input.value.match(/[@\w]*$/);const stem=m?.[0]??'';
+      const options=Object.keys(terminalCommands(state)).map(n=>'@'+n).filter(n=>n.startsWith(stem));
+      if(options.length===1){input.value=input.value.slice(0,input.value.length-stem.length)+options[0];state.draft=input.value;}
+      else if(options.length>1){state.log=(state.log??'')+options.join('  ')+'\n';renderTerminal();}
+      return;
+    }
+    if(e.key==='l'&&e.ctrlKey){e.preventDefault();state.log='';renderTerminal();return;}
+    if(e.key==='c'&&e.ctrlKey){e.preventDefault();state.draft='';state.log=(state.log??'')+state.cwd+' ❯ '+input.value+'^C\n';renderTerminal();return;}
+    if(e.key!=='Enter')return;
+    const source=input.value.trim();if(!source)return;
+    const promptText=state.cwd+' ❯ '+source;
+    state.history.push(source);state.draft='';
+    state.log=(state.log??'')+promptText+'\n';
+    try{
+      installTerminalBindings(state);
+      if(source==='@clear'){state.log='';}
+      else{
+        const result=interpreter.eval(translateNice(source));
+        state.log+=format(result)+'\n';renderDefinitions();
+      }
+    }catch(error){state.log+=error.name+': '+error.message+'\n';}
+    renderTerminal();
+  };
+  input.focus();body.scrollTop=body.scrollHeight;
+}
+byId('terminal-new').onclick=()=>{
+  const state=createTerminalSession();terminalSessions.set(state.id,state);activeTerminal=state;renderTerminal();
+};
 function initPreview(){
   if(previewTab.view)return;
   const host=byId('html-preview');
@@ -1641,11 +1747,12 @@ function addTab(kind, initial = false, language = 'json', app = null) {
   const dataNumber = kind === 'data' ? ++dataCount : 0;
   const tab = {
     id: nextId++, kind, app, language: kind === 'data' ? 'json' : language,
-    fileType:kind==='data'?'fjdata':kind==='code'?(language==='nice'?'fjnice':language==='script'?'fjs':language==='fjr'?'fjr':'fjson'):null,
+    fileType:kind==='data'?'fjdata':kind==='code'?(language==='extend'?'fjext':language==='nice'?'fjnice':language==='script'?'fjs':language==='fjr'?'fjr':'fjson'):null,
     label: app?.name ?? (type + (number === 1 ? '' : ' ' + number)),
     binding: kind === 'data' ? '@data' + (dataNumber === 1 ? '' : dataNumber) : null,
     content: ['docs','llm','agent','app'].includes(kind) ? '' : kind === 'data' ? (dataNumber === 1 ? '{\n  "answer": 41,\n  "items": [1, 2, 3]\n}' : '{}') :
       kind === 'shell' ? (language === 'nice' ? '1 + 2' : '["@plus", 1, 2]') :
+      language === 'extend' ? '@plus 1 2' :
       language === 'nice' ? 'map(x -> x * x, range(5))' :
       language === 'script' ? 'let sum = 0;\nfor (i of range(10)) { sum = sum + i * i; }\nsum;' :
       language === 'fjr' ? '2 + 3 * 4' :
@@ -1871,7 +1978,7 @@ function saveActive(tab = active) {
   if (!tab || ['docs','llm','agent','app'].includes(tab.kind)) return;
   const filename = tab.filename ??
     (tab.kind === 'data' ? tab.binding.slice(1) + '.fjdata' :
-      tabType(tab) + '-' + tab.id + (tab.language === 'nice' ? '.fjnice' : tab.language === 'script' ? '.fjs' : tab.language === 'fjr' ? '.fjr' : '.fjson'));
+      tabType(tab) + '-' + tab.id + (tab.language === 'extend' ? '.fjext' : tab.language === 'nice' ? '.fjnice' : tab.language === 'script' ? '.fjs' : tab.language === 'fjr' ? '.fjr' : '.fjson'));
   const content=tab.fileType==='fjapp'?JSON.stringify({format:'fjson.app',version:1,language:tab.language,source:tab.content},null,2):tab.content;
   const url = URL.createObjectURL(new Blob([content], { type: ['nice','script','fjr'].includes(tab.language) ? 'text/plain' : 'application/json' }));
   const link = document.createElement('a');
@@ -1956,6 +2063,7 @@ function newTab(kind, language = 'json') {
 }
 const studioCommands = createStudioCommandRegistry();
 action('new-code', () => newTab('code'));
+action('new-extend', () => newTab('code','extend'));
 action('new-nice', () => newTab('code','nice'));
 action('new-script', () => newTab('code','script'));
 action('new-fjr', () => newTab('code','fjr'));
@@ -2511,3 +2619,6 @@ if(requestedHandbookPart && /^(?:[1-9]|1[0-7])$/.test(requestedHandbookPart)){
  const entry=handbookApps.find(app=>String(app.part)===requestedHandbookPart);
  if(entry)launchStudioApp(entry.id);
 }
+
+// Open the initial terminal session; additional sessions are created with + Tab.
+byId('terminal-new').click();

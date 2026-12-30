@@ -3,6 +3,7 @@
 import { parseJson } from '../js/fjson.mjs';
 
 const FN_TOKENS = [
+  ["AT", /@/y],
   ["WS", /\s+/y],
   ["ALIAS", /\.[+\-*/]\./y],
   ["NAMED", /\.[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*\./uy],
@@ -155,6 +156,9 @@ class FnParser {
       while (this.at("PUNCT", ",")) { this.i++; args.push(this.expr(0)); }
     }
     this.take("PUNCT", ")");
+    return this.insert(name,value,args);
+  }
+  insert(name,value,args){
     const holes = args.filter(a => a === "@_").length;
     if (holes > 1) {
       // Only bind repeated holes. Fresh relative to every name in the subtree,
@@ -178,6 +182,7 @@ class FnParser {
     for (;;) {
       if (this.at("PUNCT", "|")) {
         this.i++;
+        if(this.at("AT")){const [f,...args]=this.command();left=this.insert(f.slice(1),left,args);continue;}
         const name = this.take("IDENT")[1];
         left = this.pipeCall(name, left);
       } else if (this.at("PUNCT", "[")) {
@@ -234,7 +239,40 @@ class FnParser {
     return bindings;
   }
 
-  primary() {
+  command(){
+    const at=this.take("AT"), name=this.take("IDENT");
+    if(name[2]!==at[2]+1)throw new NiceParseError("Name muss direkt nach @ stehen");
+    const args=["@"+name[1]];
+    while(true){
+      const [k,v,p]=this.peek(), prev=this.toks[this.i-1];
+      if(p<=prev[2]+prev[1].length || v==="end" || this.operators.has(v))break;
+      if(!["IDENT","NUMBER","STRING","LOGIC","AT"].includes(k)&& !["(","[","{"].includes(v))break;
+      let x;
+      if(args.length===1 && ["let","letrec"].includes(name[1]) && v==="{"){
+        this.i++;x={};
+        if(!this.at("PUNCT","}"))for(;;){
+          const key=this.at("STRING")?JSON.parse(this.take("STRING")[1]):this.take("IDENT")[1];
+          this.take("PUNCT",":");
+          if(Object.hasOwn(x,"@"+key))throw new NiceParseError("Doppelte Bindung");
+          x["@"+key]=this.expr(0);
+          if(!this.at("PUNCT",","))break;
+          this.i++;
+        }
+        this.take("PUNCT","}");
+      }else x=this.primary(true);
+      while(this.at("PUNCT","[") && this.peek()[2]===this.toks[this.i-1][2]+this.toks[this.i-1][1].length){
+        this.i++;x=["@get",x,this.expr(0)];this.take("PUNCT","]");
+      }
+      args.push(x);
+    }
+    if(name[1]==="function" && Array.isArray(args[1]) && args[1][0]==="@list")args[1]=args[1].slice(1);
+    if((name[1]==="let"||name[1]==="letrec") && args[1] && !Array.isArray(args[1]) && typeof args[1]==="object"){
+      args[1]=Object.fromEntries(Object.entries(args[1]).map(([k,v])=>[k.startsWith("@")?k:"@"+k,v]));
+    }
+    return args;
+  }
+  primary(arg=false) {
+    if(this.at("AT"))return this.command();
     const [kind, val, pos] = this.peek();
     if (kind === "NUMBER") { this.i++; const n = Number(val); if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) throw new NiceParseError("Zahl außerhalb des Bereichs"); return n; }
     if (kind === "STRING") { this.i++; const s = JSON.parse(val); return s.startsWith("@") || /^![A-Z][A-Za-z0-9_]*$/.test(s) ? ["@quote", s] : s; }
@@ -284,7 +322,7 @@ class FnParser {
         this.take("ARROW");
         return this.lambdaBody(["@" + val]);
       }
-      if (this.at("PUNCT", "(")) {
+      if (this.at("PUNCT", "(") && (!arg || this.peek()[2]===pos+val.length)) {
         this.i++;
         const args = [];
         if (!this.at("PUNCT", ")")) {
@@ -475,6 +513,8 @@ export function formatFjson(source, width = 88) {
 
 /** Token-based formatting preserves the source language, including pipe sugar. */
 export function formatNice(source, width = 88, operators) {
+  // Prefix calls carry meaningful whitespace. Preserve their tree on formatting.
+  if(fnTokenize(source).some(t=>t[0]==="AT"))return coreToExtend(translateNice(source,operators));
   const before=JSON.stringify(translateNice(source, operators));
   const ts=fnTokenize(source).slice(0,-1), stack=[];
   let out="", depth=0, line=true, prev=null, prefixMinus=false;
@@ -518,4 +558,36 @@ export function formatNice(source, width = 88, operators) {
   }
   if(JSON.stringify(translateNice(out, operators))!==before) throw new NiceParseError("Formatierung würde den Ausdruck ändern");
   return out;
+}
+
+// Canonical prefix rendering. Fall back to the existing lossless core escape
+// for values whose representation cannot be expressed safely in prefix form.
+export function coreToExtend(value) {
+  const fallback=v=>'core('+JSON.stringify(JSON.stringify(v))+')';
+  const name=s=>typeof s==='string' && /^@[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*$/u.test(s);
+  function render(v){
+    if(name(v))return v.slice(1);
+    if(v===null||typeof v!=='object')return JSON.stringify(v);
+    if(Array.isArray(v)){
+      if(v[0]==='@quote')return fallback(v);
+      if(name(v[0])){
+        const head=v[0].slice(1);
+        if(head==='function' && Array.isArray(v[1]) && v[1].every(name))
+          return '@function ['+v[1].map(x=>x.slice(1)).join(', ')+'] ('+render(v[2])+')';
+        if(['let','letrec'].includes(head)&&v[1]&&!Array.isArray(v[1])&&typeof v[1]==='object'){
+          const entries=Object.entries(v[1]);
+          if(!entries.every(([k])=>name(k)&&!k.slice(1).includes('@')))return fallback(v);
+          const bindings='{'+entries.map(([k,x])=>k.slice(1)+': ('+render(x)+')').join(', ')+'}';
+          return '@'+head+' '+bindings+' ('+render(v[2])+')';
+        }
+        return '@'+head+v.slice(1).map(x=>' ('+render(x)+')').join('');
+      }
+      return '['+v.map(render).join(', ')+']';
+    }
+    if(Object.keys(v).some(k=>k.startsWith('@')))return fallback(v);
+    return '{'+Object.entries(v).map(([k,x])=>JSON.stringify(k)+': '+render(x)).join(', ')+'}';
+  }
+  const source=render(value);
+  try{if(JSON.stringify(translateNice(source))===JSON.stringify(value))return source;}catch{}
+  return fallback(value);
 }
