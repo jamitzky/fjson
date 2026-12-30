@@ -112,6 +112,26 @@ Präfixform stehen die beiden Matrizen direkt hinter der Operation.
 Ergebnis `[[1,2],[3,4]]`. Die Einheitsmatrix lässt die linke Matrix
 unverändert.
 
+## 8. Point-free Programming
+
+Manchmal beschreiben wir eine Berechnung am einfachsten über ihre
+Bausteine. Eine Funktion soll erst den Betrag bilden und anschließend
+die Wurzel ziehen. Mit `atop@j` müssen wir den Eingabewert beim
+Definieren der Funktion nicht benennen.
+
+```fjnice
+let({f := sqrt .atop@j. abs}, [0,4,9] | @map f _)
+```
+
+Hier entsteht eine Funktion aus zwei Funktionen. `each@j` wendet
+sie auf jedes Listenelement an. Das Ergebnis ist `[0,2,3]`.
+
+Auch der Mittelwert aus Abschnitt 3 ist point-free aufgebaut. Die
+Eingabe geht automatisch an beide Zweige des Forks. Das spart eine
+zusätzliche Lambda-Bindung und macht die Struktur der Berechnung
+sichtbar. Bei komplexen Bedingungen oder mehreren unterschiedlich
+verwendeten Eingaben kann ein benannter Parameter lesbarer sein.
+
 ## Weiterprobieren
 
 Ändere die Messwerte in Abschnitt 3. Tausche in Abschnitt 4 die
