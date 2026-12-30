@@ -17,10 +17,10 @@ const aliases = Object.freeze({
 
 const definitions = Object.freeze({
   fjson: Object.freeze({ id: 'fjson', label: 'FJSON', extension: '.fjson', formats: true }),
-  extend: Object.freeze({ id:'extend', label:'fjson@extend', extension:'.fjext', formats:true }),
   fjnice: Object.freeze({ id: 'fjnice', label: 'FJ@nice', extension: '.fjnice', formats: true }),
   fjscript: Object.freeze({ id: 'fjscript', label: 'FJScript', extension: '.fjs', formats: false }),
-  fjr: Object.freeze({ id: 'fjr', label: 'fjR', extension: '.fjr', formats: false })
+  fjr: Object.freeze({ id: 'fjr', label: 'fjR', extension: '.fjr', formats: false }),
+  extend: Object.freeze({ id:'extend', label:'fjson@extend', extension:'.fjext', formats:true })
 });
 
 function languageId(id) {
