@@ -151,3 +151,21 @@ The source example is `scripts/j-diffusion.fjsonl`; run
 `node scripts/run-j-diffusion.mjs 12 24` to compare its FJSON/J calculation to
 the WASM FP64 multi-step kernel. The Node runner reports the result and exits
 with an error code if the values diverge.
+
+### Format und fjson@extend
+
+**Format → Convert to fj@extend** übersetzt den aktiven Code über den
+FJSON-Syntaxbaum in einen neuen `.fjext`-Tab. Das Original bleibt erhalten.
+Für FJSON, FJ@nice, fjR und FJScript stehen die jeweiligen Übersetzer zur
+Verfügung. Aus Daten-Tabs erfolgt keine Codekonvertierung.
+
+**Format → format-fj@extend** formatiert den aktiven Extend-Tab direkt.
+Der Formatter erhält den Syntaxbaum und verwendet bei Bedarf die
+`core(...)`-Schreibweise für nicht direkt darstellbare Formen.
+
+```text
+@let {inc: (@function [x] (@plus x 1))} (@inc 41)
+```
+
+Der Menüpunkt **Convert to FJSON** und **Convert to FJ@nice** kann auch
+aus einem Extend-Tab verwendet werden.

@@ -482,10 +482,12 @@ function paneCapacity() {
 function syncToolbar() {
   const executable = !!active && !['docs','llm','agent','app'].includes(active.kind);
   for (const id of ['run','save','open']) byId(id).disabled = !executable;
+  if(byId('format-extend'))byId('format-extend').disabled = !executable || active.language !== 'extend';
+  if(byId('to-extend'))byId('to-extend').disabled = !executable || active.kind === 'data' || !['json','nice','fjr','script'].includes(active.language);
   byId('format-json').disabled = !executable || active.language !== 'json';
   byId('format-code').disabled = !executable || active.language !== 'nice';
-  byId('to-nice').disabled = !executable || active.kind === 'data' || !['json','fjr'].includes(active.language);
-  byId('to-fjson').disabled = !executable || active.kind === 'data' || !['nice','fjr'].includes(active.language);
+  byId('to-nice').disabled = !executable || active.kind === 'data' || !['json','fjr','extend'].includes(active.language);
+  byId('to-fjson').disabled = !executable || active.kind === 'data' || !['nice','fjr','extend'].includes(active.language);
   byId('save-data').disabled = !tabs.some(t=>t.kind==='data');
   if (active?.view?.source) updateLineCount(active.view.source);
   else lineCount.textContent = active?.kind==='llm'?'LLM':active ? 'Reference' : 'Kein Tab';
@@ -2109,7 +2111,7 @@ function convertCode(target) {
   try {
     const from = active;
     if (!from || ['data','docs','llm','agent','app'].includes(from.kind)) return;
-    const sourceTarget = target === 'json' ? 'json' : 'nice';
+    const sourceTarget = target;
     if (sourceTarget === from.language) { setStatus('Bitte zuerst einen Tab der anderen Sprache auswählen', true); return; }
     const converted = convertLanguage(from.language,sourceTarget,from.content,{width:formatWidth,operators:dialectOperators(from)});
     const tab = addTab(from.kind, false, sourceTarget);
@@ -2133,6 +2135,8 @@ function action(id,fn){
   studioCommands.register(id,fn,{before:closeAllMenus});
   studioCommands.bindClick(id,byId(id));
 }
+if(byId('to-extend'))action('to-extend',()=>convertCode('extend'));
+if(byId('format-extend'))action('format-extend',()=>formatActive('extend'));
 action('to-nice',()=>convertCode('nice'));
 action('to-fjson',()=>convertCode('json'));
 action('format-json',()=>formatActive('json'));

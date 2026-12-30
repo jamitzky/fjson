@@ -469,3 +469,9 @@ names are installed into the shared interpreter on terminal execution.
 
 The standalone build embeds the same UI and parser. Filesystem persistence,
 Python parser parity and full shell cancellation remain future work.
+
+### Extend format menu
+
+The Format menu routes Convert to fj@extend through `convertLanguage`
+and opens a new code tab. Format-fj@extend calls `formatLanguage` for the
+active extend tab in place. Both use the shared language boundary.
