@@ -202,7 +202,9 @@ function renderTerminal(){
       installTerminalBindings(state);
       if(source==='@clear'){state.log='';}
       else{
-        const result=interpreter.eval(translateNice(source));
+        const ast=translateNice(source);
+        moduleLoader.loadReferenced(ast);
+        const result=interpreter.eval(ast);
         state.log+=format(result)+'\n';renderDefinitions();
       }
     }catch(error){state.log+=error.name+': '+error.message+'\n';}
@@ -1826,6 +1828,7 @@ function appendOutput(tab, result, failed) {
 
 function evaluateStudio(source, language, operators) {
   const ast=compileLanguage(language,source,{operators});
+  moduleLoader.loadReferenced(ast);
   const info=byId('backend-info'),wat=byId('wasm-code');
   wat.textContent='';
   if(executionBackend==='interpreter'){info.textContent='JavaScript interpreter';return interpreter.eval(ast);}

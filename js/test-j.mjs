@@ -32,3 +32,13 @@ test('computed pipe targets apply derived J functions', () => {
     ['[1,2,3] | (@each@j (x -> x*x))', [1,4,9]],
   ]) assert.deepEqual(fj.eval(translateNice(source)), expected);
 });
+
+test('qualified J functions load on first use in a fresh session', () => {
+  const fj = new Interpreter();
+  const loader = new ModuleLoader(fj, {j: source});
+  const ast = translateNice('range(10) | (@insert@j plus)');
+  loader.loadReferenced(ast);
+  assert.equal(fj.eval(ast), 45);
+  loader.loadReferenced(ast);
+  assert.equal(fj.eval(ast), 45);
+});
