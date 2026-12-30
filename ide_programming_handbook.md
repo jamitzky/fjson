@@ -475,3 +475,10 @@ Python parser parity and full shell cancellation remain future work.
 The Format menu routes Convert to fj@extend through `convertLanguage`
 and opens a new code tab. Format-fj@extend calls `formatLanguage` for the
 active extend tab in place. Both use the shared language boundary.
+
+### Computed pipe targets
+
+The JavaScript and Python FJNice parsers accept `value | (expression)`.
+The expression must evaluate to a unary callable. The generated tree
+uses `@apply` and `@list` with the input value as its sole argument.
+Existing named pipe targets and their placeholder handling are unchanged.
