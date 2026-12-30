@@ -1,175 +1,124 @@
-# J mit FJNice lernen
+# J in FJNice – aus kleinen Funktionen entstehen Programme
 
-Die J-Bibliothek lässt sich mit Präfixaufrufen, Pipes, benannten
-Infixen und vorhandenen Symboloperatoren verwenden. Dieses Tutorial
-nutzt die Funktionen aus `modules/j.fjsonl`. Die Notationen erzeugen
-FJSON-Ausdrücke für denselben Interpreter.
+Angenommen, du möchtest den Mittelwert einer Messreihe berechnen.
+Du brauchst die Summe und die Anzahl derselben Werte. Bei der nächsten
+Messreihe möchtest du dieselbe Berechnung wiederverwenden. Genau hier
+helfen J-Kombinatoren. Sie bauen aus vorhandenen Funktionen eine neue
+Funktion. Die Daten kommen erst beim Aufruf dazu.
+
+Wir wählen für jede Aufgabe eine kurze, gut lesbare Schreibweise.
+Präfixaufrufe zeigen den Aufbau einer Funktion, Pipes führen durch
+aufeinanderfolgende Schritte. Benannte Infixe und mathematische Symbole
+passen gut zu zwei Operanden.
 
 ## Vorbereitung
 
-In Studio ein J-Beispiel unter J-Komposition ausführen. Dadurch lädt
-Studio das Modul `j` in die Sitzung. Nach einem Reset erneut laden.
-In der JavaScript-API übernimmt dies der ModuleLoader. Siehe
-[J_MODULE.md](../J_MODULE.md). Die folgenden Beispiele können im
-FJNice- oder Extend-Editor ausgeführt werden.
+Starte in Studio ein Beispiel aus J-Komposition, damit das Modul `j`
+geladen wird. Nach einem Sitzungsreset musst du es erneut laden.
+In der JavaScript-API übernimmt das der ModuleLoader. Siehe
+[J_MODULE.md](../J_MODULE.md). Alle Beispiele sind direkt ausführbar.
 
-## 1. Falten mit insert
+## 1. Viele Werte zu einem Ergebnis
 
-`insert@j` nimmt eine dyadische Funktion und liefert eine Funktion
-für nichtleere Listen. Die Faltung erfolgt von links.
-
-**Präfix**
-
-```fjnice
-let({fold := @insert@j minus}, @fold [10,3,2])
-```
-
-Ergebnis `5`. Der Name `minus` ist hier eine Funktionsreferenz.
-
-**Pipe**
+Eine Messreihe soll mit einer einzigen Operation gefaltet werden.
+`insert@j` setzt eine dyadische Funktion zwischen die Werte. Die
+Faltung läuft von links. Bei Subtraktion ist die Reihenfolge wichtig.
 
 ```fjnice
 let({fold := @insert@j minus}, [10,3,2] | @fold)
 ```
 
-Ergebnis `5`. Die Pipe übergibt die Liste an die abgeleitete Funktion.
+Ergebnis `5`. Die Pipe liest sich von den Daten zur Berechnung.
+Das entspricht `(10-3)-2`. Leere Listen haben hier kein neutrales
+Element und führen zu einem Fehler.
 
-**Benannter Infix**
+## 2. Zwei Schritte als eine Funktion
 
-```fjnice
-10 .minus. 3
-```
-
-Ergebnis `7`. Der Infix ruft die dyadische Funktion direkt auf.
-Für eine vollständige Faltung verwende den abgeleiteten einstelligen
-Aufruf oder die Pipe oben.
-
-## 2. Verkettung mit atop
-
-`atop@j` komponiert zwei einstellige Funktionen. Zuerst wird die
-rechte Funktion ausgeführt.
-
-**Präfix**
-
-```fjnice
-let({f := @atop@j sqrt abs}, @f (-9))
-```
-
-Ergebnis `3`.
-
-**Benannter Infix**
+Für die Quadratwurzel sollen negative Eingaben zuerst in ihren
+Betrag umgewandelt werden. `atop@j` verbindet beide Funktionen.
+Der benannte Infix zeigt die beiden Funktionen unmittelbar.
 
 ```fjnice
 let({f := sqrt .atop@j. abs}, @f (-9))
 ```
 
-Ergebnis `3`. Der qualifizierte Name kann zwischen den Punkten stehen.
+Ergebnis `3`. Rechts wird zuerst ausgeführt. Die resultierende
+Funktion lässt sich für weitere Eingaben wiederverwenden.
 
-**Pipe**
+## 3. Zwei Wege für dieselben Daten
 
-```fjnice
-(-9) | abs | sqrt
-```
-
-Ergebnis `3`. Hier werden die Werte direkt weitergereicht.
-
-## 3. Fork und Mittelwert
-
-Ein Fork berechnet zwei Zweige mit derselben Eingabe. Die mittlere
-Funktion verbindet die Ergebnisse. `fork2@j` verwendet zwei Eingaben
-für beide Zweige.
-
-**Präfix**
+Der Mittelwert braucht die Summe und die Länge einer Liste.
+`fork@j` baut beide Zweige und verbindet sie mit einer dyadischen
+Funktion. Die Präfixform zeigt die drei Rollen direkt.
 
 ```fjnice
 let({total := @insert@j plus},
     let({mean := @fork@j total divide length}, @mean [2,4,6,8]))
 ```
 
-Ergebnis `5`.
+Ergebnis `5`. Der linke Zweig liefert 20, der rechte 4.
+Die Division verbindet beide Ergebnisse.
 
-**Pipe**
+## 4. Eigene Zweige kombinieren
 
-```fjnice
-let({total := @insert@j plus},
-    let({mean := @fork@j total divide length}, [2,4,6,8] | @mean))
-```
-
-Ergebnis `5`.
-
-**Benannter und symbolischer Infix**
+Was ergibt das Quadrat einer Zahl abzüglich ihres Doppelten?
+Beide Zweige bekommen dieselbe Zahl. Die Subtraktion verbindet sie
+in der angegebenen Reihenfolge.
 
 ```fjnice
-let({total := @insert@j plus},
-    (total([2,4,6,8])) .divide. (@length [2,4,6,8]))
-```
-
-```fjnice
-let({total := @insert@j plus},
-    (total([2,4,6,8])) ÷ (@length [2,4,6,8]))
-```
-
-Beide ergeben `5`. Diese Ausdrücke zeigen die beiden Zweige des
-Forks einzeln. Für eine wiederverwendbare Funktion eignet sich
-`fork@j`.
-
-## 4. Eigene Funktionen im Fork
-
-```fjnice
-let({square := x -> x*x, double := x -> 2*x},
-    let({f := @fork@j square plus double}, @f 5))
-```
-
-Ergebnis `35`. Links entsteht 25, rechts 10.
-
-```fjnice
-let({square := x -> x*x, double := x -> 2*x},
+let({square := x -> x × x, double := x -> 2 × x},
     let({f := @fork@j square minus double}, @f 5))
 ```
 
-Ergebnis `15`. Die Reihenfolge der Zweige ist für die Subtraktion
-wichtig.
+Ergebnis `15`. Mit `plus` anstelle von `minus` erhältst du 35.
+Für zwei Eingaben gibt es `fork2@j`, für einen einseitigen Zweig
+`hook@j`.
 
-## 5. Symbole in den Zweigen
+## 5. Ein Array umformen
 
-```fjnice
-let({f := x -> x × x}, @f 5)
-```
-
-Ergebnis `25`. `×` und `÷` sind vorhandene FJNice-Aliase für
-Multiplikation und Division. Sie bezeichnen keine neuen J-Kombinatoren.
-
-## 6. Arrays bearbeiten
+Bei einer Matrix vertauscht die Transposition Zeilen und Spalten.
+Die Pipe macht die Verarbeitung der Daten sichtbar.
 
 ```fjnice
-@transpose@j [[1,2,3],[4,5,6]]
+[[1,2,3],[4,5,6]] | @transpose@j
 ```
 
-Ergebnis `[[1,4],[2,5],[3,6]]`.
+Ergebnis `[[1,4],[2,5],[3,6]]`. Für eine Kette kannst du weitere
+Pipe-Stufen ergänzen.
 
-```fjnice
-[1,2,3,4] | @reverse@j
-```
+## 6. Eine Funktion auf jedes Element anwenden
 
-Ergebnis `[4,3,2,1]`.
+Du möchtest jeden Messwert quadrieren. `each@j` hebt die skalare
+Funktion auf die Elemente der Liste. Die Pipe erhält die abgeleitete
+Funktion als Ziel.
 
 ```fjnice
 let({square := x -> x × x},
-    let({eachSquare := @each@j square}, [1,2,3] | @eachSquare))
+    let({squares := @each@j square}, [1,2,3] | @squares))
 ```
 
-Ergebnis `[1,4,9]`. `each@j` liefert eine Funktion. Der Ausdruck
-nach der Pipe wendet diese Funktion auf die Liste an.
+Ergebnis `[1,4,9]`.
 
-## Übungen
+## 7. Matrixprodukte
 
-1. Ersetze in der Faltung `minus` durch `plus`. Erwartet wird 15.
-2. Ersetze im Fork `plus` durch `minus`. Prüfe das Ergebnis 15.
-3. Transponiere `[[1,2],[3,4]]` und führe danach `reverse@j` aus.
+Ein Matrixprodukt kombiniert Zeilen und Spalten über das innere
+Produkt. Die Bibliothek stellt dafür `matmul@j` bereit. Mit der
+Präfixform stehen die beiden Matrizen direkt hinter der Operation.
 
-## Grenzen
+```fjnice
+@matmul@j [[1,2],[3,4]] [[1,0],[0,1]]
+```
 
-Die Bibliothek stellt explizite Kombinatoren bereit. Die automatische
-Zerlegung beliebig langer J-Trains und vollständige J-Rank-Semantik
-sind bisher nicht implementiert. Die Pipe folgt der FJNice-Präzedenz.
-Klammern machen die Reihenfolge bei gemischten Ausdrücken deutlich.
+Ergebnis `[[1,2],[3,4]]`. Die Einheitsmatrix lässt die linke Matrix
+unverändert.
+
+## Weiterprobieren
+
+Ändere die Messwerte in Abschnitt 3. Tausche in Abschnitt 4 die
+mittlere Funktion aus. Drehe in Abschnitt 1 die Liste um und beobachte
+die Wirkung der Links-Faltung.
+
+Die Bibliothek liefert explizite Kombinatoren. Die automatische
+Zerlegung beliebig langer J-Trains und vollständige Rank-Semantik
+sind bisher nicht Bestandteil dieser Kombinatoren. Die Pipe folgt der
+FJNice-Präzedenz. Bei gemischten Ausdrücken helfen Klammern.

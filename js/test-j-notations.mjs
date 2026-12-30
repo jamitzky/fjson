@@ -7,8 +7,7 @@ import { ModuleLoader } from './modules.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const blocks = [...read('../docs/j-four-notations.md').matchAll(/```fjnice\n([\s\S]*?)```/g)];
-const expected = [5, 5, 7, 3, 3, 3, 5, 5, 5, 5, 35, 15, 25,
-  [[1,4],[2,5],[3,6]], [4,3,2,1], [1,4,9]];
+const expected = [5, 3, 5, 15, [[1,4],[2,5],[3,6]], [1,4,9], [[1,2],[3,4]]];
 assert.equal(blocks.length, expected.length);
 for (const [i, block] of blocks.entries()) {
   test('J notation example ' + (i + 1), () => {
