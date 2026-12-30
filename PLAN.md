@@ -456,3 +456,8 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 - `studio/fjr.mjs` now lowers a braced, scalar-boolean `while` to explicit state passing through `@letrec`, with assignments re-bound into the following program and no global mutable environment. Loop body may only update existing names; nested loops, `for`, `break`, `next`, early return, or conditional writes deferred.
 - **About reviewed/updated:** Studio version 0.5.1 and released notes unchanged; a clearly unreleased fjR preview is extended to mention restricted while support and its limitations. The standalone build is generated through CI.
 - Require fresh compiler tests, existing FJScript/J regression and Chromium offline parity. Do not merge without approval.
+
+## Separate geplante Spracherweiterungen
+
+- 2026-12-30 · [FJNice-Präfixaufrufe und Pipes](docs/fjnice-prefix-calls.md) – Entwurf mit Testmatrix und Aufgaben P01–P04. Keine Änderung des Refactoring-Umfangs oder von Core 0.3. Nächster Schritt für diese Erweiterung ist P01.
+- About reviewed/updated – unverändert, da dieser Entwurf keine Studio-Funktion veröffentlicht.
