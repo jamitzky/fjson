@@ -473,3 +473,9 @@ Python parity remain open.
 ### Extend format menu
 Added conversion to a new extend tab and in-place formatting. About reviewed
 and unchanged because the existing extend preview already covers this UI.
+
+### Computed FJNice pipe targets
+
+Added grouped function expressions after a pipe in both parsers, with
+shared conformance cases. About reviewed and unchanged because the
+existing editor supports the syntax without new controls.

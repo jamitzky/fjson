@@ -182,6 +182,13 @@ class FnParser {
     for (;;) {
       if (this.at("PUNCT", "|")) {
         this.i++;
+        if(this.at("PUNCT","(")){
+          this.i++;
+          const target=this.expr(0);
+          this.take("PUNCT",")");
+          left=["@apply",target,["@list",left]];
+          continue;
+        }
         if(this.at("AT")){const [f,...args]=this.command();left=this.insert(f.slice(1),left,args);continue;}
         const name = this.take("IDENT")[1];
         left = this.pipeCall(name, left);

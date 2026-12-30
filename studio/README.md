@@ -264,3 +264,20 @@ python -m unittest discover -s tests -p test_fjnice_shared.py
 Das Studio bietet 72 zusätzliche fjnice-Beispiele neben den 73 ursprünglichen FJSON-Lektionen. `Formatieren`, `Doku` und `Handbuch` sind offline verfügbar. Die [kanonische Registry](../fjson/function_registry.json) enthält 62 Einträge; die [153 gemeinsamen Testfälle](../tests/fjnice_shared.json) prüfen Parser und Runtimes. Pro 420 CSS-Pixel wird ein Arbeitsbereich sichtbar (mindestens einer); ab 1100 CSS-Pixeln erscheint neben dem Ergebnis die Liste der globalen Definitionen.
 
 Der untere Bereich hat drei feste Tabs **Results | Info | HTML**. Info zeigt globale Definitionen auf jeder Bildschirmgröße. HTML ist eine gemeinsame Vorschau, kein oberer Editor-Tab. `render@dom` schaltet automatisch zur Vorschau; der aktive Editor bleibt unverändert. Der horizontale Trenner ist weiterhin verschiebbar.
+
+### Berechnete Ziele in Pipes
+
+Eine geklammerte Expression nach `|` liefert eine einstellige Funktion.
+Der Eingangswert wird als einziges Argument übergeben. So lassen sich
+J-Kombinatoren direkt verwenden, sobald das Modul `j` geladen ist.
+
+```fjnice
+range(10) | (insert@j(plus))
+```
+
+Das Ergebnis ist 45. In Studio kann das Ziel auch als Präfixaufruf
+geschrieben werden, etwa `range(10) | (@insert@j plus)`.
+Die bisherige Form `x | f(a, _)` behält ihre Bedeutung. Ein `_` in
+einem geklammerten Ziel wird nicht durch die Pipe ersetzt. Verwende
+dafür die bisherige Platzhalterform. Beide Parser übersetzen das
+geklammerte Ziel in `@apply` mit einer einstelligen Argumentliste.

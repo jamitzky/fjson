@@ -235,6 +235,12 @@ class Parser:
         while True:
             if self.at("PUNCT", "|"):
                 self.i += 1
+                if self.at("PUNCT", "("):
+                    self.i += 1
+                    target = self.expr(0)
+                    self.take("PUNCT", ")")
+                    left = ["@apply", target, ["@list", left]]
+                    continue
                 name = self.take("IDENT")[1]
                 left = self.pipe_call(name, left)
             elif self.at("PUNCT", "["):

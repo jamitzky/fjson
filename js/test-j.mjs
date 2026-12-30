@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Interpreter } from './fjson.mjs';
+import { translateNice } from '../studio/fjnice.mjs';
 import { ModuleLoader } from './modules.mjs';
 import { jModuleSource } from '../web/j-library.mjs';
 
@@ -19,4 +20,15 @@ test('J module uses only existing fjson runtime forms', () => {
     assert.deepEqual(fj.eval(item.program), item.expected, item.name);
   assert.throws(() => fj.eval(['@let', { '@f': ['@insert@j', '@plus'] }, ['@f', []]]));
   assert.throws(() => fj.eval(['@curry@j', '@minus', 'middle', 10]));
+});
+
+test('computed pipe targets apply derived J functions', () => {
+  const fj = new Interpreter();
+  new ModuleLoader(fj, {j: source}).load('["@import","j"]');
+  for (const [source, expected] of [
+    ['range(10) | (insert@j(plus))', 45],
+    ['range(10) | (@insert@j plus)', 45],
+    ['[10,3,2] | (@insert@j minus)', 5],
+    ['[1,2,3] | (@each@j (x -> x*x))', [1,4,9]],
+  ]) assert.deepEqual(fj.eval(translateNice(source)), expected);
 });
