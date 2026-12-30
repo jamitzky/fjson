@@ -52,6 +52,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def lower_count(value):
         page.locator('#misc-menu-button').click()
         page.locator('#settings-open').click()
+        section=page.locator('#settings-panel details').filter(has_text='Layout Lower')
+        if not section.evaluate('(node) => node.open'):
+            section.locator('summary').click()
         field=page.locator('#lower-pane-count')
         field.fill(str(value))
         field.dispatch_event('change')
