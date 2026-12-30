@@ -41,6 +41,26 @@ export class ModuleLoader {
     this.loading = new Set();
   }
 
+  // Load only registered modules referenced by executable expressions.
+  // Quoted data is deliberately opaque.
+  loadReferenced(expression) {
+    const names = new Set();
+    const visit = value => {
+      if (typeof value === 'string') {
+        const match = /^@[^@]+@([A-Za-z][A-Za-z0-9_]*)$/.exec(value);
+        if (match && (standard.has(match[1]) || Object.hasOwn(this.modules, match[1])))
+          names.add(match[1]);
+      } else if (Array.isArray(value)) {
+        if (value[0] === '@quote') return;
+        value.forEach(visit);
+      } else if (value && typeof value === 'object') {
+        Object.values(value).forEach(visit);
+      }
+    };
+    visit(expression);
+    for (const name of names) if (!this.loaded.has(name)) this.import(name);
+  }
+
   load(source) {
     const directives = [], expressions = [];
     for (const doc of documents(source)) {

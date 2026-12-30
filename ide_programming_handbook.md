@@ -482,3 +482,8 @@ The JavaScript and Python FJNice parsers accept `value | (expression)`.
 The expression must evaluate to a unary callable. The generated tree
 uses `@apply` and `@list` with the input value as its sole argument.
 Existing named pipe targets and their placeholder handling are unchanged.
+
+### Qualified module references
+Studio calls `ModuleLoader.loadReferenced` before editor and terminal
+evaluation. It loads registered modules on first use and skips quoted data.
+Unknown namespaces retain the normal resolution error.

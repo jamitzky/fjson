@@ -479,3 +479,8 @@ and unchanged because the existing extend preview already covers this UI.
 Added grouped function expressions after a pipe in both parsers, with
 shared conformance cases. About reviewed and unchanged because the
 existing editor supports the syntax without new controls.
+
+### Studio module loading fix
+The terminal and editor now load registered modules referenced by executable
+expressions before evaluation. Quoted data is skipped. About reviewed and
+unchanged for this correction.
