@@ -1717,3 +1717,9 @@ Dieser Primer ist auf den **tatsächlichen öffentlichen Exporten** aus [`module
 Als didaktische Inspiration dient der klassische **J Primer** der J-Gemeinschaft. Dieser Text ist jedoch **eine eigenständige Einführung** für fjson und nicht die Übersetzung eines fremden Lehrbuchs.
 
 **Abgrenzung:** Original-J besitzt eine erheblich größere Sprache einschließlich Verben mit unterschiedlichen Valenzen, Rank-Verarbeitung, ausgefeiltem Array-Modell und weiteren Kombinatoren. Unser `j`-Modul implementiert derzeit nur die acht oben dokumentierten Operationen. Wenn die Bibliothek wächst, sollte auch dieser Primer versioniert und durch ausführbare Beispieltests abgesichert werden.
+
+## Weiterlernen mit FJNice
+
+Das [Tutorial zu Präfixen, Pipes und Infixen](docs/j-four-notations.md)
+zeigt dieselben J-Kombinatoren in den verschiedenen Schreibweisen.
+Die Beispiele werden mit `node --test js/test-j-notations.mjs` geprüft.
