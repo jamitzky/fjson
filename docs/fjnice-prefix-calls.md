@@ -1,10 +1,28 @@
-# FJNice-Erweiterung 01 — Präfixaufrufe und Pipes
+# fjson@extend — Sprachtyp, FJNice-Präfixnotation und Studio-Terminal
 
-**Geplant · Entwurf 0.1 · 30.12.2026 · FJSON Core 0.3**
+**Geplant · Entwurf 0.2 · 30.12.2026 · FJSON Core 0.3**
 
 Diese Spezifikation beschreibt einen Vorschlag für Editor, Skripte und die geplante iFJNice-Shell. Alle Beispiele sind Sollverhalten. Der erste Implementierungsschritt ist P01.
 
-## Entscheidung
+## Zielbild
+
+`fjson@extend` ist der Name der kompakten Präfixdarstellung von FJSON. Studio bietet sie gleichberechtigt mit FJSON und FJNice als eigenen Sprachtyp an. Die Präfixsyntax ist zugleich Teil von FJNice. Beide verwenden dieselben Parserregeln für Präfixaufrufe und denselben Interpreter. Das Terminal iFJNice führt erweitertes FJNice aus. Jeder Terminalausdruck lässt sich bei gleichem Sitzungszustand unverändert im FJNice-Editor ausführen.
+
+### Referenzbeispiel für die vollständige Darstellung
+
+```text
+@let {inc: (@function [x] (@plus x 1))} (@inc 41)
+```
+
+```json
+["@let", {"@inc": ["@function", ["@x"], ["@plus", "@x", 1]]}, ["@inc", 41]]
+```
+
+Beide Formen sollen 42 ergeben. In der Bindungstabelle von `@let` und `@letrec` wird `inc` zu `"@inc"`. Die Parameterliste von `@function` enthält Referenznamen. In Datenobjekten bleibt `{"inc":41}` ein Objekt mit dem Schlüssel `"inc"`. Der Übersetzer muss diese Kontexte unterscheiden. Die bisherige FJNice-Schreibweise `let({inc := x -> x+1}, inc(41))` bleibt gültig.
+
+Das Ziel für jedes gültige Core-Programm P ist strukturelle Gleichheit nach `parseExtend(formatExtend(P)) = P`. Prüffälle umfassen alle Kernformen, leere Listen, zitierte Daten, ungewöhnliche Namen und verschachtelte Bindungen. Für nicht direkt darstellbare Bäume zuerst den bestehenden `core(...)`-Mechanismus prüfen. Die kompakte Darstellung ist ein eigenes Editorformat. Ein zusätzlicher Übersetzungsschritt über Text ist zur Ausführung nicht erforderlich.
+
+## Entscheidung für die gemeinsame Präfixsyntax
 
 `@f a b` schreibt denselben Aufruf wie `f(a,b)`. Nach einer Pipe darf dieselbe Schreibweise stehen. Der Parser braucht weder ein Funktionsregister noch Informationen über die Stelligkeit. Ein ungeklammerter innerer Präfixaufruf ist immer das letzte Argument seines äußeren Präfixaufrufs.
 
@@ -91,4 +109,26 @@ Ergebnis 14. Bei `reduce` stehen Funktion, Array und Startwert in genau dieser R
 
 Ein lokaler JavaScript-Prototyp auf Stand `37aa181` bestand die 153 vorhandenen gemeinsamen Fälle. Der Formatter trennte bei einem neuen Beispiel `@` vom Namen. Die Python-Parität und die gesamte neue Matrix sind noch offen. Der Prototyp ist nicht Bestandteil dieses Vorschlags.
 
-Der Plan ändert weder Core 0.3 noch Interpreter, Bibliotheken oder Berechtigungen. `@time @matmul A B` beschreibt zunächst nur eine Aufrufstruktur. Für eine Zeitmessung vor Auswertung wäre separat eine verzögerte Auswertung oder der optionale Präprozessor FJSON@macro nötig. iFJNice kann die Notation später ohne eigene Befehlsgrammatik übernehmen.
+Die Präfixsyntax verändert weder Core 0.3 noch den Interpreter. `@time @matmul A B` beschreibt zunächst nur eine Aufrufstruktur. Für eine Zeitmessung vor Auswertung wäre separat eine verzögerte Auswertung oder der optionale Präprozessor FJSON@macro nötig. Makros sind keine Voraussetzung für das Terminal.
+
+
+## Studio und Terminal
+
+- [ ] **E01 – Vollständigkeit.** Nach P01–P04 die Kernformen einschließlich `@let`, `@letrec`, `@quote` und `@function` in beiden Parsern abdecken. Das Referenzbeispiel muss exakt den angegebenen Baum liefern. Die Rückübersetzung mit dem Core-Testkorpus prüfen.
+- [ ] **E02 – Gleichberechtigter Sprachtyp.** `New → fjson@extend` öffnet einen eigenen Code-Tab. Öffnen, Dateizuordnung, Speichern, Wiederherstellen, Run, Format, Syntaxfarben, Fehlerpositionen, Beispiele und Hilfe integrieren. Konvertierung zwischen FJSON, fjson@extend und FJNice über den gemeinsamen FJSON-Baum in neue Tabs. Dateiendung vor Implementierung festlegen.
+- [ ] **T01 – Terminalfenster.** Eigenes andockbares Fenster neben oder unter dem Editor. Monospace-Schrift, Prompt mit Arbeitsverzeichnis, fortlaufende Ausgabe und scrollbarer Verlauf. Enter führt vollständige Eingaben aus, offene Klammern zeigen einen Folgeprompt. Pfeiltasten für History, Ctrl+R für Suche, Tab für Namen und Pfade, Ctrl+L zum Leeren, Ctrl+C zum Abbrechen. Abbruch laufender Berechnungen mit der vorhandenen Ausführungsumgebung prüfen. Editor und Terminal teilen Definitionen und Studio-Dateien.
+- [ ] **T02 – Basisbefehle.** Als gewöhnliche aufrufbare Funktionen über die vorhandenen Studio-Dienste bereitstellen. Bereits belegte Namen vorab prüfen. `pwd`, `cd`, `ls` und `tree` für Navigation, `cat` und `echo` für Ausgabe, `mkdir`, `cp`, `mv` und `rm` für Dateien, `help`, `history` und `clear` für die Sitzung. `ls` gibt eine Liste zurück. Nur die jeweilige Funktion interpretiert Muster. Schreibzugriffe respektieren die vorhandenen Berechtigungen. Keine Weiterleitung an eine Betriebssystem-Shell.
+- [ ] **T03 – Abnahme.** Das folgende Szenario im Terminal und im FJNice-Editor mit identischem Testbestand ausführen. Pfade, Ergebnisse und Fehler müssen übereinstimmen. Verlauf, Tastatursteuerung, Offline-Betrieb und Wiederherstellung im Browser testen.
+
+```fjnice
+@pwd
+@cd "examples"
+files := @ls "*.json"
+files | length
+@ls "*.json" | length
+@plus 1 2 | @times 3
+```
+
+Bei zwei passenden Dateien liefern beide Zählungen 2 und die letzte Zeile 9. Ein fehlgeschlagenes `cd` lässt das Arbeitsverzeichnis unverändert. Eine neu definierte Funktion `inc := x -> x+1` muss sofort mit `@inc 41` aufrufbar sein.
+
+Die Bedienung orientiert sich an Bash. Die einzige Eingabesprache im Terminal ist erweitertes FJNice. Es gibt keinen zweiten Shell-Parser, keinen impliziten Modus für `ls *` und keine eigene Pipe-Semantik. `@ls "*"` und `ls("*")` rufen dieselbe Funktion auf.
