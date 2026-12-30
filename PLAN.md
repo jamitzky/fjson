@@ -459,5 +459,5 @@ About reviewed at Studio 0.5.1. The released version remains unchanged for this 
 
 ## Separate geplante Spracherweiterungen
 
-- 2026-12-30 · [FJNice-Präfixaufrufe und Pipes](docs/fjnice-prefix-calls.md) – Entwurf mit Testmatrix und Aufgaben P01–P04. Keine Änderung des Refactoring-Umfangs oder von Core 0.3. Nächster Schritt für diese Erweiterung ist P01.
+- 2026-12-30 · [fjson@extend und iFJNice-Terminal](docs/fjnice-prefix-calls.md) – Gemeinsame FJNice-Syntax P01–P04, gleichberechtigter Sprachtyp E01–E02 und Terminal mit Basisbefehlen T01–T03. Keine Änderung des Refactoring-Umfangs oder von Core 0.3. Nächster Schritt für diese Erweiterung ist P01.
 - About reviewed/updated – unverändert, da dieser Entwurf keine Studio-Funktion veröffentlicht.
