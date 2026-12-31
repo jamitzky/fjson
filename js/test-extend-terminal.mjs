@@ -3,6 +3,10 @@ import {readFileSync} from 'node:fs';
 import {translateNice,coreToExtend,formatNice} from '../studio/fjnice.mjs';
 import {compileLanguage,convertLanguage,formatLanguage} from '../studio/languages.mjs';
 import {Interpreter} from './fjson.mjs';
+assert.deepEqual(
+  translateNice('sum(r^2<1) .with. {x:=random(), y:=random(), r:=x^2+y^2}'),
+  translateNice('let({x:=random(), y:=random(), r:=x^2+y^2}, sum(r^2<1))')
+);
 const cases=[
  ['let({inc := (x -> (x + 1))}, inc(41))',42],
  ['let({inc := (x -> (x + 1))}, @inc 41)',42],

@@ -456,6 +456,12 @@ The `while` translator is a pure frontend AST construction, not a privileged hos
 ## Development preview — fjson@extend and iFJNice
 
 The extend editor uses the shared FJNice parser and canonical FJSON runtime.
+Both FJ@nice parsers lower `.with.` to `@let` with ordered bindings.
+Constructor syntax `(x,y) => {field := expression}` lowers to a closure
+returning a record of the bound fields. Indexed calls such as `@p["norm"]`
+lower to `@apply` and `@get`. No Core primitives are added.
+Both FJ@nice parsers lower `.with.` to `@let` with ordered bindings.
+The JavaScript parser also accepts it in the extend editor and terminal.
 Prefix calls and pipe stages lower to existing core forms. The formatter
 preserves the tree using the existing core escape when necessary.
 

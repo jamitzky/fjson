@@ -24,6 +24,8 @@ jobs:
         run: |
           node web/build-standalone.mjs
           node js/test-fjnice-shared.mjs
+          python -m unittest discover -s tests -p test_fjnice_shared.py
+          node js/test-j.mjs
           node js/test-extend-terminal.mjs
           node js/test-fjscript.mjs
           node js/test-pages.mjs

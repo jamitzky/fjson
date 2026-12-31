@@ -12,6 +12,12 @@ CASES = json.loads((ROOT / "tests/fjnice_shared.json").read_text(encoding="utf-8
 REGISTRY = json.loads((ROOT / "fjson/function_registry.json").read_text(encoding="utf-8"))
 
 class SharedFjniceTests(unittest.TestCase):
+    def test_with_sugar(self):
+        self.assertEqual(
+            translate("sum(r^2<1) .with. {x:=random(), y:=random(), r:=x^2+y^2}"),
+            translate("let({x:=random(), y:=random(), r:=x^2+y^2}, sum(r^2<1))"),
+        )
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(source=case["source"]):

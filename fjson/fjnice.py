@@ -20,6 +20,8 @@ TOKEN_SPEC = [
     ("LOGIC", r"![A-Z][A-Za-z0-9_]*"),
     ("ASSIGN", r":="),
     ("ARROW", r"->"),
+    ("CLASSARROW", r"=>"),
+    ("AT", r"@"),
     ("OP", r"===|!==|==|!=|<=|>=|[+*/^<>-]"),
     ("PUNCT", r"[{}:\[\](),|]"),
 ]
@@ -156,6 +158,7 @@ class Parser:
         return self.expr(0)
 
     def expr(self, min_bp: int) -> Any:
+        start = self.i
         if self.at("OP", "-"):
             minus = self.take("OP", "-")
             next_token = self.peek()
@@ -165,6 +168,35 @@ class Parser:
             left = self.postfix(self.primary())
         while True:
             t = self.peek()
+            # Low-precedence local bindings: body .with. {x := value}
+            if t[0] == "NAMED" and t[1] == ".with.":
+                if 1 <= min_bp:
+                    break
+                operator_index = self.i
+                self.i += 1
+                self.take("PUNCT", "{")
+                outer = self.bound
+                self.bound = outer.copy()
+                bindings = self.bindings()
+                self.bound = outer
+                # Reparse when a local name changes operator or Query syntax.
+                names = {key[1:] for key in bindings}
+                body_tokens = self.toks[start:operator_index]
+                if any((v == "Query" and v in names) or
+                       (v in self.operators and
+                        (v[1:-1] if kind == "NAMED" else v) in names)
+                       for kind, v, _ in body_tokens):
+                    tokens, end = self.toks, self.i
+                    try:
+                        self.toks = [*body_tokens, ("EOF", "", t[2])]
+                        self.i = 0
+                        self.bound = outer | names
+                        left = self.expr(0)
+                        self.take("EOF")
+                    finally:
+                        self.toks, self.i, self.bound = tokens, end, outer
+                left = ["@let", bindings, left]
+                continue
             reverse = False
             if t[1] in self.operators:
                 name, bp = self.operators[t[1]]
@@ -258,6 +290,18 @@ class Parser:
         self.bound = outer
         return ["@function", params, body]
 
+    def class_body(self, params):
+        if len(set(params)) != len(params):
+            raise ParseError("Doppelter Klassenparameter")
+        outer = self.bound
+        self.bound = outer.union(p[1:] for p in params)
+        self.take("CLASSARROW")
+        self.take("PUNCT", "{")
+        fields = self.bindings()
+        self.bound = outer
+        record = {key[1:]: key for key in fields}
+        return ["@function", params, ["@let", fields, record]]
+
     def reserve_recursive_names(self):
         # letrec makes every binding visible in every initializer.
         depth = 0
@@ -295,6 +339,31 @@ class Parser:
 
     def primary(self) -> Any:
         kind, val, pos = self.peek()
+        if kind == "AT":
+            self.i += 1
+            name = self.take("IDENT")
+            if name[2] != pos + 1 or not self.at("PUNCT", "[") or self.peek()[2] != name[2] + len(name[1]):
+                raise ParseError("Erwartet indizierter Methodenaufruf nach @")
+            target = "@" + name[1]
+            while self.at("PUNCT", "[") and self.peek()[2] == self.toks[self.i-1][2] + len(self.toks[self.i-1][1]):
+                self.i += 1
+                target = ["@get", target, self.expr(0)]
+                self.take("PUNCT", "]")
+            args = []
+            while True:
+                kind, val, p = self.peek()
+                prev = self.toks[self.i-1]
+                if p <= prev[2] + len(prev[1]) or val == "end":
+                    break
+                if kind not in ("IDENT", "NUMBER", "STRING", "LOGIC", "AT") and val not in ("(", "[", "{"):
+                    break
+                arg = self.primary()
+                while self.at("PUNCT", "[") and self.peek()[2] == self.toks[self.i-1][2] + len(self.toks[self.i-1][1]):
+                    self.i += 1
+                    arg = ["@get", arg, self.expr(0)]
+                    self.take("PUNCT", "]")
+                args.append(arg)
+            return ["@apply", target, ["@list", *args] if args else []]
         if kind == "NUMBER":
             self.i += 1
             n = float(val) if any(c in val for c in ".eE") else int(val)
@@ -370,6 +439,8 @@ class Parser:
         if kind == "PUNCT" and val == "(":
             if self.is_lambda_params():
                 params = self.params()
+                if self.at("CLASSARROW"):
+                    return self.class_body(params)
                 self.take("ARROW")
                 return self.lambda_body(params)
             self.i += 1
@@ -416,6 +487,8 @@ class Parser:
     def is_lambda_params(self) -> bool:
         """Prüft, ob ab der aktuellen Klammer "(a, b) ->" folgt."""
         j = self.i + 1
+        if self.toks[j][:2] == ("PUNCT", ")"):
+            return self.toks[j+1][0] in ("ARROW", "CLASSARROW")
         if self.toks[j][0] != "IDENT":
             return False
         while True:
@@ -427,10 +500,13 @@ class Parser:
                 continue
             break
         return (self.toks[j][0] == "PUNCT" and self.toks[j][1] == ")"
-                and self.toks[j + 1][0] == "ARROW")
+                and self.toks[j + 1][0] in ("ARROW", "CLASSARROW"))
 
     def params(self) -> list[str]:
         self.take("PUNCT", "(")
+        if self.at("PUNCT", ")"):
+            self.i += 1
+            return []
         names = ["@" + self.take("IDENT")[1]]
         while self.at("PUNCT", ","):
             self.i += 1

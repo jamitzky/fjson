@@ -1438,5 +1438,94 @@
   {
     "source": "2 | ()",
     "parse_error": true
+  },
+  {
+    "source": "a + b .with. {a := 3, b := 4}",
+    "ast": [
+      "@let",
+      {
+        "@a": 3,
+        "@b": 4
+      },
+      [
+        "@plus",
+        "@a",
+        "@b"
+      ]
+    ],
+    "expected": 7
+  },
+  {
+    "source": "sqrt(a^2+b^2) .with. {a := 3, b := 4}",
+    "expected": 5
+  },
+  {
+    "source": "r .with. {x := 3, y := 4, r := x^2+y^2}",
+    "expected": 25
+  },
+  {
+    "source": "x .with. {x := y} .with. {y := 42}",
+    "expected": 42
+  },
+  {
+    "source": "3 .In. 4 .with. {In := minus}",
+    "expected": -1
+  },
+  {
+    "source": "Query(3,4) .with. {Query := plus}",
+    "expected": 7
+  },
+  {
+    "source": "2 * (x + 1 .with. {x := 3})",
+    "expected": 8
+  },
+  {
+    "source": "sum(r, r+1) .with. {x := 2, r := x^2}",
+    "expected": 9
+  },
+  {
+    "source": "1 .with. {x := 2, x := 3}",
+    "parse_error": true
+  },
+  {
+    "source": "1 .with. 2",
+    "parse_error": true
+  },
+  {
+    "source": "do Point := (x,y) => {norm := () -> sqrt(x^2+y^2)}, p := Point(3,4), @p[\"norm\"] end",
+    "expected": 5
+  },
+  {
+    "source": "do Scale := (k) => {scale := x -> k*x}, s := Scale(3), @s[\"scale\"] 7 end",
+    "expected": 21
+  },
+  {
+    "source": "do C := () => {value := 42}, c := C(), c[\"value\"] end",
+    "expected": 42
+  },
+  {
+    "source": "do P := (n) => {goal := x -> x === n}, p := P(3), Query(5,!X,apply(p[\"goal\"],[!X])) end",
+    "expected": [
+      3
+    ]
+  },
+  {
+    "source": "do Stats := (xs) => {squares := () -> map(x -> x^2,xs)}, s := Stats([2,4]), @s[\"squares\"] end",
+    "expected": [
+      4,
+      16
+    ]
+  },
+  {
+    "source": "do Box := (data) => {value := get(data,\"answer\")}, b := Box({\"answer\":42}), b[\"value\"] end",
+    "expected": 42
+  },
+  {
+    "source": "(x,x) => {a := x}",
+    "parse_error": true
+  },
+  {
+    "source": "(x) => {\"a\": 1}",
+    "parse_error": true
   }
 ]
