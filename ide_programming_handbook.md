@@ -494,3 +494,15 @@ Existing named pipe targets and their placeholder handling are unchanged.
 Studio calls `ModuleLoader.loadReferenced` before editor and terminal
 evaluation. It loads registered modules on first use and skips quoted data.
 Unknown namespaces retain the normal resolution error.
+
+### Indexed function application
+
+Both FJ@nice parsers lower `p["f"](x)` and `x | p["f"]` to
+`@apply` with an `@get` target. An adjacent argument list calls
+the indexed value. Parenthesized computed pipe targets remain supported.
+
+### FJ@nice formatting
+
+The format menu calls `formatLanguage` and `formatNice`. Token-based
+formatting preserves constructor syntax and prefix argument spacing.
+The formatter checks the translated tree before returning the result.

@@ -1527,5 +1527,75 @@
   {
     "source": "(x) => {\"a\": 1}",
     "parse_error": true
+  },
+  {
+    "source": "let({p := {\"scale\": k -> k*5}}, p[\"scale\"](2))",
+    "expected": 10
+  },
+  {
+    "source": "let({p := {\"scale\": k -> k*5}}, 2 | p[\"scale\"])",
+    "expected": 10
+  },
+  {
+    "source": "let({p := {\"norm\": () -> 5}}, p[\"norm\"]())",
+    "expected": 5
+  },
+  {
+    "source": "let({p := {\"f\": (x,y) -> x+y}}, p[\"f\"](3,4))",
+    "expected": 7
+  },
+  {
+    "source": "let({p := {\"inner\": {\"f\": x -> x+1}}}, 4 | p[\"inner\"][\"f\"])",
+    "expected": 5
+  },
+  {
+    "source": "let({p := {\"f\": x -> x+1}}, p[\"f\"](2)+3)",
+    "expected": 6
+  },
+  {
+    "source": "let({p := {\"f\": x -> y -> x+y}}, p[\"f\"](2)(3))",
+    "expected": 5
+  },
+  {
+    "source": "let({p := {\"f\": x -> x+1}}, 2 | (p[\"f\"]))",
+    "expected": 3
+  },
+  {
+    "source": "let({p := {\"f\": x -> x+1}}, @p[\"f\"] 2)",
+    "expected": 3
+  },
+  {
+    "source": "let({p := {\"f\": x -> x+1}}, p[\"f\"](2))",
+    "ast": [
+      "@let",
+      {
+        "@p": {
+          "f": [
+            "@function",
+            [
+              "@x"
+            ],
+            [
+              "@plus",
+              "@x",
+              1
+            ]
+          ]
+        }
+      },
+      [
+        "@apply",
+        [
+          "@get",
+          "@p",
+          "f"
+        ],
+        [
+          "@list",
+          2
+        ]
+      ]
+    ],
+    "expected": 3
   }
 ]

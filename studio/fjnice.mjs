@@ -219,12 +219,32 @@ class FnParser {
         }
         if(this.at("AT")){const [f,...args]=this.command();left=this.insert(f.slice(1),left,args);continue;}
         const name = this.take("IDENT")[1];
-        left = this.pipeCall(name, left);
+        if(this.at("PUNCT","[")){
+          let target="@"+name;
+          while(this.at("PUNCT","[")){
+            this.i++;
+            target=["@get",target,this.expr(0)];
+            this.take("PUNCT","]");
+          }
+          left=["@apply",target,["@list",left]];
+        } else left = this.pipeCall(name, left);
       } else if (this.at("PUNCT", "[")) {
         this.i++;
         const index = this.expr(0);
         this.take("PUNCT", "]");
         left = ["@get", left, index];
+        // An immediately following argument list calls the indexed value.
+        while(this.at("PUNCT","(") &&
+          this.peek()[2]===this.toks[this.i-1][2]+this.toks[this.i-1][1].length){
+          this.i++;
+          const args=[];
+          if(!this.at("PUNCT",")")){
+            args.push(this.expr(0));
+            while(this.at("PUNCT",",")){this.i++;args.push(this.expr(0));}
+          }
+          this.take("PUNCT",")");
+          left=["@apply",left,args.length?["@list",...args]:[]];
+        }
       } else {
         return left;
       }
@@ -571,8 +591,6 @@ export function formatFjson(source, width = 88) {
 
 /** Token-based formatting preserves the source language, including pipe sugar. */
 export function formatNice(source, width = 88, operators) {
-  // Prefix calls carry meaningful whitespace. Preserve their tree on formatting.
-  if(fnTokenize(source).some(t=>t[0]==="AT"))return coreToExtend(translateNice(source,operators));
   const before=JSON.stringify(translateNice(source, operators));
   const ts=fnTokenize(source).slice(0,-1), stack=[];
   let out="", depth=0, line=true, prev=null, prefixMinus=false;
@@ -581,8 +599,13 @@ export function formatNice(source, width = 88, operators) {
     const v=t[1], p=prev?.[1];
     const joinNegative=prefixMinus && (t[0]!=="NUMBER" || t[2]===prev[2]+1);
     const isPrefix=t[0]==="OP"&&v==="-"&&(!prev||niceSymbol(p)||["OP","ALIAS","NAMED","ASSIGN","ARROW"].includes(prev[0])||["(",",","[","{",":","do"].includes(p));
+    // Prefix calls use whitespace to separate arguments from indexing/calls.
+    const prefixName=prev?.[0]==="AT" && t[0]==="IDENT";
+    const separatedPostfix=prev && ["(","["].includes(v) &&
+      t[2]>prev[2]+prev[1].length;
     if(line){out+="  ".repeat(depth);line=false;}
-    else if(prev && !joinNegative && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
+    else if(separatedPostfix){out+=" ";}
+    else if(prev && !prefixName && !joinNegative && !["(","[","{","|"].includes(p) && ![")","]","}",":",",","|"].includes(v)
       && !(["(","["].includes(v) && (["IDENT","NUMBER","STRING","LOGIC"].includes(prev[0]) || [")","]"].includes(p)))) out+=" ";
     out+=v;prev=t;prefixMinus=isPrefix;
   };

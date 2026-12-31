@@ -308,3 +308,13 @@ Die bisherige Form `x | f(a, _)` behält ihre Bedeutung. Ein `_` in
 einem geklammerten Ziel wird nicht durch die Pipe ersetzt. Verwende
 dafür die bisherige Platzhalterform. Beide Parser übersetzen das
 geklammerte Ziel in `@apply` mit einer einstelligen Argumentliste.
+
+Indexed Funktionen lassen sich direkt oder per Pipe aufrufen.
+
+```fjnice
+p["scale"](2)
+2 | p["scale"]
+2 | (p["scale"])
+```
+
+Die drei Formen entsprechen `@p["scale"] 2`.

@@ -274,12 +274,32 @@ class Parser:
                     left = ["@apply", target, ["@list", left]]
                     continue
                 name = self.take("IDENT")[1]
-                left = self.pipe_call(name, left)
+                if self.at("PUNCT", "["):
+                    target = "@" + name
+                    while self.at("PUNCT", "["):
+                        self.i += 1
+                        target = ["@get", target, self.expr(0)]
+                        self.take("PUNCT", "]")
+                    left = ["@apply", target, ["@list", left]]
+                else:
+                    left = self.pipe_call(name, left)
             elif self.at("PUNCT", "["):
                 self.i += 1
                 index = self.expr(0)
                 self.take("PUNCT", "]")
                 left = ["@get", left, index]
+                # An adjacent argument list calls the indexed value.
+                while (self.at("PUNCT", "(") and
+                       self.peek()[2] == self.toks[self.i-1][2] + len(self.toks[self.i-1][1])):
+                    self.i += 1
+                    args = []
+                    if not self.at("PUNCT", ")"):
+                        args.append(self.expr(0))
+                        while self.at("PUNCT", ","):
+                            self.i += 1
+                            args.append(self.expr(0))
+                    self.take("PUNCT", ")")
+                    left = ["@apply", left, ["@list", *args] if args else []]
             else:
                 return left
 

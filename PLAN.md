@@ -531,3 +531,16 @@ such as `@p["norm"]` lower to apply/get. Shared fixtures cover arrays,
 JSON and logic. The JavaScript J module test covers transpose and fork
 through constructor fields. About reviewed and updated for the unreleased
 preview. Core 0.3 and Studio 0.5.1 remain unchanged.
+
+### FJ@nice indexed function application
+Both parsers accept `p["f"](x)` and `x | p["f"]` as apply/get sugar.
+Shared fixtures cover zero and multiple arguments, nested fields and
+chained calls. About reviewed and updated for the unreleased preview.
+Core 0.3 and Studio 0.5.1 remain unchanged.
+
+### FJ@nice class formatting
+The format menu preserves constructor and indexed method syntax even when
+prefix calls occur in the same source. Prefix argument spacing is retained.
+Language-boundary tests check syntax, AST equality and idempotence.
+About reviewed and updated for the unreleased preview. Core 0.3 and
+Studio 0.5.1 remain unchanged.
