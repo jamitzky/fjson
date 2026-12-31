@@ -517,3 +517,17 @@ About reviewed and updated in the unreleased preview. Core remains 0.3
 and Studio version remains 0.5.1. Standalone rebuilt. Node IDE and build
 parity tests passed. Chromium browser tests are updated and remain pending
 because Chromium is unavailable locally.
+
+### FJ@nice `.with.` syntax
+Both parsers lower `body .with. {x := value}` to `@let` with
+sequential bindings. Shared fixtures cover precedence, nesting, shadowing
+and errors. About reviewed and updated for the unreleased preview.
+Core 0.3 and Studio 0.5.1 remain unchanged.
+
+### FJ@nice constructors and indexed calls
+Both parsers lower `(x,y) => {field := expression}` to a constructor
+closure with sequential bindings and an object result. Indexed calls
+such as `@p["norm"]` lower to apply/get. Shared fixtures cover arrays,
+JSON and logic. The JavaScript J module test covers transpose and fork
+through constructor fields. About reviewed and updated for the unreleased
+preview. Core 0.3 and Studio 0.5.1 remain unchanged.

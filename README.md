@@ -51,6 +51,14 @@ Ergebnis: 10. Standardoperatoren `+ - * / ^` und Vergleiche sind
 Aliase für benannte Funktionen; `a .op. b` bleibt die allgemeine
 Infixsyntax. `let` und `letrec` übersetzen direkt in die vorhandenen
 Kernformen; `do ... end` bleibt ein lokaler Closure-Block.
+Mit `.with.` stehen lokale Bindungen hinter dem Ausdruck.
+
+```fjnice
+sqrt(a^2+b^2) .with. {a := 3, b := 4}
+```
+
+Das entspricht `let({a := 3, b := 4}, sqrt(a^2+b^2))` und ergibt 5.
+Die Bindungen werden von links nach rechts ausgewertet.
 Mit `type` und `dispatch` kann eine dyadische Funktion nach beiden
 Argumenttypen auswählen. Details und Beispiele: [FJ@nice](studio/README.md).
 

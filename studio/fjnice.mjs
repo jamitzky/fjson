@@ -13,6 +13,7 @@ const FN_TOKENS = [
   ["IDENT", /[\p{L}_][\p{L}\p{M}\p{Nd}_]*(?:@[\p{L}_][\p{L}\p{M}\p{Nd}_]*)*|(?=[^\x00-\x7f])[\p{Sm}\p{So}]/uy],
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
+  ["CLASSARROW", /=>/y],
   ["OP", /===|!==|==|!=|<=|>=|[+*/^<>-]/y],
   ["PUNCT", /[{}:\[\](),|]/y],
 ];
@@ -107,6 +108,7 @@ class FnParser {
   }
 
   expr(minBp) {
+    const start=this.i;
     let left;
     if (this.at("OP","-")) {
       const minus=this.take("OP","-"), next=this.peek();
@@ -115,6 +117,32 @@ class FnParser {
     } else left = this.postfix(this.primary());
     for (;;) {
       const t = this.peek();
+      // Low-precedence local bindings: body .with. {x := value}
+      if(t[0]==='NAMED' && t[1]==='.with.'){
+        if(1<=minBp)break;
+        const operatorIndex=this.i;
+        this.i++;
+        this.take('PUNCT','{');
+        const outer=this.bound;
+        this.bound=new Set(outer);
+        const bindings=this.bindings();
+        this.bound=outer;
+        // A binding can shadow a named operator or Query in the body.
+        // Reparse in the same scope as let when that affects syntax.
+        const names=new Set(Object.keys(bindings).map(k=>k.slice(1)));
+        const bodyTokens=this.toks.slice(start,operatorIndex);
+        if(bodyTokens.some(([kind,v])=>v==='Query' && names.has(v) ||
+          this.operators.has(v) && names.has(kind==='NAMED'?v.slice(1,-1):v))){
+          const tokens=this.toks, end=this.i;
+          try{
+            this.toks=[...bodyTokens,['EOF','',t[2]]];
+            this.i=0;this.bound=new Set([...outer,...names]);
+            left=this.expr(0);this.take('EOF');
+          }finally{this.toks=tokens;this.i=end;this.bound=outer;}
+        }
+        left=['@let',bindings,left];
+        continue;
+      }
       let name, bp, reverse = false;
       if (this.operators.has(t[1])) {
         [name, bp] = this.operators.get(t[1]);
@@ -212,6 +240,17 @@ class FnParser {
     return ["@function", params, body];
   }
 
+  classBody(params){
+    if(new Set(params).size!==params.length)throw new NiceParseError("Doppelter Klassenparameter");
+    const outer=this.bound;
+    this.bound=new Set([...outer,...params.map(p=>p.slice(1))]);
+    this.take("CLASSARROW");this.take("PUNCT","{");
+    const fields=this.bindings();
+    this.bound=outer;
+    const record=Object.fromEntries(Object.keys(fields).map(k=>[k.slice(1),k]));
+    return ["@function",params,["@let",fields,record]];
+  }
+
   reserveRecursiveNames() {
     // letrec makes every binding visible in every initializer.
     let depth = 0;
@@ -250,6 +289,13 @@ class FnParser {
     const at=this.take("AT"), name=this.take("IDENT");
     if(name[2]!==at[2]+1)throw new NiceParseError("Name muss direkt nach @ stehen");
     const args=["@"+name[1]];
+    let target=null;
+    if(this.at("PUNCT","[") && this.peek()[2]===name[2]+name[1].length){
+      target="@"+name[1];
+      while(this.at("PUNCT","[") && this.peek()[2]===this.toks[this.i-1][2]+this.toks[this.i-1][1].length){
+        this.i++;target=["@get",target,this.expr(0)];this.take("PUNCT","]");
+      }
+    }
     while(true){
       const [k,v,p]=this.peek(), prev=this.toks[this.i-1];
       if(p<=prev[2]+prev[1].length || v==="end" || this.operators.has(v))break;
@@ -277,7 +323,7 @@ class FnParser {
     if((name[1]==="let"||name[1]==="letrec") && args[1] && !Array.isArray(args[1]) && typeof args[1]==="object"){
       args[1]=Object.fromEntries(Object.entries(args[1]).map(([k,v])=>[k.startsWith("@")?k:"@"+k,v]));
     }
-    return args;
+    return target ? ["@apply",target,args.length===1?[]:["@list",...args.slice(1)]] : args;
   }
   primary(arg=false) {
     if(this.at("AT"))return this.command();
@@ -349,6 +395,7 @@ class FnParser {
     if (kind === "PUNCT" && val === "(") {
       if (this.isLambdaParams()) {
         const params = this.params();
+        if(this.at("CLASSARROW"))return this.classBody(params);
         this.take("ARROW");
         return this.lambdaBody(params);
       }
@@ -400,6 +447,8 @@ class FnParser {
 
   isLambdaParams() {
     let j = this.i + 1;
+    if(this.toks[j][0]==="PUNCT" && this.toks[j][1]===")")
+      return ["ARROW","CLASSARROW"].includes(this.toks[j+1][0]);
     if (this.toks[j][0] !== "IDENT") return false;
     for (;;) {
       if (this.toks[j][0] !== "IDENT") return false;
@@ -407,11 +456,12 @@ class FnParser {
       if (this.toks[j][0] === "PUNCT" && this.toks[j][1] === ",") { j++; continue; }
       break;
     }
-    return this.toks[j][0] === "PUNCT" && this.toks[j][1] === ")" && this.toks[j + 1][0] === "ARROW";
+    return this.toks[j][0] === "PUNCT" && this.toks[j][1] === ")" && ["ARROW","CLASSARROW"].includes(this.toks[j+1][0]);
   }
 
   params() {
     this.take("PUNCT", "(");
+    if(this.at("PUNCT",")")){this.i++;return [];}
     const names = ["@" + this.take("IDENT")[1]];
     while (this.at("PUNCT", ",")) {
       this.i++;
