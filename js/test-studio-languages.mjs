@@ -60,3 +60,20 @@ const rNice = convertLanguage('fjr','fjnice','2+3*4');
 assert.equal(new Interpreter().eval(compileLanguage('fjnice',rNice)),14);
 
 console.log('S2 language facade: four frontends, aliases, formats, conversions and diagnostics passed');
+
+// Format menu must preserve class and method syntax, even with prefix calls.
+for (const source of [
+  'do Point := (x,y) => {x := x, y := y, norm := () -> sqrt(x^2+y^2)}, p := Point(3,4), [@p["norm"], p["norm"]()] end',
+  'do Scale := (k) => {run := x -> k*x}, s := Scale(3), @s["run"] 2 end',
+  'let({P := (x) => {value := x, f := y -> @plus x y}}, P(3)["f"](4))',
+  '@sum [1,2,3]',
+  '@plus (2+3) 4'
+]) {
+  const formatted = formatLanguage('fjnice', source, {width: 48});
+  assert.deepEqual(compileLanguage('fjnice', formatted), compileLanguage('fjnice', source), source);
+  assert.equal(formatLanguage('fjnice', formatted, {width: 48}), formatted, source);
+  if (source.includes('=>')) {
+    assert.match(formatted, /=>/);
+    assert.doesNotMatch(formatted, /@function|core\(/);
+  }
+}
