@@ -219,12 +219,32 @@ class FnParser {
         }
         if(this.at("AT")){const [f,...args]=this.command();left=this.insert(f.slice(1),left,args);continue;}
         const name = this.take("IDENT")[1];
-        left = this.pipeCall(name, left);
+        if(this.at("PUNCT","[")){
+          let target="@"+name;
+          while(this.at("PUNCT","[")){
+            this.i++;
+            target=["@get",target,this.expr(0)];
+            this.take("PUNCT","]");
+          }
+          left=["@apply",target,["@list",left]];
+        } else left = this.pipeCall(name, left);
       } else if (this.at("PUNCT", "[")) {
         this.i++;
         const index = this.expr(0);
         this.take("PUNCT", "]");
         left = ["@get", left, index];
+        // An immediately following argument list calls the indexed value.
+        while(this.at("PUNCT","(") &&
+          this.peek()[2]===this.toks[this.i-1][2]+this.toks[this.i-1][1].length){
+          this.i++;
+          const args=[];
+          if(!this.at("PUNCT",")")){
+            args.push(this.expr(0));
+            while(this.at("PUNCT",",")){this.i++;args.push(this.expr(0));}
+          }
+          this.take("PUNCT",")");
+          left=["@apply",left,args.length?["@list",...args]:[]];
+        }
       } else {
         return left;
       }
