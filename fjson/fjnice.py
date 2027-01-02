@@ -21,6 +21,7 @@ TOKEN_SPEC = [
     ("ASSIGN", r":="),
     ("ARROW", r"->"),
     ("CLASSARROW", r"=>"),
+    ("WITH", r"~"),
     ("AT", r"@"),
     ("OP", r"===|!==|==|!=|<=|>=|[+*/^<>-]"),
     ("PUNCT", r"[{}:\[\](),|]"),
@@ -169,7 +170,7 @@ class Parser:
         while True:
             t = self.peek()
             # Low-precedence local bindings: body .with. {x := value}
-            if t[0] == "NAMED" and t[1] == ".with.":
+            if (t[0] == "NAMED" and t[1] == ".with.") or t[0] == "WITH":
                 if 1 <= min_bp:
                     break
                 operator_index = self.i
@@ -317,10 +318,14 @@ class Parser:
         self.bound = outer.union(p[1:] for p in params)
         self.take("CLASSARROW")
         self.take("PUNCT", "{")
+        self.reserve_recursive_names()
         fields = self.bindings()
         self.bound = outer
         record = {key[1:]: key for key in fields}
-        return ["@function", params, ["@let", fields, record]]
+        # Export an identically named parameter without shadowing it.
+        recursive = {key: value for key, value in fields.items()
+                     if not (key in params and value == key)}
+        return ["@function", params, ["@letrec", recursive, record]]
 
     def reserve_recursive_names(self):
         # letrec makes every binding visible in every initializer.

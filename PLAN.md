@@ -544,3 +544,11 @@ prefix calls occur in the same source. Prefix argument spacing is retained.
 Language-boundary tests check syntax, AST equality and idempotence.
 About reviewed and updated for the unreleased preview. Core 0.3 and
 Studio 0.5.1 remain unchanged.
+
+### Recursive FJ@nice objects and `~`
+
+Both parsers lower constructors to `@letrec`, reserving field names before
+parsing. Identity fields matching parameters are exported directly. Added
+`~` as a low-precedence alias for `.with.`. Shared tests cover recursion,
+parameter exports, shadowing and binding precedence. About reviewed and
+updated for the unreleased preview. Core 0.3 and Studio 0.5.1 unchanged.

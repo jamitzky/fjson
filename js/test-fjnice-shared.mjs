@@ -29,3 +29,8 @@ assert.ok(lookupDoku('suche','liste').includes('@map'));
 const copy=lookupDoku('map');copy.name='corrupted';assert.equal(lookupDoku('map').name,'@map');
 assert.throws(()=>new Interpreter({maxSteps:20}).eval(['@sum',...Array.from({length:30},(_,i)=>i)]),ResourceLimitError);
 console.log(cases.length+' shared fjnice cases; registry metadata and resource limit checked');
+
+assert.deepEqual(portable(translateNice('x+y ~ {x := 3, y := 4}')),
+  portable(translateNice('x+y .with. {x := 3, y := 4}')));
+assert.deepEqual(portable(translateNice('() => {f := x -> g(x), g := x -> x+1}')),
+  portable(translateNice('() -> letrec({f := x -> g(x), g := x -> x+1}, {"f": f, "g": g})')));
