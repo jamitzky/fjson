@@ -14,6 +14,7 @@ const FN_TOKENS = [
   ["ASSIGN", /:=/y],
   ["ARROW", /->/y],
   ["CLASSARROW", /=>/y],
+  ["WITH", /~/y],
   ["OP", /===|!==|==|!=|<=|>=|[+*/^<>-]/y],
   ["PUNCT", /[{}:\[\](),|]/y],
 ];
@@ -118,7 +119,7 @@ class FnParser {
     for (;;) {
       const t = this.peek();
       // Low-precedence local bindings: body .with. {x := value}
-      if(t[0]==='NAMED' && t[1]==='.with.'){
+      if((t[0]==='NAMED' && t[1]==='.with.') || t[0]==='WITH'){
         if(1<=minBp)break;
         const operatorIndex=this.i;
         this.i++;
@@ -265,10 +266,15 @@ class FnParser {
     const outer=this.bound;
     this.bound=new Set([...outer,...params.map(p=>p.slice(1))]);
     this.take("CLASSARROW");this.take("PUNCT","{");
+    this.reserveRecursiveNames();
     const fields=this.bindings();
     this.bound=outer;
     const record=Object.fromEntries(Object.keys(fields).map(k=>[k.slice(1),k]));
-    return ["@function",params,["@let",fields,record]];
+    // An identity field exports its constructor parameter directly.
+    // Avoid shadowing that parameter with an uninitialized recursive binding.
+    const recursive=Object.fromEntries(Object.entries(fields)
+      .filter(([k,v])=>!(params.includes(k) && v===k)));
+    return ["@function",params,["@letrec",recursive,record]];
   }
 
   reserveRecursiveNames() {

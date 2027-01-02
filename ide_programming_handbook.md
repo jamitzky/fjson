@@ -506,3 +506,13 @@ the indexed value. Parenthesized computed pipe targets remain supported.
 The format menu calls `formatLanguage` and `formatNice`. Token-based
 formatting preserves constructor syntax and prefix argument spacing.
 The formatter checks the translated tree before returning the result.
+
+### Recursive FJ@nice objects and with alias
+
+Both frontends lower `body ~ {bindings}` identically to `body .with. {bindings}`.
+The low precedence and sequential `@let` semantics are unchanged.
+Constructor fields are reserved before parsing and lowered to `@letrec`.
+An identity field matching a constructor parameter, such as `x := x`,
+exports the parameter directly and is omitted from the recursive bindings.
+Other initializers follow the runtime's sequential initialization rules.
+No interpreter primitives are added.

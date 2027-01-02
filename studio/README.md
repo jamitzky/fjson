@@ -40,7 +40,7 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 | `a .op. b` | Benannte Dyade |
 | `let({x := a}, b)` | Lokale sequenzielle Bindungen (`@let`) |
 | `letrec({x := a}, b)` | Lokale vorab reservierte Bindungen (`@letrec`) |
-| `b .with. {x := a}` | Lokale sequenzielle Bindungen, übersetzt zu `let({x := a}, b)` |
+| `b .with. {x := a}`, `b ~ {x := a}` | Lokale sequenzielle Bindungen, übersetzt zu `let({x := a}, b)` |
 | `(x,y) => {a := expr}` | Konstruktor-Closure mit öffentlichem Feld `a` |
 | `p["a"]` | Feldwert oder Funktion lesen |
 | `@p["a"]`, `@p["f"] 2` | Indizierte Funktion ohne oder mit Argumenten aufrufen |
@@ -53,15 +53,17 @@ Ergebnis: `[0,1,4,9,16]`. `do ... end` erzeugt einen lokalen Funktionsbereich; n
 
 Operatorpräzedenz (stark nach schwach): Aufruf/Index/Pipe, Potenz `^` (rechtsassoziativ), unäres Minus, Multiplikation/Division, Addition/Subtraktion, sonstige benannte Dyaden, Vergleiche, `and`, `or`. Alle anderen Infixoperatoren assoziieren links. `-2^2` ergibt -4, `(-2)^2` ergibt 4. Ein unmittelbar vor einer Zahl stehendes Minus ohne stärkeren Folgeoperator ergibt ein negatives JSON-Literal; `negate(x)` bzw. `- x` ruft die unäre Funktion auf. Strings mit `@`-Präfix oder logischem Variablennamen werden als Literale quotiert; unquotierte Namen sind Referenzen. `core` ist syntaktischer Zucker und keine neue Kernfunktion. Die Rückübersetzung versucht lesbare Syntax und prüft den strukturellen Roundtrip; komplexe Kernformen bleiben eingebettetes JSON. JSONL-Moduldirektiven werden nicht als neue fjnice-Syntax eingeführt.
 
-`.with.` bindet schwach und linksassoziativ. Bei
+`.with.` und `~` sind gleichwertig und binden schwach und linksassoziativ. Bei
 `x .with. {x := y} .with. {y := 42}` liegt die Bindung von `y`
 im äußeren `let`. Innerhalb eines Bindungsobjekts gilt die Reihenfolge
 der Einträge wie bei `let`.
 
 `=>` erzeugt eine Funktion mit den angegebenen Parametern. Bei jedem Aufruf
-werden die Felder in Reihenfolge als `@let` gebunden und als Objekt
-zurückgegeben. Methoden sind Closures und können Parameter und vorherige
-Felder verwenden. `@p["f"] 2` übersetzt zu `apply(get(p,"f"), [2])`.
+werden die Feldnamen mit `@letrec` vorab reserviert und die Initialisierer
+in Reihenfolge ausgewertet. Das Ergebnis enthält die Felder als Objekt.
+Methoden sind Closures und können auch später deklarierte Felder verwenden.
+`x := x` exportiert einen gleichnamigen Konstruktorparameter direkt.
+Andere Initialisierer dürfen noch nicht initialisierte Felder nicht lesen. `@p["f"] 2` übersetzt zu `apply(get(p,"f"), [2])`.
 Bei `p["f"]` erhält man den gespeicherten Wert selbst.
 
 ```fjnice

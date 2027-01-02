@@ -18,6 +18,12 @@ class SharedFjniceTests(unittest.TestCase):
             translate("let({x:=random(), y:=random(), r:=x^2+y^2}, sum(r^2<1))"),
         )
 
+    def test_recursive_object_and_with_alias(self):
+        self.assertEqual(translate("x+y ~ {x := 3, y := 4}"),
+                         translate("x+y .with. {x := 3, y := 4}"))
+        self.assertEqual(translate("() => {f := x -> g(x), g := x -> x+1}"),
+                         translate('() -> letrec({f := x -> g(x), g := x -> x+1}, {"f": f, "g": g})'))
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(source=case["source"]):

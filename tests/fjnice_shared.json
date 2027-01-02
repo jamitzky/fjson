@@ -1597,5 +1597,49 @@
       ]
     ],
     "expected": 3
+  },
+  {
+    "source": "sqrt(x^2+y^2) ~ {x := 3, y := 4}",
+    "expected": 5
+  },
+  {
+    "source": "r ~ {x := 3, y := 4, r := x^2+y^2}",
+    "expected": 25
+  },
+  {
+    "source": "x ~ {x := y} ~ {y := 42}",
+    "expected": 42
+  },
+  {
+    "source": "2 * (x+1 ~ {x := 3})",
+    "expected": 8
+  },
+  {
+    "source": "Query(3,4) ~ {Query := plus}",
+    "expected": 7
+  },
+  {
+    "source": "do C := (x,y) => {x := x, y := y, norm := () -> sqrt(x^2+y^2)}, c := C(3,4), [c[\"x\"], c[\"y\"], c[\"norm\"]()] end",
+    "expected": [
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "source": "let({odd := n -> false, P := () => {even := n -> if(n==0,true,odd(n-1)), odd := n -> if(n==0,false,even(n-1))}}, P()[\"even\"](10))",
+    "expected": true
+  },
+  {
+    "source": "do P := () => {fact := n -> if(n==0,1,n*fact(n-1))}, p := P(), p[\"fact\"](5) end",
+    "expected": 120
+  },
+  {
+    "source": "let({x := 100, C := () => {read := () -> x, x := 7}}, C()[\"read\"]())",
+    "expected": 7
+  },
+  {
+    "source": "do C := (x) => {get := () -> x, x := x}, c := C(9), c[\"get\"]() end",
+    "expected": 9
   }
 ]
