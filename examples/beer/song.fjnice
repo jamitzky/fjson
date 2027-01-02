@@ -1,0 +1,23 @@
+do
+  print := print@dom,
+  str := str@dom,
+  concat := concat@dom,
+  while := (start, test, body) -> iterate@dom(test, body, start),
+
+  bottles := n -> if(n == 0, "no more bottles",
+                  if(n == 1, "1 bottle", concat(str(n), " bottles"))),
+
+  99 | while(
+    n -> n >= 0,
+    n -> do
+      print(if(n == 0, "No more bottles", bottles(n)),
+            " of beer on the wall, ", bottles(n), " of beer."),
+      if(n == 0,
+        print("Go to the store and buy some more, 99 bottles of beer on the wall."),
+        print(if(n == 1, "Take it down", "Take one down"),
+              " and pass it around, ", bottles(n-1), " of beer on the wall.")
+      ),
+      n - 1
+    end
+  )
+end
